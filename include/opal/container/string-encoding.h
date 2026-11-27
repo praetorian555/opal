@@ -103,6 +103,11 @@ struct EncodingUtf32LE
     ErrorCode DecodeOne(ArrayView<const CodeUnitT>& input, CodePointType& out_code_point);
 };
 
+/**
+ * The multibyte encoding of the C library's current locale on Linux, macOS and the web. On Windows it is UTF-8 whatever the locale
+ * is, since that is all the C runtime there converts through these calls: for text in a Windows code page use EncodingWindows1250,
+ * EncodingWindows1251 or EncodingWindows1252.
+ */
 struct EncodingLocale
 {
     using CodeUnitType = char;
