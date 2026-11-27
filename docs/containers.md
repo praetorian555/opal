@@ -367,7 +367,8 @@ few bytes it leaves unassigned, and does not encode a code point it has no byte 
 `Transcode(input, output)` converts a string or a view in one encoding into a string in another, growing the output as it
 goes. It stops at the first sequence that does not decode, or code point that does not encode. With
 `InvalidSequencePolicy::Replace` it writes U+FFFD in their place instead - or `?` where the output encoding has no U+FFFD -
-one for each code unit that starts no valid sequence, and one for a sequence cut short at the end.
+one for each code unit that starts no valid sequence, and one for a sequence cut short at the end. The input cannot be stored
+in the output string: that is `ErrorCode::SelfNotAllowed`, with the output left as it was.
 
 ```cpp
 // Bytes of a file in Windows-1251, as UTF-8.

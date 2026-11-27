@@ -144,6 +144,7 @@ Opal::ErrorCode Opal::EncodingLocale::DecodeOne(ArrayView<const CodeUnitType>& i
     {
         return ErrorCode::EndOfString;
     }
+    const mbstate_t saved_state = m_decoding_state;
     const size_t count = MultiByteToCodePoint(&out_code_point, input.GetData(), input.GetSize(), &m_decoding_state);
     if (count == 0)
     {
@@ -153,10 +154,12 @@ Opal::ErrorCode Opal::EncodingLocale::DecodeOne(ArrayView<const CodeUnitType>& i
     }
     if (count == static_cast<size_t>(-1))
     {
+        m_decoding_state = saved_state;
         return ErrorCode::InvalidArgument;
     }
     if (count == static_cast<size_t>(-2))
     {
+        m_decoding_state = saved_state;
         return ErrorCode::IncompleteSequence;
     }
     if (count == static_cast<size_t>(-3))

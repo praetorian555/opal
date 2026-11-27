@@ -77,7 +77,7 @@ public:
     using difference_type = typename StringClass::difference_type;
     using reference = typename StringClass::const_reference;
     using const_reference = typename StringClass::const_reference;
-    using pointer = typename StringClass::pointer;
+    using pointer = typename StringClass::const_pointer;
 
     StringConstIterator() = default;
     explicit StringConstIterator(pointer ptr) : m_ptr(ptr) {}
@@ -248,11 +248,13 @@ public:
     String(String&& other) noexcept;
 
     /**
-     * Construct a string using a range specified using random access iterators.
+     * Construct a string using a range specified using random access iterators. The range does not need to be contiguous in
+     * memory: the code units are read through the iterators, in their order.
      * @tparam InputIt Type of the input iterator.
      * @param start Start of the range.
      * @param end End of the range.
      * @param allocator Allocator to use for memory management. If nullptr, the default allocator will be used.
+     * @throw InvalidArgumentException if end comes before start.
      * @throw OutOfMemoryException if allocator runs out of memory.
      */
     template <typename InputIt>
@@ -594,10 +596,10 @@ public:
 
     /**
      * Append a code unit to the end of the string.
-     * @param ch Code unit to append.
+     * @param ch Code unit to append. May be one of this string's own.
      * @return ErrorCode::Success in case of a success. ErrorCode::OutOfMemory if the string could not be grown.
      */
-    ErrorCode Append(const value_type& ch);
+    ErrorCode Append(value_type ch);
 
     /**
      * Append a specific number of code units to the end of the string.
@@ -626,11 +628,12 @@ public:
     /**
      * Append a substring of another string to the end of the string.
      * @param other String to append.
-     * @param pos Position in the other string to start appending from.
+     * @param pos Position in the other string to start appending from. May be equal to the size of the other string, which appends
+     * nothing.
      * @param count Number of code units to append. If count is equal to k_npos, the entire string starting from pos
      * will be appended.
-     * @return ErrorCode::Success in case of a success. ErrorCode::OutOfBounds if pos is out of bounds of the other
-     * string. ErrorCode::OutOfMemory if the string could not be grown.
+     * @return ErrorCode::Success in case of a success. ErrorCode::OutOfBounds if pos is greater than the size of the other string or
+     * count is larger than what is left in it after pos. ErrorCode::OutOfMemory if the string could not be grown.
      */
     ErrorCode Append(view_type other, size_type pos, size_type count = k_npos);
 
@@ -750,18 +753,18 @@ public:
     // Iterators
     iterator Begin() { return iterator(GetData()); }
     iterator End() { return iterator(GetData() + GetSize()); }
-    [[nodiscard]] const_iterator Begin() const { return const_iterator(MutableData()); }
-    [[nodiscard]] const_iterator End() const { return const_iterator(MutableData() + GetSize()); }
-    [[nodiscard]] const_iterator ConstBegin() const { return const_iterator(MutableData()); }
-    [[nodiscard]] const_iterator ConstEnd() const { return const_iterator(MutableData() + GetSize()); }
+    [[nodiscard]] const_iterator Begin() const { return const_iterator(GetData()); }
+    [[nodiscard]] const_iterator End() const { return const_iterator(GetData() + GetSize()); }
+    [[nodiscard]] const_iterator ConstBegin() const { return const_iterator(GetData()); }
+    [[nodiscard]] const_iterator ConstEnd() const { return const_iterator(GetData() + GetSize()); }
 
     // Compatible with std::begin and std::end
     iterator begin() { return iterator(GetData()); }
     iterator end() { return iterator(GetData() + GetSize()); }
-    [[nodiscard]] const_iterator begin() const { return const_iterator(MutableData()); }
-    [[nodiscard]] const_iterator end() const { return const_iterator(MutableData() + GetSize()); }
-    [[nodiscard]] const_iterator cbegin() const { return const_iterator(MutableData()); }
-    [[nodiscard]] const_iterator cend() const { return const_iterator(MutableData() + GetSize()); }
+    [[nodiscard]] const_iterator begin() const { return const_iterator(GetData()); }
+    [[nodiscard]] const_iterator end() const { return const_iterator(GetData() + GetSize()); }
+    [[nodiscard]] const_iterator cbegin() const { return const_iterator(GetData()); }
+    [[nodiscard]] const_iterator cend() const { return const_iterator(GetData() + GetSize()); }
 
     /**
      * @brief Get a reverse iterator pointing to the last code unit. Advancing it steps towards the front.
@@ -834,15 +837,6 @@ private:
 
     value_type* GetSmallData() { return reinterpret_cast<value_type*>(m_storage.raw); }
     [[nodiscard]] const value_type* GetSmallData() const { return reinterpret_cast<const value_type*>(m_storage.raw); }
-
-    // Returns a mutable pointer to the data, even from const context.
-    // Used internally for iterator construction (StringConstIterator takes a non-const pointer).
-    value_type* MutableData() const
-    {
-        if (IsSmall())
-            return const_cast<value_type*>(reinterpret_cast<const value_type*>(m_storage.raw));
-        return m_storage.large.data;
-    }
 
     // Ensures the buffer holds at least required_capacity code units, terminator included. Capacity
     // grows by half on every reallocation so that repeated appends stay amortized constant time.
@@ -1229,10 +1223,11 @@ enum class InvalidSequencePolicy : u8
  * @tparam InputStringClass Type of the output string. Defines code unit type and encoding. Needs to be EncodableEncoding.
  * @param input Input string to transcode.
  * @param output Output string to store the transcoded result. Grown as needed and resized to the length of the result, so it does not
- * need to be sized by the caller. Its contents are unspecified if transcoding fails.
+ * need to be sized by the caller. Its contents are unspecified if transcoding fails. It cannot be what the input views.
  * @param policy What to do with input that does not decode or a code point the output encoding cannot hold.
- * @return ErrorCode::Success if transcoding was successful. ErrorCode::OutOfMemory when the output string cannot be grown, other error
- * codes depend on the encoding implementation and only come with InvalidSequencePolicy::Fail.
+ * @return ErrorCode::Success if transcoding was successful. ErrorCode::OutOfMemory when the output string cannot be grown.
+ * ErrorCode::SelfNotAllowed when the input is stored in the output string, which is then left as it was. Other error codes depend on
+ * the encoding implementation and only come with InvalidSequencePolicy::Fail.
  */
 template <typename InputStringClass, typename OutputStringClass>
     requires Opal::DecodableEncoding<typename InputStringClass::encoding_type> &&
@@ -1607,8 +1602,26 @@ CLASS_HEADER::String(String&& other) noexcept
 TEMPLATE_HEADER
 template <typename InputIt>
     requires Opal::RandomAccessIterator<InputIt>
-CLASS_HEADER::String(InputIt start, InputIt end, allocator_type* allocator) : String(&(*start), Narrow<size_type>(end - start), allocator)
+CLASS_HEADER::String(InputIt start, InputIt end, allocator_type* allocator)
 {
+    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
+    InitSmall(allocator, 0);
+    m_storage.raw[0] = 0;
+    if (end < start)
+    {
+        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "end comes before start"));
+    }
+    const size_type count = static_cast<size_type>(end - start);
+    if (InitStorage(allocator, count) != ErrorCode::Success) [[unlikely]]
+    {
+        OPAL_RAISE(OutOfMemoryException(allocator->GetName(), count));
+    }
+    value_type* buf = GetData();
+    for (size_type i = 0; i < count; ++i)
+    {
+        buf[i] = *start;
+        ++start;
+    }
 }
 
 TEMPLATE_HEADER
@@ -1909,15 +1922,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(const CodeUnitType* str, size_type count)
     {
         return ErrorCode::OutOfBounds;
     }
-    PrepareForOverwrite(count);
-    value_type* data = GetData();
-    for (size_type i = 0; i < count; i++)
-    {
-        data[i] = str[i];
-    }
-    SetSize(count);
-    data[count] = 0;
-    return ErrorCode::Success;
+    return Assign(view_type(str, count));
 }
 
 TEMPLATE_HEADER
@@ -1936,7 +1941,11 @@ Opal::ErrorCode CLASS_HEADER::Assign(InputIt start_it, InputIt end_it)
         return ErrorCode::SelfNotAllowed;
     }
     u64 count = static_cast<u64>(end_it - start_it);
-    PrepareForOverwrite(count);
+    const ErrorCode error = PrepareForOverwrite(count);
+    if (error != ErrorCode::Success) [[unlikely]]
+    {
+        return error;
+    }
     value_type* data = GetData();
     for (size_type i = 0; i < count; i++)
     {
@@ -2409,7 +2418,7 @@ void CLASS_HEADER::Strip()
 }
 
 TEMPLATE_HEADER
-Opal::ErrorCode CLASS_HEADER::Append(const value_type& ch)
+Opal::ErrorCode CLASS_HEADER::Append(value_type ch)
 {
     size_type sz = GetSize();
     const ErrorCode grow_error = GrowForAppend(sz, 1);
@@ -2485,7 +2494,7 @@ TEMPLATE_HEADER
 Opal::ErrorCode CLASS_HEADER::Append(view_type other, size_type pos, size_type count)
 {
     const size_type other_size = other.GetSize();
-    if (pos >= other_size)
+    if (pos > other_size)
     {
         return ErrorCode::OutOfBounds;
     }
@@ -2497,7 +2506,7 @@ Opal::ErrorCode CLASS_HEADER::Append(view_type other, size_type pos, size_type c
     {
         return ErrorCode::OutOfBounds;
     }
-    return Append(other.GetData() + pos, count);
+    return Append(GetViewData(other) + pos, count);
 }
 
 TEMPLATE_HEADER
@@ -3047,6 +3056,13 @@ Opal::ErrorCode Opal::Transcode(const InputStringClass& input, OutputStringClass
     typename InputStringClass::encoding_type src_decoder;
     typename OutputStringClass::encoding_type dst_encoder;
     ArrayView<const typename InputStringClass::value_type> input_span(input.GetData(), input.GetSize());
+    const uintptr_t input_address = reinterpret_cast<uintptr_t>(input.GetData());
+    const uintptr_t output_begin = reinterpret_cast<uintptr_t>(output.GetData());
+    const uintptr_t output_end = output_begin + output.GetCapacity() * sizeof(output_value_type);
+    if (input.GetSize() != 0 && input_address >= output_begin && input_address < output_end)
+    {
+        return ErrorCode::SelfNotAllowed;
+    }
     if (output.GetSize() < input.GetSize())
     {
         const ErrorCode resize_error = output.Resize(input.GetSize());

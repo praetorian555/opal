@@ -6969,3 +6969,251 @@ TEST_CASE("ReverseFind start position is the last place a match may begin", "[St
         }
     }
 }
+
+TEST_CASE("Assign reports a failed allocation and leaves the string as it was", "[String]")
+{
+    NullAllocator allocator;
+    StringUtf8 str(&allocator);
+    REQUIRE(str.Assign("short") == ErrorCode::Success);
+
+    SECTION("From a null-terminated string")
+    {
+        REQUIRE(str.Assign(k_heap_text) == ErrorCode::OutOfMemory);
+        REQUIRE(str == "short");
+    }
+    SECTION("From part of a null-terminated string")
+    {
+        REQUIRE(str.Assign(k_heap_text, 30) == ErrorCode::OutOfMemory);
+        REQUIRE(str == "short");
+    }
+    SECTION("From pointers used as iterators")
+    {
+        REQUIRE(str.Assign(k_heap_text, k_heap_text + 40) == ErrorCode::OutOfMemory);
+        REQUIRE(str == "short");
+    }
+    SECTION("From the iterators of a view")
+    {
+        const StringViewUtf8 source(k_heap_text);
+        REQUIRE(str.Assign(source.begin(), source.end()) == ErrorCode::OutOfMemory);
+        REQUIRE(str == "short");
+    }
+    SECTION("What fits inline still assigns")
+    {
+        const StringViewUtf8 source("fits inline");
+        REQUIRE(str.Assign("fits") == ErrorCode::Success);
+        REQUIRE(str == "fits");
+        REQUIRE(str.Assign(source.begin(), source.end()) == ErrorCode::Success);
+        REQUIRE(str == "fits inline");
+    }
+}
+
+TEST_CASE("Assign from a pointer into the string itself", "[String]")
+{
+    SECTION("Tail of the string")
+    {
+        StringUtf8 str("Hello there");
+        REQUIRE(str.Assign(str.GetData() + 6) == ErrorCode::Success);
+        REQUIRE(str == "there");
+    }
+    SECTION("Part of the string")
+    {
+        StringUtf8 str("Hello there");
+        REQUIRE(str.Assign(str.GetData() + 1, 4) == ErrorCode::Success);
+        REQUIRE(str == "ello");
+    }
+    SECTION("Tail of a string on the heap")
+    {
+        StringUtf8 str(k_heap_text);
+        REQUIRE(str.Assign(str.GetData() + 30) == ErrorCode::Success);
+        REQUIRE(str == "0123456789");
+    }
+}
+
+TEST_CASE("Append a code unit of the string itself", "[String]")
+{
+    SECTION("Inline string with no room left")
+    {
+        StringUtf8 str(StringUtf8::k_sso_capacity - 1, 'a');
+        str[0] = 'z';
+        REQUIRE(str.Append(str[0]) == ErrorCode::Success);
+        REQUIRE(str.GetSize() == StringUtf8::k_sso_capacity);
+        REQUIRE(str[0] == 'z');
+        REQUIRE(str[StringUtf8::k_sso_capacity - 1] == 'z');
+    }
+    SECTION("Heap string with no room left")
+    {
+        StringUtf8 str(k_heap_text);
+        REQUIRE(str.GetCapacity() == str.GetSize() + 1);
+        str[0] = 'z';
+        REQUIRE(str.Append(str[0]) == ErrorCode::Success);
+        REQUIRE(str.GetSize() == 41);
+        REQUIRE(str[40] == 'z');
+    }
+    SECTION("Last code unit, taken through Back")
+    {
+        StringUtf8 str(k_heap_text);
+        REQUIRE(str.Append(str.Back().GetValue()) == ErrorCode::Success);
+        REQUIRE(str[40] == '9');
+        REQUIRE(str[39] == '9');
+    }
+    SECTION("Through an iterator")
+    {
+        StringUtf8 str(k_heap_text);
+        REQUIRE(str.Append(*(str.begin() + 5)) == ErrorCode::Success);
+        REQUIRE(str[40] == '5');
+    }
+}
+
+TEST_CASE("Iterator range constructor reads through the iterators", "[String]")
+{
+    SECTION("Reverse iterators of an inline string")
+    {
+        const StringUtf8 source("Hello there");
+        const StringUtf8 reversed(source.rbegin(), source.rend());
+        REQUIRE(reversed == "ereht olleH");
+    }
+    SECTION("Reverse iterators of a string on the heap")
+    {
+        const StringUtf8 source(k_heap_text);
+        const StringUtf8 reversed(source.rbegin(), source.rend());
+        REQUIRE(reversed == "9876543210987654321098765432109876543210");
+    }
+    SECTION("Reverse iterators of a string that can be changed")
+    {
+        StringUtf8 source("abc");
+        const StringUtf8 reversed(source.rbegin(), source.rend());
+        REQUIRE(reversed == "cba");
+    }
+    SECTION("Part of a reversed range")
+    {
+        const StringUtf8 source("Hello there");
+        const StringUtf8 reversed(source.rbegin(), source.rbegin() + 5);
+        REQUIRE(reversed == "ereht");
+    }
+    SECTION("Iterators of a view")
+    {
+        const StringViewUtf8 view("Hello there", 5);
+        const StringUtf8 str(view.begin(), view.end());
+        REQUIRE(str == "Hello");
+    }
+    SECTION("Empty range")
+    {
+        const char8* nothing = nullptr;
+        const StringUtf8 from_null(nothing, nothing);
+        REQUIRE(from_null.IsEmpty());
+
+        const StringUtf8 source("Hello");
+        const StringUtf8 from_same(source.begin(), source.begin());
+        REQUIRE(from_same.IsEmpty());
+        const StringUtf8 from_end(source.end(), source.end());
+        REQUIRE(from_end.IsEmpty());
+    }
+    SECTION("End before start")
+    {
+        const char8* text = "Hello there";
+        REQUIRE_THROWS_AS(StringUtf8(text + 5, text), InvalidArgumentException);
+    }
+    SECTION("Given allocator")
+    {
+        MallocAllocator allocator;
+        const StringUtf8 source(k_heap_text);
+        const StringUtf8 reversed(source.rbegin(), source.rend(), &allocator);
+        REQUIRE(&reversed.GetAllocator() == &allocator);
+        REQUIRE(reversed.GetSize() == 40);
+    }
+    SECTION("Allocator with nothing left")
+    {
+        NullAllocator allocator;
+        const StringUtf8 source(k_heap_text);
+        REQUIRE_THROWS_AS(StringUtf8(source.rbegin(), source.rend(), &allocator), OutOfMemoryException);
+    }
+}
+
+TEST_CASE("A const iterator of a string gives a pointer to const", "[String]")
+{
+    STATIC_REQUIRE(std::is_same_v<StringUtf8::const_iterator::pointer, const char8*>);
+    STATIC_REQUIRE(std::is_same_v<StringUtf8::iterator::pointer, char8*>);
+    STATIC_REQUIRE(std::is_same_v<StringUtf8::const_reverse_iterator::pointer, const char8*>);
+    STATIC_REQUIRE(std::is_same_v<StringViewUtf8::const_iterator::pointer, const char8*>);
+
+    const StringUtf8 str("Hello");
+    STATIC_REQUIRE(std::is_same_v<decltype(str.cbegin().operator->()), const char8*>);
+    STATIC_REQUIRE(std::is_same_v<decltype(str.begin().operator->()), const char8*>);
+    REQUIRE(*str.cbegin().operator->() == 'H');
+    REQUIRE(str.cend() - str.cbegin() == 5);
+}
+
+TEST_CASE("Append part of a view from its end", "[String]")
+{
+    StringUtf8 str("Hello");
+    const StringViewUtf8 other(" there");
+
+    SECTION("The end of the view is a position, with nothing after it")
+    {
+        REQUIRE(str.Append(other, other.GetSize()) == ErrorCode::Success);
+        REQUIRE(str == "Hello");
+        REQUIRE(str.Append(other, other.GetSize(), 0) == ErrorCode::Success);
+        REQUIRE(str == "Hello");
+    }
+    SECTION("Empty view")
+    {
+        REQUIRE(str.Append(StringViewUtf8(), 0) == ErrorCode::Success);
+        REQUIRE(str.Append(StringUtf8(), 0) == ErrorCode::Success);
+        REQUIRE(str == "Hello");
+    }
+    SECTION("Past the end")
+    {
+        REQUIRE(str.Append(other, other.GetSize() + 1) == ErrorCode::OutOfBounds);
+        REQUIRE(str.Append(other, other.GetSize(), 1) == ErrorCode::OutOfBounds);
+        REQUIRE(str.Append(StringViewUtf8(), 1) == ErrorCode::OutOfBounds);
+        REQUIRE(str == "Hello");
+    }
+    SECTION("From inside the view")
+    {
+        REQUIRE(str.Append(other, 1) == ErrorCode::Success);
+        REQUIRE(str == "Hellothere");
+    }
+}
+
+TEST_CASE("Transcode refuses input stored in the output string", "[String]")
+{
+    SECTION("View of the whole output, on the heap")
+    {
+        StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
+        const StringUtf8 before = text.Clone();
+        REQUIRE(Transcode(StringViewUtf8(text), text) == ErrorCode::SelfNotAllowed);
+        REQUIRE(text == before);
+        REQUIRE(Transcode(StringViewUtf8(text), text, InvalidSequencePolicy::Replace) == ErrorCode::SelfNotAllowed);
+        REQUIRE(text == before);
+    }
+    SECTION("The output itself")
+    {
+        StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
+        const StringUtf8 before = text.Clone();
+        REQUIRE(Transcode(text, text) == ErrorCode::SelfNotAllowed);
+        REQUIRE(text == before);
+    }
+    SECTION("View of part of the output")
+    {
+        StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
+        const StringUtf8 before = text.Clone();
+        REQUIRE(Transcode(StringViewUtf8(text.GetData() + 6, 3), text) == ErrorCode::SelfNotAllowed);
+        REQUIRE(text == before);
+    }
+    SECTION("Output stored inline")
+    {
+        StringUtf8 text("abc");
+        REQUIRE(Transcode(StringViewUtf8(text), text) == ErrorCode::SelfNotAllowed);
+        REQUIRE(text == "abc");
+    }
+    SECTION("Another string is fine")
+    {
+        const StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
+        StringUtf8 output;
+        REQUIRE(Transcode(StringViewUtf8(text), output) == ErrorCode::Success);
+        REQUIRE(output == text);
+        StringUtf8 small_output("previous");
+        REQUIRE(Transcode(StringUtf8("abc"), small_output) == ErrorCode::Success);
+        REQUIRE(small_output == "abc");
+    }
+}

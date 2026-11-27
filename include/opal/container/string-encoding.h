@@ -121,7 +121,8 @@ struct EncodingLocale
 
     /**
      * Decodes first sequence detected in the input span and stores the resulting code point into the `out_code_point`.
-     * @param input Input span. Modified to point after decoded data.
+     * @param input Input span. Modified to point after decoded data; left as it was when decoding fails, as is the decoder, so the
+     * same data can be given again with more after it.
      * @param out_code_point Output code point.
      * @return Returns ErrorCode::Success if the decoding was successful, ErrorCode::InvalidArgument if the decoded data does not match rules
      * for the current encoding, ErrorCode::IncompleteSequence if there is not enough input data to decode current code point,
