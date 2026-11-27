@@ -1,6 +1,8 @@
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <string.h>
 
 #include "test-helpers.h"
@@ -4196,32 +4198,108 @@ TEST_CASE("Make string from floating point", "[String]")
         REQUIRE(NumberToString(val, 1) == "2.3");
         REQUIRE(NumberToString(val, 0) == "2");
     }
+    SECTION("Negative and zero")
+    {
+        REQUIRE(NumberToString(-2.5, 2) == "-2.50");
+        REQUIRE(NumberToString(0.0) == "0.000000");
+        REQUIRE(NumberToString(0.0, 0) == "0");
+    }
+    SECTION("Any negative count of decimals means six")
+    {
+        REQUIRE(NumberToString(1.5, -7) == "1.500000");
+    }
+    SECTION("Value with more digits than a small buffer holds")
+    {
+        const StringUtf8 text = NumberToString(1e300, 2);
+        REQUIRE(text.GetSize() == 304);
+        REQUIRE(text[0] == '1');
+        REQUIRE(EndsWith(text, ".00"));
+    }
+    SECTION("Largest value")
+    {
+        const StringUtf8 text = NumberToString(std::numeric_limits<f64>::max());
+        REQUIRE(text.GetSize() == 316);
+        REQUIRE(StartsWith(text, "17976931348623157"));
+        REQUIRE(EndsWith(text, ".000000"));
+    }
+    SECTION("More decimals than a small buffer holds")
+    {
+        const StringUtf8 text = NumberToString(0.5, 500);
+        REQUIRE(text.GetSize() == 502);
+        REQUIRE(StartsWith(text, "0.5000"));
+    }
+    SECTION("Values that are not finite")
+    {
+        REQUIRE(NumberToString(std::numeric_limits<f64>::infinity()) == "inf");
+        REQUIRE(NumberToString(-std::numeric_limits<f64>::infinity()) == "-inf");
+        REQUIRE(NumberToString(std::numeric_limits<f64>::quiet_NaN()) == "nan");
+        REQUIRE(NumberToString(std::numeric_limits<f32>::infinity()) == "inf");
+    }
 }
+
+namespace
+{
+
+template <typename T, typename Text>
+bool ParsesTo(const Text& text, T expected, i32 base = 0)
+{
+    const Expected<T, ErrorCode> result = StringToNumber<T>(text, base);
+    return result.HasValue() && result.GetValue() == expected;
+}
+
+template <typename T, typename Text>
+ErrorCode ParseError(const Text& text, i32 base = 0)
+{
+    return StringToNumber<T>(text, base).GetErrorOr(ErrorCode::Success);
+}
+
+template <typename T, typename Text>
+bool ParsesToFloat(const Text& text, T expected)
+{
+    const Expected<T, ErrorCode> result = StringToNumber<T>(text);
+    return result.HasValue() && result.GetValue() == expected;
+}
+
+template <typename T, typename Text>
+ErrorCode ParseFloatError(const Text& text)
+{
+    return StringToNumber<T>(text).GetErrorOr(ErrorCode::Success);
+}
+
+}  // namespace
 
 TEST_CASE("StringToNumber signed", "[String]")
 {
-    REQUIRE(StringToNumber<i32>("-5") == -5);
-    REQUIRE(StringToNumber<i32>("0343") == 227);
-    REQUIRE(StringToNumber<i64>("2147483648") == 2147483648LL);
-    REQUIRE(StringToNumber<i16>("255") == 255);
-    REQUIRE(StringToNumber<i8>("127") == 127);
+    REQUIRE(ParsesTo<i32>("-5", -5));
+    REQUIRE(ParsesTo<i32>("+5", 5));
+    REQUIRE(ParsesTo<i32>("0343", 227));
+    REQUIRE(ParsesTo<i64>("2147483648", 2147483648LL));
+    REQUIRE(ParsesTo<i16>("255", 255));
+    REQUIRE(ParsesTo<i8>("127", 127));
+    REQUIRE(ParsesTo<i32>("0", 0));
+    REQUIRE(ParsesTo<i32>("-0", 0));
 }
 
 TEST_CASE("StringToNumber unsigned", "[String]")
 {
-    REQUIRE(StringToNumber<u32>("5") == 5);
-    REQUIRE(StringToNumber<u32>("0xFF") == 255);
-    REQUIRE(StringToNumber<u64>("4294967296") == 4294967296ULL);
-    REQUIRE(StringToNumber<u16>("65535") == 65535);
-    REQUIRE(StringToNumber<u8>("200") == 200);
+    REQUIRE(ParsesTo<u32>("5", 5));
+    REQUIRE(ParsesTo<u32>("0xFF", 255));
+    REQUIRE(ParsesTo<u32>("0Xff", 255));
+    REQUIRE(ParsesTo<u64>("4294967296", 4294967296ULL));
+    REQUIRE(ParsesTo<u16>("65535", 65535));
+    REQUIRE(ParsesTo<u8>("200", 200));
+    REQUIRE(ParsesTo<u32>("-0", 0));
 }
 
 TEST_CASE("StringToNumber with explicit base", "[String]")
 {
-    REQUIRE(StringToNumber<u32>("FF", 16) == 255);
-    REQUIRE(StringToNumber<u32>("11111111", 2) == 255);
-    REQUIRE(StringToNumber<u32>("377", 8) == 255);
-    REQUIRE(StringToNumber<i32>("-10", 10) == -10);
+    REQUIRE(ParsesTo<u32>("FF", 255, 16));
+    REQUIRE(ParsesTo<u32>("0xFF", 255, 16));
+    REQUIRE(ParsesTo<u32>("11111111", 255, 2));
+    REQUIRE(ParsesTo<u32>("377", 255, 8));
+    REQUIRE(ParsesTo<i32>("-10", -10, 10));
+    REQUIRE(ParsesTo<i32>("010", 10, 10));
+    REQUIRE(ParsesTo<u32>("zz", 1295, 36));
 }
 
 TEST_CASE("StringToNumber with StringUtf8", "[String]")
@@ -4230,11 +4308,11 @@ TEST_CASE("StringToNumber with StringUtf8", "[String]")
     const StringUtf8 octal("0343");
     const StringUtf8 hex("0xFF");
     const StringUtf8 large("4294967296");
-    REQUIRE(StringToNumber<i32>(negative) == -5);
-    REQUIRE(StringToNumber<i32>(octal) == 227);
-    REQUIRE(StringToNumber<u32>(hex) == 255);
-    REQUIRE(StringToNumber<u64>(large) == 4294967296ULL);
-    REQUIRE(StringToNumber<u32>(StringUtf8("FF"), 16) == 255);
+    REQUIRE(ParsesTo<i32>(negative, -5));
+    REQUIRE(ParsesTo<i32>(octal, 227));
+    REQUIRE(ParsesTo<u32>(hex, 255));
+    REQUIRE(ParsesTo<u64>(large, 4294967296ULL));
+    REQUIRE(ParsesTo<u32>(StringUtf8("FF"), 255, 16));
 }
 
 TEST_CASE("StringToNumber with StringViewUtf8", "[String]")
@@ -4244,10 +4322,10 @@ TEST_CASE("StringToNumber with StringViewUtf8", "[String]")
     const StringViewUtf8 octal(*source + 3, 4);
     const StringViewUtf8 hex(*source + 8, 4);
     const StringViewUtf8 large(*source + 13, 10);
-    REQUIRE(StringToNumber<i32>(negative) == -5);
-    REQUIRE(StringToNumber<i32>(octal) == 227);
-    REQUIRE(StringToNumber<u32>(hex) == 255);
-    REQUIRE(StringToNumber<u64>(large) == 4294967296ULL);
+    REQUIRE(ParsesTo<i32>(negative, -5));
+    REQUIRE(ParsesTo<i32>(octal, 227));
+    REQUIRE(ParsesTo<u32>(hex, 255));
+    REQUIRE(ParsesTo<u64>(large, 4294967296ULL));
 }
 
 TEST_CASE("StringToNumber stops at the end of a view", "[String]")
@@ -4256,27 +4334,169 @@ TEST_CASE("StringToNumber stops at the end of a view", "[String]")
     {
         const StringUtf8 source("12345");
         const StringViewUtf8 view(*source, 2);
-        REQUIRE(StringToNumber<i32>(view) == 12);
+        REQUIRE(ParsesTo<i32>(view, 12));
     }
-    SECTION("View that still fits the internal buffer")
+    SECTION("Long run of leading zeros")
     {
-        StringUtf8 source(62, '0');
-        source.Append("42");
-        const StringViewUtf8 view(*source, 63);
-        REQUIRE(StringToNumber<u64>(view, 10) == 4);
-    }
-    SECTION("View too long for the internal buffer")
-    {
-        StringUtf8 source(63, '0');
-        source.Append("42");
-        const StringViewUtf8 view(*source, 64);
-        REQUIRE(StringToNumber<u64>(view, 10) == 4);
+        StringUtf8 source(200, '0');
+        REQUIRE(source.Append("42") == ErrorCode::Success);
+        REQUIRE(ParsesTo<u64>(StringViewUtf8(*source, 201), 4, 10));
+        REQUIRE(ParsesTo<u64>(source, 42, 10));
     }
     SECTION("View over a buffer with no null terminator")
     {
         const char8 raw[] = {'1', '2', '3'};
         const StringViewUtf8 view(raw, 3);
-        REQUIRE(StringToNumber<i32>(view) == 123);
+        REQUIRE(ParsesTo<i32>(view, 123));
+    }
+}
+
+TEST_CASE("StringToNumber at the limits of the type", "[String]")
+{
+    SECTION("Largest and smallest values")
+    {
+        REQUIRE(ParsesTo<i8>("-128", std::numeric_limits<i8>::min()));
+        REQUIRE(ParsesTo<i8>("127", std::numeric_limits<i8>::max()));
+        REQUIRE(ParsesTo<u8>("255", std::numeric_limits<u8>::max()));
+        REQUIRE(ParsesTo<i32>("-2147483648", std::numeric_limits<i32>::min()));
+        REQUIRE(ParsesTo<i32>("2147483647", std::numeric_limits<i32>::max()));
+        REQUIRE(ParsesTo<i64>("-9223372036854775808", std::numeric_limits<i64>::min()));
+        REQUIRE(ParsesTo<i64>("9223372036854775807", std::numeric_limits<i64>::max()));
+        REQUIRE(ParsesTo<u64>("18446744073709551615", std::numeric_limits<u64>::max()));
+        REQUIRE(ParsesTo<u64>("0xFFFFFFFFFFFFFFFF", std::numeric_limits<u64>::max()));
+    }
+    SECTION("One past the limits")
+    {
+        REQUIRE(ParseError<i8>("128") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseError<i8>("-129") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseError<u8>("256") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseError<u8>("300") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseError<i32>("2147483648") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseError<i32>("-2147483649") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseError<i64>("9223372036854775808") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseError<i64>("-9223372036854775809") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseError<u64>("18446744073709551616") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseError<u64>("99999999999999999999999999") == ErrorCode::OutOfBounds);
+    }
+    SECTION("Negative number for an unsigned type")
+    {
+        REQUIRE(ParseError<u32>("-1") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseError<u64>("-18446744073709551615") == ErrorCode::OutOfBounds);
+    }
+}
+
+TEST_CASE("StringToNumber rejects text that is not a number", "[String]")
+{
+    SECTION("Nothing to read")
+    {
+        REQUIRE(ParseError<i32>("") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<i32>(StringViewUtf8()) == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<i32>(static_cast<const char8*>(nullptr)) == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<i32>("-") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<i32>("+") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<u32>("0x") == ErrorCode::InvalidArgument);
+    }
+    SECTION("Not digits")
+    {
+        REQUIRE(ParseError<i32>("abc") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<i32>("--5") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<i32>("+-5") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<i32>("1.5") == ErrorCode::InvalidArgument);
+    }
+    SECTION("Something after the number")
+    {
+        REQUIRE(ParseError<i32>("12abc") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<i32>("12 ") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<u64>("99999999999999999999999999x") == ErrorCode::InvalidArgument);
+    }
+    SECTION("Space before the number")
+    {
+        REQUIRE(ParseError<i32>(" 12") == ErrorCode::InvalidArgument);
+    }
+    SECTION("Digit the base does not have")
+    {
+        REQUIRE(ParseError<u32>("12", 2) == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<u32>("08") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<u32>("FF", 10) == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<u32>("0xFF", 10) == ErrorCode::InvalidArgument);
+    }
+    SECTION("Base that does not exist")
+    {
+        REQUIRE(ParseError<u32>("1", 1) == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<u32>("1", 37) == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<u32>("1", -10) == ErrorCode::InvalidArgument);
+    }
+}
+
+TEST_CASE("StringToNumber floating point", "[String]")
+{
+    SECTION("Plain numbers")
+    {
+        REQUIRE(ParsesToFloat<f64>("2.5", 2.5));
+        REQUIRE(ParsesToFloat<f64>("-2.5", -2.5));
+        REQUIRE(ParsesToFloat<f64>("+2.5", 2.5));
+        REQUIRE(ParsesToFloat<f64>("42", 42.0));
+        REQUIRE(ParsesToFloat<f64>("0", 0.0));
+        REQUIRE(ParsesToFloat<f64>(".5", 0.5));
+        REQUIRE(ParsesToFloat<f64>("5.", 5.0));
+        REQUIRE(ParsesToFloat<f32>("2.5", 2.5f));
+        REQUIRE(ParsesToFloat<f32>("0.1", 0.1f));
+        REQUIRE(ParsesToFloat<f64>("0.1", 0.1));
+    }
+    SECTION("Exponents")
+    {
+        REQUIRE(ParsesToFloat<f64>("1e3", 1000.0));
+        REQUIRE(ParsesToFloat<f64>("1E3", 1000.0));
+        REQUIRE(ParsesToFloat<f64>("1.5e+2", 150.0));
+        REQUIRE(ParsesToFloat<f64>("25e-2", 0.25));
+        REQUIRE(ParsesToFloat<f64>("1e308", 1e308));
+    }
+    SECTION("String and view")
+    {
+        const StringUtf8 source("2.5 and more");
+        REQUIRE(ParsesToFloat<f64>(StringUtf8("2.5"), 2.5));
+        REQUIRE(ParsesToFloat<f64>(StringViewUtf8(*source, 3), 2.5));
+        REQUIRE(ParsesToFloat<f64>(StringViewUtf8(*source, 1), 2.0));
+    }
+    SECTION("Values that are not finite")
+    {
+        REQUIRE(ParsesToFloat<f64>("inf", std::numeric_limits<f64>::infinity()));
+        REQUIRE(ParsesToFloat<f64>("-inf", -std::numeric_limits<f64>::infinity()));
+        const Expected<f64, ErrorCode> not_a_number = StringToNumber<f64>("nan");
+        REQUIRE(not_a_number.HasValue());
+        REQUIRE(std::isnan(not_a_number.GetValue()));
+    }
+    SECTION("What NumberToString writes reads back")
+    {
+        REQUIRE(ParsesToFloat<f64>(NumberToString(2.25, 2), 2.25));
+        REQUIRE(ParsesToFloat<f64>(NumberToString(-1e300, 0), -1e300));
+        REQUIRE(ParsesToFloat<f64>(NumberToString(std::numeric_limits<f64>::infinity()), std::numeric_limits<f64>::infinity()));
+    }
+    SECTION("Too large or too small for the type")
+    {
+        REQUIRE(ParseFloatError<f64>("1e400") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseFloatError<f64>("-1e400") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseFloatError<f64>("1e-400") == ErrorCode::OutOfBounds);
+        REQUIRE(ParseFloatError<f32>("1e40") == ErrorCode::OutOfBounds);
+        REQUIRE(ParsesToFloat<f64>("1e40", 1e40));
+    }
+    SECTION("Text that is not a number")
+    {
+        REQUIRE(ParseFloatError<f64>("") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>(static_cast<const char8*>(nullptr)) == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("-") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>(".") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("abc") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("1.5abc") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>(" 1.5") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("1.5 ") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("1e") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("1e+") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("1.2.3") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("1,5") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("0x10") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("infinity") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseFloatError<f64>("INF") == ErrorCode::InvalidArgument);
     }
 }
 

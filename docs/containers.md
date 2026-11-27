@@ -383,6 +383,40 @@ Opal::Compare(str1, str2);        // Returns Expected<i32, ErrorCode>
 // Negative: str1 < str2, Zero: equal, Positive: str1 > str2
 ```
 
+### Number Conversion
+
+`NumberToString` and `StringToNumber` convert between numbers and UTF-8 text. Neither depends on the locale: the decimal point is
+always `.`.
+
+```cpp
+Opal::NumberToString(42);                                           // "42"
+Opal::NumberToString(255, Opal::NumberSystemBase::Hexadecimal);     // "FF"
+Opal::NumberToString(Opal::u8{5}, Opal::NumberSystemBase::Binary, true); // "00000101"
+Opal::NumberToString(2.33);                                         // "2.330000", six decimals unless told otherwise
+Opal::NumberToString(2.33, 1);                                      // "2.3"
+```
+
+`StringToNumber` returns `Expected<T, ErrorCode>`. The whole text has to be the number: spaces around it or anything after it is
+`ErrorCode::InvalidArgument`, and a number that does not fit the type is `ErrorCode::OutOfBounds`.
+
+```cpp
+Opal::StringToNumber<Opal::i32>("-5");        // -5
+Opal::StringToNumber<Opal::u32>("0xFF");      // 255, the base comes from the prefix
+Opal::StringToNumber<Opal::u32>("0343");      // 227, a leading 0 is octal
+Opal::StringToNumber<Opal::u32>("0343", 10);  // 343, with the base given
+Opal::StringToNumber<Opal::f64>("2.5e3");     // 2500.0
+Opal::StringToNumber<Opal::u8>("300");        // ErrorCode::OutOfBounds
+Opal::StringToNumber<Opal::i32>("12abc");     // ErrorCode::InvalidArgument
+
+auto port = Opal::StringToNumber<Opal::u16>(text, 10);
+if (!port)
+{
+    return port.GetError();
+}
+```
+
+It takes a `StringUtf8`, a `StringViewUtf8` or a null-terminated string, and the view does not need a terminator.
+
 ### String Hashing
 
 `StringHash<MyString>` provides a hash functor for use with `HashMap`/`HashSet`.

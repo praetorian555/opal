@@ -1376,33 +1376,71 @@ using StringWide = String<char16, EncodingUtf16LE<char16>>;
 /** Useful functions not implemented for all string classes. *************************************/
 /*************************************************************************************************/
 
+namespace Impl
+{
+
+StringUtf8 IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base, u64 min_digit_count);
+StringUtf8 FloatToString(f64 value, i32 decimal_points);
+ErrorCode ParseInteger(const char8* text, u64 size, i32 base, u64& out_magnitude, bool& out_is_negative);
+ErrorCode ParseFloat(const char8* text, u64 size, f32& out_value);
+ErrorCode ParseFloat(const char8* text, u64 size, f64& out_value);
+
+}  // namespace Impl
+
 /**
- * Converts number to a string.
- * @param base Number base system used.
- * @param add_leading_zeros If true add leading zeros in binary, octal and hexadecimal bases for positive numbers up to the bit size of
- * the type.
- * @return Number as a string.
+ * Convert an integer to text. The text is the same under every locale.
+ * @param base Number base system used. A negative number has a minus sign in decimal and is written as the bits of its type in
+ * every other base.
+ * @param add_leading_zeros If true, pad binary, octal and hexadecimal text with zeros up to the bit size of the type.
+ * @return Number as a string, with upper case letters for hexadecimal digits.
  * @throw OutOfMemoryException when default allocator runs out of memory.
  */
 template <Integral T>
 StringUtf8 NumberToString(T value, NumberSystemBase base = NumberSystemBase::Decimal, bool add_leading_zeros = false);
 
+/**
+ * Convert a floating point number to text in fixed notation. The text is the same under every locale, with '.' as the point.
+ * @param decimal_points Number of digits after the point. Six when negative.
+ * @return Number as a string. An infinite value gives "inf" or "-inf" and a value that is not a number gives "nan".
+ * @throw OutOfMemoryException when default allocator runs out of memory.
+ */
 template <FloatingPoint T>
 StringUtf8 NumberToString(T value, i32 decimal_points = -1);
 
 /**
- * Converts a string to an integral type.
+ * Convert text to an integer. The whole text has to be the number: an optional '+' or '-' and then digits, with no spaces around
+ * them and nothing after them. Reads the same under every locale.
  * @tparam T Integral type to convert to.
- * @tparam StringClass String-like type that supports operator* returning a const char pointer (e.g. StringUtf8, StringViewUtf8).
- *         The string does not need to be null-terminated, only the code units it reports are read.
- * @param str String to convert.
- * @param base Number base system used. If 0, the base is auto-detected from the string prefix (0x for hex, 0 for octal, etc.).
- * @return Converted value.
+ * @tparam StringClass String or view of 8-bit code units. It does not need to be null-terminated.
+ * @param str Text to convert.
+ * @param base Number base, from 2 to 36. If 0, the base comes from the text: hexadecimal after "0x", octal after a leading "0" and
+ * decimal otherwise. Base 16 also allows the "0x".
+ * @return The number. ErrorCode::InvalidArgument if the text is not a number in that base, or the base is not one of those above.
+ * ErrorCode::OutOfBounds if the number does not fit in T.
  */
 template <Integral T, StringLike StringClass>
-T StringToNumber(const StringClass& str, i32 base = 0);
+[[nodiscard]] Expected<T, ErrorCode> StringToNumber(const StringClass& str, i32 base = 0);
+
+/** As above, for a null-terminated string. A nullptr is ErrorCode::InvalidArgument. */
 template <Integral T>
-T StringToNumber(const char8* str, i32 base = 0);
+[[nodiscard]] Expected<T, ErrorCode> StringToNumber(const char8* str, i32 base = 0);
+
+/**
+ * Convert text to a floating point number. The whole text has to be the number: an optional '+' or '-', then decimal digits with
+ * an optional '.' among them and an optional exponent, or "inf" or "nan". No spaces around it and nothing after it. Reads the
+ * same under every locale.
+ * @tparam T Floating point type to convert to.
+ * @tparam StringClass String or view of 8-bit code units. It does not need to be null-terminated.
+ * @param str Text to convert.
+ * @return The number nearest to the text. ErrorCode::InvalidArgument if the text is not a number. ErrorCode::OutOfBounds if the
+ * number is too large for T, or too small to tell from zero.
+ */
+template <FloatingPoint T, StringLike StringClass>
+[[nodiscard]] Expected<T, ErrorCode> StringToNumber(const StringClass& str);
+
+/** As above, for a null-terminated string. A nullptr is ErrorCode::InvalidArgument. */
+template <FloatingPoint T>
+[[nodiscard]] Expected<T, ErrorCode> StringToNumber(const char8* str);
 
 };  // namespace Opal
 
@@ -4036,265 +4074,113 @@ bool Opal::SplitToArray(const StringClass& str, const StringClass& delimiter, Dy
 namespace Opal::Impl
 {
 
-template <typename T>
-void ToBinary(Opal::StringUtf8& out_str, T number, bool leading_zeros)
+template <Opal::Integral T>
+Opal::Expected<T, Opal::ErrorCode> ParseIntegerAs(const char8* text, u64 size, i32 base)
 {
-    constexpr Opal::i32 k_max_digit_count = sizeof(T) * 8;
-    size_t count = 0;
-    while (number != 0 && count < k_max_digit_count)
+    u64 magnitude = 0;
+    bool is_negative = false;
+    const ErrorCode error = ParseInteger(text, size, base, magnitude, is_negative);
+    if (error != ErrorCode::Success)
     {
-        char digit = number & 0x01 ? '1' : '0';
-        out_str.At(count++) = digit;
-        number >>= 1;
+        return error;
     }
-    while (count < k_max_digit_count && leading_zeros)
+    constexpr u64 k_bit_count = sizeof(T) * 8;
+    if constexpr (SignedIntegral<T>)
     {
-        out_str.At(count++) = '0';
+        const u64 max = ~u64{0} >> (65 - k_bit_count);
+        if (magnitude > (is_negative ? max + 1 : max))
+        {
+            return ErrorCode::OutOfBounds;
+        }
     }
-    if (count == 0)
+    else
     {
-        out_str.At(0) = '0';
+        const u64 max = ~u64{0} >> (64 - k_bit_count);
+        if (magnitude > max || (is_negative && magnitude != 0))
+        {
+            return ErrorCode::OutOfBounds;
+        }
     }
-    out_str.Trim();
-    out_str.Reverse();
+    return static_cast<T>(is_negative ? u64{0} - magnitude : magnitude);
 }
 
-template <typename T>
-Opal::StringUtf8 GetFormat(Opal::NumberSystemBase number_system_base, bool add_leading_zeros)
+template <Opal::FloatingPoint T>
+Opal::Expected<T, Opal::ErrorCode> ParseFloatAs(const char8* text, u64 size)
 {
-    constexpr size_t k_type_size = sizeof(T);
-    StringUtf8 out_str("%");
-    if (add_leading_zeros && number_system_base != NumberSystemBase::Decimal)
+    T value = 0;
+    const ErrorCode error = ParseFloat(text, size, value);
+    if (error != ErrorCode::Success)
     {
-        const i32 width = number_system_base == NumberSystemBase::Hexadecimal ? static_cast<i32>(k_type_size * 2)
-                                                                             : static_cast<i32>((k_type_size * 8 + 2) / 3);
-        out_str += "0";
-        // Appended by pointer: StringView, which appending a string goes through, is not defined yet at this point of the header.
-        const StringUtf8 digits = NumberToString(width);
-        out_str += *digits;
+        return error;
     }
-    if constexpr (k_type_size == 8)
-    {
-        switch (number_system_base)
-        {
-            case NumberSystemBase::Octal:
-                out_str += PRIo64;
-                break;
-            case NumberSystemBase::Hexadecimal:
-                out_str += PRIX64;
-                break;
-            case NumberSystemBase::Decimal:
-            {
-                if constexpr (Opal::SignedIntegral<T>)
-                {
-                    out_str += PRId64;
-                    break;
-                }
-                else
-                {
-                    out_str += PRIu64;
-                    break;
-                }
-            }
-            default:
-                // NumberSystemBase::Binary is the only other value, and NumberToString handles it without a printf format.
-                OPAL_ASSERT(false, "No printf format for this number system base");
-                break;
-        }
-    }
-    else if constexpr (k_type_size == 4)
-    {
-        switch (number_system_base)
-        {
-            case NumberSystemBase::Octal:
-                out_str += PRIo32;
-                break;
-            case NumberSystemBase::Hexadecimal:
-                out_str += PRIX32;
-                break;
-            case NumberSystemBase::Decimal:
-            {
-                if constexpr (Opal::SignedIntegral<T>)
-                {
-                    out_str += PRId32;
-                    break;
-                }
-                else
-                {
-                    out_str += PRIu32;
-                    break;
-                }
-            }
-            default:
-                // NumberSystemBase::Binary is the only other value, and NumberToString handles it without a printf format.
-                OPAL_ASSERT(false, "No printf format for this number system base");
-                break;
-        }
-    }
-    else if constexpr (k_type_size == 2)
-    {
-        switch (number_system_base)
-        {
-            case NumberSystemBase::Octal:
-                out_str += PRIo16;
-                break;
-            case NumberSystemBase::Hexadecimal:
-                out_str += PRIX16;
-                break;
-            case NumberSystemBase::Decimal:
-            {
-                if constexpr (Opal::SignedIntegral<T>)
-                {
-                    out_str += PRId16;
-                    break;
-                }
-                else
-                {
-                    out_str += PRIu16;
-                    break;
-                }
-            }
-            default:
-                // NumberSystemBase::Binary is the only other value, and NumberToString handles it without a printf format.
-                OPAL_ASSERT(false, "No printf format for this number system base");
-                break;
-        }
-    }
-    else if constexpr (k_type_size == 1)
-    {
-        switch (number_system_base)
-        {
-            case NumberSystemBase::Octal:
-                out_str += PRIo8;
-                break;
-            case NumberSystemBase::Hexadecimal:
-                out_str += PRIX8;
-                break;
-            case NumberSystemBase::Decimal:
-            {
-                if constexpr (Opal::SignedIntegral<T>)
-                {
-                    out_str += PRId8;
-                    break;
-                }
-                else
-                {
-                    out_str += PRIu8;
-                    break;
-                }
-            }
-            default:
-                // NumberSystemBase::Binary is the only other value, and NumberToString handles it without a printf format.
-                OPAL_ASSERT(false, "No printf format for this number system base");
-                break;
-        }
-    }
-    return out_str;
+    return value;
 }
+
 }  // namespace Opal::Impl
 
 template <Opal::Integral T>
 Opal::StringUtf8 Opal::NumberToString(T value, NumberSystemBase base, bool add_leading_zeros)
 {
-    StringUtf8 str(256, 0);
-    if (base == NumberSystemBase::Binary)
+    constexpr u64 k_bit_count = sizeof(T) * 8;
+    const u64 bits = static_cast<u64>(value);
+    if (base == NumberSystemBase::Decimal)
     {
-        Impl::ToBinary(str, value, add_leading_zeros);
+        bool is_negative = false;
+        if constexpr (SignedIntegral<T>)
+        {
+            is_negative = value < 0;
+        }
+        return Impl::IntegerToString(is_negative ? u64{0} - bits : bits, is_negative, base, 0);
     }
-    else
+    u64 min_digit_count = 0;
+    if (add_leading_zeros)
     {
-        StringUtf8 format = Impl::GetFormat<T>(base, add_leading_zeros);
-#if defined(OPAL_COMPILER_MSVC)
-        sprintf_s(*str, str.GetSize(), *format, value);
-#else
-        OPAL_START_DISABLE_WARNINGS
-        OPAL_DISABLE_WARNING("-Wformat-nonliteral")
-        snprintf(*str, str.GetSize(), *format, value);
-        OPAL_END_DISABLE_WARNINGS
-#endif
+        switch (base)
+        {
+            case NumberSystemBase::Binary:
+                min_digit_count = k_bit_count;
+                break;
+            case NumberSystemBase::Octal:
+                min_digit_count = (k_bit_count + 2) / 3;
+                break;
+            default:
+                min_digit_count = k_bit_count / 4;
+                break;
+        }
     }
-    str.Trim();
-    return str;
+    return Impl::IntegerToString(bits & (~u64{0} >> (64 - k_bit_count)), false, base, min_digit_count);
 }
 
 template <Opal::FloatingPoint T>
 Opal::StringUtf8 Opal::NumberToString(T value, i32 decimal_points)
 {
-    StringUtf8 str(256, 0);
-    StringUtf8 format("%");
-    if (decimal_points != -1)
-    {
-        // Appended by pointer: StringView, which appending a string goes through, is not defined yet at this point of the header.
-        const StringUtf8 digits = NumberToString(decimal_points);
-        format += ".";
-        format += *digits;
-    }
-    if constexpr (sizeof(T) == 8)
-    {
-        format += "lf";
-    }
-    else
-    {
-        format += "f";
-    }
-#if defined(OPAL_COMPILER_MSVC)
-    sprintf_s(*str, str.GetSize(), *format, value);
-#else
-    OPAL_START_DISABLE_WARNINGS
-    OPAL_DISABLE_WARNING("-Wformat-nonliteral")
-    OPAL_DISABLE_WARNING("-Wdouble-promotion")
-    snprintf(*str, str.GetSize(), *format, value);
-    OPAL_END_DISABLE_WARNINGS
-#endif
-    str.Trim();
-    return str;
+    return Impl::FloatToString(static_cast<f64>(value), decimal_points);
 }
 
 template <Opal::Integral T, Opal::StringLike StringClass>
-T Opal::StringToNumber(const StringClass& str, i32 base)
+Opal::Expected<T, Opal::ErrorCode> Opal::StringToNumber(const StringClass& str, i32 base)
 {
     static_assert(k_is_same_value<typename StringClass::value_type, char8>, "StringToNumber only supports 8-bit code units");
-    constexpr u64 k_stack_buffer_size = 64;
-    const u64 size = str.GetSize();
-    char8 stack_buffer[k_stack_buffer_size];
-    StringUtf8 heap_buffer;
-    const char8* terminated = stack_buffer;
-    if (size < k_stack_buffer_size)
-    {
-        if (size > 0)
-        {
-            memcpy(stack_buffer, *str, size);
-        }
-        stack_buffer[size] = 0;
-    }
-    else
-    {
-        heap_buffer = StringUtf8(*str, size);
-        terminated = *heap_buffer;
-    }
-    char* end = nullptr;
-    if constexpr (SignedIntegral<T>)
-    {
-        return Narrow<T>(strtoll(terminated, &end, base));
-    }
-    else
-    {
-        return Narrow<T>(strtoull(terminated, &end, base));
-    }
+    return Impl::ParseIntegerAs<T>(str.GetData(), str.GetSize(), base);
 }
 
 template <Opal::Integral T>
-T Opal::StringToNumber(const char8* str, i32 base)
+Opal::Expected<T, Opal::ErrorCode> Opal::StringToNumber(const char8* str, i32 base)
 {
-    char* end = nullptr;
-    if constexpr (SignedIntegral<T>)
-    {
-        return Narrow<T>(strtoll(str, &end, base));
-    }
-    else
-    {
-        return Narrow<T>(strtoull(str, &end, base));
-    }
+    return Impl::ParseIntegerAs<T>(str, GetStringLength(str), base);
+}
+
+template <Opal::FloatingPoint T, Opal::StringLike StringClass>
+Opal::Expected<T, Opal::ErrorCode> Opal::StringToNumber(const StringClass& str)
+{
+    static_assert(k_is_same_value<typename StringClass::value_type, char8>, "StringToNumber only supports 8-bit code units");
+    return Impl::ParseFloatAs<T>(str.GetData(), str.GetSize());
+}
+
+template <Opal::FloatingPoint T>
+Opal::Expected<T, Opal::ErrorCode> Opal::StringToNumber(const char8* str)
+{
+    return Impl::ParseFloatAs<T>(str, GetStringLength(str));
 }
 
 // String's members take StringView, so a caller needs it complete. string-view.h includes this header first, so whichever of the two
