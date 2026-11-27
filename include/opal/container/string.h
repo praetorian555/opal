@@ -1171,8 +1171,8 @@ typename StringClass::size_type Find(const StringClass& haystack, const typename
  * @tparam StringClass String type to search in.
  * @param haystack String to search in.
  * @param needle String or view to search for, in the encoding of the haystack.
- * @param start_pos Position in the haystack to start searching from. Search will start from right to left. If start_pos is greater than
- * the size of the haystack, the entire haystack will be searched.
+ * @param start_pos Last position in the haystack at which a match may begin. Searching goes from there towards the front. If it is
+ * past the last position a match could begin at, the entire haystack will be searched.
  * @return Position of the last occurrence of the needle in the haystack. If the needle is not found, returns StringClass::k_npos. If needle
  * is empty, returns start_pos or if start_pos is larger than or equal to the size of the string the size of haystack will be returned.
  */
@@ -1185,8 +1185,8 @@ typename StringClass::size_type ReverseFind(const StringClass& haystack, typenam
  * @tparam StringClass String type to search in.
  * @param haystack String to search in.
  * @param needle String to search for.
- * @param start_pos Position in the haystack to start searching from. Search will start from right to left. If start_pos is greater than
- * or equal to the size of the haystack, the entire haystack will be searched.
+ * @param start_pos Last position in the haystack at which a match may begin. Searching goes from there towards the front. If it is
+ * past the last position a match could begin at, the entire haystack will be searched.
  * @param needle_count Number of code units to search for in the needle. Includes the null-terminator characters. If needle_count is
  * equal to StringClass::k_npos, the entire needle will be searched for until the first null-terminator character.
  * @return Position of the last occurrence of the needle in the haystack. If the needle is not found, returns StringClass::k_npos. If needle
@@ -1202,8 +1202,8 @@ typename StringClass::size_type ReverseFind(const StringClass& haystack, const t
  * @tparam StringClass String type to search in.
  * @param haystack String to search in.
  * @param ch Character to search for.
- * @param start_pos Position in the haystack to start searching from. Search will start from right to left. If start_pos is greater than
- * the size of the haystack, the entire haystack will be searched.
+ * @param start_pos Last position in the haystack at which a match may begin. Searching goes from there towards the front. If it is
+ * past the last position a match could begin at, the entire haystack will be searched.
  * @return Position of the last occurrence of the character in the haystack. If the character is not found, returns StringClass::k_npos. If
  * haystack is empty, returns StringClass::k_npos.
  */
@@ -3715,15 +3715,13 @@ typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, c
     {
         return start_pos >= haystack.GetSize() ? haystack.GetSize() : start_pos;
     }
-    if (start_pos >= haystack.GetSize())
-    {
-        start_pos = haystack.GetSize();
-    }
-    if (needle_count > start_pos + 1)
+    if (needle_count > haystack.GetSize())
     {
         return StringClass::k_npos;
     }
-    for (typename StringClass::size_type haystack_pos = start_pos - needle_count; haystack_pos != StringClass::k_npos; --haystack_pos)
+    const typename StringClass::size_type last_start = haystack.GetSize() - needle_count;
+    for (typename StringClass::size_type haystack_pos = start_pos < last_start ? start_pos : last_start;
+         haystack_pos != StringClass::k_npos; --haystack_pos)
     {
         bool is_found = true;
         for (typename StringClass::size_type needle_pos = 0; needle_pos < needle_count; ++needle_pos)

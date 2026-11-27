@@ -2989,12 +2989,12 @@ TEST_CASE("Reverse Find", "[String]")
             auto result = ReverseFind(str, search, 12);
             REQUIRE(result == 11);
         }
-        SECTION("Not enough string is left for search")
+        SECTION("Match that begins before the start position and ends after it")
         {
             const StringLocale str("Hello there");
             const StringLocale search("Hello");
             auto result = ReverseFind(str, search, 2);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == 0);
         }
         SECTION("Search success")
         {
@@ -3051,11 +3051,11 @@ TEST_CASE("Reverse Find", "[String]")
             auto result = ReverseFind(str, "", 12);
             REQUIRE(result == 11);
         }
-        SECTION("Not enough string is left for search")
+        SECTION("Match that begins before the start position and ends after it")
         {
             const StringLocale str("Hello there");
             auto result = ReverseFind(str, "Hello", 2);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == 0);
         }
         SECTION("Search success")
         {
@@ -6905,5 +6905,67 @@ TEST_CASE("String free functions take a string, a view or a literal as their sec
         REQUIRE((needle_str + needle_str) == "rightright");
         REQUIRE((needle_str + "!") == "right!");
         REQUIRE(("!" + needle_str) == "!right");
+    }
+}
+
+TEST_CASE("ReverseFind start position is the last place a match may begin", "[String]")
+{
+    SECTION("One code unit as a string")
+    {
+        const StringUtf8 str("Hello there");
+        REQUIRE(ReverseFind(str, "e", 10) == 10);
+        REQUIRE(ReverseFind(str, "e", 9) == 8);
+        REQUIRE(ReverseFind(str, "e", 8) == 8);
+        REQUIRE(ReverseFind(str, "e", 7) == 1);
+        REQUIRE(ReverseFind(str, "e", 1) == 1);
+        REQUIRE(ReverseFind(str, "e", 0) == StringUtf8::k_npos);
+    }
+    SECTION("String, view and code unit agree at every start position")
+    {
+        const StringUtf8 str("Hello there");
+        const StringViewUtf8 view(str);
+        for (u64 start_pos = 0; start_pos <= str.GetSize() + 2; ++start_pos)
+        {
+            const u64 expected = ReverseFind(str, 'e', start_pos);
+            REQUIRE(ReverseFind(str, "e", start_pos) == expected);
+            REQUIRE(ReverseFind(str, StringViewUtf8("e"), start_pos) == expected);
+            REQUIRE(ReverseFind(view, StringUtf8("e"), start_pos) == expected);
+            REQUIRE(ReverseFind(view, 'e', start_pos) == expected);
+        }
+    }
+    SECTION("Longer needle")
+    {
+        const StringUtf8 str("Hello Hello there");
+        REQUIRE(ReverseFind(str, "Hello", 6) == 6);
+        REQUIRE(ReverseFind(str, "Hello", 5) == 0);
+        REQUIRE(ReverseFind(str, "Hello", 0) == 0);
+        REQUIRE(ReverseFind(str, "there", 20) == 12);
+        REQUIRE(ReverseFind(str, "there", 12) == 12);
+        REQUIRE(ReverseFind(str, "there", 11) == StringUtf8::k_npos);
+    }
+    SECTION("Needle as long as the haystack, or longer")
+    {
+        const StringUtf8 str("Hello");
+        REQUIRE(ReverseFind(str, "Hello") == 0);
+        REQUIRE(ReverseFind(str, "Hello", 0) == 0);
+        REQUIRE(ReverseFind(str, "Hello!") == StringUtf8::k_npos);
+        REQUIRE(ReverseFind(str, "Hello!", 0) == StringUtf8::k_npos);
+        REQUIRE(ReverseFind(StringUtf8(), "a", 0) == StringUtf8::k_npos);
+    }
+    SECTION("Same answer as the standard string gives")
+    {
+        const std::string reference("Hello Hello there, hello");
+        const StringUtf8 str(reference.c_str());
+        const char8* needles[] = {"Hello", "hello", "e", "lo H", "there", "x", "Hello Hello there, hello", ""};
+        for (const char8* needle : needles)
+        {
+            for (u64 start_pos = 0; start_pos <= str.GetSize() + 2; ++start_pos)
+            {
+                const u64 expected = static_cast<u64>(reference.rfind(needle, static_cast<size_t>(start_pos)));
+                REQUIRE(ReverseFind(str, needle, start_pos) == expected);
+                REQUIRE(ReverseFind(str, StringViewUtf8(needle), start_pos) == expected);
+            }
+            REQUIRE(ReverseFind(str, needle) == static_cast<u64>(reference.rfind(needle)));
+        }
     }
 }
