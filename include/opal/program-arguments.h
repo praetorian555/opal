@@ -157,7 +157,7 @@ struct TypedProgramArgumentDefinitionBase : ProgramArgumentDefinition
                 }
                 else if constexpr (Integral<T>)
                 {
-                    result.PushBack(NumberToString(val));
+                    result.PushBack(NumberToString(val).GetValue());
                 }
             }
         }
@@ -489,7 +489,7 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
                 if constexpr (SameAs<E, StringUtf8>)
                     result.PushBack(Opal::Clone(val));
                 else if constexpr (Integral<E>)
-                    result.PushBack(NumberToString(val));
+                    result.PushBack(NumberToString(val).GetValue());
             }
         }
         else if (m_possible_value_mappings.GetSize() != 0)

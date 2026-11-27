@@ -424,6 +424,20 @@ Opal::NumberToString(2.33);                                         // "2.330000
 Opal::NumberToString(2.33, 1);                                      // "2.3"
 ```
 
+`NumberToString` returns `Expected<StringUtf8, ErrorCode>`: `ErrorCode::OutOfMemory` when the text needs memory the allocator does
+not have. Text of up to 23 characters is stored in the string itself and takes none, which covers every integer in decimal, so
+there the value can be taken without a check:
+
+```cpp
+Opal::StringUtf8 count = Opal::NumberToString(items.GetSize()).GetValue();
+
+auto bits = Opal::NumberToString(mask, Opal::NumberSystemBase::Binary, true, &frame_allocator);
+if (!bits)
+{
+    return bits.GetError();
+}
+```
+
 `StringToNumber` returns `Expected<T, ErrorCode>`. The whole text has to be the number: spaces around it or anything after it is
 `ErrorCode::InvalidArgument`, and a number that does not fit the type is `ErrorCode::OutOfBounds`.
 
@@ -452,8 +466,8 @@ which means the default allocator as it does for a string constructor. What the 
 `Split` hands back is not on the allocator of the string it was cut from.
 
 ```cpp
-Opal::StringUtf8 text = Opal::NumberToString(42, Opal::NumberSystemBase::Decimal, false, &frame_allocator);
-Opal::StringUtf8 ratio = Opal::NumberToString(0.25, 2, &frame_allocator);
+auto text = Opal::NumberToString(42, Opal::NumberSystemBase::Decimal, false, &frame_allocator);
+auto ratio = Opal::NumberToString(0.25, 2, &frame_allocator);
 auto tail = Opal::GetSubString(path, 5, Opal::StringUtf8::k_npos, &frame_allocator);
 
 Opal::StringUtf8 key, value;

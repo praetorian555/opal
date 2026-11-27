@@ -3930,78 +3930,78 @@ TEST_CASE("Make string from i64", "[String]")
 {
     SECTION("Binary")
     {
-        StringUtf8 str = NumberToString(5ll, NumberSystemBase::Binary);
+        StringUtf8 str = NumberToString(5ll, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "101");
-        str = NumberToString(-5ll, NumberSystemBase::Binary);
+        str = NumberToString(-5ll, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "1111111111111111111111111111111111111111111111111111111111111011");
-        str = NumberToString(12345678ll, NumberSystemBase::Binary);
+        str = NumberToString(12345678ll, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "101111000110000101001110");
-        str = NumberToString(-12345678ll, NumberSystemBase::Binary);
+        str = NumberToString(-12345678ll, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "1111111111111111111111111111111111111111010000111001111010110010");
-        str = NumberToString(std::numeric_limits<i64>::min(), NumberSystemBase::Binary);
+        str = NumberToString(std::numeric_limits<i64>::min(), NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "1000000000000000000000000000000000000000000000000000000000000000");
-        str = NumberToString(std::numeric_limits<i64>::max(), NumberSystemBase::Binary);
+        str = NumberToString(std::numeric_limits<i64>::max(), NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "111111111111111111111111111111111111111111111111111111111111111");
-        str = NumberToString(0ll, NumberSystemBase::Binary);
+        str = NumberToString(0ll, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "0");
-        str = NumberToString(-0ll, NumberSystemBase::Binary);
+        str = NumberToString(-0ll, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Octal")
     {
-        StringUtf8 str = NumberToString(5ll, NumberSystemBase::Octal);
+        StringUtf8 str = NumberToString(5ll, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(-5ll, NumberSystemBase::Octal);
+        str = NumberToString(-5ll, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "1777777777777777777773");
-        str = NumberToString(12345678ll, NumberSystemBase::Octal);
+        str = NumberToString(12345678ll, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "57060516");
-        str = NumberToString(-12345678ll, NumberSystemBase::Octal);
+        str = NumberToString(-12345678ll, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "1777777777777720717262");
-        str = NumberToString(std::numeric_limits<i64>::min(), NumberSystemBase::Octal);
+        str = NumberToString(std::numeric_limits<i64>::min(), NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "1000000000000000000000");
-        str = NumberToString(std::numeric_limits<i64>::max(), NumberSystemBase::Octal);
+        str = NumberToString(std::numeric_limits<i64>::max(), NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "777777777777777777777");
-        str = NumberToString(0ll, NumberSystemBase::Octal);
+        str = NumberToString(0ll, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "0");
-        str = NumberToString(-0ll, NumberSystemBase::Octal);
+        str = NumberToString(-0ll, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Decimal")
     {
-        StringUtf8 str = NumberToString(5ll);
+        StringUtf8 str = NumberToString(5ll).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(-5ll);
+        str = NumberToString(-5ll).GetValue();
         REQUIRE(str == "-5");
-        str = NumberToString(12345678ll);
+        str = NumberToString(12345678ll).GetValue();
         REQUIRE(str == "12345678");
-        str = NumberToString(-12345678ll);
+        str = NumberToString(-12345678ll).GetValue();
         REQUIRE(str == "-12345678");
-        str = NumberToString(std::numeric_limits<i64>::min());
+        str = NumberToString(std::numeric_limits<i64>::min()).GetValue();
         REQUIRE(str == "-9223372036854775808");
-        str = NumberToString(std::numeric_limits<i64>::max());
+        str = NumberToString(std::numeric_limits<i64>::max()).GetValue();
         REQUIRE(str == "9223372036854775807");
-        str = NumberToString(0ll);
+        str = NumberToString(0ll).GetValue();
         REQUIRE(str == "0");
-        str = NumberToString(-0ll);
+        str = NumberToString(-0ll).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Hexadecimal")
     {
-        StringUtf8 str = NumberToString(5ll, NumberSystemBase::Hexadecimal);
+        StringUtf8 str = NumberToString(5ll, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString<i64>(-5ll, NumberSystemBase::Hexadecimal);
+        str = NumberToString<i64>(-5ll, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "FFFFFFFFFFFFFFFB");
-        str = NumberToString(12345678ll, NumberSystemBase::Hexadecimal);
+        str = NumberToString(12345678ll, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "BC614E");
-        str = NumberToString(-12345678ll, NumberSystemBase::Hexadecimal);
+        str = NumberToString(-12345678ll, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "FFFFFFFFFF439EB2");
-        str = NumberToString(std::numeric_limits<i64>::min(), NumberSystemBase::Hexadecimal);
+        str = NumberToString(std::numeric_limits<i64>::min(), NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "8000000000000000");
-        str = NumberToString(std::numeric_limits<i64>::max(), NumberSystemBase::Hexadecimal);
+        str = NumberToString(std::numeric_limits<i64>::max(), NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "7FFFFFFFFFFFFFFF");
-        str = NumberToString(0ll, NumberSystemBase::Hexadecimal);
+        str = NumberToString(0ll, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "0");
-        str = NumberToString(-0ll, NumberSystemBase::Hexadecimal);
+        str = NumberToString(-0ll, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "0");
     }
 }
@@ -4010,78 +4010,78 @@ TEST_CASE("Make string from i32", "[String]")
 {
     SECTION("Binary")
     {
-        StringUtf8 str = NumberToString(5, NumberSystemBase::Binary);
+        StringUtf8 str = NumberToString(5, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "101");
-        str = NumberToString(-5, NumberSystemBase::Binary);
+        str = NumberToString(-5, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "11111111111111111111111111111011");
-        str = NumberToString(12345678, NumberSystemBase::Binary);
+        str = NumberToString(12345678, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "101111000110000101001110");
-        str = NumberToString(-12345678, NumberSystemBase::Binary);
+        str = NumberToString(-12345678, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "11111111010000111001111010110010");
-        str = NumberToString(std::numeric_limits<i32>::min(), NumberSystemBase::Binary);
+        str = NumberToString(std::numeric_limits<i32>::min(), NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "10000000000000000000000000000000");
-        str = NumberToString(std::numeric_limits<i32>::max(), NumberSystemBase::Binary);
+        str = NumberToString(std::numeric_limits<i32>::max(), NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "1111111111111111111111111111111");
-        str = NumberToString(0, NumberSystemBase::Binary);
+        str = NumberToString(0, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "0");
-        str = NumberToString(-0, NumberSystemBase::Binary);
+        str = NumberToString(-0, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Octal")
     {
-        StringUtf8 str = NumberToString(5, NumberSystemBase::Octal);
+        StringUtf8 str = NumberToString(5, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(-5, NumberSystemBase::Octal);
+        str = NumberToString(-5, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "37777777773");
-        str = NumberToString(12345678, NumberSystemBase::Octal);
+        str = NumberToString(12345678, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "57060516");
-        str = NumberToString(-12345678, NumberSystemBase::Octal);
+        str = NumberToString(-12345678, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "37720717262");
-        str = NumberToString(std::numeric_limits<i32>::min(), NumberSystemBase::Octal);
+        str = NumberToString(std::numeric_limits<i32>::min(), NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "20000000000");
-        str = NumberToString(std::numeric_limits<i32>::max(), NumberSystemBase::Octal);
+        str = NumberToString(std::numeric_limits<i32>::max(), NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "17777777777");
-        str = NumberToString(0, NumberSystemBase::Octal);
+        str = NumberToString(0, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "0");
-        str = NumberToString(-0, NumberSystemBase::Octal);
+        str = NumberToString(-0, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Decimal")
     {
-        StringUtf8 str = NumberToString(5);
+        StringUtf8 str = NumberToString(5).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(-5);
+        str = NumberToString(-5).GetValue();
         REQUIRE(str == "-5");
-        str = NumberToString(12345678);
+        str = NumberToString(12345678).GetValue();
         REQUIRE(str == "12345678");
-        str = NumberToString(-12345678);
+        str = NumberToString(-12345678).GetValue();
         REQUIRE(str == "-12345678");
-        str = NumberToString(std::numeric_limits<i32>::min());
+        str = NumberToString(std::numeric_limits<i32>::min()).GetValue();
         REQUIRE(str == "-2147483648");
-        str = NumberToString(std::numeric_limits<i32>::max());
+        str = NumberToString(std::numeric_limits<i32>::max()).GetValue();
         REQUIRE(str == "2147483647");
-        str = NumberToString(0);
+        str = NumberToString(0).GetValue();
         REQUIRE(str == "0");
-        str = NumberToString(-0);
+        str = NumberToString(-0).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Hexadecimal")
     {
-        StringUtf8 str = NumberToString(5, NumberSystemBase::Hexadecimal);
+        StringUtf8 str = NumberToString(5, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(-5, NumberSystemBase::Hexadecimal);
+        str = NumberToString(-5, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "FFFFFFFB");
-        str = NumberToString(12345678, NumberSystemBase::Hexadecimal);
+        str = NumberToString(12345678, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "BC614E");
-        str = NumberToString(-12345678, NumberSystemBase::Hexadecimal);
+        str = NumberToString(-12345678, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "FF439EB2");
-        str = NumberToString(std::numeric_limits<i32>::min(), NumberSystemBase::Hexadecimal);
+        str = NumberToString(std::numeric_limits<i32>::min(), NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "80000000");
-        str = NumberToString(std::numeric_limits<i32>::max(), NumberSystemBase::Hexadecimal);
+        str = NumberToString(std::numeric_limits<i32>::max(), NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "7FFFFFFF");
-        str = NumberToString(0, NumberSystemBase::Hexadecimal);
+        str = NumberToString(0, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "0");
-        str = NumberToString(-0, NumberSystemBase::Hexadecimal);
+        str = NumberToString(-0, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "0");
     }
 }
@@ -4090,46 +4090,46 @@ TEST_CASE("Make string from u64", "[String]")
 {
     SECTION("Binary")
     {
-        StringUtf8 str = NumberToString(5ull, NumberSystemBase::Binary);
+        StringUtf8 str = NumberToString(5ull, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "101");
-        str = NumberToString(12345678ull, NumberSystemBase::Binary);
+        str = NumberToString(12345678ull, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "101111000110000101001110");
-        str = NumberToString(std::numeric_limits<u64>::max(), NumberSystemBase::Binary);
+        str = NumberToString(std::numeric_limits<u64>::max(), NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "1111111111111111111111111111111111111111111111111111111111111111");
-        str = NumberToString(0ull, NumberSystemBase::Binary);
+        str = NumberToString(0ull, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Octal")
     {
-        StringUtf8 str = NumberToString(5ull, NumberSystemBase::Octal);
+        StringUtf8 str = NumberToString(5ull, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(12345678ull, NumberSystemBase::Octal);
+        str = NumberToString(12345678ull, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "57060516");
-        str = NumberToString(std::numeric_limits<u64>::max(), NumberSystemBase::Octal);
+        str = NumberToString(std::numeric_limits<u64>::max(), NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "1777777777777777777777");
-        str = NumberToString(0ull, NumberSystemBase::Octal);
+        str = NumberToString(0ull, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Decimal")
     {
-        StringUtf8 str = NumberToString(5ull);
+        StringUtf8 str = NumberToString(5ull).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(12345678ull);
+        str = NumberToString(12345678ull).GetValue();
         REQUIRE(str == "12345678");
-        str = NumberToString(std::numeric_limits<u64>::max());
+        str = NumberToString(std::numeric_limits<u64>::max()).GetValue();
         REQUIRE(str == "18446744073709551615");
-        str = NumberToString(0ull);
+        str = NumberToString(0ull).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Hexadecimal")
     {
-        StringUtf8 str = NumberToString(5ull, NumberSystemBase::Hexadecimal);
+        StringUtf8 str = NumberToString(5ull, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(12345678ull, NumberSystemBase::Hexadecimal);
+        str = NumberToString(12345678ull, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "BC614E");
-        str = NumberToString(std::numeric_limits<u64>::max(), NumberSystemBase::Hexadecimal);
+        str = NumberToString(std::numeric_limits<u64>::max(), NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "FFFFFFFFFFFFFFFF");
-        str = NumberToString(0ull, NumberSystemBase::Hexadecimal);
+        str = NumberToString(0ull, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "0");
     }
 }
@@ -4138,46 +4138,46 @@ TEST_CASE("Make string from u32", "[String]")
 {
     SECTION("Binary")
     {
-        StringUtf8 str = NumberToString(5u, NumberSystemBase::Binary);
+        StringUtf8 str = NumberToString(5u, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "101");
-        str = NumberToString(12345678u, NumberSystemBase::Binary);
+        str = NumberToString(12345678u, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "101111000110000101001110");
-        str = NumberToString(std::numeric_limits<u32>::max(), NumberSystemBase::Binary);
+        str = NumberToString(std::numeric_limits<u32>::max(), NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "11111111111111111111111111111111");
-        str = NumberToString(0u, NumberSystemBase::Binary);
+        str = NumberToString(0u, NumberSystemBase::Binary).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Octal")
     {
-        StringUtf8 str = NumberToString(5u, NumberSystemBase::Octal);
+        StringUtf8 str = NumberToString(5u, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(12345678u, NumberSystemBase::Octal);
+        str = NumberToString(12345678u, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "57060516");
-        str = NumberToString(std::numeric_limits<u32>::max(), NumberSystemBase::Octal);
+        str = NumberToString(std::numeric_limits<u32>::max(), NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "37777777777");
-        str = NumberToString(0u, NumberSystemBase::Octal);
+        str = NumberToString(0u, NumberSystemBase::Octal).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Decimal")
     {
-        StringUtf8 str = NumberToString(5u);
+        StringUtf8 str = NumberToString(5u).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(12345678u);
+        str = NumberToString(12345678u).GetValue();
         REQUIRE(str == "12345678");
-        str = NumberToString(std::numeric_limits<u32>::max());
+        str = NumberToString(std::numeric_limits<u32>::max()).GetValue();
         REQUIRE(str == "4294967295");
-        str = NumberToString(0u);
+        str = NumberToString(0u).GetValue();
         REQUIRE(str == "0");
     }
     SECTION("Hexadecimal")
     {
-        StringUtf8 str = NumberToString(5u, NumberSystemBase::Hexadecimal);
+        StringUtf8 str = NumberToString(5u, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "5");
-        str = NumberToString(12345678u, NumberSystemBase::Hexadecimal);
+        str = NumberToString(12345678u, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "BC614E");
-        str = NumberToString(std::numeric_limits<u32>::max(), NumberSystemBase::Hexadecimal);
+        str = NumberToString(std::numeric_limits<u32>::max(), NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "FFFFFFFF");
-        str = NumberToString(0u, NumberSystemBase::Hexadecimal);
+        str = NumberToString(0u, NumberSystemBase::Hexadecimal).GetValue();
         REQUIRE(str == "0");
     }
 }
@@ -4187,53 +4187,53 @@ TEST_CASE("Make string from floating point", "[String]")
     SECTION("32 bit")
     {
         const f32 val = 2.33f;
-        REQUIRE(NumberToString(val) == "2.330000");
-        REQUIRE(NumberToString(val, 1) == "2.3");
-        REQUIRE(NumberToString(val, 0) == "2");
+        REQUIRE(NumberToString(val).GetValue() == "2.330000");
+        REQUIRE(NumberToString(val, 1).GetValue() == "2.3");
+        REQUIRE(NumberToString(val, 0).GetValue() == "2");
     }
     SECTION("64 bit")
     {
         const f64 val = 2.33;
-        REQUIRE(NumberToString(val) == "2.330000");
-        REQUIRE(NumberToString(val, 1) == "2.3");
-        REQUIRE(NumberToString(val, 0) == "2");
+        REQUIRE(NumberToString(val).GetValue() == "2.330000");
+        REQUIRE(NumberToString(val, 1).GetValue() == "2.3");
+        REQUIRE(NumberToString(val, 0).GetValue() == "2");
     }
     SECTION("Negative and zero")
     {
-        REQUIRE(NumberToString(-2.5, 2) == "-2.50");
-        REQUIRE(NumberToString(0.0) == "0.000000");
-        REQUIRE(NumberToString(0.0, 0) == "0");
+        REQUIRE(NumberToString(-2.5, 2).GetValue() == "-2.50");
+        REQUIRE(NumberToString(0.0).GetValue() == "0.000000");
+        REQUIRE(NumberToString(0.0, 0).GetValue() == "0");
     }
     SECTION("Any negative count of decimals means six")
     {
-        REQUIRE(NumberToString(1.5, -7) == "1.500000");
+        REQUIRE(NumberToString(1.5, -7).GetValue() == "1.500000");
     }
     SECTION("Value with more digits than a small buffer holds")
     {
-        const StringUtf8 text = NumberToString(1e300, 2);
+        const StringUtf8 text = NumberToString(1e300, 2).GetValue();
         REQUIRE(text.GetSize() == 304);
         REQUIRE(text[0] == '1');
         REQUIRE(EndsWith(text, ".00"));
     }
     SECTION("Largest value")
     {
-        const StringUtf8 text = NumberToString(std::numeric_limits<f64>::max());
+        const StringUtf8 text = NumberToString(std::numeric_limits<f64>::max()).GetValue();
         REQUIRE(text.GetSize() == 316);
         REQUIRE(StartsWith(text, "17976931348623157"));
         REQUIRE(EndsWith(text, ".000000"));
     }
     SECTION("More decimals than a small buffer holds")
     {
-        const StringUtf8 text = NumberToString(0.5, 500);
+        const StringUtf8 text = NumberToString(0.5, 500).GetValue();
         REQUIRE(text.GetSize() == 502);
         REQUIRE(StartsWith(text, "0.5000"));
     }
     SECTION("Values that are not finite")
     {
-        REQUIRE(NumberToString(std::numeric_limits<f64>::infinity()) == "inf");
-        REQUIRE(NumberToString(-std::numeric_limits<f64>::infinity()) == "-inf");
-        REQUIRE(NumberToString(std::numeric_limits<f64>::quiet_NaN()) == "nan");
-        REQUIRE(NumberToString(std::numeric_limits<f32>::infinity()) == "inf");
+        REQUIRE(NumberToString(std::numeric_limits<f64>::infinity()).GetValue() == "inf");
+        REQUIRE(NumberToString(-std::numeric_limits<f64>::infinity()).GetValue() == "-inf");
+        REQUIRE(NumberToString(std::numeric_limits<f64>::quiet_NaN()).GetValue() == "nan");
+        REQUIRE(NumberToString(std::numeric_limits<f32>::infinity()).GetValue() == "inf");
     }
 }
 
@@ -4468,9 +4468,9 @@ TEST_CASE("StringToNumber floating point", "[String]")
     }
     SECTION("What NumberToString writes reads back")
     {
-        REQUIRE(ParsesToFloat<f64>(NumberToString(2.25, 2), 2.25));
-        REQUIRE(ParsesToFloat<f64>(NumberToString(-1e300, 0), -1e300));
-        REQUIRE(ParsesToFloat<f64>(NumberToString(std::numeric_limits<f64>::infinity()), std::numeric_limits<f64>::infinity()));
+        REQUIRE(ParsesToFloat<f64>(NumberToString(2.25, 2).GetValue(), 2.25));
+        REQUIRE(ParsesToFloat<f64>(NumberToString(-1e300, 0).GetValue(), -1e300));
+        REQUIRE(ParsesToFloat<f64>(NumberToString(std::numeric_limits<f64>::infinity()).GetValue(), std::numeric_limits<f64>::infinity()));
     }
     SECTION("Too large or too small for the type")
     {
@@ -5872,65 +5872,65 @@ TEST_CASE("NumberToString with leading zeros", "[String]")
 {
     SECTION("8-bit binary with leading zeros")
     {
-        StringUtf8 str = NumberToString(static_cast<u8>(5), NumberSystemBase::Binary, true);
+        StringUtf8 str = NumberToString(static_cast<u8>(5), NumberSystemBase::Binary, true).GetValue();
         REQUIRE(str == "00000101");
     }
     SECTION("16-bit binary with leading zeros")
     {
-        StringUtf8 str = NumberToString(static_cast<u16>(5), NumberSystemBase::Binary, true);
+        StringUtf8 str = NumberToString(static_cast<u16>(5), NumberSystemBase::Binary, true).GetValue();
         REQUIRE(str == "0000000000000101");
     }
     SECTION("32-bit binary with leading zeros")
     {
-        StringUtf8 str = NumberToString(static_cast<u32>(1), NumberSystemBase::Binary, true);
+        StringUtf8 str = NumberToString(static_cast<u32>(1), NumberSystemBase::Binary, true).GetValue();
         REQUIRE(str == "00000000000000000000000000000001");
     }
     SECTION("64-bit binary with leading zeros")
     {
-        StringUtf8 str = NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true);
+        StringUtf8 str = NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true).GetValue();
         REQUIRE(str == "0000000000000000000000000000000000000000000000000000000000000001");
     }
     SECTION("Binary without leading zeros")
     {
-        StringUtf8 str = NumberToString(static_cast<u8>(5), NumberSystemBase::Binary, false);
+        StringUtf8 str = NumberToString(static_cast<u8>(5), NumberSystemBase::Binary, false).GetValue();
         REQUIRE(str == "101");
     }
     SECTION("Zero value with leading zeros")
     {
-        StringUtf8 str = NumberToString(static_cast<u8>(0), NumberSystemBase::Binary, true);
+        StringUtf8 str = NumberToString(static_cast<u8>(0), NumberSystemBase::Binary, true).GetValue();
         REQUIRE(str == "00000000");
     }
     SECTION("Hexadecimal with leading zeros")
     {
-        REQUIRE(NumberToString(static_cast<u8>(0xAB), NumberSystemBase::Hexadecimal, true) == "AB");
-        REQUIRE(NumberToString(static_cast<u16>(0xAB), NumberSystemBase::Hexadecimal, true) == "00AB");
-        REQUIRE(NumberToString(static_cast<u32>(0xAB), NumberSystemBase::Hexadecimal, true) == "000000AB");
-        REQUIRE(NumberToString(static_cast<u64>(0xAB), NumberSystemBase::Hexadecimal, true) == "00000000000000AB");
-        REQUIRE(NumberToString(static_cast<u32>(0), NumberSystemBase::Hexadecimal, true) == "00000000");
+        REQUIRE(NumberToString(static_cast<u8>(0xAB), NumberSystemBase::Hexadecimal, true).GetValue() == "AB");
+        REQUIRE(NumberToString(static_cast<u16>(0xAB), NumberSystemBase::Hexadecimal, true).GetValue() == "00AB");
+        REQUIRE(NumberToString(static_cast<u32>(0xAB), NumberSystemBase::Hexadecimal, true).GetValue() == "000000AB");
+        REQUIRE(NumberToString(static_cast<u64>(0xAB), NumberSystemBase::Hexadecimal, true).GetValue() == "00000000000000AB");
+        REQUIRE(NumberToString(static_cast<u32>(0), NumberSystemBase::Hexadecimal, true).GetValue() == "00000000");
     }
     SECTION("Hexadecimal without leading zeros")
     {
-        REQUIRE(NumberToString(static_cast<u32>(0xAB), NumberSystemBase::Hexadecimal, false) == "AB");
+        REQUIRE(NumberToString(static_cast<u32>(0xAB), NumberSystemBase::Hexadecimal, false).GetValue() == "AB");
     }
     SECTION("Octal with leading zeros")
     {
-        REQUIRE(NumberToString(static_cast<u8>(5), NumberSystemBase::Octal, true) == "005");
-        REQUIRE(NumberToString(static_cast<u16>(5), NumberSystemBase::Octal, true) == "000005");
-        REQUIRE(NumberToString(static_cast<u32>(5), NumberSystemBase::Octal, true) == "00000000005");
-        REQUIRE(NumberToString(static_cast<u64>(5), NumberSystemBase::Octal, true) == "0000000000000000000005");
+        REQUIRE(NumberToString(static_cast<u8>(5), NumberSystemBase::Octal, true).GetValue() == "005");
+        REQUIRE(NumberToString(static_cast<u16>(5), NumberSystemBase::Octal, true).GetValue() == "000005");
+        REQUIRE(NumberToString(static_cast<u32>(5), NumberSystemBase::Octal, true).GetValue() == "00000000005");
+        REQUIRE(NumberToString(static_cast<u64>(5), NumberSystemBase::Octal, true).GetValue() == "0000000000000000000005");
     }
     SECTION("Octal without leading zeros")
     {
-        REQUIRE(NumberToString(static_cast<u32>(5), NumberSystemBase::Octal, false) == "5");
+        REQUIRE(NumberToString(static_cast<u32>(5), NumberSystemBase::Octal, false).GetValue() == "5");
     }
     SECTION("A value that already fills the width is unchanged")
     {
-        REQUIRE(NumberToString(std::numeric_limits<u32>::max(), NumberSystemBase::Hexadecimal, true) == "FFFFFFFF");
-        REQUIRE(NumberToString(std::numeric_limits<u32>::max(), NumberSystemBase::Octal, true) == "37777777777");
+        REQUIRE(NumberToString(std::numeric_limits<u32>::max(), NumberSystemBase::Hexadecimal, true).GetValue() == "FFFFFFFF");
+        REQUIRE(NumberToString(std::numeric_limits<u32>::max(), NumberSystemBase::Octal, true).GetValue() == "37777777777");
     }
     SECTION("Decimal ignores leading zeros")
     {
-        REQUIRE(NumberToString(static_cast<u32>(5), NumberSystemBase::Decimal, true) == "5");
+        REQUIRE(NumberToString(static_cast<u32>(5), NumberSystemBase::Decimal, true).GetValue() == "5");
     }
 }
 
@@ -6622,39 +6622,33 @@ TEST_CASE("String free functions build on the allocator they are given", "[Strin
 
     SECTION("NumberToString with an integer")
     {
-        const StringUtf8 text = NumberToString(42, NumberSystemBase::Decimal, false, &allocator);
+        const StringUtf8 text = NumberToString(42, NumberSystemBase::Decimal, false, &allocator).GetValue();
         REQUIRE(text == "42");
         REQUIRE(&text.GetAllocator() == given);
-        REQUIRE(&NumberToString(42).GetAllocator() == defaulted);
+        REQUIRE(&NumberToString(42).GetValue().GetAllocator() == defaulted);
     }
     SECTION("NumberToString with an integer too long to store inline")
     {
-        const StringUtf8 text = NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &allocator);
+        const StringUtf8 text = NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &allocator).GetValue();
         REQUIRE(text.GetSize() == 64);
         REQUIRE(&text.GetAllocator() == given);
     }
     SECTION("NumberToString with a floating point number")
     {
-        const StringUtf8 text = NumberToString(2.5, 1, &allocator);
+        const StringUtf8 text = NumberToString(2.5, 1, &allocator).GetValue();
         REQUIRE(text == "2.5");
         REQUIRE(&text.GetAllocator() == given);
-        REQUIRE(&NumberToString(0.5, 500, &allocator).GetAllocator() == given);
-        REQUIRE(&NumberToString(std::numeric_limits<f64>::quiet_NaN(), -1, &allocator).GetAllocator() == given);
-        REQUIRE(&NumberToString(std::numeric_limits<f64>::infinity(), -1, &allocator).GetAllocator() == given);
-        REQUIRE(&NumberToString(2.5).GetAllocator() == defaulted);
+        REQUIRE(&NumberToString(0.5, 500, &allocator).GetValue().GetAllocator() == given);
+        REQUIRE(&NumberToString(std::numeric_limits<f64>::quiet_NaN(), -1, &allocator).GetValue().GetAllocator() == given);
+        REQUIRE(&NumberToString(std::numeric_limits<f64>::infinity(), -1, &allocator).GetValue().GetAllocator() == given);
+        REQUIRE(&NumberToString(2.5).GetValue().GetAllocator() == defaulted);
     }
     SECTION("NumberToString takes nothing from the default allocator")
     {
         NullAllocator null_allocator;
         PushDefault push_default(&null_allocator);
-        REQUIRE(NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &allocator).GetSize() == 64);
-        REQUIRE(NumberToString(0.5, 500, &allocator).GetSize() == 502);
-    }
-    SECTION("NumberToString raises when the given allocator has nothing left")
-    {
-        NullAllocator null_allocator;
-        REQUIRE_THROWS_AS(NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &null_allocator), OutOfMemoryException);
-        REQUIRE_THROWS_AS(NumberToString(0.5, 500, &null_allocator), OutOfMemoryException);
+        REQUIRE(NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &allocator).GetValue().GetSize() == 64);
+        REQUIRE(NumberToString(0.5, 500, &allocator).GetValue().GetSize() == 502);
     }
     SECTION("GetSubString")
     {
@@ -7215,5 +7209,215 @@ TEST_CASE("Transcode refuses input stored in the output string", "[String]")
         StringUtf8 small_output("previous");
         REQUIRE(Transcode(StringUtf8("abc"), small_output) == ErrorCode::Success);
         REQUIRE(small_output == "abc");
+    }
+}
+
+TEST_CASE("GetSubString reports a failed allocation", "[String]")
+{
+    NullAllocator allocator;
+    const StringUtf8 str(k_heap_text);
+
+    SECTION("Free function")
+    {
+        Expected<StringUtf8, ErrorCode> result = GetSubString(str, 0, 30, &allocator);
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
+    }
+    SECTION("Member function")
+    {
+        Expected<StringUtf8, ErrorCode> result = str.GetSubString(5, 30, &allocator);
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
+    }
+    SECTION("A part that fits inline needs no memory")
+    {
+        Expected<StringUtf8, ErrorCode> result = GetSubString(str, 0, 10, &allocator);
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue() == "0123456789");
+    }
+    SECTION("A position past the end is still the error reported")
+    {
+        REQUIRE(GetSubString(str, 41, 30, &allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
+    }
+}
+
+TEST_CASE("Split reports a part it could not allocate", "[String]")
+{
+    NullAllocator allocator;
+    const StringUtf8 str("a first part too long to store inline::a second part too long to store inline");
+
+    SECTION("Split")
+    {
+        StringUtf8 first("before");
+        StringUtf8 second("before");
+        REQUIRE_FALSE(Split(str, "::", first, second, &allocator));
+        REQUIRE(first == "before");
+        REQUIRE(second == "before");
+    }
+    SECTION("Split without the delimiter in the string")
+    {
+        StringUtf8 first("before");
+        StringUtf8 second("before");
+        REQUIRE_FALSE(Split(str, "##", first, second, &allocator));
+        REQUIRE(first == "before");
+        REQUIRE(second == "before");
+    }
+    SECTION("SplitToArray")
+    {
+        DynamicArray<StringUtf8> parts;
+        REQUIRE_FALSE(SplitToArray(str, "::", parts, &allocator));
+        REQUIRE(parts.IsEmpty());
+    }
+    SECTION("Parts that fit inline need no memory")
+    {
+        const StringUtf8 short_str("left::right");
+        StringUtf8 first;
+        StringUtf8 second;
+        REQUIRE(Split(short_str, "::", first, second, &allocator));
+        REQUIRE(first == "left");
+        REQUIRE(second == "right");
+    }
+}
+
+TEST_CASE("Create from part of another string", "[String]")
+{
+    const StringUtf8 source("Hello there");
+
+    SECTION("From a position")
+    {
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(source, 6);
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue() == "there");
+    }
+    SECTION("From the start")
+    {
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(source, 0);
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue() == source);
+    }
+    SECTION("From the end")
+    {
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(source, source.GetSize());
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue().IsEmpty());
+    }
+    SECTION("Past the end")
+    {
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(source, source.GetSize() + 1);
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == ErrorCode::OutOfBounds);
+    }
+    SECTION("Given allocator")
+    {
+        MallocAllocator allocator;
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(StringUtf8(k_heap_text), 5, &allocator);
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue().GetSize() == 35);
+        REQUIRE(&result.GetValue().GetAllocator() == &allocator);
+    }
+    SECTION("Allocator with nothing left")
+    {
+        NullAllocator allocator;
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(StringUtf8(k_heap_text), 5, &allocator);
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
+    }
+    SECTION("Same text as the constructor gives")
+    {
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(source, 3);
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue() == StringUtf8(source, 3));
+    }
+}
+
+TEST_CASE("Create from iterators", "[String]")
+{
+    const StringUtf8 source("Hello there");
+
+    SECTION("Pointers")
+    {
+        const char8* text = "Hello there";
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(text, text + 5);
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue() == "Hello");
+    }
+    SECTION("Iterators of a string")
+    {
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(source.begin() + 6, source.end());
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue() == "there");
+    }
+    SECTION("Reverse iterators")
+    {
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(source.rbegin(), source.rend());
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue() == "ereht olleH");
+    }
+    SECTION("Empty range")
+    {
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(source.begin(), source.begin());
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue().IsEmpty());
+    }
+    SECTION("End before start")
+    {
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(source.end(), source.begin());
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == ErrorCode::InvalidArgument);
+    }
+    SECTION("Given allocator")
+    {
+        MallocAllocator allocator;
+        const StringUtf8 long_source(k_heap_text);
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(long_source.rbegin(), long_source.rend(), &allocator);
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue().GetSize() == 40);
+        REQUIRE(&result.GetValue().GetAllocator() == &allocator);
+    }
+    SECTION("Allocator with nothing left")
+    {
+        NullAllocator allocator;
+        const StringUtf8 long_source(k_heap_text);
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(long_source.begin(), long_source.end(), &allocator);
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
+    }
+}
+
+TEST_CASE("NumberToString reports a failed allocation", "[String]")
+{
+    SECTION("Allocator with nothing left")
+    {
+        NullAllocator allocator;
+        REQUIRE(NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &allocator).GetErrorOr(ErrorCode::Success) ==
+                ErrorCode::OutOfMemory);
+        REQUIRE(NumberToString(0.5, 500, &allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
+        REQUIRE(NumberToString(1e300, 2, &allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
+    }
+    SECTION("Text that fits inline needs no memory")
+    {
+        NullAllocator allocator;
+        Expected<StringUtf8, ErrorCode> integer = NumberToString(-1234567890, NumberSystemBase::Decimal, false, &allocator);
+        REQUIRE(integer.HasValue());
+        REQUIRE(integer.GetValue() == "-1234567890");
+        Expected<StringUtf8, ErrorCode> smallest =
+            NumberToString(std::numeric_limits<i64>::min(), NumberSystemBase::Decimal, false, &allocator);
+        REQUIRE(smallest.HasValue());
+        REQUIRE(smallest.GetValue() == "-9223372036854775808");
+        Expected<StringUtf8, ErrorCode> real = NumberToString(2.5, 3, &allocator);
+        REQUIRE(real.HasValue());
+        REQUIRE(real.GetValue() == "2.500");
+        REQUIRE(NumberToString(std::numeric_limits<f64>::infinity(), -1, &allocator).HasValue());
+    }
+    SECTION("Given allocator")
+    {
+        MallocAllocator allocator;
+        Expected<StringUtf8, ErrorCode> integer = NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &allocator);
+        REQUIRE(integer.HasValue());
+        REQUIRE(&integer.GetValue().GetAllocator() == &allocator);
+        Expected<StringUtf8, ErrorCode> real = NumberToString(0.5, 500, &allocator);
+        REQUIRE(real.HasValue());
+        REQUIRE(real.GetValue().GetSize() == 502);
+        REQUIRE(&real.GetValue().GetAllocator() == &allocator);
     }
 }

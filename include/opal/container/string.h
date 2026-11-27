@@ -269,18 +269,22 @@ public:
      */
     String(std::initializer_list<CodeUnitType> init_list, allocator_type* allocator = nullptr);
 
-    /** The string does not copy. Use Clone to make an owning copy, or move it. */
     /**
      * Build a string the way the matching constructor does, reporting a failed allocation instead of throwing it. Use these when
      * the allocator is budgeted and running out is an outcome to branch on.
-     * @return The string, or ErrorCode::OutOfMemory. The (str, count) overload reports ErrorCode::InvalidArgument for a null str
-     *         with a non-zero count.
+     * @return The string, or ErrorCode::OutOfMemory. What the matching constructor raises for its arguments is reported as well:
+     *         ErrorCode::InvalidArgument for a null str with a non-zero count or an end iterator that comes before the start one,
+     *         ErrorCode::OutOfBounds for a pos greater than the size of other.
      */
     [[nodiscard]] static Expected<String, ErrorCode> Create(size_type count, CodeUnitType value, allocator_type* allocator = nullptr);
     [[nodiscard]] static Expected<String, ErrorCode> Create(const CodeUnitType* str, size_type count, allocator_type* allocator = nullptr);
     [[nodiscard]] static Expected<String, ErrorCode> Create(const CodeUnitType* str, allocator_type* allocator = nullptr);
+    [[nodiscard]] static Expected<String, ErrorCode> Create(const String& other, size_type pos, allocator_type* allocator = nullptr);
     [[nodiscard]] static Expected<String, ErrorCode> Create(std::initializer_list<CodeUnitType> init_list,
                                                             allocator_type* allocator = nullptr);
+    template <typename InputIt>
+        requires RandomAccessIterator<InputIt>
+    [[nodiscard]] static Expected<String, ErrorCode> Create(InputIt start, InputIt end, allocator_type* allocator = nullptr);
 
     /**
      * Create a deep copy of this string, reporting a failed allocation instead of throwing it.
@@ -289,6 +293,7 @@ public:
      */
     [[nodiscard]] Expected<String, ErrorCode> TryClone(AllocatorBase* allocator = nullptr) const;
 
+    /** The string does not copy. Use Clone to make an owning copy, or move it. */
     String(const String& other) = delete;
     String& operator=(const String& other) = delete;
 
@@ -568,7 +573,7 @@ public:
      * @param count Number of code units to include. If count is equal to k_npos, or reaches past the end, the rest of the string is used.
      * @param allocator Allocator to use for the result. If nullptr, the default allocator will be used.
      * @return Sub-string in case of a success. ErrorCode::OutOfBounds if start_pos is greater than the size of the string.
-     * @throw OutOfMemoryException when there is no more memory.
+     * ErrorCode::OutOfMemory if the sub-string could not be allocated.
      */
     [[nodiscard]] Expected<String, ErrorCode> GetSubString(size_type start_pos = 0, size_type count = k_npos,
                                                            allocator_type* allocator = nullptr) const;
@@ -871,6 +876,9 @@ private:
     ErrorCode Construct(allocator_type* alloc, size_type count, CodeUnitType value);
     ErrorCode Construct(allocator_type* alloc, const CodeUnitType* str, size_type count);
     ErrorCode Construct(allocator_type* alloc, std::initializer_list<CodeUnitType> init_list);
+    template <typename InputIt>
+        requires RandomAccessIterator<InputIt>
+    ErrorCode ConstructFromRange(allocator_type* alloc, InputIt start, InputIt end);
 
     // Builds the initial storage for a string of exactly count code units and writes the terminator.
     // The code units themselves are left uninitialized. Only valid on a freshly default-initialized
@@ -1098,7 +1106,7 @@ Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass:
 
 /**
  * @brief Join two operands into a new string. The result uses the allocator of the string among them, the left one when both are
- * strings.
+ * strings. An operator has nothing to return a code through, so use TryClone and Append when the failure matters.
  * @throw OutOfMemoryException when there is no more memory.
  */
 template <OwningStringLike StringClass>
@@ -1245,6 +1253,7 @@ ErrorCode Transcode(const InputStringClass& input, OutputStringClass& output, In
  * @param allocator Allocator to use for allocating the result. If nullptr, the default allocator will be used. Ignored when StringClass
  * is a view, in which case the result is a view into the same buffer and nothing is allocated.
  * @return Substring in case of a success. ErrorCode::OutOfBounds if start_pos is greater than the size of the string.
+ * ErrorCode::OutOfMemory if the substring could not be allocated.
  */
 template <StringLike StringClass>
 Expected<StringClass, ErrorCode> GetSubString(const StringClass& str, typename StringClass::size_type start_pos = 0,
@@ -1329,7 +1338,8 @@ bool Contains(const StringClass& str, const typename StringClass::value_type& ch
  * @param allocator Allocator the two parts are built on, whatever allocator first and second had before. If nullptr, the default
  * allocator will be used. Ignored when StringClass is a view.
  * @return Returns true if delimiter is found and there are no errors extracting two parts of the string,
- * false otherwise. An empty delimiter never matches, in which case first receives the whole string.
+ * false otherwise. An empty delimiter never matches, in which case first receives the whole string. A part that could not be
+ * allocated is such an error, and leaves first or second as it was.
  */
 template <StringLike StringClass>
 bool Split(const StringClass& str, typename StringClass::view_type delimiter, StringClass& first, StringClass& second,
@@ -1368,8 +1378,9 @@ using StringWide = String<char16, EncodingUtf16LE<char16>>;
 namespace Impl
 {
 
-StringUtf8 IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base, u64 min_digit_count, AllocatorBase* allocator);
-StringUtf8 FloatToString(f64 value, i32 decimal_points, AllocatorBase* allocator);
+Expected<StringUtf8, ErrorCode> IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base, u64 min_digit_count,
+                                                AllocatorBase* allocator);
+Expected<StringUtf8, ErrorCode> FloatToString(f64 value, i32 decimal_points, AllocatorBase* allocator);
 ErrorCode ParseInteger(const char8* text, u64 size, i32 base, u64& out_magnitude, bool& out_is_negative);
 ErrorCode ParseFloat(const char8* text, u64 size, f32& out_value);
 ErrorCode ParseFloat(const char8* text, u64 size, f64& out_value);
@@ -1382,22 +1393,22 @@ ErrorCode ParseFloat(const char8* text, u64 size, f64& out_value);
  * every other base.
  * @param add_leading_zeros If true, pad binary, octal and hexadecimal text with zeros up to the bit size of the type.
  * @param allocator Allocator the string is built on. If nullptr, the default allocator will be used.
- * @return Number as a string, with upper case letters for hexadecimal digits.
- * @throw OutOfMemoryException when the allocator runs out of memory.
+ * @return Number as a string, with upper case letters for hexadecimal digits. ErrorCode::OutOfMemory if the allocator has no memory
+ * for it, which only text too long to be stored in the string itself needs: no decimal number is.
  */
 template <Integral T>
-StringUtf8 NumberToString(T value, NumberSystemBase base = NumberSystemBase::Decimal, bool add_leading_zeros = false,
-                          AllocatorBase* allocator = nullptr);
+[[nodiscard]] Expected<StringUtf8, ErrorCode> NumberToString(T value, NumberSystemBase base = NumberSystemBase::Decimal,
+                                                             bool add_leading_zeros = false, AllocatorBase* allocator = nullptr);
 
 /**
  * Convert a floating point number to text in fixed notation. The text is the same under every locale, with '.' as the point.
  * @param decimal_points Number of digits after the point. Six when negative.
  * @param allocator Allocator the string is built on. If nullptr, the default allocator will be used.
  * @return Number as a string. An infinite value gives "inf" or "-inf" and a value that is not a number gives "nan".
- * @throw OutOfMemoryException when the allocator runs out of memory.
+ * ErrorCode::OutOfMemory if the allocator has no memory for it, which only text too long to be stored in the string itself needs.
  */
 template <FloatingPoint T>
-StringUtf8 NumberToString(T value, i32 decimal_points = -1, AllocatorBase* allocator = nullptr);
+[[nodiscard]] Expected<StringUtf8, ErrorCode> NumberToString(T value, i32 decimal_points = -1, AllocatorBase* allocator = nullptr);
 
 /**
  * Convert text to an integer. The whole text has to be the number: an optional '+' or '-' and then digits, with no spaces around
@@ -1602,25 +1613,44 @@ CLASS_HEADER::String(String&& other) noexcept
 TEMPLATE_HEADER
 template <typename InputIt>
     requires Opal::RandomAccessIterator<InputIt>
-CLASS_HEADER::String(InputIt start, InputIt end, allocator_type* allocator)
+Opal::ErrorCode CLASS_HEADER::ConstructFromRange(allocator_type* alloc, InputIt start, InputIt end)
 {
-    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
-    InitSmall(allocator, 0);
-    m_storage.raw[0] = 0;
     if (end < start)
     {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "end comes before start"));
+        return ErrorCode::InvalidArgument;
     }
     const size_type count = static_cast<size_type>(end - start);
-    if (InitStorage(allocator, count) != ErrorCode::Success) [[unlikely]]
+    const ErrorCode error = InitStorage(alloc, count);
+    if (error != ErrorCode::Success) [[unlikely]]
     {
-        OPAL_RAISE(OutOfMemoryException(allocator->GetName(), count));
+        return error;
     }
     value_type* buf = GetData();
     for (size_type i = 0; i < count; ++i)
     {
         buf[i] = *start;
         ++start;
+    }
+    return ErrorCode::Success;
+}
+
+TEMPLATE_HEADER
+template <typename InputIt>
+    requires Opal::RandomAccessIterator<InputIt>
+CLASS_HEADER::String(InputIt start, InputIt end, allocator_type* allocator)
+{
+    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
+    InitSmall(allocator, 0);
+    m_storage.raw[0] = 0;
+    const ErrorCode error = ConstructFromRange(allocator, start, end);
+    if (error == ErrorCode::InvalidArgument)
+    {
+        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "end comes before start"));
+    }
+    if (error != ErrorCode::Success) [[unlikely]]
+    {
+        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
+        OPAL_RAISE(OutOfMemoryException(allocator->GetName(), static_cast<size_type>(end - start)));
     }
 }
 
@@ -1668,6 +1698,30 @@ TEMPLATE_HEADER
 Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(const CodeUnitType* str, allocator_type* allocator)
 {
     return Create(str, GetStringLength(str), allocator);
+}
+
+TEMPLATE_HEADER
+Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(const String& other, size_type pos, allocator_type* allocator)
+{
+    if (pos > other.GetSize())
+    {
+        return ErrorCode::OutOfBounds;
+    }
+    return Create(other.GetData() + pos, other.GetSize() - pos, allocator);
+}
+
+TEMPLATE_HEADER
+template <typename InputIt>
+    requires Opal::RandomAccessIterator<InputIt>
+Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(InputIt start, InputIt end, allocator_type* allocator)
+{
+    String out(allocator);
+    const ErrorCode error = out.ConstructFromRange(out.GetAllocatorPtr(), start, end);
+    if (error != ErrorCode::Success) [[unlikely]]
+    {
+        return error;
+    }
+    return out;
 }
 
 TEMPLATE_HEADER
@@ -3796,7 +3850,7 @@ Opal::Expected<StringClass, Opal::ErrorCode> Opal::GetSubString(const StringClas
     }
     else
     {
-        return ReturnType(StringClass(str.GetData() + start_pos, count, allocator));
+        return StringClass::Create(str.GetData() + start_pos, count, allocator);
     }
 }
 
@@ -3900,7 +3954,11 @@ bool Opal::Split(const StringClass& str, typename StringClass::view_type delimit
         }
         else
         {
-            first = str.Clone(allocator == nullptr ? GetDefaultAllocator() : allocator);
+            auto whole = str.TryClone(allocator == nullptr ? GetDefaultAllocator() : allocator);
+            if (whole.HasValue())
+            {
+                first = std::move(whole.GetValue());
+            }
         }
         return false;
     }
@@ -3993,7 +4051,8 @@ Opal::Expected<T, Opal::ErrorCode> ParseFloatAs(const char8* text, u64 size)
 }  // namespace Opal::Impl
 
 template <Opal::Integral T>
-Opal::StringUtf8 Opal::NumberToString(T value, NumberSystemBase base, bool add_leading_zeros, AllocatorBase* allocator)
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::NumberToString(T value, NumberSystemBase base, bool add_leading_zeros,
+                                                                        AllocatorBase* allocator)
 {
     constexpr u64 k_bit_count = sizeof(T) * 8;
     const u64 bits = static_cast<u64>(value);
@@ -4026,7 +4085,7 @@ Opal::StringUtf8 Opal::NumberToString(T value, NumberSystemBase base, bool add_l
 }
 
 template <Opal::FloatingPoint T>
-Opal::StringUtf8 Opal::NumberToString(T value, i32 decimal_points, AllocatorBase* allocator)
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::NumberToString(T value, i32 decimal_points, AllocatorBase* allocator)
 {
     return Impl::FloatToString(static_cast<f64>(value), decimal_points, allocator);
 }

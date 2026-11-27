@@ -214,8 +214,8 @@ ErrorCode ParseFloatText(const char8* text, u64 size, T& out_value)
 
 }  // namespace
 
-Opal::StringUtf8 Opal::Impl::IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base, u64 min_digit_count,
-                                              AllocatorBase* allocator)
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Impl::IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base,
+                                                                               u64 min_digit_count, AllocatorBase* allocator)
 {
     constexpr u64 k_max_digit_count = 64;
     OPAL_ASSERT(min_digit_count <= k_max_digit_count, "No integer has that many digits");
@@ -239,18 +239,18 @@ Opal::StringUtf8 Opal::Impl::IntegerToString(u64 magnitude, bool is_negative, Nu
         const char8 digit = digits[i];
         text[size++] = digit >= 'a' && digit <= 'z' ? static_cast<char8>(digit - 'a' + 'A') : digit;
     }
-    return StringUtf8(text, size, allocator);
+    return StringUtf8::Create(text, size, allocator);
 }
 
-Opal::StringUtf8 Opal::Impl::FloatToString(f64 value, i32 decimal_points, AllocatorBase* allocator)
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Impl::FloatToString(f64 value, i32 decimal_points, AllocatorBase* allocator)
 {
     if (std::isnan(value))
     {
-        return StringUtf8("nan", allocator);
+        return StringUtf8::Create("nan", allocator);
     }
     if (std::isinf(value))
     {
-        return StringUtf8(value < 0 ? "-inf" : "inf", allocator);
+        return StringUtf8::Create(value < 0 ? "-inf" : "inf", allocator);
     }
 
     constexpr u64 k_default_decimal_points = 6;
@@ -265,14 +265,19 @@ Opal::StringUtf8 Opal::Impl::FloatToString(f64 value, i32 decimal_points, Alloca
         const std::to_chars_result result =
             std::to_chars(text, text + k_stack_size, value, std::chars_format::fixed, static_cast<int>(precision));
         OPAL_ASSERT(result.ec == std::errc{}, "A fixed size was enough for any value");
-        return StringUtf8(text, static_cast<u64>(result.ptr - text), allocator);
+        return StringUtf8::Create(text, static_cast<u64>(result.ptr - text), allocator);
     }
 
-    StringUtf8 text(max_size, 0, allocator);
+    Expected<StringUtf8, ErrorCode> text = StringUtf8::Create(max_size, char8{0}, allocator);
+    if (!text.HasValue()) [[unlikely]]
+    {
+        return text;
+    }
+    char8* buffer = text->GetData();
     const std::to_chars_result result =
-        std::to_chars(text.GetData(), text.GetData() + max_size, value, std::chars_format::fixed, static_cast<int>(precision));
+        std::to_chars(buffer, buffer + max_size, value, std::chars_format::fixed, static_cast<int>(precision));
     OPAL_ASSERT(result.ec == std::errc{}, "The size was computed to be enough for any value");
-    (void)text.Resize(static_cast<u64>(result.ptr - text.GetData()));
+    (void)text->Resize(static_cast<u64>(result.ptr - buffer));
     return text;
 }
 
