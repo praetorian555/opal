@@ -6744,3 +6744,166 @@ TEST_CASE("String free functions build on the allocator they are given", "[Strin
         REQUIRE(&(left + other).GetAllocator() == given);
     }
 }
+
+TEST_CASE("String free functions take a string, a view or a literal as their second string", "[String]")
+{
+    const StringUtf8 str("left::right::left");
+    const StringViewUtf8 view(str);
+    const StringUtf8 needle_str("right");
+    const StringViewUtf8 needle_view("right");
+    const StringUtf8 left("left");
+
+    SECTION("Find")
+    {
+        REQUIRE(Find(str, needle_view) == 6);
+        REQUIRE(Find(view, needle_str) == 6);
+        REQUIRE(Find(str, needle_str) == 6);
+        REQUIRE(Find(view, needle_view) == 6);
+        REQUIRE(Find(str, "right") == 6);
+        REQUIRE(Find(view, "right") == 6);
+        REQUIRE(Find(str, needle_view, 7) == StringUtf8::k_npos);
+        REQUIRE(Find(view, left, 1) == 13);
+    }
+    SECTION("Find with a view that stops before a terminator")
+    {
+        REQUIRE(Find(str, StringViewUtf8("rightmost", 5)) == 6);
+        REQUIRE(Find(str, StringViewUtf8("rightmost", 6)) == StringUtf8::k_npos);
+    }
+    SECTION("ReverseFind")
+    {
+        REQUIRE(ReverseFind(str, StringViewUtf8("left")) == 13);
+        REQUIRE(ReverseFind(view, left) == 13);
+        REQUIRE(ReverseFind(str, left) == 13);
+        REQUIRE(ReverseFind(view, StringViewUtf8("left")) == 13);
+        REQUIRE(ReverseFind(str, "left") == 13);
+        REQUIRE(ReverseFind(str, StringViewUtf8("leftover", 4)) == 13);
+        REQUIRE(ReverseFind(str, StringViewUtf8("left"), 5) == 0);
+        REQUIRE(ReverseFind(str, StringViewUtf8("middle")) == StringUtf8::k_npos);
+        REQUIRE(ReverseFind(str, StringViewUtf8()) == str.GetSize());
+        REQUIRE(ReverseFind(str, StringViewUtf8(), 3) == 3);
+    }
+    SECTION("StartsWith")
+    {
+        REQUIRE(StartsWith(str, StringViewUtf8("left")));
+        REQUIRE(StartsWith(view, left));
+        REQUIRE(StartsWith(str, left));
+        REQUIRE(StartsWith(str, "left"));
+        REQUIRE(StartsWith(view, "left"));
+        REQUIRE(StartsWith(str, StringViewUtf8("leftover", 4)));
+        REQUIRE(StartsWith(str, 'l'));
+        REQUIRE_FALSE(StartsWith(str, needle_view));
+        REQUIRE_FALSE(StartsWith(view, needle_str));
+        REQUIRE_FALSE(StartsWith(left, view));
+    }
+    SECTION("EndsWith")
+    {
+        REQUIRE(EndsWith(str, StringViewUtf8("left")));
+        REQUIRE(EndsWith(view, left));
+        REQUIRE(EndsWith(str, left));
+        REQUIRE(EndsWith(str, "left"));
+        REQUIRE(EndsWith(view, "left"));
+        REQUIRE(EndsWith(view, 't'));
+        REQUIRE_FALSE(EndsWith(str, needle_view));
+        REQUIRE_FALSE(EndsWith(view, needle_str));
+        REQUIRE_FALSE(EndsWith(left, view));
+    }
+    SECTION("An empty prefix or suffix matches anything")
+    {
+        const char8* no_text = nullptr;
+        REQUIRE(StartsWith(str, no_text));
+        REQUIRE(EndsWith(str, no_text));
+        REQUIRE(StartsWith(view, StringViewUtf8()));
+        REQUIRE(EndsWith(view, StringUtf8()));
+        REQUIRE(StartsWith(StringUtf8(), ""));
+    }
+    SECTION("Contains")
+    {
+        REQUIRE(Contains(str, needle_view));
+        REQUIRE(Contains(view, needle_str));
+        REQUIRE(Contains(view, needle_view));
+        REQUIRE(Contains(view, "right"));
+        REQUIRE(str.Contains(needle_view));
+        REQUIRE(str.Contains(needle_str));
+        REQUIRE_FALSE(Contains(view, StringUtf8("middle")));
+        REQUIRE_FALSE(Contains(str, StringViewUtf8("rightmost", 6)));
+    }
+    SECTION("Compare")
+    {
+        REQUIRE(Compare(str, view).GetValue() == 0);
+        REQUIRE(Compare(view, str).GetValue() == 0);
+        REQUIRE(Compare(str, "left::right::left").GetValue() == 0);
+        REQUIRE(Compare(str, needle_view).GetValue() < 0);
+        REQUIRE(Compare(view, needle_str).GetValue() < 0);
+        REQUIRE(Compare(needle_str, view).GetValue() > 0);
+        REQUIRE(Compare(left, view).GetValue() < 0);
+        REQUIRE(Compare(view, left).GetValue() > 0);
+    }
+    SECTION("Compare over part of each")
+    {
+        REQUIRE(Compare(str, 6, 5, needle_view).GetValue() == 0);
+        REQUIRE(Compare(view, 6, 5, needle_str).GetValue() == 0);
+        REQUIRE(Compare(str, 6, 5, needle_view, 0, 5).GetValue() == 0);
+        REQUIRE(Compare(str, 6, 5, StringViewUtf8("a right"), 2, StringUtf8::k_npos).GetValue() == 0);
+        REQUIRE(Compare(str, 13, StringUtf8::k_npos, left).GetValue() == 0);
+        REQUIRE(Compare(str, 6, 5, "right").GetValue() == 0);
+        REQUIRE(Compare(str, 6, 5, "rightmost", 5).GetValue() == 0);
+        REQUIRE(Compare(str, 6, 5, "rightmost").GetValue() < 0);
+        REQUIRE(Compare(str, 17, 0, StringViewUtf8()).GetValue() == 0);
+    }
+    SECTION("Compare reports a range that does not fit")
+    {
+        const u64 huge = StringUtf8::k_npos - 1;
+        const char8* no_text = nullptr;
+        REQUIRE(Compare(str, 18, 0, needle_view).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
+        REQUIRE(Compare(str, 6, 12, needle_view).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
+        REQUIRE(Compare(str, 6, huge, needle_view).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
+        REQUIRE(Compare(str, 0, 4, needle_view, 6, 0).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
+        REQUIRE(Compare(str, 0, 4, needle_view, 1, huge).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
+        REQUIRE(Compare(str, 6, huge, "right").GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
+        REQUIRE(Compare(str, 6, 5, "right", 6).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
+        REQUIRE(Compare(str, 6, 5, "right", huge).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
+        REQUIRE(Compare(str, 6, 5, no_text).GetErrorOr(ErrorCode::Success) == ErrorCode::InvalidArgument);
+        REQUIRE(Compare(str, 6, 5, no_text, 0).GetErrorOr(ErrorCode::Success) == ErrorCode::InvalidArgument);
+    }
+    SECTION("Split")
+    {
+        StringUtf8 first;
+        StringUtf8 second;
+        REQUIRE(Split(str, "::", first, second));
+        REQUIRE(first == "left");
+        REQUIRE(second == "right::left");
+        REQUIRE(Split(str, StringViewUtf8("::right"), first, second));
+        REQUIRE(first == "left");
+        REQUIRE(second == "::left");
+
+        StringViewUtf8 first_view;
+        StringViewUtf8 second_view;
+        REQUIRE(Split(view, StringUtf8("::"), first_view, second_view));
+        REQUIRE(first_view == "left");
+        REQUIRE(second_view == "right::left");
+        REQUIRE(Split(view, "::", first_view, second_view));
+        REQUIRE(first_view == "left");
+        REQUIRE_FALSE(Split(view, "", first_view, second_view));
+        REQUIRE(first_view == view);
+    }
+    SECTION("SplitToArray")
+    {
+        DynamicArray<StringUtf8> parts;
+        REQUIRE(SplitToArray(str, "::", parts));
+        REQUIRE(parts.GetSize() == 3);
+        REQUIRE(parts[1] == "right");
+
+        DynamicArray<StringViewUtf8> view_parts;
+        REQUIRE(SplitToArray(view, StringUtf8("::"), view_parts));
+        REQUIRE(view_parts.GetSize() == 3);
+        REQUIRE(view_parts[2] == "left");
+    }
+    SECTION("Joining a string and a view")
+    {
+        REQUIRE((needle_str + StringViewUtf8("::left")) == "right::left");
+        REQUIRE((needle_str + StringViewUtf8("leftover", 4)) == "rightleft");
+        REQUIRE((needle_str + needle_str) == "rightright");
+        REQUIRE((needle_str + "!") == "right!");
+        REQUIRE(("!" + needle_str) == "!right");
+    }
+}

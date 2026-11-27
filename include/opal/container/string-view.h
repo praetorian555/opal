@@ -31,6 +31,7 @@ public:
     using pointer = const CodeUnitType*;
     using const_pointer = const CodeUnitType*;
     using encoding_type = EncodingType;
+    using view_type = StringView;
     using const_iterator = StringConstIterator<StringView>;
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 

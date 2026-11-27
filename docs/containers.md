@@ -383,6 +383,29 @@ Opal::Compare(str1, str2);        // Returns Expected<i32, ErrorCode>
 // Negative: str1 < str2, Zero: equal, Positive: str1 > str2
 ```
 
+### Searching and Splitting
+
+`Find`, `ReverseFind`, `StartsWith`, `EndsWith`, `Contains`, `Compare`, `Split` and `SplitToArray` are free functions that work on
+a string or a view. What they look for can be a string, a view or a null-terminated string, whichever the first argument is, as
+long as the encoding is the same:
+
+```cpp
+Opal::StringUtf8 path("assets/textures/stone.png");
+Opal::StringViewUtf8 extension(".png");
+
+Opal::Find(path, extension);                 // 21
+Opal::Find(path, "textures");                // 7
+Opal::ReverseFind(path, "/");                // 15
+Opal::StartsWith(path, "assets/");           // true
+Opal::EndsWith(path, extension);             // true
+Opal::Contains(Opal::StringViewUtf8(path), path);   // true
+
+Opal::StringViewUtf8 directory, file;
+Opal::Split(Opal::StringViewUtf8(path), "/textures/", directory, file);   // "assets" and "stone.png", nothing allocated
+```
+
+`Find` and `ReverseFind` return `k_npos` of the string type when there is no match.
+
 ### Number Conversion
 
 `NumberToString` and `StringToNumber` convert between numbers and UTF-8 text. Neither depends on the locale: the decimal point is

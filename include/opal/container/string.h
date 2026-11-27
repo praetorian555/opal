@@ -1028,11 +1028,11 @@ concept OwningStringLike = k_is_string_value<T>;
  * @brief Compare two strings lexicographically.
  * @tparam StringClass Type of the string used. Defines code unit type, encoding and allocator.
  * @param first First string to compare.
- * @param second Second string to compare.
+ * @param second Second string to compare: a string, a view or a null-terminated string in the encoding of the first.
  * @return 0 if strings are equal, negative value if first is less than second, positive value if first is greater than second.
  */
 template <StringLike StringClass>
-Expected<i32, ErrorCode> Compare(const StringClass& first, const StringClass& second);
+Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass::view_type second);
 
 /**
  * @brief Compare two strings lexicographically.
@@ -1047,7 +1047,7 @@ Expected<i32, ErrorCode> Compare(const StringClass& first, const StringClass& se
  */
 template <StringLike StringClass>
 Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass::size_type pos1, typename StringClass::size_type count1,
-                                 const StringClass& second);
+                                 typename StringClass::view_type second);
 
 /**
  * @brief Compare two strings lexicographically.
@@ -1065,7 +1065,8 @@ Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass:
  */
 template <StringLike StringClass>
 Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass::size_type pos1, typename StringClass::size_type count1,
-                                 const StringClass& second, typename StringClass::size_type pos2, typename StringClass::size_type count2);
+                                 typename StringClass::view_type second, typename StringClass::size_type pos2,
+                                 typename StringClass::size_type count2);
 
 /**
  * @brief Compare a string with a null-terminated string lexicographically.
@@ -1107,7 +1108,7 @@ Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass:
  * @throw OutOfMemoryException when there is no more memory.
  */
 template <OwningStringLike StringClass>
-StringClass operator+(const StringClass& lhs, const StringClass& rhs);
+StringClass operator+(const StringClass& lhs, typename StringClass::view_type rhs);
 
 template <OwningStringLike StringClass>
 StringClass operator+(const StringClass& lhs, const typename StringClass::value_type* rhs);
@@ -1125,14 +1126,15 @@ StringClass operator+(typename StringClass::value_type ch, const StringClass& rh
  * @brief Find the first occurrence of a string in another string.
  * @tparam StringClass String type to search in.
  * @param haystack String to search in.
- * @param needle String to search for.
+ * @param needle String or view to search for, in the encoding of the haystack.
  * @param start_pos Position in the haystack to start searching from.
  * @return Position of the first occurrence of the needle in the haystack. If the needle is not found, returns StringClass::k_npos. If
  * start_pos is greater than the size of the haystack, returns StringClass::k_npos. If needle is empty and start_pos is not greater than
  * the size of the haystack, returns start_pos, so an empty needle matches at the end of the haystack.
  */
 template <StringLike StringClass>
-typename StringClass::size_type Find(const StringClass& haystack, const StringClass& needle, typename StringClass::size_type start_pos = 0);
+typename StringClass::size_type Find(const StringClass& haystack, typename StringClass::view_type needle,
+                                     typename StringClass::size_type start_pos = 0);
 
 /**
  * @brief Find the first occurrence of a string in another string.
@@ -1168,14 +1170,14 @@ typename StringClass::size_type Find(const StringClass& haystack, const typename
  * @brief Find the last occurrence of a string in another string.
  * @tparam StringClass String type to search in.
  * @param haystack String to search in.
- * @param needle String to search for.
+ * @param needle String or view to search for, in the encoding of the haystack.
  * @param start_pos Position in the haystack to start searching from. Search will start from right to left. If start_pos is greater than
  * the size of the haystack, the entire haystack will be searched.
  * @return Position of the last occurrence of the needle in the haystack. If the needle is not found, returns StringClass::k_npos. If needle
  * is empty, returns start_pos or if start_pos is larger than or equal to the size of the string the size of haystack will be returned.
  */
 template <StringLike StringClass>
-typename StringClass::size_type ReverseFind(const StringClass& haystack, const StringClass& needle,
+typename StringClass::size_type ReverseFind(const StringClass& haystack, typename StringClass::view_type needle,
                                             typename StringClass::size_type start_pos = StringClass::k_npos);
 
 /**
@@ -1267,31 +1269,12 @@ u64 GetStringLength(const CodeUnitType* str);
  * @brief Check if a given string starts with a specified prefix.
  * @tparam StringClass Type of the string used. Defines code unit type, encoding and allocator.
  * @param str String which to check.
- * @param prefix Prefix which to use.
+ * @param prefix Prefix which to use: a string, a view or a null-terminated string in the encoding of str. An empty prefix, a
+ * nullptr included, matches any string.
  * @return Returns true if str starts with prefix, false otherwise.
  */
 template <StringLike StringClass>
-bool StartsWith(const StringClass& str, const StringClass& prefix);
-
-/**
- * @brief Check if a given string ends with a specified suffix.
- * @tparam StringClass Type of the string used. Defines code unit type, encoding and allocator.
- * @param str String which to check.
- * @param suffix Suffix which to use.
- * @return Returns true if str ends with suffix, false otherwise.
- */
-template <StringLike StringClass>
-bool EndsWith(const StringClass& str, const StringClass& suffix);
-
-/**
- * @brief Check if a given string starts with a specified prefix.
- * @tparam StringClass Type of the string used. Defines code unit type, encoding and allocator.
- * @param str String which to check.
- * @param prefix Null-terminated prefix which to use. An empty prefix matches any string.
- * @return Returns true if str starts with prefix, false otherwise.
- */
-template <StringLike StringClass>
-bool StartsWith(const StringClass& str, const typename StringClass::value_type* prefix);
+bool StartsWith(const StringClass& str, typename StringClass::view_type prefix);
 
 /**
  * @brief Check if a given string starts with a specified code unit.
@@ -1307,11 +1290,12 @@ bool StartsWith(const StringClass& str, const typename StringClass::value_type& 
  * @brief Check if a given string ends with a specified suffix.
  * @tparam StringClass Type of the string used. Defines code unit type, encoding and allocator.
  * @param str String which to check.
- * @param suffix Null-terminated suffix which to use. An empty suffix matches any string.
+ * @param suffix Suffix which to use: a string, a view or a null-terminated string in the encoding of str. An empty suffix, a
+ * nullptr included, matches any string.
  * @return Returns true if str ends with suffix, false otherwise.
  */
 template <StringLike StringClass>
-bool EndsWith(const StringClass& str, const typename StringClass::value_type* suffix);
+bool EndsWith(const StringClass& str, typename StringClass::view_type suffix);
 
 /**
  * @brief Check if a given string ends with a specified code unit.
@@ -1331,7 +1315,7 @@ bool EndsWith(const StringClass& str, const typename StringClass::value_type& ch
  * @return Returns true if needle occurs in str, false otherwise.
  */
 template <StringLike StringClass>
-bool Contains(const StringClass& str, const StringClass& needle);
+bool Contains(const StringClass& str, typename StringClass::view_type needle);
 
 template <StringLike StringClass>
 bool Contains(const StringClass& str, const typename StringClass::value_type* needle);
@@ -1343,7 +1327,7 @@ bool Contains(const StringClass& str, const typename StringClass::value_type& ch
  * @brief Split string into two parts around the specified delimiter.
  * @tparam StringClass Type of the string used. Defines code unit type, encoding and allocator.
  * @param str String to split.
- * @param delimiter Pattern to find for the split.
+ * @param delimiter Pattern to find for the split: a string, a view or a null-terminated string in the encoding of str.
  * @note When StringClass is a view, both parts are views into the buffer of str.
  * @param first String contents before the delimiter.
  * @param second String contents after the delimiter.
@@ -1353,7 +1337,7 @@ bool Contains(const StringClass& str, const typename StringClass::value_type& ch
  * false otherwise. An empty delimiter never matches, in which case first receives the whole string.
  */
 template <StringLike StringClass>
-bool Split(const StringClass& str, const StringClass& delimiter, StringClass& first, StringClass& second,
+bool Split(const StringClass& str, typename StringClass::view_type delimiter, StringClass& first, StringClass& second,
            AllocatorBase* allocator = nullptr);
 
 /**
@@ -1361,7 +1345,7 @@ bool Split(const StringClass& str, const StringClass& delimiter, StringClass& fi
  * input string.
  * @tparam StringClass Type of the string used. Defines code unit type, encoding and allocator.
  * @param str String to split.
- * @param delimiter Pattern to find for the split.
+ * @param delimiter Pattern to find for the split: a string, a view or a null-terminated string in the encoding of str.
  * @note When StringClass is a view, the parts are views into the buffer of str.
  * @param result Array of string parts after the splitting.
  * @param allocator Allocator each part is built on. The array keeps its own. If nullptr, the default allocator will be used.
@@ -1370,7 +1354,7 @@ bool Split(const StringClass& str, const StringClass& delimiter, StringClass& fi
  * result, false otherwise. An empty delimiter never matches, in which case result receives the whole string as a single part.
  */
 template <StringLike StringClass>
-bool SplitToArray(const StringClass& str, const StringClass& delimiter, DynamicArray<StringClass>& result,
+bool SplitToArray(const StringClass& str, typename StringClass::view_type delimiter, DynamicArray<StringClass>& result,
                   AllocatorBase* allocator = nullptr);
 
 /*************************************************************************************************/
@@ -2365,7 +2349,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::GetSubString(size_ty
 TEMPLATE_HEADER
 bool CLASS_HEADER::Contains(view_type needle) const
 {
-    return Find(view_type(*this), needle) != k_npos;
+    return Find(*this, needle) != k_npos;
 }
 
 TEMPLATE_HEADER
@@ -3474,73 +3458,74 @@ CLASS_HEADER Opal::operator+(typename StringReverseIteratorBase<StringClass, Bas
 #undef TEMPLATE_HEADER
 #undef CLASS_HEADER
 
-template <Opal::StringLike StringClass>
-Opal::Expected<Opal::i32, Opal::ErrorCode> Opal::Compare(const StringClass& first, const StringClass& second)
+namespace Opal::Impl
 {
-    return Compare(first, 0, first.GetSize(), second, 0, second.GetSize());
+
+template <typename CodeUnitType>
+i32 CompareCodeUnits(const CodeUnitType* first, u64 first_count, const CodeUnitType* second, u64 second_count)
+{
+    const u64 count = first_count < second_count ? first_count : second_count;
+    for (u64 i = 0; i < count; ++i)
+    {
+        if (first[i] < second[i])
+        {
+            return -1;
+        }
+        if (first[i] > second[i])
+        {
+            return 1;
+        }
+    }
+    if (first_count < second_count)
+    {
+        return -1;
+    }
+    return first_count > second_count ? 1 : 0;
+}
+
+/**
+ * Check a position and a count against the size of a string, and turn a count of k_npos into everything from the position on.
+ * @return ErrorCode::OutOfBounds if the position or the end of the range is past the size.
+ */
+inline ErrorCode ResolveRange(u64 size, u64 pos, u64& in_out_count)
+{
+    if (pos > size)
+    {
+        return ErrorCode::OutOfBounds;
+    }
+    if (in_out_count == ~u64{0})
+    {
+        in_out_count = size - pos;
+    }
+    return in_out_count > size - pos ? ErrorCode::OutOfBounds : ErrorCode::Success;
+}
+
+}  // namespace Opal::Impl
+
+template <Opal::StringLike StringClass>
+Opal::Expected<Opal::i32, Opal::ErrorCode> Opal::Compare(const StringClass& first, typename StringClass::view_type second)
+{
+    return Impl::CompareCodeUnits(first.GetData(), first.GetSize(), second.GetData(), second.GetSize());
 }
 
 template <Opal::StringLike StringClass>
 Opal::Expected<Opal::i32, Opal::ErrorCode> Opal::Compare(const StringClass& first, typename StringClass::size_type pos1,
-                                                         typename StringClass::size_type count1, const StringClass& second)
+                                                         typename StringClass::size_type count1, typename StringClass::view_type second)
 {
     return Compare(first, pos1, count1, second, 0, second.GetSize());
 }
 
 template <Opal::StringLike StringClass>
 Opal::Expected<Opal::i32, Opal::ErrorCode> Opal::Compare(const StringClass& first, typename StringClass::size_type pos1,
-                                                         typename StringClass::size_type count1, const StringClass& second,
+                                                         typename StringClass::size_type count1, typename StringClass::view_type second,
                                                          typename StringClass::size_type pos2, typename StringClass::size_type count2)
 {
-    using ReturnType = Expected<i32, ErrorCode>;
-    using size_type = typename StringClass::size_type;
-
-    if (pos1 > first.GetSize())
+    if (Impl::ResolveRange(first.GetSize(), pos1, count1) != ErrorCode::Success ||
+        Impl::ResolveRange(second.GetSize(), pos2, count2) != ErrorCode::Success)
     {
-        return ReturnType(ErrorCode::OutOfBounds);
+        return ErrorCode::OutOfBounds;
     }
-    if (pos2 > second.GetSize())
-    {
-        return ReturnType(ErrorCode::OutOfBounds);
-    }
-    if (count1 == StringClass::k_npos)
-    {
-        count1 = first.GetSize() - pos1;
-    }
-    if (count2 == StringClass::k_npos)
-    {
-        count2 = second.GetSize() - pos2;
-    }
-    if (pos1 + count1 > first.GetSize())
-    {
-        return ReturnType(ErrorCode::OutOfBounds);
-    }
-    if (pos2 + count2 > second.GetSize())
-    {
-        return ReturnType(ErrorCode::OutOfBounds);
-    }
-
-    const size_type count = count1 > count2 ? count2 : count1;
-    for (size_type i = 0; i < count; i++)
-    {
-        if (first[pos1 + i] < second[pos2 + i])
-        {
-            return ReturnType(-1);
-        }
-        if (first[pos1 + i] > second[pos2 + i])
-        {
-            return ReturnType(1);
-        }
-    }
-    if (count1 < count2)
-    {
-        return ReturnType(-1);
-    }
-    if (count1 > count2)
-    {
-        return ReturnType(1);
-    }
-    return ReturnType(0);
+    return Impl::CompareCodeUnits(first.GetData() + pos1, count1, second.GetData() + pos2, count2);
 }
 
 template <Opal::StringLike StringClass>
@@ -3548,48 +3533,7 @@ Opal::Expected<Opal::i32, Opal::ErrorCode> Opal::Compare(const StringClass& firs
                                                          typename StringClass::size_type count1,
                                                          const typename StringClass::value_type* second)
 {
-    using ReturnType = Expected<i32, ErrorCode>;
-    using size_type = typename StringClass::size_type;
-
-    if (pos1 > first.GetSize())
-    {
-        return ReturnType(ErrorCode::OutOfBounds);
-    }
-    if (count1 == StringClass::k_npos)
-    {
-        count1 = first.GetSize() - pos1;
-    }
-    if (pos1 + count1 > first.GetSize())
-    {
-        return ReturnType(ErrorCode::OutOfBounds);
-    }
-    if (second == nullptr)
-    {
-        return ReturnType(ErrorCode::InvalidArgument);
-    }
-    size_type count2 = GetStringLength(second);
-
-    size_type count = count2 > count1 ? count1 : count2;
-    for (size_type i = 0; i < count; i++)
-    {
-        if (first[pos1 + i] < second[i])
-        {
-            return ReturnType(-1);
-        }
-        if (first[pos1 + i] > second[i])
-        {
-            return ReturnType(1);
-        }
-    }
-    if (count1 < count2)
-    {
-        return ReturnType(-1);
-    }
-    if (count1 > count2)
-    {
-        return ReturnType(1);
-    }
-    return ReturnType(0);
+    return Compare(first, pos1, count1, second, StringClass::k_npos);
 }
 
 template <Opal::StringLike StringClass>
@@ -3598,60 +3542,23 @@ Opal::Expected<Opal::i32, Opal::ErrorCode> Opal::Compare(const StringClass& firs
                                                          const typename StringClass::value_type* second,
                                                          typename StringClass::size_type count2)
 {
-    using ReturnType = Expected<i32, ErrorCode>;
-    using size_type = typename StringClass::size_type;
-
-    if (pos1 > first.GetSize())
+    if (Impl::ResolveRange(first.GetSize(), pos1, count1) != ErrorCode::Success)
     {
-        return ReturnType(ErrorCode::OutOfBounds);
-    }
-    if (count1 == StringClass::k_npos)
-    {
-        count1 = first.GetSize() - pos1;
-    }
-    if (pos1 + count1 > first.GetSize())
-    {
-        return ReturnType(ErrorCode::OutOfBounds);
+        return ErrorCode::OutOfBounds;
     }
     if (second == nullptr)
     {
-        return ReturnType(ErrorCode::InvalidArgument);
+        return ErrorCode::InvalidArgument;
     }
-    size_type str_length = GetStringLength(second);
-    if (count2 == StringClass::k_npos)
+    if (Impl::ResolveRange(GetStringLength(second), 0, count2) != ErrorCode::Success)
     {
-        count2 = str_length;
+        return ErrorCode::OutOfBounds;
     }
-    if (count2 > str_length)
-    {
-        return ReturnType(ErrorCode::OutOfBounds);
-    }
-
-    size_type count = count2 > count1 ? count1 : count2;
-    for (size_type i = 0; i < count; ++i)
-    {
-        if (first[pos1 + i] < second[i])
-        {
-            return ReturnType(-1);
-        }
-        if (first[pos1 + i] > second[i])
-        {
-            return ReturnType(1);
-        }
-    }
-    if (count1 < count2)
-    {
-        return ReturnType(-1);
-    }
-    if (count1 > count2)
-    {
-        return ReturnType(1);
-    }
-    return ReturnType(0);
+    return Impl::CompareCodeUnits(first.GetData() + pos1, count1, second, count2);
 }
 
 template <Opal::OwningStringLike StringClass>
-StringClass Opal::operator+(const StringClass& lhs, const StringClass& rhs)
+StringClass Opal::operator+(const StringClass& lhs, typename StringClass::view_type rhs)
 {
     StringClass result = lhs.Clone();
     result += rhs;
@@ -3693,7 +3600,7 @@ StringClass Opal::operator+(typename StringClass::value_type ch, const StringCla
 }
 
 template <Opal::StringLike StringClass>
-typename StringClass::size_type Opal::Find(const StringClass& haystack, const StringClass& needle,
+typename StringClass::size_type Opal::Find(const StringClass& haystack, typename StringClass::view_type needle,
                                            typename StringClass::size_type start_pos)
 {
     if (needle.IsEmpty())
@@ -3778,38 +3685,14 @@ typename StringClass::size_type Opal::Find(const StringClass& haystack, const ty
 }
 
 template <Opal::StringLike StringClass>
-typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, const StringClass& needle,
+typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, typename StringClass::view_type needle,
                                                   typename StringClass::size_type start_pos)
 {
     if (needle.IsEmpty())
     {
         return start_pos >= haystack.GetSize() ? haystack.GetSize() : start_pos;
     }
-    if (start_pos >= haystack.GetSize())
-    {
-        start_pos = haystack.GetSize();
-    }
-    if (needle.GetSize() > start_pos + 1)
-    {
-        return StringClass::k_npos;
-    }
-    for (typename StringClass::size_type haystack_pos = start_pos - needle.GetSize(); haystack_pos != StringClass::k_npos; --haystack_pos)
-    {
-        bool is_found = true;
-        for (typename StringClass::size_type needle_pos = 0; needle_pos < needle.GetSize(); ++needle_pos)
-        {
-            if (needle[needle_pos] != haystack.At(haystack_pos + needle_pos))
-            {
-                is_found = false;
-                break;
-            }
-        }
-        if (is_found)
-        {
-            return haystack_pos;
-        }
-    }
-    return StringClass::k_npos;
+    return ReverseFind(haystack, needle.GetData(), start_pos, needle.GetSize());
 }
 
 template <Opal::StringLike StringClass>
@@ -3927,7 +3810,7 @@ Opal::u64 Opal::GetStringLength(const CodeUnitType* str)
 }
 
 template <Opal::StringLike StringClass>
-bool Opal::StartsWith(const StringClass& str, const StringClass& prefix)
+bool Opal::StartsWith(const StringClass& str, typename StringClass::view_type prefix)
 {
     if (prefix.GetSize() > str.GetSize())
     {
@@ -3944,7 +3827,7 @@ bool Opal::StartsWith(const StringClass& str, const StringClass& prefix)
 }
 
 template <Opal::StringLike StringClass>
-bool Opal::EndsWith(const StringClass& str, const StringClass& suffix)
+bool Opal::EndsWith(const StringClass& str, typename StringClass::view_type suffix)
 {
     if (suffix.GetSize() > str.GetSize())
     {
@@ -3961,45 +3844,9 @@ bool Opal::EndsWith(const StringClass& str, const StringClass& suffix)
 }
 
 template <Opal::StringLike StringClass>
-bool Opal::StartsWith(const StringClass& str, const typename StringClass::value_type* prefix)
-{
-    const typename StringClass::size_type prefix_size = GetStringLength(prefix);
-    if (prefix_size > str.GetSize())
-    {
-        return false;
-    }
-    for (typename StringClass::size_type i = 0; i < prefix_size; ++i)
-    {
-        if (prefix[i] != str.At(i))
-        {
-            return false;
-        }
-    }
-    return true;
-}
-
-template <Opal::StringLike StringClass>
 bool Opal::StartsWith(const StringClass& str, const typename StringClass::value_type& ch)
 {
     return !str.IsEmpty() && str.At(0) == ch;
-}
-
-template <Opal::StringLike StringClass>
-bool Opal::EndsWith(const StringClass& str, const typename StringClass::value_type* suffix)
-{
-    const typename StringClass::size_type suffix_size = GetStringLength(suffix);
-    if (suffix_size > str.GetSize())
-    {
-        return false;
-    }
-    for (typename StringClass::size_type i = 0; i < suffix_size; ++i)
-    {
-        if (suffix[i] != str.At(str.GetSize() - suffix_size + i))
-        {
-            return false;
-        }
-    }
-    return true;
 }
 
 template <Opal::StringLike StringClass>
@@ -4009,7 +3856,7 @@ bool Opal::EndsWith(const StringClass& str, const typename StringClass::value_ty
 }
 
 template <Opal::StringLike StringClass>
-bool Opal::Contains(const StringClass& str, const StringClass& needle)
+bool Opal::Contains(const StringClass& str, typename StringClass::view_type needle)
 {
     return Find(str, needle) != StringClass::k_npos;
 }
@@ -4027,7 +3874,7 @@ bool Opal::Contains(const StringClass& str, const typename StringClass::value_ty
 }
 
 template <Opal::StringLike StringClass>
-bool Opal::Split(const StringClass& str, const StringClass& delimiter, StringClass& first, StringClass& second,
+bool Opal::Split(const StringClass& str, typename StringClass::view_type delimiter, StringClass& first, StringClass& second,
                  AllocatorBase* allocator)
 {
     typename StringClass::size_type pos = delimiter.IsEmpty() ? StringClass::k_npos : Opal::Find(str, delimiter);
@@ -4059,7 +3906,7 @@ bool Opal::Split(const StringClass& str, const StringClass& delimiter, StringCla
 }
 
 template <Opal::StringLike StringClass>
-bool Opal::SplitToArray(const StringClass& str, const StringClass& delimiter, DynamicArray<StringClass>& result,
+bool Opal::SplitToArray(const StringClass& str, typename StringClass::view_type delimiter, DynamicArray<StringClass>& result,
                         AllocatorBase* allocator)
 {
     typename StringClass::size_type start_pos = 0;
