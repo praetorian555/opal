@@ -173,7 +173,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
         {
             return Result(current_working_directory.GetError());
         }
-        original_path.Erase();
+        (void)original_path.Erase();
         Append(original_path, current_working_directory.GetValue());
         Append(original_path, k_preferred_separator);
         Append(original_path, path);
@@ -250,26 +250,26 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
         // Remove ./
         if (pos + 3 < relative.GetSize())
         {
-            relative.Erase(pos + 1, 2);
+            (void)relative.Erase(pos + 1, 2);
         }
         else
         {
-            relative.Erase(pos);
+            (void)relative.Erase(pos);
         }
     }
     if (relative.GetSize() > 1 && relative[0] == '.' && relative[1] == k_preferred_separator)
     {
-        relative.Erase(0, 2);
+        (void)relative.Erase(0, 2);
     }
     if (relative.GetSize() > 1 && *(relative.End() - 1) == '.' && *(relative.End() - 2) == k_preferred_separator)
     {
-        relative.Erase(relative.GetSize() - 2, 2);
+        (void)relative.Erase(relative.GetSize() - 2, 2);
     }
 
     // If there is a separator at the end of the path, remove it
     if (!relative.IsEmpty() && relative.Back().GetValue() == k_preferred_separator)
     {
-        relative.Erase(relative.End() - 1);
+        (void)relative.Erase(relative.End() - 1);
     }
 
     // Points to either separator, the first element in the relative path or one after last element in the relative path
@@ -307,7 +307,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
             if (skip_count == 1)
             {
                 const StringUtf8::size_type erase_count = is_not_first_char ? erase_end - component_start : erase_end + 1;
-                relative.Erase(component_start, erase_count);
+                (void)relative.Erase(component_start, erase_count);
             }
             if (skip_count != 0)
             {
@@ -319,7 +319,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
     if (skip_count > 0)
     {
         const StringUtf8::size_type erase_count = erase_end + 1;
-        relative.Erase(0, erase_count);
+        (void)relative.Erase(0, erase_count);
     }
     Append(root, relative);
     if (append_error != ErrorCode::Success) [[unlikely]]

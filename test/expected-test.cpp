@@ -184,11 +184,19 @@ TEST_CASE("Expected chaining", "[Expected]")
     }
     SECTION("Map can change the value type")
     {
-        // The error type stays int32_t here on purpose: Expected<T, E> has an explicit constructor for each, so T and E cannot be
-        // the same type, and mapping an int32_t value to a std::string with a std::string error would ask for exactly that.
         auto result = Expected<int32_t, int64_t>(42).Map([](int32_t v) { return std::to_string(v); });
         REQUIRE(result.HasValue());
         REQUIRE(result.GetValue() == "42");
+    }
+    SECTION("Map can change the value type to the error type")
+    {
+        auto result = Expected<int32_t, std::string>(42).Map([](int32_t v) { return std::to_string(v); });
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue() == "42");
+
+        auto failed = Expected<int32_t, std::string>("Error").Map([](int32_t v) { return std::to_string(v); });
+        REQUIRE_FALSE(failed.HasValue());
+        REQUIRE(failed.GetError() == "Error");
     }
     SECTION("Map passes an error through without calling the function")
     {
@@ -208,5 +216,194 @@ TEST_CASE("Expected chaining", "[Expected]")
         auto result = Expected<std::string, int32_t>(std::string(64, 'x')).Map([](std::string v) { return v.size(); });
         REQUIRE(result.HasValue());
         REQUIRE(result.GetValue() == 64);
+    }
+}
+
+namespace
+{
+
+struct MoveOnly
+{
+    explicit MoveOnly(int32_t in_value) : value(in_value) {}
+    MoveOnly(const MoveOnly&) = delete;
+    MoveOnly& operator=(const MoveOnly&) = delete;
+    MoveOnly(MoveOnly&&) = default;
+    MoveOnly& operator=(MoveOnly&&) = default;
+
+    int32_t value;
+};
+
+Expected<int32_t, std::string> ReturnValueOrError(bool succeed)
+{
+    if (!succeed)
+    {
+        return std::string("Error");
+    }
+    return 42;
+}
+
+Expected<int32_t&, std::string> ReturnReferenceOrError(int32_t* value)
+{
+    if (value == nullptr)
+    {
+        return std::string("Error");
+    }
+    return *value;
+}
+
+Expected<MoveOnly, int32_t> ReturnMoveOnlyLocal()
+{
+    MoveOnly result(42);
+    return result;
+}
+
+Expected<int32_t, std::string> ReturnUnexpected()
+{
+    return Unexpected("Error");
+}
+
+Expected<int32_t&, std::string> ReturnUnexpectedForReference()
+{
+    return Unexpected("Error");
+}
+
+}  // namespace
+
+TEST_CASE("Expected implicit construction", "[Expected]")
+{
+    SECTION("Unrelated value and error types convert by themselves")
+    {
+        STATIC_REQUIRE(std::is_convertible_v<int32_t, Expected<int32_t, std::string>>);
+        STATIC_REQUIRE(std::is_convertible_v<std::string, Expected<int32_t, std::string>>);
+        STATIC_REQUIRE(std::is_convertible_v<int32_t&, Expected<int32_t&, std::string>>);
+        STATIC_REQUIRE(std::is_convertible_v<std::string, Expected<int32_t&, std::string>>);
+    }
+    SECTION("Types that convert to each other need an explicit construction")
+    {
+        STATIC_REQUIRE_FALSE(std::is_convertible_v<int32_t, Expected<int32_t, int64_t>>);
+        STATIC_REQUIRE_FALSE(std::is_convertible_v<int64_t, Expected<int32_t, int64_t>>);
+        STATIC_REQUIRE(std::is_constructible_v<Expected<int32_t, int64_t>, int32_t>);
+        STATIC_REQUIRE(std::is_constructible_v<Expected<int32_t, int64_t>, int64_t>);
+        STATIC_REQUIRE_FALSE(std::is_convertible_v<int32_t&, Expected<int32_t&, int64_t>>);
+        STATIC_REQUIRE_FALSE(std::is_convertible_v<int64_t, Expected<int32_t&, int64_t>>);
+    }
+    SECTION("Returning a value")
+    {
+        auto result = ReturnValueOrError(true);
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue() == 42);
+    }
+    SECTION("Returning an error")
+    {
+        auto result = ReturnValueOrError(false);
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == "Error");
+    }
+    SECTION("Returning a reference")
+    {
+        int32_t value = 42;
+        auto result = ReturnReferenceOrError(&value);
+        REQUIRE(result.HasValue());
+        REQUIRE(&result.GetValue() == &value);
+    }
+    SECTION("Returning an error in place of a reference")
+    {
+        auto result = ReturnReferenceOrError(nullptr);
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == "Error");
+    }
+    SECTION("Returning a local that can only be moved")
+    {
+        auto result = ReturnMoveOnlyLocal();
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue().value == 42);
+    }
+}
+
+TEST_CASE("Unexpected", "[Expected]")
+{
+    SECTION("Converts to any Expected whose error it can build")
+    {
+        auto result = ReturnUnexpected();
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == "Error");
+    }
+    SECTION("Converts to the reference specialization")
+    {
+        auto result = ReturnUnexpectedForReference();
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == "Error");
+    }
+    SECTION("Names the error when the types convert to each other")
+    {
+        Expected<int32_t, int64_t> value(42);
+        REQUIRE(value.HasValue());
+        REQUIRE(value.GetValue() == 42);
+
+        Expected<int32_t, int64_t> error = Unexpected<int64_t>(42);
+        REQUIRE_FALSE(error.HasValue());
+        REQUIRE(error.GetError() == 42);
+    }
+    SECTION("Names the error when the types are the same")
+    {
+        Expected<int32_t, int32_t> value(42);
+        REQUIRE(value.HasValue());
+        REQUIRE(value.GetValue() == 42);
+
+        Expected<int32_t, int32_t> error = Unexpected(7);
+        REQUIRE_FALSE(error.HasValue());
+        REQUIRE(error.GetError() == 7);
+    }
+    SECTION("Moves an error that owns memory")
+    {
+        Expected<int32_t, std::string> result = Unexpected(std::string(64, 'e'));
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError() == std::string(64, 'e'));
+    }
+}
+
+TEST_CASE("Expected operators", "[Expected]")
+{
+    SECTION("Conversion to bool reports whether there is a value")
+    {
+        REQUIRE(static_cast<bool>(Expected<int32_t, std::string>(42)));
+        REQUIRE_FALSE(static_cast<bool>(Expected<int32_t, std::string>("Error")));
+        STATIC_REQUIRE_FALSE(std::is_convertible_v<Expected<int32_t, std::string>, bool>);
+    }
+    SECTION("Conversion to bool on the reference specialization")
+    {
+        int32_t value = 42;
+        REQUIRE(static_cast<bool>(Expected<int32_t&, std::string>(value)));
+        REQUIRE_FALSE(static_cast<bool>(Expected<int32_t&, std::string>("Error")));
+    }
+    SECTION("Dereference gives the value")
+    {
+        Expected<std::string, int32_t> expected(std::string("abc"));
+        REQUIRE(*expected == "abc");
+        REQUIRE(expected->size() == 3);
+        *expected = "abcd";
+        REQUIRE(expected.GetValue() == "abcd");
+
+        const Expected<std::string, int32_t> const_expected(std::string("abc"));
+        REQUIRE(*const_expected == "abc");
+        REQUIRE(const_expected->size() == 3);
+    }
+    SECTION("Dereference of a temporary moves the value out")
+    {
+        std::string moved = *Expected<std::string, int32_t>(std::string(64, 'x'));
+        REQUIRE(moved == std::string(64, 'x'));
+    }
+    SECTION("Dereference on the reference specialization")
+    {
+        std::string value = "abc";
+        Expected<std::string&, int32_t> expected(value);
+        REQUIRE(&*expected == &value);
+        REQUIRE(expected->size() == 3);
+        *expected = "abcd";
+        REQUIRE(value == "abcd");
+
+        const Expected<std::string&, int32_t> const_expected(value);
+        REQUIRE(&*const_expected == &value);
+        REQUIRE(const_expected->size() == 4);
     }
 }

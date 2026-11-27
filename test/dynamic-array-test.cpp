@@ -1087,8 +1087,8 @@ TEST_CASE("Emplace at a position", "[Array]")
         DynamicArray<i32>::iterator it = int_arr.Emplace(int_arr.cbegin(), 9).GetValue();
         REQUIRE(it == int_arr.begin());
         REQUIRE(*it == 9);
-        int_arr.Emplace(int_arr.cbegin() + 2, 8);
-        int_arr.Emplace(int_arr.cend(), 7);
+        REQUIRE(int_arr.Emplace(int_arr.cbegin() + 2, 8).HasValue());
+        REQUIRE(int_arr.Emplace(int_arr.cend(), 7).HasValue());
         REQUIRE(int_arr.GetSize() == 6);
         REQUIRE(int_arr[0] == 9);
         REQUIRE(int_arr[1] == 1);
@@ -1098,15 +1098,15 @@ TEST_CASE("Emplace at a position", "[Array]")
     SECTION("Into an empty array")
     {
         DynamicArray<i32> int_arr;
-        int_arr.Emplace(int_arr.cbegin(), 9);
+        REQUIRE(int_arr.Emplace(int_arr.cbegin(), 9).HasValue());
         REQUIRE(int_arr.GetSize() == 1);
         REQUIRE(int_arr[0] == 9);
     }
     SECTION("Builds the element from its arguments")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Emplace(arr.cbegin(), 7);
-        arr.Emplace(arr.cbegin(), 8);
+        REQUIRE(arr.Emplace(arr.cbegin(), 7).HasValue());
+        REQUIRE(arr.Emplace(arr.cbegin(), 8).HasValue());
         REQUIRE(arr.GetSize() == 2);
         REQUIRE(*arr[0].ptr == 8);
         REQUIRE(*arr[1].ptr == 7);
@@ -1118,7 +1118,7 @@ TEST_CASE("Emplace at a position", "[Array]")
         arr.PushBack(OwnedCopy(7));
         arr.PushBack(OwnedCopy(8));
         REQUIRE(arr.GetCapacity() == 2);
-        arr.Emplace(arr.cbegin(), arr[1]);
+        REQUIRE(arr.Emplace(arr.cbegin(), arr[1]).HasValue());
         REQUIRE(arr.GetSize() == 3);
         REQUIRE(*arr[0].ptr == 8);
         REQUIRE(*arr[1].ptr == 7);
@@ -1977,7 +1977,7 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         arr.PushBack(OwnedCopy(7));
         arr.PushBack(OwnedCopy(8));
         REQUIRE(arr.GetCapacity() == 2);
-        arr.EmplaceBack(arr[0]);
+        REQUIRE(arr.EmplaceBack(arr[0]).HasValue());
         REQUIRE(arr.GetSize() == 3);
         REQUIRE(arr[2].ptr != nullptr);
         REQUIRE(*arr[0].ptr == 7);
@@ -1990,7 +1990,7 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         int_arr.PushBack(7);
         int_arr.PushBack(8);
         REQUIRE(int_arr.GetCapacity() == 2);
-        int_arr.Insert(int_arr.cbegin(), int_arr[1]);
+        REQUIRE(int_arr.Insert(int_arr.cbegin(), int_arr[1]).HasValue());
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr[0] == 8);
         REQUIRE(int_arr[1] == 7);
@@ -2003,7 +2003,7 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         arr.PushBack(OwnedCopy(7));
         arr.PushBack(OwnedCopy(8));
         REQUIRE(arr.GetCapacity() == 2);
-        arr.Insert(arr.cbegin() + 1, 3, arr[0]);
+        REQUIRE(arr.Insert(arr.cbegin() + 1, 3, arr[0]).HasValue());
         REQUIRE(arr.GetSize() == 5);
         REQUIRE(*arr[0].ptr == 7);
         REQUIRE(*arr[1].ptr == 7);
@@ -2019,7 +2019,7 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         arr.PushBack(OwnedCopy(1));
         arr.PushBack(OwnedCopy(2));
         arr.PushBack(OwnedCopy(3));
-        arr.Insert(arr.cbegin(), arr[2]);
+        REQUIRE(arr.Insert(arr.cbegin(), arr[2]).HasValue());
         REQUIRE(arr.GetSize() == 4);
         REQUIRE(*arr[0].ptr == 3);
         REQUIRE(*arr[1].ptr == 1);
@@ -2033,7 +2033,7 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         arr.PushBack(OwnedCopy(1));
         arr.PushBack(OwnedCopy(2));
         arr.PushBack(OwnedCopy(3));
-        arr.Insert(arr.cbegin(), 2, arr[2]);
+        REQUIRE(arr.Insert(arr.cbegin(), 2, arr[2]).HasValue());
         REQUIRE(arr.GetSize() == 5);
         REQUIRE(*arr[0].ptr == 3);
         REQUIRE(*arr[1].ptr == 3);
@@ -2077,7 +2077,7 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
         arr.PushBack(OwnedCopy(2));
         arr.PushBack(OwnedCopy(3));
         REQUIRE(arr.GetCapacity() == 3);
-        arr.Insert(arr.cbegin(), arr.cbegin() + 1, arr.cbegin() + 3);
+        REQUIRE(arr.Insert(arr.cbegin(), arr.cbegin() + 1, arr.cbegin() + 3).HasValue());
         REQUIRE(arr.GetSize() == 5);
         REQUIRE(*arr[0].ptr == 2);
         REQUIRE(*arr[1].ptr == 3);
@@ -2093,7 +2093,7 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
         arr.PushBack(OwnedCopy(1));
         arr.PushBack(OwnedCopy(2));
         arr.PushBack(OwnedCopy(3));
-        arr.Insert(arr.cbegin(), arr.cbegin() + 1, arr.cbegin() + 3);
+        REQUIRE(arr.Insert(arr.cbegin(), arr.cbegin() + 1, arr.cbegin() + 3).HasValue());
         REQUIRE(arr.GetSize() == 5);
         REQUIRE(*arr[0].ptr == 2);
         REQUIRE(*arr[1].ptr == 3);
@@ -2108,7 +2108,7 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
         arr.PushBack(OwnedCopy(1));
         arr.PushBack(OwnedCopy(2));
         arr.PushBack(OwnedCopy(3));
-        arr.Insert(arr.cend(), arr.cbegin(), arr.cbegin() + 2);
+        REQUIRE(arr.Insert(arr.cend(), arr.cbegin(), arr.cbegin() + 2).HasValue());
         REQUIRE(arr.GetSize() == 5);
         REQUIRE(*arr[0].ptr == 1);
         REQUIRE(*arr[2].ptr == 3);
@@ -3184,7 +3184,7 @@ TEST_CASE("Insert of an owning element type", "[Array]")
     SECTION("Insert one element at the front")
     {
         DynamicArray<NonPod> arr = make(3);
-        arr.Insert(arr.cbegin(), NonPod(9));
+        REQUIRE(arr.Insert(arr.cbegin(), NonPod(9)).HasValue());
         REQUIRE(arr.GetSize() == 4);
         REQUIRE(*arr[0].ptr == 9);
         REQUIRE(*arr[1].ptr == 1);
@@ -3194,7 +3194,7 @@ TEST_CASE("Insert of an owning element type", "[Array]")
     SECTION("Insert one element at the end")
     {
         DynamicArray<NonPod> arr = make(3);
-        arr.Insert(arr.cend(), NonPod(9));
+        REQUIRE(arr.Insert(arr.cend(), NonPod(9)).HasValue());
         REQUIRE(arr.GetSize() == 4);
         REQUIRE(*arr[2].ptr == 3);
         REQUIRE(*arr[3].ptr == 9);
@@ -3202,7 +3202,7 @@ TEST_CASE("Insert of an owning element type", "[Array]")
     SECTION("Insert into an empty array")
     {
         DynamicArray<NonPod> arr = make(0);
-        arr.Insert(arr.cbegin(), NonPod(9));
+        REQUIRE(arr.Insert(arr.cbegin(), NonPod(9)).HasValue());
         REQUIRE(arr.GetSize() == 1);
         REQUIRE(*arr[0].ptr == 9);
     }
@@ -3211,7 +3211,7 @@ TEST_CASE("Insert of an owning element type", "[Array]")
         // The gap reaches past the old end, so some survivors are constructed into raw
         // storage and some of the inserted values are too.
         DynamicArray<OwnedCopy> arr = make_copyable(3);
-        arr.Insert(arr.cbegin() + 2, 4, OwnedCopy(9));
+        REQUIRE(arr.Insert(arr.cbegin() + 2, 4, OwnedCopy(9)).HasValue());
         REQUIRE(arr.GetSize() == 7);
         REQUIRE(*arr[0].ptr == 1);
         REQUIRE(*arr[1].ptr == 2);
@@ -3222,7 +3222,7 @@ TEST_CASE("Insert of an owning element type", "[Array]")
     SECTION("Insert fewer elements than the array holds after the position")
     {
         DynamicArray<OwnedCopy> arr = make_copyable(5);
-        arr.Insert(arr.cbegin() + 1, 2, OwnedCopy(9));
+        REQUIRE(arr.Insert(arr.cbegin() + 1, 2, OwnedCopy(9)).HasValue());
         REQUIRE(arr.GetSize() == 7);
         REQUIRE(*arr[0].ptr == 1);
         REQUIRE(*arr[1].ptr == 9);
@@ -3234,7 +3234,7 @@ TEST_CASE("Insert of an owning element type", "[Array]")
     {
         DynamicArray<OwnedCopy> source = make_copyable(2);  // 1, 2
         DynamicArray<OwnedCopy> arr = make_copyable(3);     // 1, 2, 3
-        arr.Insert(arr.cbegin() + 3, source.begin(), source.end());
+        REQUIRE(arr.Insert(arr.cbegin() + 3, source.begin(), source.end()).HasValue());
         REQUIRE(arr.GetSize() == 5);
         REQUIRE(*arr[2].ptr == 3);
         REQUIRE(*arr[3].ptr == 1);
@@ -3246,7 +3246,7 @@ TEST_CASE("Insert of an owning element type", "[Array]")
     {
         DynamicArray<OwnedCopy> source = make_copyable(2);
         DynamicArray<OwnedCopy> arr = make_copyable(4);
-        arr.Insert(arr.cbegin() + 1, source.begin(), source.end());
+        REQUIRE(arr.Insert(arr.cbegin() + 1, source.begin(), source.end()).HasValue());
         REQUIRE(arr.GetSize() == 6);
         REQUIRE(*arr[0].ptr == 1);
         REQUIRE(*arr[1].ptr == 1);
@@ -3279,7 +3279,7 @@ TEST_CASE("Insert of an owning element type", "[Array]")
         {
             arr.PushBack(SelfMoveUnsafe(i + 1));
         }
-        arr.Insert(arr.cbegin() + 1, source.begin(), source.end());
+        REQUIRE(arr.Insert(arr.cbegin() + 1, source.begin(), source.end()).HasValue());
         REQUIRE(arr.GetSize() == 4);
         REQUIRE(arr[0].ptr != nullptr);
         REQUIRE(arr[1].ptr != nullptr);
@@ -3347,7 +3347,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("Erase a range from the front")
     {
         DynamicArray<NonPod> arr = make();
-        arr.Erase(arr.begin(), arr.begin() + 2);
+        REQUIRE(arr.Erase(arr.begin(), arr.begin() + 2).HasValue());
         REQUIRE(g_destroy_call_count == 2);
         REQUIRE(arr.GetSize() == 1);
         REQUIRE(*arr[0].ptr == 3);
@@ -3355,7 +3355,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("Erase every element through a range")
     {
         DynamicArray<NonPod> arr = make();
-        arr.Erase(arr.begin(), arr.end());
+        REQUIRE(arr.Erase(arr.begin(), arr.end()).HasValue());
         REQUIRE(g_destroy_call_count == 3);
         REQUIRE(arr.GetSize() == 0);
     }

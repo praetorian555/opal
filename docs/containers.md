@@ -745,6 +745,30 @@ Opal::Expected<int, Opal::ErrorCode> result(42);                        // Value
 Opal::Expected<int, Opal::ErrorCode> result(Opal::ErrorCode::OutOfBounds); // Error
 ```
 
+A value or an error converts to an `Expected` by itself when the two types do not convert to each other, which holds for every
+`Expected<T, ErrorCode>` whose `T` is unrelated to `ErrorCode`. A function returning one returns either directly:
+
+```cpp
+Opal::Expected<int, Opal::ErrorCode> Parse(Opal::StringViewUtf8 text)
+{
+    if (text.IsEmpty())
+    {
+        return Opal::ErrorCode::InvalidArgument;
+    }
+    return 42;
+}
+```
+
+When `T` and `E` do convert to each other, as `int` and `long long` do, both constructors are explicit and the argument picks the
+one it matches best. `Unexpected` names the error whatever the types are, and is the only way to give one when they are the same:
+
+```cpp
+Opal::Expected<int, int> ok(42);                    // Value
+Opal::Expected<int, int> failed = Opal::Unexpected(7); // Error
+```
+
+An `Expected` is `[[nodiscard]]`: dropping one returned from a function is a warning.
+
 ### Usage
 
 ```cpp
@@ -760,6 +784,18 @@ else
 // Or with a default
 int val = result.GetValueOr(0);
 ```
+
+`explicit operator bool` is `HasValue`, and `*` and `->` are `GetValue`:
+
+```cpp
+if (auto text = Opal::Format("hello {}", "world"))
+{
+    Opal::u64 size = text->GetSize();
+    Opal::StringUtf8 owned = *Opal::Move(text);
+}
+```
+
+For an `Expected<bool, E>` the conversion still says whether there is a value, not what the value is.
 
 A reference specialization `Expected<T&, E>` stores a pointer internally and provides access as a reference:
 

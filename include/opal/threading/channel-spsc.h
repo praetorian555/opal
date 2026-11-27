@@ -70,7 +70,7 @@ public:
         }
         for (size_t i = 0; i < queue->m_capacity; ++i)
         {
-            data.EmplaceBack();  // Cannot fail, the storage is already reserved
+            (void)data.EmplaceBack();  // Cannot fail, the storage is already reserved
         }
         return Result(Move(queue_ptr));
     }
