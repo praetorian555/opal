@@ -37,7 +37,13 @@ cmake --build build
 cd build && ctest
 ```
 
-CMake options: `OPAL_BUILD_TESTS` (ON), `OPAL_HARDENING` (ON), `OPAL_EXCEPTIONS` (ON), `OPAL_BUILD_BENCHMARKS` (OFF).
+CMake options: `OPAL_BUILD_TESTS` (ON), `OPAL_HARDENING` (ON), `OPAL_EXCEPTIONS` (ON), `OPAL_BUILD_BENCHMARKS` (OFF),
+`OPAL_TEST_PER_CASE` (OFF).
+
+`ctest` runs the test program once. `-DOPAL_TEST_PER_CASE=ON` registers one CTest test per test case instead, each with its own
+timeout, so a hang names its test case. That starts the program once per test case and takes minutes under a sanitizer where the single
+run takes seconds, so turn it on to chase a hang and leave it off otherwise. A build directory configured before the option
+existed keeps the old per-case list until it is configured again.
 
 Opal is a static library. There is no shared build and no export annotations: symbols are whatever the archive holds.
 

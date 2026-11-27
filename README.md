@@ -25,6 +25,7 @@ cmake --build build
 | `OPAL_HARDENING` | `ON` | Enable sanitizers (address, undefined behavior) |
 | `OPAL_EXCEPTIONS` | `ON` | Allow the library to throw. When off, a failure that cannot be returned ends the program instead |
 | `OPAL_BUILD_BENCHMARKS` | `OFF` | Build the benchmarks. Fetches Google Benchmark at configure time |
+| `OPAL_TEST_PER_CASE` | `OFF` | Register one CTest test per test case instead of one for the whole test program. Slow; for finding which test case hangs |
 
 Opal builds as a static library. There is no shared build.
 

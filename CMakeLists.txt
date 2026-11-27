@@ -9,6 +9,8 @@ option(OPAL_EXCEPTIONS "Allow the library to throw. When off, a failure that can
 message(STATUS "OPAL_EXCEPTIONS: ${OPAL_EXCEPTIONS}")
 option(OPAL_BUILD_BENCHMARKS "Build the benchmarks. Fetches Google Benchmark at configure time" OFF)
 message(STATUS "OPAL_BUILD_BENCHMARKS: ${OPAL_BUILD_BENCHMARKS}")
+option(OPAL_TEST_PER_CASE "Register one CTest test per test case instead of one for the whole test program" OFF)
+message(STATUS "OPAL_TEST_PER_CASE: ${OPAL_TEST_PER_CASE}")
 
 # Catch2 is built around exceptions, and the suite asserts on thrown types in the places the library still throws. There is
 # nothing to gain from a half-built test binary, so say what happened rather than fail the configure.
@@ -323,11 +325,17 @@ if (OPAL_BUILD_TESTS)
     # it recompile whenever the header changes.
     set_source_files_properties(third-party/catch2/src/catch_amalgamated.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
-    # One CTest test per test case, each with a timeout, so a hang fails in minutes and names its test case instead of
-    # stalling the whole binary until the CI job times out.
+    # CTest runs the test program once by default. OPAL_TEST_PER_CASE registers one CTest test per test case instead, each with
+    # a timeout, so a hang fails in minutes and names its test case. It starts the program once per test case, which takes
+    # minutes where the single run takes seconds, so it is for chasing a hang and not for everyday runs.
     enable_testing()
-    include(third-party/catch2/extras/Catch.cmake)
-    catch_discover_tests(opal_test PROPERTIES TIMEOUT 300)
+    if (OPAL_TEST_PER_CASE)
+        include(third-party/catch2/extras/Catch.cmake)
+        catch_discover_tests(opal_test PROPERTIES TIMEOUT 300)
+    else ()
+        add_test(NAME opal_test COMMAND opal_test)
+        set_tests_properties(opal_test PROPERTIES TIMEOUT 1800)
+    endif ()
 endif ()
 
 # Google Benchmark is not vendored: it is a full CMake project rather than a file or two, and nothing in the default build needs
