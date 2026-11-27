@@ -93,3 +93,43 @@ TEST_CASE("Format reports a failed allocation", "[StringFormat]")
                 ErrorCode::OutOfMemory);
     }
 }
+
+TEST_CASE("Format on a given allocator", "[StringFormat]")
+{
+    MallocAllocator allocator;
+    const AllocatorBase* given = &allocator;
+
+    SECTION("With arguments")
+    {
+        Expected<StringUtf8, ErrorCode> result = Format(&allocator, "{} and {}", "aaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb");
+        REQUIRE(result.HasValue());
+        REQUIRE(result.GetValue() == "aaaaaaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbb");
+        REQUIRE(&result.GetValue().GetAllocator() == given);
+    }
+    SECTION("Without arguments")
+    {
+        Expected<StringUtf8, ErrorCode> result = Format(&allocator, "a literal long enough to need the heap");
+        REQUIRE(result.HasValue());
+        REQUIRE(&result.GetValue().GetAllocator() == given);
+    }
+    SECTION("Takes nothing from the default allocator")
+    {
+        NullAllocator null_allocator;
+        PushDefault push_default(&null_allocator);
+        Expected<StringUtf8, ErrorCode> result = Format(&allocator, "{} and {}", "aaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb");
+        REQUIRE(result.HasValue());
+    }
+    SECTION("Reports a failed allocation of the given allocator")
+    {
+        NullAllocator null_allocator;
+        Expected<StringUtf8, ErrorCode> result = Format(&null_allocator, "a literal long enough to need the heap");
+        REQUIRE(!result.HasValue());
+        REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
+    }
+    SECTION("With no allocator given uses the default one")
+    {
+        Expected<StringUtf8, ErrorCode> result = Format("{}", 42);
+        REQUIRE(result.HasValue());
+        REQUIRE(&result.GetValue().GetAllocator() == GetDefaultAllocator());
+    }
+}

@@ -1101,6 +1101,11 @@ template <StringLike StringClass>
 Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass::size_type pos1, typename StringClass::size_type count1,
                                  const typename StringClass::value_type* second, typename StringClass::size_type count2);
 
+/**
+ * @brief Join two operands into a new string. The result uses the allocator of the string among them, the left one when both are
+ * strings.
+ * @throw OutOfMemoryException when there is no more memory.
+ */
 template <OwningStringLike StringClass>
 StringClass operator+(const StringClass& lhs, const StringClass& rhs);
 
@@ -1235,7 +1240,6 @@ ErrorCode Transcode(const InputStringClass& input, OutputStringClass& output, In
 /**
  * @brief Get a substring from a string.
  * @tparam StringClass Type of the string used. Defines code unit type, encoding and allocator.
- * @tparam Allocator Type of the allocator to use for allocating the result. If nullptr, the default allocator will be used.
  * @param str String to get the substring from.
  * @param start_pos Position in the string to start the substring from. Default is 0. May be equal to the size of the string, which yields
  * an empty substring.
@@ -1245,9 +1249,10 @@ ErrorCode Transcode(const InputStringClass& input, OutputStringClass& output, In
  * is a view, in which case the result is a view into the same buffer and nothing is allocated.
  * @return Substring in case of a success. ErrorCode::OutOfBounds if start_pos is greater than the size of the string.
  */
-template <StringLike StringClass, typename Allocator = AllocatorBase>
+template <StringLike StringClass>
 Expected<StringClass, ErrorCode> GetSubString(const StringClass& str, typename StringClass::size_type start_pos = 0,
-                                              typename StringClass::size_type count = StringClass::k_npos, Allocator* allocator = nullptr);
+                                              typename StringClass::size_type count = StringClass::k_npos,
+                                              AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Get the length of a null-terminated string.
@@ -1342,11 +1347,14 @@ bool Contains(const StringClass& str, const typename StringClass::value_type& ch
  * @note When StringClass is a view, both parts are views into the buffer of str.
  * @param first String contents before the delimiter.
  * @param second String contents after the delimiter.
+ * @param allocator Allocator the two parts are built on, whatever allocator first and second had before. If nullptr, the default
+ * allocator will be used. Ignored when StringClass is a view.
  * @return Returns true if delimiter is found and there are no errors extracting two parts of the string,
  * false otherwise. An empty delimiter never matches, in which case first receives the whole string.
  */
 template <StringLike StringClass>
-bool Split(const StringClass& str, const StringClass& delimiter, StringClass& first, StringClass& second);
+bool Split(const StringClass& str, const StringClass& delimiter, StringClass& first, StringClass& second,
+           AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Split string into multiple parts around the delimiter. Useful when delimiter occurs multiple times in the
@@ -1356,12 +1364,14 @@ bool Split(const StringClass& str, const StringClass& delimiter, StringClass& fi
  * @param delimiter Pattern to find for the split.
  * @note When StringClass is a view, the parts are views into the buffer of str.
  * @param result Array of string parts after the splitting.
- * @return Returns true if delimiter is found at least once and there are no errors extracting two parts
- * of the string, false otherwise. An empty delimiter never matches, in which case result receives the
- * whole string as a single part.
+ * @param allocator Allocator each part is built on. The array keeps its own. If nullptr, the default allocator will be used.
+ * Ignored when StringClass is a view.
+ * @return Returns true if delimiter is found at least once and there are no errors extracting the parts or adding them to
+ * result, false otherwise. An empty delimiter never matches, in which case result receives the whole string as a single part.
  */
 template <StringLike StringClass>
-bool SplitToArray(const StringClass& str, const StringClass& delimiter, DynamicArray<StringClass>& result);
+bool SplitToArray(const StringClass& str, const StringClass& delimiter, DynamicArray<StringClass>& result,
+                  AllocatorBase* allocator = nullptr);
 
 /*************************************************************************************************/
 /** Most common String specializations. **********************************************************/
@@ -1379,8 +1389,8 @@ using StringWide = String<char16, EncodingUtf16LE<char16>>;
 namespace Impl
 {
 
-StringUtf8 IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base, u64 min_digit_count);
-StringUtf8 FloatToString(f64 value, i32 decimal_points);
+StringUtf8 IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base, u64 min_digit_count, AllocatorBase* allocator);
+StringUtf8 FloatToString(f64 value, i32 decimal_points, AllocatorBase* allocator);
 ErrorCode ParseInteger(const char8* text, u64 size, i32 base, u64& out_magnitude, bool& out_is_negative);
 ErrorCode ParseFloat(const char8* text, u64 size, f32& out_value);
 ErrorCode ParseFloat(const char8* text, u64 size, f64& out_value);
@@ -1392,20 +1402,23 @@ ErrorCode ParseFloat(const char8* text, u64 size, f64& out_value);
  * @param base Number base system used. A negative number has a minus sign in decimal and is written as the bits of its type in
  * every other base.
  * @param add_leading_zeros If true, pad binary, octal and hexadecimal text with zeros up to the bit size of the type.
+ * @param allocator Allocator the string is built on. If nullptr, the default allocator will be used.
  * @return Number as a string, with upper case letters for hexadecimal digits.
- * @throw OutOfMemoryException when default allocator runs out of memory.
+ * @throw OutOfMemoryException when the allocator runs out of memory.
  */
 template <Integral T>
-StringUtf8 NumberToString(T value, NumberSystemBase base = NumberSystemBase::Decimal, bool add_leading_zeros = false);
+StringUtf8 NumberToString(T value, NumberSystemBase base = NumberSystemBase::Decimal, bool add_leading_zeros = false,
+                          AllocatorBase* allocator = nullptr);
 
 /**
  * Convert a floating point number to text in fixed notation. The text is the same under every locale, with '.' as the point.
  * @param decimal_points Number of digits after the point. Six when negative.
+ * @param allocator Allocator the string is built on. If nullptr, the default allocator will be used.
  * @return Number as a string. An infinite value gives "inf" or "-inf" and a value that is not a number gives "nan".
- * @throw OutOfMemoryException when default allocator runs out of memory.
+ * @throw OutOfMemoryException when the allocator runs out of memory.
  */
 template <FloatingPoint T>
-StringUtf8 NumberToString(T value, i32 decimal_points = -1);
+StringUtf8 NumberToString(T value, i32 decimal_points = -1, AllocatorBase* allocator = nullptr);
 
 /**
  * Convert text to an integer. The whole text has to be the number: an optional '+' or '-' and then digits, with no spaces around
@@ -3664,7 +3677,7 @@ StringClass Opal::operator+(const StringClass& lhs, typename StringClass::value_
 template <Opal::OwningStringLike StringClass>
 StringClass Opal::operator+(const typename StringClass::value_type* lhs, const StringClass& rhs)
 {
-    StringClass result;
+    StringClass result(&rhs.GetAllocator());
     result += lhs;
     result += rhs;
     return result;
@@ -3673,7 +3686,7 @@ StringClass Opal::operator+(const typename StringClass::value_type* lhs, const S
 template <Opal::OwningStringLike StringClass>
 StringClass Opal::operator+(typename StringClass::value_type ch, const StringClass& rhs)
 {
-    StringClass result;
+    StringClass result(&rhs.GetAllocator());
     result += ch;
     result += rhs;
     return result;
@@ -3868,9 +3881,9 @@ typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, c
     return StringClass::k_npos;
 }
 
-template <Opal::StringLike StringClass, typename Allocator>
+template <Opal::StringLike StringClass>
 Opal::Expected<StringClass, Opal::ErrorCode> Opal::GetSubString(const StringClass& str, typename StringClass::size_type start_pos,
-                                                                typename StringClass::size_type count, Allocator* allocator)
+                                                                typename StringClass::size_type count, AllocatorBase* allocator)
 {
     using ReturnType = Expected<StringClass, ErrorCode>;
     static_cast<void>(allocator);
@@ -4014,7 +4027,8 @@ bool Opal::Contains(const StringClass& str, const typename StringClass::value_ty
 }
 
 template <Opal::StringLike StringClass>
-bool Opal::Split(const StringClass& str, const StringClass& delimiter, StringClass& first, StringClass& second)
+bool Opal::Split(const StringClass& str, const StringClass& delimiter, StringClass& first, StringClass& second,
+                 AllocatorBase* allocator)
 {
     typename StringClass::size_type pos = delimiter.IsEmpty() ? StringClass::k_npos : Opal::Find(str, delimiter);
     if (pos == StringClass::k_npos)
@@ -4025,17 +4039,17 @@ bool Opal::Split(const StringClass& str, const StringClass& delimiter, StringCla
         }
         else
         {
-            first = str.Clone();
+            first = str.Clone(allocator == nullptr ? GetDefaultAllocator() : allocator);
         }
         return false;
     }
-    auto first_it = Opal::GetSubString(str, 0, pos);
+    auto first_it = Opal::GetSubString(str, 0, pos, allocator);
     if (!first_it.HasValue())
     {
         return false;
     }
     first = std::move(first_it.GetValue());
-    auto second_it = Opal::GetSubString(str, pos + delimiter.GetSize(), StringClass::k_npos);
+    auto second_it = Opal::GetSubString(str, pos + delimiter.GetSize(), StringClass::k_npos, allocator);
     if (!second_it.HasValue())
     {
         return false;
@@ -4045,7 +4059,8 @@ bool Opal::Split(const StringClass& str, const StringClass& delimiter, StringCla
 }
 
 template <Opal::StringLike StringClass>
-bool Opal::SplitToArray(const StringClass& str, const StringClass& delimiter, DynamicArray<StringClass>& result)
+bool Opal::SplitToArray(const StringClass& str, const StringClass& delimiter, DynamicArray<StringClass>& result,
+                        AllocatorBase* allocator)
 {
     typename StringClass::size_type start_pos = 0;
     while (true)
@@ -4053,20 +4068,18 @@ bool Opal::SplitToArray(const StringClass& str, const StringClass& delimiter, Dy
         typename StringClass::size_type pos = delimiter.IsEmpty() ? StringClass::k_npos : Find(str, delimiter, start_pos);
         if (pos == StringClass::k_npos)
         {
-            auto it = GetSubString(str, start_pos, StringClass::k_npos);
-            if (!it.HasValue())
+            auto it = GetSubString(str, start_pos, StringClass::k_npos, allocator);
+            if (!it.HasValue() || result.PushBack(std::move(it.GetValue())) != ErrorCode::Success)
             {
                 return false;
             }
-            result.PushBack(std::move(it.GetValue()));
             return start_pos != 0;
         }
-        auto it = GetSubString(str, start_pos, pos - start_pos);
-        if (!it.HasValue())
+        auto it = GetSubString(str, start_pos, pos - start_pos, allocator);
+        if (!it.HasValue() || result.PushBack(std::move(it.GetValue())) != ErrorCode::Success)
         {
             return false;
         }
-        result.PushBack(std::move(it.GetValue()));
         start_pos = pos + delimiter.GetSize();
     }
 }
@@ -4119,7 +4132,7 @@ Opal::Expected<T, Opal::ErrorCode> ParseFloatAs(const char8* text, u64 size)
 }  // namespace Opal::Impl
 
 template <Opal::Integral T>
-Opal::StringUtf8 Opal::NumberToString(T value, NumberSystemBase base, bool add_leading_zeros)
+Opal::StringUtf8 Opal::NumberToString(T value, NumberSystemBase base, bool add_leading_zeros, AllocatorBase* allocator)
 {
     constexpr u64 k_bit_count = sizeof(T) * 8;
     const u64 bits = static_cast<u64>(value);
@@ -4130,7 +4143,7 @@ Opal::StringUtf8 Opal::NumberToString(T value, NumberSystemBase base, bool add_l
         {
             is_negative = value < 0;
         }
-        return Impl::IntegerToString(is_negative ? u64{0} - bits : bits, is_negative, base, 0);
+        return Impl::IntegerToString(is_negative ? u64{0} - bits : bits, is_negative, base, 0, allocator);
     }
     u64 min_digit_count = 0;
     if (add_leading_zeros)
@@ -4148,13 +4161,13 @@ Opal::StringUtf8 Opal::NumberToString(T value, NumberSystemBase base, bool add_l
                 break;
         }
     }
-    return Impl::IntegerToString(bits & (~u64{0} >> (64 - k_bit_count)), false, base, min_digit_count);
+    return Impl::IntegerToString(bits & (~u64{0} >> (64 - k_bit_count)), false, base, min_digit_count, allocator);
 }
 
 template <Opal::FloatingPoint T>
-Opal::StringUtf8 Opal::NumberToString(T value, i32 decimal_points)
+Opal::StringUtf8 Opal::NumberToString(T value, i32 decimal_points, AllocatorBase* allocator)
 {
-    return Impl::FloatToString(static_cast<f64>(value), decimal_points);
+    return Impl::FloatToString(static_cast<f64>(value), decimal_points, allocator);
 }
 
 template <Opal::Integral T, Opal::StringLike StringClass>

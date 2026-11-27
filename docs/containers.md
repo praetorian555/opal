@@ -417,6 +417,32 @@ if (!port)
 
 It takes a `StringUtf8`, a `StringViewUtf8` or a null-terminated string, and the view does not need a terminator.
 
+### Choosing the Allocator of a Result
+
+Every free function that returns or fills in a new string takes the allocator to build it on, last and defaulting to `nullptr`,
+which means the default allocator as it does for a string constructor. What the function is given does not decide it: a part
+`Split` hands back is not on the allocator of the string it was cut from.
+
+```cpp
+Opal::StringUtf8 text = Opal::NumberToString(42, Opal::NumberSystemBase::Decimal, false, &frame_allocator);
+Opal::StringUtf8 ratio = Opal::NumberToString(0.25, 2, &frame_allocator);
+auto tail = Opal::GetSubString(path, 5, Opal::StringUtf8::k_npos, &frame_allocator);
+
+Opal::StringUtf8 key, value;
+Opal::Split(line, Opal::StringUtf8("="), key, value, &frame_allocator);   // key and value are on frame_allocator
+
+Opal::DynamicArray<Opal::StringUtf8> parts;
+Opal::SplitToArray(line, Opal::StringUtf8(","), parts, &frame_allocator); // each part is; the array keeps its own
+```
+
+`Format` takes its arguments last, so there the allocator comes first. `operator+` has nowhere to take one: the result uses the
+allocator of the string operand, the left one when both are strings.
+
+```cpp
+auto message = Opal::Format(&frame_allocator, "{} of {}", done, total);
+Opal::StringUtf8 full = "prefix/" + name;      // on the allocator of name
+```
+
 ### String Hashing
 
 `StringHash<MyString>` provides a hash functor for use with `HashMap`/`HashSet`.
@@ -428,6 +454,7 @@ Header: `opal/container/string-format.h`
 Type-safe string formatting using C++20 `std::format` syntax. Two free functions are provided:
 
 - `Format(fmt, args...)` — returns `Expected<StringUtf8, ErrorCode>` holding the formatted result.
+- `Format(allocator, fmt, args...)` — the same, with the result built on `allocator`.
 - `AppendFormat(output, fmt, args...)` — appends the formatted result to an existing `StringUtf8` and returns `ErrorCode`.
 
 Both report a failed allocation as `ErrorCode::OutOfMemory` rather than throwing. When `AppendFormat` fails, `output` keeps whatever was written before the string ran out of room.

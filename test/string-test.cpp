@@ -6613,3 +6613,134 @@ TEST_CASE("String members take views", "[String]")
         REQUIRE(str.IsEmpty());
     }
 }
+
+TEST_CASE("String free functions build on the allocator they are given", "[String]")
+{
+    MallocAllocator allocator;
+    const AllocatorBase* given = &allocator;
+    const AllocatorBase* defaulted = GetDefaultAllocator();
+
+    SECTION("NumberToString with an integer")
+    {
+        const StringUtf8 text = NumberToString(42, NumberSystemBase::Decimal, false, &allocator);
+        REQUIRE(text == "42");
+        REQUIRE(&text.GetAllocator() == given);
+        REQUIRE(&NumberToString(42).GetAllocator() == defaulted);
+    }
+    SECTION("NumberToString with an integer too long to store inline")
+    {
+        const StringUtf8 text = NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &allocator);
+        REQUIRE(text.GetSize() == 64);
+        REQUIRE(&text.GetAllocator() == given);
+    }
+    SECTION("NumberToString with a floating point number")
+    {
+        const StringUtf8 text = NumberToString(2.5, 1, &allocator);
+        REQUIRE(text == "2.5");
+        REQUIRE(&text.GetAllocator() == given);
+        REQUIRE(&NumberToString(0.5, 500, &allocator).GetAllocator() == given);
+        REQUIRE(&NumberToString(std::numeric_limits<f64>::quiet_NaN(), -1, &allocator).GetAllocator() == given);
+        REQUIRE(&NumberToString(std::numeric_limits<f64>::infinity(), -1, &allocator).GetAllocator() == given);
+        REQUIRE(&NumberToString(2.5).GetAllocator() == defaulted);
+    }
+    SECTION("NumberToString takes nothing from the default allocator")
+    {
+        NullAllocator null_allocator;
+        PushDefault push_default(&null_allocator);
+        REQUIRE(NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &allocator).GetSize() == 64);
+        REQUIRE(NumberToString(0.5, 500, &allocator).GetSize() == 502);
+    }
+    SECTION("NumberToString raises when the given allocator has nothing left")
+    {
+        NullAllocator null_allocator;
+        REQUIRE_THROWS_AS(NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &null_allocator), OutOfMemoryException);
+        REQUIRE_THROWS_AS(NumberToString(0.5, 500, &null_allocator), OutOfMemoryException);
+    }
+    SECTION("GetSubString")
+    {
+        const StringUtf8 str(k_heap_text);
+        const Expected<StringUtf8, ErrorCode> free_result = GetSubString(str, 0, 30, &allocator);
+        REQUIRE(free_result.HasValue());
+        REQUIRE(&free_result.GetValue().GetAllocator() == given);
+        const Expected<StringUtf8, ErrorCode> member_result = str.GetSubString(0, 30, &allocator);
+        REQUIRE(member_result.HasValue());
+        REQUIRE(&member_result.GetValue().GetAllocator() == given);
+    }
+    SECTION("Split")
+    {
+        const StringUtf8 str("left::right");
+        const StringUtf8 delimiter("::");
+        StringUtf8 first;
+        StringUtf8 second;
+        REQUIRE(Split(str, delimiter, first, second, &allocator));
+        REQUIRE(first == "left");
+        REQUIRE(second == "right");
+        REQUIRE(&first.GetAllocator() == given);
+        REQUIRE(&second.GetAllocator() == given);
+    }
+    SECTION("Split without the delimiter in the string")
+    {
+        const StringUtf8 str("left::right");
+        const StringUtf8 delimiter("##");
+        StringUtf8 first;
+        StringUtf8 second;
+        REQUIRE_FALSE(Split(str, delimiter, first, second, &allocator));
+        REQUIRE(first == "left::right");
+        REQUIRE(&first.GetAllocator() == given);
+    }
+    SECTION("Split with no allocator given uses the default one and not the one of the string")
+    {
+        const StringUtf8 str("left::right", &allocator);
+        StringUtf8 first;
+        StringUtf8 second;
+        REQUIRE(Split(str, StringUtf8("::"), first, second));
+        REQUIRE(&first.GetAllocator() == defaulted);
+        REQUIRE(&second.GetAllocator() == defaulted);
+        REQUIRE_FALSE(Split(str, StringUtf8("##"), first, second));
+        REQUIRE(&first.GetAllocator() == defaulted);
+    }
+    SECTION("Split of a view takes no memory")
+    {
+        NullAllocator null_allocator;
+        const StringViewUtf8 view("left::right");
+        StringViewUtf8 first;
+        StringViewUtf8 second;
+        REQUIRE(Split(view, StringViewUtf8("::"), first, second, &null_allocator));
+        REQUIRE(first == "left");
+        REQUIRE(second == "right");
+    }
+    SECTION("SplitToArray")
+    {
+        const StringUtf8 str("one,two,three");
+        DynamicArray<StringUtf8> parts;
+        REQUIRE(SplitToArray(str, StringUtf8(","), parts, &allocator));
+        REQUIRE(parts.GetSize() == 3);
+        REQUIRE(parts[2] == "three");
+        for (const StringUtf8& part : parts)
+        {
+            REQUIRE(&part.GetAllocator() == given);
+        }
+    }
+    SECTION("SplitToArray reports a part the array had no room for")
+    {
+        NullAllocator null_allocator;
+        const StringUtf8 str("one,two,three");
+        DynamicArray<StringUtf8> parts(&null_allocator);
+        REQUIRE_FALSE(SplitToArray(str, StringUtf8(","), parts, &allocator));
+        REQUIRE(parts.GetSize() == 0);
+    }
+    SECTION("Joining with a string on the right uses the allocator of that string")
+    {
+        const StringUtf8 right(k_heap_text, &allocator);
+        REQUIRE(&("left " + right).GetAllocator() == given);
+        REQUIRE(&('l' + right).GetAllocator() == given);
+    }
+    SECTION("Joining with a string on the left uses the allocator of that string")
+    {
+        const StringUtf8 left(k_heap_text, &allocator);
+        const StringUtf8 other(k_heap_text);
+        REQUIRE(&(left + " right").GetAllocator() == given);
+        REQUIRE(&(left + 'r').GetAllocator() == given);
+        REQUIRE(&(left + other).GetAllocator() == given);
+    }
+}

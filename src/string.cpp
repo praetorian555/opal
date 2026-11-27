@@ -110,7 +110,8 @@ f64 ConvertTerminated(const char8* text, char** end, f64)
 
 /**
  * For the standard libraries that cannot parse a floating point number without a locale. The number is copied with the point
- * the current locale reads in place of the '.', which is the only part of it a locale changes.
+ * the current locale reads in place of the '.', which is the only part of it a locale changes. Only a number too long for the
+ * buffer on the stack takes memory, from the default allocator.
  */
 template <typename T>
 ErrorCode ConvertDecimalNumber(const char8* begin, const char8* end, T& out_value)
@@ -120,19 +121,41 @@ ErrorCode ConvertDecimalNumber(const char8* begin, const char8* end, T& out_valu
     {
         locale_point = ".";
     }
-    StringUtf8 terminated;
-    for (const char8* it = begin; it != end; ++it)
+    const u64 locale_point_size = GetStringLength(locale_point);
+
+    constexpr u64 k_stack_size = 256;
+    char8 stack_text[k_stack_size];
+    StringUtf8 heap_text;
+    char8* terminated = stack_text;
+    const u64 max_size = static_cast<u64>(end - begin) + locale_point_size + 1;
+    if (max_size > k_stack_size)
     {
-        const ErrorCode error = *it == '.' ? terminated.Append(locale_point) : terminated.Append(*it);
+        const ErrorCode error = heap_text.Resize(max_size);
         if (error != ErrorCode::Success)
         {
             return error;
         }
+        terminated = heap_text.GetData();
     }
+    u64 size = 0;
+    for (const char8* it = begin; it != end; ++it)
+    {
+        if (*it == '.')
+        {
+            memcpy(terminated + size, locale_point, locale_point_size);
+            size += locale_point_size;
+        }
+        else
+        {
+            terminated[size++] = *it;
+        }
+    }
+    terminated[size] = 0;
+
     char* converted_end = nullptr;
     errno = 0;
-    const T value = ConvertTerminated(terminated.GetData(), &converted_end, T{});
-    if (converted_end != terminated.GetData() + terminated.GetSize())
+    const T value = ConvertTerminated(terminated, &converted_end, T{});
+    if (converted_end != terminated + size)
     {
         return ErrorCode::InvalidArgument;
     }
@@ -191,7 +214,8 @@ ErrorCode ParseFloatText(const char8* text, u64 size, T& out_value)
 
 }  // namespace
 
-Opal::StringUtf8 Opal::Impl::IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base, u64 min_digit_count)
+Opal::StringUtf8 Opal::Impl::IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base, u64 min_digit_count,
+                                              AllocatorBase* allocator)
 {
     constexpr u64 k_max_digit_count = 64;
     OPAL_ASSERT(min_digit_count <= k_max_digit_count, "No integer has that many digits");
@@ -215,18 +239,18 @@ Opal::StringUtf8 Opal::Impl::IntegerToString(u64 magnitude, bool is_negative, Nu
         const char8 digit = digits[i];
         text[size++] = digit >= 'a' && digit <= 'z' ? static_cast<char8>(digit - 'a' + 'A') : digit;
     }
-    return StringUtf8(text, size);
+    return StringUtf8(text, size, allocator);
 }
 
-Opal::StringUtf8 Opal::Impl::FloatToString(f64 value, i32 decimal_points)
+Opal::StringUtf8 Opal::Impl::FloatToString(f64 value, i32 decimal_points, AllocatorBase* allocator)
 {
     if (std::isnan(value))
     {
-        return StringUtf8("nan");
+        return StringUtf8("nan", allocator);
     }
     if (std::isinf(value))
     {
-        return StringUtf8(value < 0 ? "-inf" : "inf");
+        return StringUtf8(value < 0 ? "-inf" : "inf", allocator);
     }
 
     constexpr u64 k_default_decimal_points = 6;
@@ -241,10 +265,10 @@ Opal::StringUtf8 Opal::Impl::FloatToString(f64 value, i32 decimal_points)
         const std::to_chars_result result =
             std::to_chars(text, text + k_stack_size, value, std::chars_format::fixed, static_cast<int>(precision));
         OPAL_ASSERT(result.ec == std::errc{}, "A fixed size was enough for any value");
-        return StringUtf8(text, static_cast<u64>(result.ptr - text));
+        return StringUtf8(text, static_cast<u64>(result.ptr - text), allocator);
     }
 
-    StringUtf8 text(max_size, 0);
+    StringUtf8 text(max_size, 0, allocator);
     const std::to_chars_result result =
         std::to_chars(text.GetData(), text.GetData() + max_size, value, std::chars_format::fixed, static_cast<int>(precision));
     OPAL_ASSERT(result.ec == std::errc{}, "The size was computed to be enough for any value");

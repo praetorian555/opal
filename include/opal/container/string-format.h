@@ -84,7 +84,28 @@ template <typename... Args>
 }
 
 /**
- * Create a new formatted string using std::format syntax.
+ * Create a new formatted string using std::format syntax, on a given allocator.
+ *
+ * @param allocator Allocator the string is built on. If nullptr, the default allocator will be used. Pass a typed pointer: a
+ *                  bare nullptr literal cannot be told from an empty format string.
+ * @param fmt       Format string using std::format syntax (e.g., "{}", "{:.2f}", "{:#x}").
+ * @param args      Values to format into the string.
+ * @return A new StringUtf8 containing the formatted result, or ErrorCode::OutOfMemory when it could not be grown.
+ */
+template <typename... Args>
+Expected<StringUtf8, ErrorCode> Format(AllocatorBase* allocator, StringViewUtf8 fmt, Args&&... args)
+{
+    StringUtf8 result(allocator);
+    const ErrorCode error = AppendFormat(result, fmt, std::forward<Args>(args)...);
+    if (error != ErrorCode::Success) [[unlikely]]
+    {
+        return error;
+    }
+    return result;
+}
+
+/**
+ * Create a new formatted string using std::format syntax, on the default allocator.
  *
  * @param fmt     Format string using std::format syntax (e.g., "{}", "{:.2f}", "{:#x}").
  * @param args    Values to format into the string.
@@ -93,13 +114,8 @@ template <typename... Args>
 template <typename... Args>
 Expected<StringUtf8, ErrorCode> Format(StringViewUtf8 fmt, Args&&... args)
 {
-    StringUtf8 result;
-    const ErrorCode error = AppendFormat(result, fmt, std::forward<Args>(args)...);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Expected<StringUtf8, ErrorCode>(error);
-    }
-    return Expected<StringUtf8, ErrorCode>(Move(result));
+    AllocatorBase* default_allocator = nullptr;
+    return Format(default_allocator, fmt, std::forward<Args>(args)...);
 }
 
 }  // namespace Opal
