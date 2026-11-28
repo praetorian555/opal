@@ -16,7 +16,7 @@ Opal provides a complete set of containers designed for game engine and real-tim
 #include "opal/container/scope-ptr.h"
 
 // Dynamic array with default allocator
-Opal::DynamicArray<int> numbers = {1, 2, 3};
+Opal::DynamicArray<int> numbers = Opal::DynamicArray<int>::Create({1, 2, 3}).GetValue();
 numbers.PushBack(4);
 
 // Hash map
@@ -38,18 +38,24 @@ Variable-size array backed by a contiguous allocation, similar to `std::vector`.
 
 ```cpp
 Opal::DynamicArray<int> arr;                        // Empty, default allocator
-Opal::DynamicArray<int> arr(10);                    // 10 default-initialized elements
-Opal::DynamicArray<int> arr(10, 42);                // 10 elements, all 42
-Opal::DynamicArray<int> arr = {1, 2, 3};            // Initializer list
-Opal::DynamicArray<int> arr(&alloc);                // Explicit allocator
-Opal::DynamicArray<int> arr(data_ptr, count);       // From raw pointer + count
+Opal::DynamicArray<int> arr(&alloc);                // Empty, explicit allocator
+
+// What needs memory comes from Create, which returns Expected<DynamicArray<int>, ErrorCode>
+auto arr = Opal::DynamicArray<int>::Create(10);                 // 10 default-initialized elements
+auto arr = Opal::DynamicArray<int>::Create(10, 42);             // 10 elements, all 42
+auto arr = Opal::DynamicArray<int>::Create({1, 2, 3});          // The listed elements
+auto arr = Opal::DynamicArray<int>::Create(data_ptr, count);    // From raw pointer + count
+auto arr = Opal::DynamicArray<int>::Create(10, &alloc);         // Any of them with an allocator last
 ```
+
+A constructor has nowhere to return a failed allocation, so none allocates. Take the array with `.GetValue()` where running out
+of memory is not something the code can go on from, or branch on `HasValue()` where it is.
 
 ### Element Access
 
 ```cpp
 arr[0];              // Unchecked access
-arr.At(0);           // Checked access (throws OutOfBoundsException)
+arr.At(0);           // Checked in a debug build; out of range is a contract violation
 arr.Front();         // First element
 arr.Back();          // Last element
 arr.GetData();       // Raw pointer to underlying storage
@@ -92,10 +98,9 @@ arr.GetAllocator();                // Get current allocator
 arr.SetAllocator(&new_alloc);      // Change allocator (moves data), returns ErrorCode
 ```
 
-Mutators that can allocate return `ErrorCode`, or `Expected<..., ErrorCode>` when they also have a
-value to hand back, `Clone` among them. Constructors and `operator=` have nowhere to put a code and
-still throw `OutOfMemoryException`. Out-of-range access throws, since that is a caller bug rather than
-a recoverable condition.
+Everything that can allocate returns `ErrorCode`, or `Expected<..., ErrorCode>` when it also has a
+value to hand back, `Create` and `Clone` among them. Out-of-range access is a contract violation, since
+that is a caller bug rather than a recoverable condition.
 
 ---
 
@@ -106,10 +111,10 @@ Header: `opal/container/deque.h`
 Double-ended queue backed by a circular buffer. Capacity is always a power of 2 for efficient index wrapping.
 
 ```cpp
-Opal::Deque<int> dq;                    // Empty, default allocator
-Opal::Deque<int> dq(16);                // 16 default-initialized elements
-Opal::Deque<int> dq(16, 0);             // 16 elements, all 0
-Opal::Deque<int> dq(&alloc);            // Explicit allocator
+Opal::Deque<int> dq;                                // Empty, default allocator
+Opal::Deque<int> dq(&alloc);                        // Empty, explicit allocator
+auto dq = Opal::Deque<int>::Create(16);             // 16 default-initialized elements, Expected<Deque<int>, ErrorCode>
+auto dq = Opal::Deque<int>::Create(16, 0);          // 16 elements, all 0
 ```
 
 ### Element Access
@@ -282,12 +287,21 @@ Full-featured string with encoding support. The primary specialization is `Strin
 | `StringLocale` | `char8` | The C library's current locale; UTF-8 on Windows |
 
 ```cpp
-Opal::StringUtf8 str("Hello");                    // From null-terminated string
-Opal::StringUtf8 str(5, 'x');                     // "xxxxx"
-Opal::StringUtf8 str(other, 2);                   // Substring from position 2
-Opal::StringUtf8 str(ptr, count);                 // From pointer + count
-Opal::StringUtf8 str(&alloc);                     // Explicit allocator
+Opal::StringUtf8 str;                            // Empty
+Opal::StringUtf8 str(&alloc);                    // Empty, explicit allocator
+Opal::StringUtf8 str("Hello");                   // A literal that fits inside the string: no allocation, cannot fail
+
+// Anything else comes from Create, which returns Expected<StringUtf8, ErrorCode>
+auto str = Opal::StringUtf8::Create("assets/textures/terrain/stone.png");   // From null-terminated string
+auto str = Opal::StringUtf8::Create(5, 'x');                                // "xxxxx"
+auto str = Opal::StringUtf8::Create(other, 2);                              // Substring from position 2
+auto str = Opal::StringUtf8::Create(ptr, count);                            // From pointer + count
+auto str = view.ToString();                                                 // From a view
 ```
+
+A string keeps up to `k_sso_capacity` code units, terminator included, inside itself: 24 for `StringUtf8`. A literal that fits
+is taken by the constructor. A longer one does not compile there, and neither does a `const char*`, whose length the compiler
+cannot see: both go through `Create`.
 
 ### Modification
 
@@ -296,7 +310,6 @@ str.Append(" World");              // Returns ErrorCode
 str.Append(other_str);             // Returns ErrorCode
 str.Append(5, '!');                // Returns ErrorCode
 str.Assign(other_str);             // Overwrite, returns ErrorCode
-str += " suffix";                  // Throws OutOfMemoryException on failure
 str.Insert(pos, "text");           // Returns Expected<iterator, ErrorCode>
 str.Erase(start_pos, count);       // Returns Expected<iterator, ErrorCode>
 str.Replace(pos, count, other);    // Returns Expected<iterator, ErrorCode>
@@ -311,10 +324,10 @@ str.Reverse();
 str.Clear();
 ```
 
-Mutators that can allocate return `ErrorCode`, or `Expected<..., ErrorCode>` when they also have a
-value to hand back, `Clone` among them. Constructors, `operator=` from an initializer list and
-`operator+=` have nowhere to put a code and still throw `OutOfMemoryException`. Out-of-range access
-throws, since that is a caller bug rather than a recoverable condition.
+Everything that can allocate returns `ErrorCode`, or `Expected<..., ErrorCode>` when it also has a
+value to hand back, `Create` and `Clone` among them. There is no `operator+` or `operator+=`: they
+would have nowhere to put a code, and `Append` does the same work. Out-of-range access is a contract
+violation, since that is a caller bug rather than a recoverable condition.
 
 ### Access
 
@@ -395,7 +408,7 @@ a string or a view. What they look for can be a string, a view or a null-termina
 long as the encoding is the same:
 
 ```cpp
-Opal::StringUtf8 path("assets/textures/stone.png");
+Opal::StringUtf8 path = Opal::StringUtf8::Create("assets/textures/stone.png").GetValue();
 Opal::StringViewUtf8 extension(".png");
 
 Opal::Find(path, extension);                 // 21
@@ -477,8 +490,7 @@ Opal::DynamicArray<Opal::StringUtf8> parts;
 Opal::SplitToArray(line, Opal::StringUtf8(","), parts, &frame_allocator); // each part is; the array keeps its own
 ```
 
-`Format` takes its arguments last, so there the allocator comes first. `operator+` has nowhere to take one: the result uses the
-allocator of the string operand, the left one when both are strings.
+`Format` takes its arguments last, so there the allocator comes first.
 
 ```cpp
 auto message = Opal::Format(&frame_allocator, "{} of {}", done, total);
@@ -540,10 +552,13 @@ Open-addressing hash map using the Swiss tables algorithm with SSE SIMD-optimize
 
 ```cpp
 Opal::HashMap<Opal::StringUtf8, int> map;                     // Empty, allocates on first insert
-Opal::HashMap<int, int> map(1024);                             // Pre-sized
-Opal::HashMap<int, int> map(1024, &alloc);                     // Explicit allocator
-Opal::HashMap<int, int> map = {{1, 10}, {2, 20}};             // Initializer list
-Opal::HashMap<int, int> map(ArrayView<Pair<int, int>>(pairs)); // From array view
+Opal::HashMap<int, int> map(&alloc);                           // Empty, explicit allocator
+
+// What needs memory comes from Create, which returns Expected<HashMap<int, int>, ErrorCode>
+auto map = Opal::HashMap<int, int>::Create(1024);                            // Pre-sized
+auto map = Opal::HashMap<int, int>::Create(1024, &alloc);                    // Pre-sized, explicit allocator
+auto map = Opal::HashMap<int, int>::Create({{1, 10}, {2, 20}});              // The listed pairs
+auto map = Opal::HashMap<int, int>::Create(ArrayView<Pair<int, int>>(pairs)); // From array view
 ```
 
 ### Lookup
@@ -630,8 +645,9 @@ Open-addressing hash set using the Swiss tables algorithm. Same SIMD-optimized i
 
 ```cpp
 Opal::HashSet<int> set;                   // Empty, allocates on first insert
-Opal::HashSet<int> set(256);              // Pre-sized
-Opal::HashSet<int> set(256, &alloc);      // Explicit allocator
+Opal::HashSet<int> set(&alloc);                        // Empty, explicit allocator
+auto set = Opal::HashSet<int>::Create(256);            // Pre-sized, Expected<HashSet<int>, ErrorCode>
+auto set = Opal::HashSet<int>::Create(256, &alloc);    // Pre-sized, explicit allocator
 ```
 
 ### Lookup
@@ -930,19 +946,16 @@ for (auto it = Opal::begin(raw); it != Opal::end(raw); ++it)
 
 ## Error Handling Styles
 
-Containers use two error handling approaches depending on the severity:
+Containers answer two different questions in two different ways:
 
-| Style | Used By | Example |
-|-------|---------|---------|
-| **Exceptions** | Constructors everywhere, except the owning pointers | `OutOfBoundsException`, `OutOfMemoryException`, `InvalidArgumentException` |
-| **ErrorCode returns** | `Deque`, `DynamicArray`, `String`, `HashSet`, `HashMap`, `ArrayView` | `ErrorCode::OutOfBounds`, `ErrorCode::OutOfMemory`, `ErrorCode::InvalidArgument` |
+| Style | Used for | Example |
+|-------|----------|---------|
+| **Returned** | What the caller can act on: an allocator running out, an index that may be out of range | `ErrorCode::OutOfMemory`, `ErrorCode::OutOfBounds`, `ErrorCode::InvalidArgument` |
+| **Contract violation** | What means the calling code is wrong | `HashMap::GetValue` on a key that is not there, `Expected::GetValue` on an error |
 
-`Expected<T, ErrorCode>` is used for operations that need to return both a value and an error status, such as `Deque::At()` or `ArrayView::SubSpan()`.
-
-The two styles are not alternatives picked per container, they answer different questions. A failure the
-caller can act on, such as an allocator running out, is returned. A failure that means the caller broke a
-contract, such as `HashMap::GetValue` on a key that is not there, is thrown. Constructors throw whatever
-happens, since they have nothing to return. See the error handling section of `CLAUDE.md`.
+`ErrorCode` is returned when there is no value to hand back, and `Expected<T, ErrorCode>` when there is, such as `Create`,
+`Clone`, `Deque::At()` or `ArrayView::SubSpan()`. A contract violation writes a report with the call stack and ends the program.
+Nothing throws. See the error handling section of `CLAUDE.md`.
 
 ---
 
@@ -968,9 +981,9 @@ happens, since they have nothing to return. See the error handling section of `C
 
 **1. Inconsistent error handling across containers.**
 
-`DynamicArray` and `String` throw exceptions on out-of-bounds access, while `Deque` and `ArrayView` return `Expected<T&, ErrorCode>`. That part is deliberate: an out-of-range index is a caller bug, not a recoverable condition.
+`DynamicArray::At` and `String::At` treat an out-of-range index as a contract violation, checked in a debug build only, while `Deque::At` and `ArrayView::At` return `Expected<T&, ErrorCode>`. The checked form on the first two is `TryAt`.
 
-Allocation failure is where they used to disagree, and no longer do. `Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all return `ErrorCode::OutOfMemory`. What is left throwing is what has nowhere to put a code: constructors, `operator=` from an initializer list, and `String::operator+=`. `Clone` returns `Expected`.
+Allocation failure is where they used to disagree, and no longer do. `Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all return `ErrorCode::OutOfMemory`, from `Create` and `Clone` as much as from the mutators. No constructor allocates and nothing throws.
 
 **2. Inconsistent naming conventions.**
 

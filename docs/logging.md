@@ -276,12 +276,12 @@ struct LogSink
 
 | Method | Description |
 |--------|-------------|
-| `RegisterCategory(category, level)` | Register a category with a minimum log level (default: `Info`) |
+| `RegisterCategory(category, level)` | Register a category with a minimum log level (default: `Info`). Returns `ErrorCode` |
 | `IsCategoryRegistered(category)` | Check if a category is registered |
 | `SetCategoryLevel(category, level)` | Change a category's minimum level at runtime |
 | `GetCategoryLevel(category)` | Get a category's current minimum level |
 | `SetLogLevel(level)` | Set the global minimum log level (default: `Info`) |
-| `SetPattern(pattern)` | Set the output format pattern (see [Output Format](#output-format)) |
+| `SetPattern(pattern)` | Set the output format pattern (see [Output Format](#output-format)). Returns `ErrorCode` |
 | `GetPattern()` | Get the current output format pattern |
 | `AddSink(sink)` | Add a sink (clones the SharedPtr) |
 | `RemoveSink(sink)` | Remove a sink by pointer equality |

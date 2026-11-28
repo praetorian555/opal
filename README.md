@@ -23,7 +23,7 @@ cmake --build build
 |--------|---------|-------------|
 | `OPAL_BUILD_TESTS` | `ON` | Build the test suite |
 | `OPAL_HARDENING` | `ON` | Enable sanitizers (address, undefined behavior) |
-| `OPAL_EXCEPTIONS` | `ON` | Allow the library to throw. When off, a failure that cannot be returned ends the program instead |
+| `OPAL_EXCEPTIONS` | `ON` | Compile with exceptions. The library throws none itself; turn this off to build it with `-fno-exceptions` |
 | `OPAL_BUILD_BENCHMARKS` | `OFF` | Build the benchmarks. Fetches Google Benchmark at configure time |
 | `OPAL_TEST_PER_CASE` | `OFF` | Register one CTest test per test case instead of one for the whole test program. Slow; for finding which test case hangs |
 
@@ -433,7 +433,6 @@ See [docs/json-reader.md](docs/json-reader.md) and [docs/json-writer.md](docs/js
 | `opal/type-traits.h` | Compile-time type traits and C++20 concepts |
 | `opal/common.h` | `Swap`, `Clone`, `GetArraySize` |
 | `opal/clonable-base.h` | CRTP base for automatic deep cloning via `OPAL_CLONE_FIELDS` macro |
-| `opal/exceptions.h` | Exception hierarchy |
 | `opal/error-codes.h` | Error code enumeration |
 | `opal/enum-flags.h` | `OPAL_ENUM_CLASS_FLAGS` macro for type-safe enum bitmasks |
 | `opal/time.h` | Time measurement utilities |
@@ -446,13 +445,13 @@ See [docs/json-reader.md](docs/json-reader.md) and [docs/json-writer.md](docs/js
 
 ### Narrow Cast
 
-`Opal::Narrow` is the preferred way to cast between integral and floating-point types instead of `static_cast`. In debug builds, it validates that the conversion is lossless by round-tripping the value and throws `Exception` if data is lost. In release builds, it compiles down to a plain `static_cast`.
+`Opal::Narrow` is the preferred way to cast between integral and floating-point types instead of `static_cast`. In debug builds, it validates that the conversion is lossless by round-tripping the value, and a lossy one is a contract violation. In release builds, it compiles down to a plain `static_cast`.
 
 ```cpp
 #include "opal/casts.h"
 
 Opal::i32 big = 300;
-Opal::u8 small = Opal::Narrow<Opal::u8>(big);   // Throws in debug (300 > 255)
+Opal::u8 small = Opal::Narrow<Opal::u8>(big);   // Contract violation in debug (300 > 255)
 
 Opal::f64 pi = 3.14159265358979;
 Opal::f32 pi_f = Opal::Narrow<Opal::f32>(pi);   // OK, no precision loss in this case

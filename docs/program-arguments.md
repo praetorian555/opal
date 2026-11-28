@@ -106,12 +106,15 @@ Optional arguments keep their initial value if not provided.
 
 ### Argument Name and Description
 
-Both `name` and `desc` must be non-empty. Passing an empty name or description throws `InvalidArgumentException`.
+Both `name` and `desc` must be non-empty. An empty name or description is a contract violation and ends the program.
 
 ```cpp
-// Throws InvalidArgumentException
+// Contract violation
 builder.AddArgument("", "Some desc", Opal::Ref{val}, false);
 ```
+
+The builder takes names and descriptions as views and keeps its own copies, so a literal of any length can be passed. If it runs
+out of memory making a copy, `Build` returns `ProgramArgumentsResult::OutOfMemory`.
 
 ## Possible Values
 
@@ -190,10 +193,10 @@ Instead of restricting to a set of raw values, you can provide a mapping from st
 
 ```cpp
 Opal::StringUtf8 output_path;
-Opal::HashMap<Opal::StringUtf8, Opal::StringUtf8> mappings({
+auto mappings = Opal::HashMap<Opal::StringUtf8, Opal::StringUtf8>::Create({
     {"home", "/home/user"},
     {"tmp", "/tmp"}
-});
+}).GetValue();
 
 builder.AddArgument("output", "Output path", Opal::Ref{output_path}, false, std::move(mappings));
 ```
@@ -204,18 +207,18 @@ my_app output=home    # output_path == "/home/user"
 
 ### Enum Arguments
 
-Enum types require a `HashMap<StringUtf8, EnumType>` mapping. Attempting to register an enum argument without mappings throws `InvalidArgumentException`.
+Enum types require a `HashMap<StringUtf8, EnumType>` mapping. Registering an enum argument without mappings is a contract violation.
 
 ```cpp
 enum class CppStandard { Cpp11, Cpp14, Cpp17 };
 
 CppStandard standard = CppStandard::Cpp11;
 builder.AddArgument("standard", "C++ standard", Opal::Ref{standard}, false,
-                    Opal::HashMap<Opal::StringUtf8, CppStandard>({
+                    Opal::HashMap<Opal::StringUtf8, CppStandard>::Create({
                         {"c++11", CppStandard::Cpp11},
                         {"c++14", CppStandard::Cpp14},
                         {"c++17", CppStandard::Cpp17}
-                    }));
+                    }).GetValue());
 ```
 
 ```
@@ -231,11 +234,11 @@ enum class Color { Red, Green, Blue };
 
 Opal::DynamicArray<Color> colors;
 builder.AddArgument("colors", "Color values", Opal::Ref{colors}, false,
-                    Opal::HashMap<Opal::StringUtf8, Color>({
+                    Opal::HashMap<Opal::StringUtf8, Color>::Create({
                         {"red", Color::Red},
                         {"green", Color::Green},
                         {"blue", Color::Blue}
-                    }));
+                    }).GetValue());
 ```
 
 ```
@@ -244,7 +247,7 @@ my_app colors=red,blue
 
 ### Constraints
 
-An argument cannot have both `possible_values` and `possible_value_mappings`. Attempting to provide both throws `InvalidArgumentException`.
+An argument cannot have both `possible_values` and `possible_value_mappings`. Providing both is a contract violation.
 
 ## Unknown Arguments
 
@@ -414,8 +417,8 @@ builder.AddProgramDescription("My application server")
 
 ## Error Handling
 
-`Build` returns a `ProgramArgumentsResult`. Anything the user can type is reported through it, so no parse outcome is
-an exception. Defining an argument badly is a programmer error and still throws, at registration.
+`Build` returns a `ProgramArgumentsResult`. Anything the user can type is reported through it. Defining an argument badly is
+a programmer error: a contract violation at registration, which ends the program.
 
 | Scenario | Result |
 |----------|--------|
@@ -427,13 +430,13 @@ an exception. Defining an argument badly is a programmer error and still throws,
 | Flag given a value other than `true` or `false` | `ProgramArgumentsResult::InvalidArgument` |
 | Value not in `possible_values` | `ProgramArgumentsResult::InvalidArgument` |
 | Mapping key not found | `ProgramArgumentsResult::InvalidArgument` |
-| Out of memory while parsing | `ProgramArgumentsResult::OutOfMemory` |
+| Out of memory while registering or parsing | `ProgramArgumentsResult::OutOfMemory` |
 
-| Scenario | Exception |
-|----------|-----------|
-| Empty argument name or description | `InvalidArgumentException` at registration |
-| Enum argument without mappings | `InvalidArgumentException` at registration |
-| Both possible values and mappings provided | `InvalidArgumentException` at registration |
+| Scenario | Contract violation |
+|----------|--------------------|
+| Empty argument name or description | At registration |
+| Enum argument without mappings | At registration |
+| Both possible values and mappings provided | At registration |
 
 `Build` is `[[nodiscard]]`; ignoring the result would silently accept a command line that never parsed.
 

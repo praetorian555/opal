@@ -47,8 +47,8 @@ auto parsed = Opal::JsonReader::Parse(input, &my_allocator);
 ```
 
 Both return `Expected<JsonReader, JsonParseError>` and are `[[nodiscard]]`. JSON usually comes from outside the
-program, so malformed input is an expected outcome rather than an exception. The parser never throws: it records the
-first failure on itself and returns, which is why parsing works in a build configured with `OPAL_EXCEPTIONS=OFF`.
+program, so malformed input is an expected outcome and is returned. The parser records the first failure on itself and
+returns it.
 
 `JsonParseError` carries `code`, `line`, `column`, `byte_offset` and a message. The message is stored inline, so it
 stays readable after the parser and the input are gone.
@@ -93,12 +93,13 @@ root.IsObject();
 
 ### Value Extraction
 
-All extraction methods throw `JsonTypeMismatchException` on type mismatch.
+Reading a value as a type it does not hold is a contract violation and ends the program. Check the type first, or use the
+`TryGet` forms below on input that has not been checked.
 
 ```cpp
 bool b = root.GetBool();
 Opal::f64 n = root.GetNumber();          // Returns f64 for both f64 and i64 values
-Opal::i64 i = root.GetIntegerNumber();   // Returns i64, throws if not an integer
+Opal::i64 i = root.GetIntegerNumber();   // Returns i64; a number stored as f64 is a contract violation
 Opal::StringViewUtf8 s = root.GetString();
 ```
 
@@ -109,7 +110,7 @@ The parser stores JSON numbers in two internal representations:
 - **`i64`** for integer literals (no `.` or `e`/`E`) that fit in 64-bit signed range.
 - **`f64`** for numbers with fractional parts, exponents, or integers that overflow `i64`.
 
-`GetNumber()` always returns `f64`, converting from `i64` if needed (lossy for values beyond 2^53). `GetIntegerNumber()` returns `i64` directly and throws if the value is stored as `f64`.
+`GetNumber()` always returns `f64`, converting from `i64` if needed (lossy for values beyond 2^53). `GetIntegerNumber()` returns `i64` directly, and a value stored as `f64` is a contract violation.
 
 #### GetNumberAs
 
@@ -130,7 +131,8 @@ const Opal::JsonValue& first = root[0];            // Array index
 const Opal::JsonValue& name = root["name"];         // Object key
 ```
 
-Throws `JsonTypeMismatchException` if the value is not the expected container type. Throws `OutOfBoundsException` for invalid array indices and `InvalidArgumentException` for missing keys.
+A value that is not the expected container type, an index past the end and a key that is not there are all contract violations.
+`TryAt(index)` and `TryFind(key)` return `ErrorCode::TypeMismatch`, `ErrorCode::OutOfBounds` or `ErrorCode::KeyNotFound` instead.
 
 ### Dot-Path Access
 
@@ -147,7 +149,7 @@ const Opal::JsonValue& name = root.GetPath("players.0.name");
 Opal::u64 size = root.GetSize();    // Works on arrays and objects
 ```
 
-Throws `JsonTypeMismatchException` if the value is not an array or object.
+A value that is neither an array nor an object is a contract violation.
 
 ## Iteration
 
@@ -163,7 +165,7 @@ for (const Opal::JsonValue& elem : parsed.GetValue().GetRoot())
 }
 ```
 
-Throws `JsonTypeMismatchException` if the value is not an array.
+A value that is not an array is a contract violation.
 
 ### Object Iteration
 
@@ -176,7 +178,7 @@ for (auto [key, val] : root.Items())
 }
 ```
 
-Throws `JsonTypeMismatchException` if the value is not an object.
+A value that is not an object is a contract violation.
 
 ## Pattern Matching
 
@@ -226,11 +228,11 @@ Opal::JsonValue copy2 = root.Clone(&my_allocator);
 
 Both use `SingleThread` policy since JSON values are not designed for concurrent access.
 
-## Exceptions
+## Failures
 
-| Exception | When |
-|-----------|------|
-| (none) | Malformed input is returned as a `JsonParseError`, not raised. |
-| `JsonTypeMismatchException` | Accessing a value as the wrong type. |
-| `OutOfBoundsException` | Array index out of range. |
-| `InvalidArgumentException` | Object key not found. |
+| What happened | How it is reported |
+|---------------|--------------------|
+| Malformed input | Returned from `Parse` as a `JsonParseError`. |
+| A value read as the wrong type | Contract violation from `Get...`, `operator[]`, `GetSize`, `begin` and `Items`; `ErrorCode::TypeMismatch` from the `Try...` forms. |
+| Array index out of range | Contract violation from `operator[]`; `ErrorCode::OutOfBounds` from `TryAt`. |
+| Object key not found | Contract violation from `operator[]` and `GetPath`; `ErrorCode::KeyNotFound` from `TryFind` and `TryGetPath`. |

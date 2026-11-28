@@ -67,9 +67,9 @@ What is listed here is known and meant to change. It is not a reason to add more
 
 - Most functions that return `ErrorCode` are not `[[nodiscard]]`, so their result can be dropped without a word, and the library
   drops some itself. `Expected` is `[[nodiscard]]` as a type; `ErrorCode` is not.
-- Allocating constructors, `operator+`, `operator+=` and the older argument checks raise exceptions, the constructors with a
-  returning twin (`Create`). Removing exceptions from the library is planned. A failed allocation in a constructor then goes to the
-  contract violation handler in every build, and `exceptions.h` and the `OPAL_EXCEPTIONS` option go.
+- A few places still drop a failure because they have nowhere to put one: `Logger`'s constructor registers its first category
+  and goes on without it when there is no memory, and an allocator the system refused is left invalid for the caller to ask
+  about.
 - Copying a value through an `Expected` moves it once or twice on the way to where it is kept, which a copy made in place did not.
   `Expected` has no way yet to build its value where it stands.
 - `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
@@ -157,8 +157,8 @@ turned into another one, or where something has to be put back first.
 
 **A failure that means the caller broke a contract is not reported back.** Looking up a key with `GetValue` when the map does not hold
 it, indexing past the end of an array. `OPAL_VERIFY(condition, message)` checks such a contract in every build, and `OPAL_ASSERT`
-is the same check in a debug build and nothing in a release one. Some older checks raise an exception (`InvalidArgumentException`,
-`OutOfBoundsException`) instead. Either way, the fix is in the calling code, not in a branch that handles it.
+is the same check in a debug build and nothing in a release one. The fix is in the calling code, not in a branch that handles
+it.
 
 A check that fails writes a report, runs the contract violation handler and ends the program:
 
@@ -215,21 +215,10 @@ Scene scene = {};  // Cannot fail
 
 A moved-from object is left in this same empty state, so it can be destroyed, assigned to or reused.
 
-### Allocating constructors treat failure as fatal
+### What needs memory is built through Create
 
-A constructor that allocates - given a capacity, an initializer list, a copy of some data - has no way to return a code. It
-raises `OutOfMemoryException`, which with exceptions off ends the program through the contract violation handler. Calling one
-asserts that the allocation cannot fail. That is the right call for setup code using the general-purpose allocator, where
-running out means the process is finished anyway.
-
-```cpp
-Opal::HashMap<Opal::i32, Opal::i32> lookup(1024);       // Raises if 1024 slots cannot be allocated
-Opal::DynamicArray<Opal::i32> primes = {2, 3, 5, 7};    // Same
-```
-
-### Every allocating constructor has a fallible twin
-
-Where running out is an outcome to handle, use the static `Create` with the same arguments. It returns
+A constructor has no way to return a code, so no constructor allocates. A container that starts with something in it - a
+capacity, a number of elements, a list, a copy of some data - is built by the static `Create`, which returns
 `Expected<T, ErrorCode>`:
 
 ```cpp
@@ -238,6 +227,15 @@ if (!lookup.HasValue())
 {
     return lookup.GetError();  // ErrorCode::OutOfMemory
 }
+
+OPAL_TRY_LET(Opal::DynamicArray<Opal::i32> primes, Opal::DynamicArray<Opal::i32>::Create({2, 3, 5, 7}));
+```
+
+Where the allocation cannot fail, or the program has nothing to do but stop if it does, take the value. `GetValue` on an
+`Expected` that holds an error ends the program in every build:
+
+```cpp
+Opal::DynamicArray<Opal::i32> primes = Opal::DynamicArray<Opal::i32>::Create({2, 3, 5, 7}).GetValue();
 ```
 
 Or construct empty, which cannot fail, and fill through calls that return a code:
@@ -248,6 +246,14 @@ if (Opal::ErrorCode error = values.Reserve(1024); error != Opal::ErrorCode::Succ
 {
     return error;
 }
+```
+
+A string is the one container with a constructor that takes content: a literal short enough to be kept inside the string itself.
+It takes no memory, so it cannot fail, and a literal too long for it does not compile:
+
+```cpp
+Opal::StringUtf8 name("player");                                              // Fits in the string, no allocation
+auto path = Opal::StringUtf8::Create("assets/textures/terrain/stone.png");    // Expected<StringUtf8, ErrorCode>
 ```
 
 ### Types that need a resource are built through a factory
@@ -279,8 +285,8 @@ check for that state.
 
 A function that only reads a string should take `StringViewUtf8`, not `const StringUtf8&`. A literal then converts to a view
 without allocating, and a string is only built where one is actually stored. Opal's file, path, time, socket and JSON functions
-take their strings this way, and so do `String`'s own `Append`, `Assign`, `Insert`, `Replace`, `ReplaceAll`, `ReplaceFirst`,
-`Contains` and `operator+=`. Those accept a view of the string they are called on, so `str.Append(str)` and
+take their strings this way, and so do `String`'s own `Append`, `Assign`, `Insert`, `Replace`, `ReplaceAll`, `ReplaceFirst`
+and `Contains`. Those accept a view of the string they are called on, so `str.Append(str)` and
 `str.Assign(StringViewUtf8(str.GetData() + 4, 5))` both work.
 
 A view is not null-terminated. Code that hands one to a C API needing a terminator has to copy it first; Opal's file functions copy
@@ -405,8 +411,8 @@ private:
 ### Catching allocations that should not happen
 
 To prove a hot path does not allocate, make a `NullAllocator` the default around it. Anything that allocates through the
-default allocator then fails: a call that returns a code or an `Expected`, `Clone` included, returns
-`ErrorCode::OutOfMemory`, and an allocating constructor raises with the allocator's name in the message.
+default allocator then fails, and since everything that allocates returns a code or an `Expected`, the failure comes back as
+`ErrorCode::OutOfMemory` from the call that tried.
 
 ```cpp
 void UpdateParticles(ParticleSystem& system)
@@ -424,15 +430,13 @@ allocator: a container created earlier keeps the allocator it was given.
 
 ## Exceptions Off
 
-Building Opal with `OPAL_EXCEPTIONS=OFF` adds `-fno-exceptions` (`/EHs-c-` on MSVC) and defines `OPAL_NO_EXCEPTIONS`, both
-`PUBLIC`, so your library is compiled the same way as the Opal it links. Nothing in the public API is removed:
+Opal throws no exceptions and catches none. `OPAL_EXCEPTIONS=OFF` builds it with `-fno-exceptions` (`/EHs-c-` on MSVC) and
+defines `OPAL_NO_EXCEPTIONS`, both `PUBLIC`, so your library is compiled the same way as the Opal it links. The public API is
+the same either way.
 
-- Everything that returns `ErrorCode` or `Expected` behaves the same.
-- What would have raised an exception - an allocating constructor that ran out, a broken contract - goes to the
-  contract violation handler and the program ends.
-
-Code that follows this guide does not need to change between the two builds: anything it means to recover from goes through
-`Create`, `Clone` and calls that return a code, and those never raise.
+The option exists for the code around Opal. With exceptions on, `Opal::New` gives the storage back when the constructor of your
+type throws, and a test can install a contract violation handler that throws in order to check that a contract is enforced.
+Opal's own tests do that, so they need the option on.
 
 ## Checklist for a New Type
 
@@ -441,7 +445,7 @@ Code that follows this guide does not need to change between the two builds: any
 - [ ] Copy constructor and copy assignment are deleted.
 - [ ] `Clone(AllocatorBase* = nullptr)` exists and returns `Expected<T, ErrorCode>`. `ClonableBase` with `OPAL_CLONE_FIELDS`
   gives it.
-- [ ] Every constructor that allocates has a static `Create` with the same arguments returning `Expected<T, ErrorCode>`.
+- [ ] No constructor allocates. What needs memory to be built comes from a static `Create` returning `Expected<T, ErrorCode>`.
 - [ ] Operations that can run out of memory return `ErrorCode` or `Expected`. They do not throw.
 - [ ] A broken precondition goes through `OPAL_VERIFY` (every build) or `OPAL_ASSERT` (debug only), not an error code.
 - [ ] A type that cannot exist without a resource is built only through `Create`, with no `Init` method.

@@ -120,11 +120,11 @@ Note that the scratch stack is typed to `LinearAllocator*`, not `AllocatorBase*`
 |-----------------------------------------------|------------------------------------------------------------------|
 | `PushDefaultAllocator(AllocatorBase*)`         | Push allocator onto default stack. `nullptr` re-pushes root.     |
 | `PopDefaultAllocator()`                        | Pop top of default stack. Will not pop the root.                 |
-| `GetDefaultAllocator()`                        | Return top of default stack. Throws if empty.                    |
+| `GetDefaultAllocator()`                        | Return top of default stack. Never nullptr.                      |
 | `PushScratchAllocator(LinearAllocator*)`       | Push allocator onto scratch stack. `nullptr` re-pushes root.     |
 | `PopScratchAllocator()`                        | Pop top of scratch stack. Will not pop the root.                 |
-| `GetScratchAllocator()`                        | Return top of scratch stack. Throws if empty.                    |
-| `ResetScratchAllocator()`                      | Call `Reset()` on the current scratch allocator. Throws if empty.|
+| `GetScratchAllocator()`                        | Return top of scratch stack. One must have been pushed.          |
+| `ResetScratchAllocator()`                      | Call `Reset()` on the current scratch allocator. Same contract.  |
 
 ### Explicit Initialization
 
@@ -198,10 +198,10 @@ DynamicArray<int> arr;
 arr.SetAllocator(&other_allocator);
 ```
 
-**Copy constructors** use the caller's allocator (or default), not the source's:
+**Clone** copies onto the source's allocator unless it is given another:
 ```cpp
-DynamicArray<int> copy(original);             // copy uses GetDefaultAllocator()
-DynamicArray<int> copy(original, &my_alloc);  // copy uses my_alloc
+auto copy = original.Clone();            // copy uses the allocator of original
+auto copy = original.Clone(&my_alloc);   // copy uses my_alloc
 ```
 
 **Move constructors** transfer the source's allocator (zero-copy ownership transfer).
@@ -218,7 +218,7 @@ Opal::Delete(allocator, obj);
 auto* aligned = Opal::New<MyClass, 64>(allocator, arg1);
 ```
 
-`New` throws `Exception` if the allocator is `nullptr`. `Delete` falls back to `GetDefaultAllocator()` if the allocator is `nullptr`.
+A `nullptr` allocator passed to `New` is a contract violation. `New` returns `nullptr` when the allocator has no memory. `Delete` falls back to `GetDefaultAllocator()` if the allocator is `nullptr`.
 
 ---
 

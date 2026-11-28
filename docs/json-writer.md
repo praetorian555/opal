@@ -26,15 +26,15 @@ Use `JsonValue` factory methods to construct a JSON tree in code, then serialize
 
 Opal::StringUtf8 name("Alice");
 
-Opal::JsonValue scores = Opal::JsonValue::MakeArray();
+Opal::JsonValue scores = Opal::JsonValue::MakeArray().GetValue();
 scores.PushBack(Opal::JsonValue::MakeNumber(90));
 scores.PushBack(Opal::JsonValue::MakeNumber(85));
 
-Opal::JsonValue root = Opal::JsonValue::MakeObject();
-root.Insert(name, Opal::JsonValue::MakeString(name));
-root.Insert(Opal::StringUtf8("score"), Opal::JsonValue::MakeNumber(100));
-root.Insert(Opal::StringUtf8("active"), Opal::JsonValue::MakeBool(true));
-root.Insert(Opal::StringUtf8("scores"), std::move(scores));
+Opal::JsonValue root = Opal::JsonValue::MakeObject().GetValue();
+root.Insert("name", Opal::JsonValue::MakeString(name));
+root.Insert("score", Opal::JsonValue::MakeNumber(100));
+root.Insert("active", Opal::JsonValue::MakeBool(true));
+root.Insert("scores", std::move(scores));
 
 auto json = Opal::JsonWriter::Serialize(root);
 // {"name":"Alice","score":100,"active":true,"scores":[90,85]}
@@ -50,17 +50,19 @@ auto json = Opal::JsonWriter::Serialize(root);
 | `JsonValue::MakeNumber(i64)` | Number from 64-bit integer (stored as `i64`) |
 | `JsonValue::MakeNumber(T)` | Number from any numeric type (integrals route to `i64`, floats to `f64`) |
 | `JsonValue::MakeString(StringViewUtf8)` | String value (caller must keep the string data alive) |
-| `JsonValue::MakeArray(allocator)` | Empty array |
-| `JsonValue::MakeObject(allocator)` | Empty object |
+| `JsonValue::MakeArray(allocator)` | Empty array, as `Expected<JsonValue, ErrorCode>` |
+| `JsonValue::MakeObject(allocator)` | Empty object, as `Expected<JsonValue, ErrorCode>` |
 
 ### Mutation Methods
 
 | Method | Description |
 |--------|-------------|
-| `PushBack(JsonValue&&)` | Append an element to an array. Throws `JsonTypeMismatchException` if not an array. |
-| `Insert(StringViewUtf8, JsonValue&&)` | Add a key-value pair to an object. Throws `JsonTypeMismatchException` if not an object. |
+| `PushBack(JsonValue&&)` | Append an element to an array. Returns `ErrorCode`. A value that is not an array is a contract violation. |
+| `Insert(StringViewUtf8, JsonValue&&)` | Add a key-value pair to an object. Returns `ErrorCode`. A value that is not an object is a contract violation. |
 
-`MakeArray` and `MakeObject` accept an optional `AllocatorBase*` (defaults to the default allocator).
+`MakeArray` and `MakeObject` accept an optional `AllocatorBase*` (defaults to the default allocator) and return
+`ErrorCode::OutOfMemory` when it has no room for the container. A key is a view and is not copied, so what it views has to
+outlive the value.
 
 ## Compact Output
 
@@ -187,7 +189,7 @@ auto result = Opal::JsonWriter::Serialize(nan_value);
 `JsonWriter` is designed to round-trip with `JsonReader`:
 
 ```cpp
-Opal::StringUtf8 input(R"({"name":"Alice","score":100})");
+Opal::StringViewUtf8 input(R"({"name":"Alice","score":100})");
 Opal::JsonReader reader = Opal::JsonReader::Parse(input);
 auto output = Opal::JsonWriter::Serialize(reader.GetRoot());
 Opal::JsonReader reader2 = Opal::JsonReader::Parse(output);
@@ -200,7 +202,7 @@ Note that object key order may differ between input and output since `HashMap` d
 
 ## Error Handling
 
-`Serialize` returns `Expected<StringUtf8, ErrorCode>` and does not throw. On failure the output string is discarded,
+`Serialize` returns `Expected<StringUtf8, ErrorCode>`. On failure the output string is discarded,
 so a short or half-written document is never handed back.
 
 | Code | When |

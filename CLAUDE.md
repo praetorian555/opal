@@ -56,12 +56,11 @@ build is bound by the slowest translation unit rather than by total work. Disabl
 with one once the file is also inside a precompiled header, so the header is parsed twice and every definition in it collides.
 Four headers had one and had to be stripped before the PCH would build. MSVC does not care, so this only shows up on GCC.
 
-`OPAL_EXCEPTIONS=OFF` adds `-fno-exceptions` (`/EHs-c-` on MSVC) and defines `OPAL_NO_EXCEPTIONS`, both `PUBLIC` so a consumer
-cannot disagree with the library it links. `OPAL_RAISE` then ends the program through the contract violation handler instead of
-throwing, and the `Create` factories are how a caller on a budgeted allocator reports a failed allocation instead. It also forces
-`OPAL_BUILD_TESTS` off, since Catch2 needs exceptions. The whole public API is available either way, `JsonReader::Parse`
-included: the parser reports a failed parse by recording it on itself and returning, not by unwinding. Nothing checks this
-configuration automatically, so build it by hand after touching a `throw`:
+The library throws no exceptions and catches none. `OPAL_EXCEPTIONS=OFF` adds `-fno-exceptions` (`/EHs-c-` on MSVC) and defines
+`OPAL_NO_EXCEPTIONS`, both `PUBLIC` so a consumer cannot disagree with the library it links. What the option still decides is
+whether `Opal::New` gives the storage back when the constructor of a caller's type throws. It also forces `OPAL_BUILD_TESTS` off,
+since Catch2 needs exceptions and the tests check a contract by having the violation handler throw. Nothing checks this
+configuration automatically, so build it by hand after touching what the option guards:
 
 ```bash
 wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal &&
@@ -319,17 +318,17 @@ Thread-local allocator stacks with RAII guards: `PushDefault`, `PushScratch`, `S
 
 ### Error Handling
 
-A failure the caller can act on is returned. A failure that means the caller broke a contract ends the program or throws.
+A failure the caller can act on is returned. A failure that means the caller broke a contract ends the program. Nothing throws.
 
 1. **`ErrorCode`** when the operation has no value to hand back - `Reserve`, `Insert`, `Erase`.
 2. **`Expected<T, ErrorCode>`** when it does - `TryAt`, `Front`, `Back`, an `Insert` that yields an iterator.
-3. **Contract violations** are not reported back. `OPAL_VERIFY` sends them to the contract violation handler in every build (`GetValue` on a key that is not in the map, `operator[]` out of bounds); some older checks raise an exception (`InvalidArgumentException`, `OutOfBoundsException`). A constructor that cannot allocate raises `OutOfMemoryException`, since it has no way to return anything.
+3. **Contract violations** are not reported back. `OPAL_VERIFY` sends them to the contract violation handler in every build (`GetValue` on a key that is not in the map, `operator[]` out of bounds, a JSON value read as the wrong type, an argument defined with no name).
 
-Owning pointers are the exception to the last rule: they already have an empty state to report through. `ScopePtr`, `SharedPtr`, `MakeScoped` and `MakeShared` come back invalid when an allocation fails, and the caller checks `IsValid()`. `SharedPtr` still throws for a `ThreadSafe` policy given an allocator that is not thread-safe, since that is a broken contract rather than a shortage.
+Some types report a failed allocation through an empty state they already have instead of a code. `ScopePtr`, `SharedPtr`, `MakeScoped` and `MakeShared` come back invalid, and so does a `SystemMemoryAllocator` or `LinearAllocator` the system refused memory: neither can move, so there is no `Create` to return one from. The caller checks `IsValid()`. A `ThreadSafe` `SharedPtr` given an allocator that is not thread-safe is a contract violation, since that is a bug rather than a shortage.
 
-Allocation failure is recoverable, not exceptional. Allocators are pluggable and often budgeted (`LinearAllocator`, `NullAllocator`), so exhausting one is an ordinary event to branch on: return `ErrorCode::OutOfMemory` instead of throwing. `AllocatorBase::Alloc` returns `nullptr` for the same reason.
+Allocation failure is recoverable, not exceptional. Allocators are pluggable and often budgeted (`LinearAllocator`, `NullAllocator`), so exhausting one is an ordinary event to branch on: return `ErrorCode::OutOfMemory`. `AllocatorBase::Alloc` returns `nullptr` for the same reason.
 
-`ErrorCode` enum in `error-codes.h`. Exception types in `exceptions.h`.
+`ErrorCode` enum in `error-codes.h`. There are no exception types.
 
 `OPAL_VERIFY(condition, message)` checks in every build. `OPAL_ASSERT(condition, message)` is the same check in a debug build
 (`OPAL_DEBUG`) and nothing in a release one, where the condition is not evaluated either. A check that fails writes a report - the
@@ -341,7 +340,9 @@ and describes the call stack.
 `OPAL_TRY_LET(declaration, expression)` does that or moves the value into what it declares or names. Both are in `opal/try.h`.
 Use them where a function only passes a failure on; write the `if` where the error is translated or something is undone first.
 
-`Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all follow this. What still throws is what has nowhere to put a code: constructors, `operator=` from an initializer list, and `String::operator+=`.
+`Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all follow this. What has nowhere to put a code does not exist: no constructor allocates, and there is no `operator+`, `operator+=` or `operator=` from an initializer list. `Create`, `Append` and `Assign` do that work.
+
+A test checks that a contract is enforced with `REQUIRE_CONTRACT_VIOLATION(expression)` from `test/test-helpers.h`, which installs a handler that throws for the length of the check. It cannot see a check inside a `noexcept` function: the throw ends the program there.
 
 ### Construction
 
@@ -349,10 +350,13 @@ Making an empty object never fails. Only filling it can.
 
 - A default constructor does not allocate and is `noexcept`. A struct of containers then default constructs for free and
   `= {}` member initializers are safe. A moved-from object is left in this same empty state.
-- A constructor that allocates (a capacity, an initializer list, a copy of data) treats a failed allocation as fatal: it raises
-  `OutOfMemoryException`, which with `OPAL_EXCEPTIONS=OFF` ends the program. Calling one asserts the allocation cannot fail.
-- Each such constructor has a fallible twin returning `Expected<T, ErrorCode>`: a static `Create` taking the same arguments.
-  A new container provides it. `Clone` has no twin: it returns `Expected` itself.
+- No constructor allocates, since it would have nowhere to return the failure. What needs memory to be built (a capacity, a
+  list of elements, a copy of data) comes from a static `Create` returning `Expected<T, ErrorCode>`. A new container provides
+  it. Where the allocation cannot fail, take the value with `.GetValue()`.
+- `String` has one constructor that takes content: an array of code units short enough to be kept inside the string
+  (`k_sso_capacity`, 24 for `StringUtf8`, terminator included). It takes no memory and is `noexcept`. A longer literal or a
+  `const char*` does not compile there and goes through `Create`. A function that only reads text takes `StringViewUtf8`, so a
+  literal of any length can be passed to it.
 - A type whose invariants need a resource to exist at all (`ThreadPool`) is built only through `Create`, using a passkey
   constructor. No separate `Init` method: it allows an object that exists but is not ready.
 
