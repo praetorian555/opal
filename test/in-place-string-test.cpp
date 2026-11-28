@@ -252,3 +252,30 @@ TEST_CASE("Other encodings", "[InPlaceString]")
         REQUIRE(*map.GetValue(StringViewWide(wide_literal)) == 7);
     }
 }
+
+TEST_CASE("String helpers on an InPlaceString", "[InPlaceString]")
+{
+    SECTION("ASCII case")
+    {
+        InPlaceStringUtf8<16> text = "Mixed Case";
+        ToAsciiLower(text);
+        REQUIRE(text == "mixed case");
+        ToAsciiUpper(text);
+        REQUIRE(text == "MIXED CASE");
+    }
+    SECTION("Joining into it takes no memory")
+    {
+        InPlaceStringUtf8<16> text = "v=";
+        REQUIRE(AppendJoined(text, {"1", "2", "3"}, ".") == ErrorCode::Success);
+        REQUIRE(text == "v=1.2.3");
+        REQUIRE(AppendJoined(text, {"too", "long", "to fit"}, ".") == ErrorCode::InsufficientSpace);
+        REQUIRE(text == "v=1.2.3");
+    }
+    SECTION("Joining InPlaceStrings")
+    {
+        const InPlaceStringUtf8<8> parts[] = {"ab", "cd"};
+        Expected<StringUtf8, ErrorCode> joined = Join(parts, "-");
+        REQUIRE(joined.HasValue());
+        REQUIRE(joined.GetValue() == "ab-cd");
+    }
+}

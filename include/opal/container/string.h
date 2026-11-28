@@ -1399,6 +1399,150 @@ template <StringLike StringClass>
 [[nodiscard]] Expected<DynamicArray<StringClass>, ErrorCode> SplitToArray(const StringClass& str, typename StringClass::view_type delimiter,
                                                                           AllocatorBase* allocator = nullptr);
 
+/**
+ * The parts of a string around every occurrence of a delimiter, handed out one at a time as views into the string, so splitting
+ * takes no memory. Made by SplitToRange and walked with a range-based for loop. The string has to outlive it.
+ */
+template <typename ViewType>
+class SplitRange
+{
+public:
+    using size_type = typename ViewType::size_type;
+
+    class Iterator
+    {
+    public:
+        Iterator() = default;
+        Iterator(const SplitRange* range, size_type start) : m_range(range), m_start(start)
+        {
+            if (m_start != k_end)
+            {
+                FindPartEnd();
+            }
+        }
+
+        ViewType operator*() const { return ViewType(m_range->m_text.GetData() + m_start, m_part_end - m_start); }
+
+        Iterator& operator++()
+        {
+            if (!m_has_delimiter)
+            {
+                m_start = k_end;
+                return *this;
+            }
+            m_start = m_part_end + m_range->m_delimiter.GetSize();
+            FindPartEnd();
+            return *this;
+        }
+
+        bool operator==(const Iterator& other) const { return m_start == other.m_start; }
+
+    private:
+        static constexpr size_type k_end = ~size_type{0};
+
+        void FindPartEnd()
+        {
+            Optional<size_type> found;
+            if (!m_range->m_delimiter.IsEmpty())
+            {
+                found = Find(m_range->m_text, m_range->m_delimiter, m_start);
+            }
+            m_has_delimiter = found.HasValue();
+            m_part_end = m_has_delimiter ? found.GetValue() : m_range->m_text.GetSize();
+        }
+
+        const SplitRange* m_range = nullptr;
+        size_type m_start = k_end;
+        size_type m_part_end = 0;
+        bool m_has_delimiter = false;
+    };
+
+    SplitRange(ViewType text, ViewType delimiter) : m_text(text), m_delimiter(delimiter) {}
+
+    Iterator begin() const { return Iterator(this, 0); }
+    Iterator end() const { return Iterator(); }
+
+private:
+    ViewType m_text;
+    ViewType m_delimiter;
+};
+
+/**
+ * Split a string around every occurrence of a delimiter without taking memory: the parts are views into str, handed out as a range is
+ * walked. They are the parts SplitToArray gives, in the same order.
+ * @param str String to split. It has to outlive the range.
+ * @param delimiter Pattern to find. An empty delimiter never matches.
+ * @return The parts, which is str alone when the delimiter is not in it.
+ */
+template <StringLike StringClass>
+[[nodiscard]] SplitRange<typename StringClass::view_type> SplitToRange(const StringClass& str, typename StringClass::view_type delimiter);
+
+/**
+ * Get a view of a string without the ASCII whitespace at its ends: space, tab, line feed and carriage return. Unlike the String member
+ * of the same name, this leaves the string as it is and takes no memory.
+ * @return The view, into the text of str.
+ */
+template <StringLike StringClass>
+[[nodiscard]] typename StringClass::view_type StripAsciiWhitespace(const StringClass& str);
+template <StringLike StringClass>
+[[nodiscard]] typename StringClass::view_type StripAsciiWhitespaceStart(const StringClass& str);
+template <StringLike StringClass>
+[[nodiscard]] typename StringClass::view_type StripAsciiWhitespaceEnd(const StringClass& str);
+
+/** A string whose code units can be changed in place: a String or an InPlaceString, not a view. */
+template <typename T>
+concept MutableStringLike = requires(T& str) {
+    typename T::encoding_type;
+    { str.GetData() } -> SameAs<typename T::value_type*>;
+    { str.GetSize() } -> Convertible<u64>;
+};
+
+/**
+ * Change the ASCII letters of a string to lower or upper case, in place. Every other code unit, including the parts of a multi-unit
+ * sequence, is left as it is, so the text stays valid in any encoding. Takes no memory.
+ */
+template <MutableStringLike StringClass>
+void ToAsciiLower(StringClass& str);
+template <MutableStringLike StringClass>
+void ToAsciiUpper(StringClass& str);
+
+/**
+ * Compare two strings, taking an ASCII letter in either case as the same letter. Every other code unit has to match exactly.
+ * @return True when they are equal that way.
+ */
+template <StringLike StringClass>
+[[nodiscard]] bool EqualsIgnoringAsciiCase(const StringClass& left, typename StringClass::view_type right);
+
+/**
+ * Add parts to the end of a string, with a separator between each two of them.
+ * @param output String to add to: a String, which grows, or an InPlaceString, which has to have room.
+ * @param parts Anything a range-based for loop can walk whose elements convert to the view type of output.
+ * @param separator Text between two parts.
+ * @return ErrorCode::Success, ErrorCode::OutOfMemory when a String could not grow, or ErrorCode::InsufficientSpace when an
+ * InPlaceString does not have room. On failure the string is as it was.
+ */
+template <typename OutputString, typename PartRange>
+[[nodiscard]] ErrorCode AppendJoined(OutputString& output, const PartRange& parts, typename OutputString::view_type separator);
+template <typename OutputString>
+[[nodiscard]] ErrorCode AppendJoined(OutputString& output, std::initializer_list<typename OutputString::view_type> parts,
+                                     typename OutputString::view_type separator);
+
+/**
+ * Join parts into a new string, with a separator between each two of them.
+ * @tparam StringClass Type of the result, StringUtf8 unless given.
+ * @param parts Anything a range-based for loop can walk whose elements convert to the view type of StringClass, or a braced list of
+ * views.
+ * @param separator Text between two parts.
+ * @param allocator Allocator for the result. If nullptr, the default allocator is used.
+ * @return The joined string, or ErrorCode::OutOfMemory.
+ */
+template <OwningStringLike StringClass = String<char8, EncodingUtf8<char8>>, typename PartRange>
+[[nodiscard]] Expected<StringClass, ErrorCode> Join(const PartRange& parts, typename StringClass::view_type separator,
+                                                    AllocatorBase* allocator = nullptr);
+template <OwningStringLike StringClass = String<char8, EncodingUtf8<char8>>>
+[[nodiscard]] Expected<StringClass, ErrorCode> Join(std::initializer_list<typename StringClass::view_type> parts,
+                                                    typename StringClass::view_type separator, AllocatorBase* allocator = nullptr);
+
 /*************************************************************************************************/
 /** Most common String specializations. **********************************************************/
 /*************************************************************************************************/
@@ -3840,6 +3984,158 @@ Opal::Expected<Opal::DynamicArray<StringClass>, Opal::ErrorCode> Opal::SplitToAr
         }
         start_pos = pos.GetValue() + delimiter.GetSize();
     }
+}
+
+template <Opal::StringLike StringClass>
+Opal::SplitRange<typename StringClass::view_type> Opal::SplitToRange(const StringClass& str, typename StringClass::view_type delimiter)
+{
+    using ViewType = typename StringClass::view_type;
+    return SplitRange<ViewType>(ViewType(str.GetData(), str.GetSize()), delimiter);
+}
+
+template <Opal::StringLike StringClass>
+typename StringClass::view_type Opal::StripAsciiWhitespaceStart(const StringClass& str)
+{
+    using ViewType = typename StringClass::view_type;
+    const auto* data = str.GetData();
+    u64 start = 0;
+    while (start < str.GetSize() && Impl::IsAsciiWhitespace(data[start]))
+    {
+        ++start;
+    }
+    return ViewType(data + start, str.GetSize() - start);
+}
+
+template <Opal::StringLike StringClass>
+typename StringClass::view_type Opal::StripAsciiWhitespaceEnd(const StringClass& str)
+{
+    using ViewType = typename StringClass::view_type;
+    const auto* data = str.GetData();
+    u64 end = str.GetSize();
+    while (end > 0 && Impl::IsAsciiWhitespace(data[end - 1]))
+    {
+        --end;
+    }
+    return ViewType(data, end);
+}
+
+template <Opal::StringLike StringClass>
+typename StringClass::view_type Opal::StripAsciiWhitespace(const StringClass& str)
+{
+    return StripAsciiWhitespaceStart(StripAsciiWhitespaceEnd(str));
+}
+
+namespace Opal::Impl
+{
+template <typename CodeUnitType>
+constexpr CodeUnitType ToAsciiLower(CodeUnitType code_unit)
+{
+    return code_unit >= 'A' && code_unit <= 'Z' ? static_cast<CodeUnitType>(code_unit + ('a' - 'A')) : code_unit;
+}
+
+template <typename CodeUnitType>
+constexpr CodeUnitType ToAsciiUpper(CodeUnitType code_unit)
+{
+    return code_unit >= 'a' && code_unit <= 'z' ? static_cast<CodeUnitType>(code_unit - ('a' - 'A')) : code_unit;
+}
+}  // namespace Opal::Impl
+
+template <Opal::MutableStringLike StringClass>
+void Opal::ToAsciiLower(StringClass& str)
+{
+    auto* data = str.GetData();
+    for (u64 i = 0; i < str.GetSize(); ++i)
+    {
+        data[i] = Impl::ToAsciiLower(data[i]);
+    }
+}
+
+template <Opal::MutableStringLike StringClass>
+void Opal::ToAsciiUpper(StringClass& str)
+{
+    auto* data = str.GetData();
+    for (u64 i = 0; i < str.GetSize(); ++i)
+    {
+        data[i] = Impl::ToAsciiUpper(data[i]);
+    }
+}
+
+template <Opal::StringLike StringClass>
+bool Opal::EqualsIgnoringAsciiCase(const StringClass& left, typename StringClass::view_type right)
+{
+    if (left.GetSize() != right.GetSize())
+    {
+        return false;
+    }
+    const auto* left_data = left.GetData();
+    const auto* right_data = right.GetData();
+    for (u64 i = 0; i < left.GetSize(); ++i)
+    {
+        if (Impl::ToAsciiLower(left_data[i]) != Impl::ToAsciiLower(right_data[i]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+template <typename OutputString, typename PartRange>
+Opal::ErrorCode Opal::AppendJoined(OutputString& output, const PartRange& parts, typename OutputString::view_type separator)
+{
+    using ViewType = typename OutputString::view_type;
+    u64 total = 0;
+    bool is_first = true;
+    for (const auto& part : parts)
+    {
+        const ViewType view = part;
+        total += view.GetSize() + (is_first ? 0 : separator.GetSize());
+        is_first = false;
+    }
+    if constexpr (requires { output.Reserve(u64{}); })
+    {
+        OPAL_TRY(output.Reserve(output.GetSize() + total + 1));
+    }
+    else if (total > output.GetCapacity() - output.GetSize())
+    {
+        return ErrorCode::InsufficientSpace;
+    }
+    is_first = true;
+    for (const auto& part : parts)
+    {
+        if (!is_first)
+        {
+            OPAL_VERIFY(output.Append(separator) == ErrorCode::Success, "The room was made before appending");
+        }
+        const ViewType view = part;
+        OPAL_VERIFY(output.Append(view) == ErrorCode::Success, "The room was made before appending");
+        is_first = false;
+    }
+    return ErrorCode::Success;
+}
+
+template <typename OutputString>
+Opal::ErrorCode Opal::AppendJoined(OutputString& output, std::initializer_list<typename OutputString::view_type> parts,
+                                   typename OutputString::view_type separator)
+{
+    return AppendJoined<OutputString, std::initializer_list<typename OutputString::view_type>>(output, parts, separator);
+}
+
+template <Opal::OwningStringLike StringClass, typename PartRange>
+Opal::Expected<StringClass, Opal::ErrorCode> Opal::Join(const PartRange& parts, typename StringClass::view_type separator,
+                                                        AllocatorBase* allocator)
+{
+    StringClass result(allocator);
+    OPAL_TRY(AppendJoined(result, parts, separator));
+    return result;
+}
+
+template <Opal::OwningStringLike StringClass>
+Opal::Expected<StringClass, Opal::ErrorCode> Opal::Join(std::initializer_list<typename StringClass::view_type> parts,
+                                                        typename StringClass::view_type separator, AllocatorBase* allocator)
+{
+    StringClass result(allocator);
+    OPAL_TRY(AppendJoined(result, parts, separator));
+    return result;
 }
 
 namespace Opal::Impl

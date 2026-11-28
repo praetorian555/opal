@@ -555,6 +555,22 @@ TEST_CASE("StableSort recovers from every failed allocation", "[AllocationFailur
         });
 }
 
+TEST_CASE("Join recovers from every failed allocation", "[AllocationFailure]")
+{
+    CheckEachAllocationFailing(
+        [](AllocatorBase& allocator)
+        {
+            StringUtf8 text(&allocator);
+            if (AppendJoined(text, {"a first part long enough to need memory", "a second", "a third"}, ", ") != ErrorCode::Success)
+            {
+                CHECK(text.IsEmpty());
+                return false;
+            }
+            Expected<StringUtf8, ErrorCode> joined = Join({"another list", "of parts", "joined on the allocator"}, " / ", &allocator);
+            return joined.HasValue() && text.GetSize() == 58;
+        });
+}
+
 TEST_CASE("Logger recovers from every failed allocation", "[AllocationFailure]")
 {
     CheckEachAllocationFailing(

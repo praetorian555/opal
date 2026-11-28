@@ -498,6 +498,29 @@ if (parts.HasValue() && parts->HasValue())
 }
 ```
 
+`SplitToRange` gives the same parts as `SplitToArray` one at a time, as views into the string, so it takes no memory:
+
+```cpp
+for (Opal::StringViewUtf8 field : Opal::SplitToRange(line, ","))
+{
+    Opal::StringViewUtf8 value = Opal::StripAsciiWhitespace(field);   // A view; the free function leaves the text as it is
+}
+```
+
+`StripAsciiWhitespace`, `StripAsciiWhitespaceStart` and `StripAsciiWhitespaceEnd` as free functions return a view without the
+whitespace and take no memory; the `String` members of the same name change the string itself. `ToAsciiLower` and `ToAsciiUpper`
+change the ASCII letters of a `String` or an `InPlaceString` in place and leave every other code unit alone.
+`EqualsIgnoringAsciiCase` compares that way.
+
+`Join` builds a new string from parts with a separator between them, and `AppendJoined` adds them to an existing one, a `String`
+or an `InPlaceString`, leaving it as it was when they do not fit:
+
+```cpp
+auto line = Opal::Join({"x", "y", "z"}, ", ");                           // Expected<StringUtf8, ErrorCode>: "x, y, z"
+auto path = Opal::Join(parts, "/", &allocator);                         // Any range of strings, views or InPlaceStrings
+OPAL_TRY(Opal::AppendJoined(label, {name, kind}, ": "));
+```
+
 `Find` and `ReverseFind` return an `Optional` position, empty when there is no match. `Split` returns an `Expected` holding an
 `Optional<SplitParts>`: empty when the delimiter is not in the string, and `ErrorCode::OutOfMemory` when a part could not be
 built. `SplitToArray` returns `Expected<DynamicArray<...>, ErrorCode>`, with the whole string as the only part when the delimiter

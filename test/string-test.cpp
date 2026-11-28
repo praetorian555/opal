@@ -7105,3 +7105,143 @@ TEST_CASE("NumberToString reports a failed allocation", "[String]")
         REQUIRE(&real.GetValue().GetAllocator() == &allocator);
     }
 }
+
+TEST_CASE("Split to a range", "[String]")
+{
+    auto collect = [](StringViewUtf8 text, StringViewUtf8 delimiter)
+    {
+        DynamicArray<StringViewUtf8> parts;
+        for (const StringViewUtf8 part : SplitToRange(text, delimiter))
+        {
+            REQUIRE(parts.PushBack(part) == ErrorCode::Success);
+        }
+        return parts;
+    };
+
+    SECTION("Gives the parts SplitToArray gives")
+    {
+        for (const char* text : {"a,b,c", "a,,b", ",a,", "", ",", "abc", "a,b,"})
+        {
+            const DynamicArray<StringViewUtf8> parts = collect(text, ",");
+            Expected<DynamicArray<StringViewUtf8>, ErrorCode> expected = SplitToArray(StringViewUtf8(text), ",");
+            REQUIRE(expected.HasValue());
+            REQUIRE(parts.GetSize() == expected.GetValue().GetSize());
+            for (u64 i = 0; i < parts.GetSize(); ++i)
+            {
+                REQUIRE(parts.GetUnchecked(i) == expected.GetValue().GetUnchecked(i));
+            }
+        }
+    }
+    SECTION("A delimiter longer than one code unit")
+    {
+        const DynamicArray<StringViewUtf8> parts = collect("one::two::three", "::");
+        REQUIRE(parts.GetSize() == 3);
+        REQUIRE(parts.GetUnchecked(2) == "three");
+    }
+    SECTION("An empty delimiter gives the whole string")
+    {
+        const DynamicArray<StringViewUtf8> parts = collect("abc", "");
+        REQUIRE(parts.GetSize() == 1);
+        REQUIRE(parts.GetUnchecked(0) == "abc");
+    }
+    SECTION("Parts are views into the string")
+    {
+        const StringUtf8 text = StringUtf8::Create("left=right, and more text").GetValue();
+        for (const StringViewUtf8 part : SplitToRange(text, "="))
+        {
+            REQUIRE(part.GetData() >= text.GetData());
+            REQUIRE(part.GetData() + part.GetSize() <= text.GetData() + text.GetSize());
+        }
+    }
+}
+
+TEST_CASE("Strip whitespace from a view", "[String]")
+{
+    const StringViewUtf8 text = " \t key = value \r\n";
+    REQUIRE(StripAsciiWhitespace(text) == "key = value");
+    REQUIRE(StripAsciiWhitespaceStart(text) == "key = value \r\n");
+    REQUIRE(StripAsciiWhitespaceEnd(text) == " \t key = value");
+    REQUIRE(StripAsciiWhitespace(StringViewUtf8(" \n\t ")).IsEmpty());
+    REQUIRE(StripAsciiWhitespace(StringViewUtf8("")).IsEmpty());
+
+    const StringUtf8 owned = StringUtf8::Create("  a string that stays as it is  ").GetValue();
+    REQUIRE(StripAsciiWhitespace(owned) == "a string that stays as it is");
+    REQUIRE(owned.GetSize() == 32);
+}
+
+TEST_CASE("ASCII case", "[String]")
+{
+    SECTION("Lower and upper, in place")
+    {
+        StringUtf8 text("Hello, World 42");
+        ToAsciiLower(text);
+        REQUIRE(text == "hello, world 42");
+        ToAsciiUpper(text);
+        REQUIRE(text == "HELLO, WORLD 42");
+    }
+    SECTION("Leaves code units outside ASCII as they are")
+    {
+        // "Ä" is 0xC3 0x84 in UTF-8.
+        StringUtf8 text("A\xC3\x84z");
+        ToAsciiLower(text);
+        REQUIRE(text == "a\xC3\x84z");
+        ToAsciiUpper(text);
+        REQUIRE(text == "A\xC3\x84Z");
+    }
+    SECTION("Comparison")
+    {
+        REQUIRE(EqualsIgnoringAsciiCase(StringViewUtf8("Content-Type"), "content-type"));
+        REQUIRE(!EqualsIgnoringAsciiCase(StringViewUtf8("Content-Type"), "content-typ"));
+        REQUIRE(!EqualsIgnoringAsciiCase(StringViewUtf8("a["), "A{"));
+        const StringUtf8 owned("PNG");
+        REQUIRE(EqualsIgnoringAsciiCase(owned, "png"));
+    }
+}
+
+TEST_CASE("Join", "[String]")
+{
+    SECTION("A braced list")
+    {
+        Expected<StringUtf8, ErrorCode> joined = Join({"a", "b", "c"}, ", ");
+        REQUIRE(joined.HasValue());
+        REQUIRE(joined.GetValue() == "a, b, c");
+    }
+    SECTION("An array of strings, and the parts of a split")
+    {
+        Expected<DynamicArray<StringUtf8>, ErrorCode> parts = SplitToArray(StringUtf8("x/y/z"), "/");
+        REQUIRE(parts.HasValue());
+        Expected<StringUtf8, ErrorCode> joined = Join(parts.GetValue(), "\\");
+        REQUIRE(joined.HasValue());
+        REQUIRE(joined.GetValue() == "x\\y\\z");
+    }
+    SECTION("Nothing and one part")
+    {
+        const DynamicArray<StringViewUtf8> none;
+        REQUIRE(Join(none, ",").GetValue().IsEmpty());
+        REQUIRE(Join({"only"}, ",").GetValue() == "only");
+    }
+    SECTION("Appending to a string keeps what it held")
+    {
+        StringUtf8 text("list: ");
+        REQUIRE(AppendJoined(text, {"one", "two"}, " | ") == ErrorCode::Success);
+        REQUIRE(text == "list: one | two");
+    }
+    SECTION("A string that cannot grow is left as it was")
+    {
+        NullAllocator allocator;
+        StringUtf8 text(&allocator);
+        REQUIRE(AppendJoined(text, {"a part long enough", "to need memory"}, " and ") == ErrorCode::OutOfMemory);
+        REQUIRE(text.IsEmpty());
+        REQUIRE(Join({"a part long enough", "to need memory"}, " ", &allocator).GetError() == ErrorCode::OutOfMemory);
+    }
+    SECTION("Wide strings")
+    {
+        const char16 a[] = {'a', 0};
+        const char16 b[] = {'b', 0};
+        const char16 separator[] = {'+', 0};
+        Expected<StringWide, ErrorCode> joined = Join<StringWide>({StringViewWide(a), StringViewWide(b)}, StringViewWide(separator));
+        REQUIRE(joined.HasValue());
+        REQUIRE(joined.GetValue().GetSize() == 3);
+        REQUIRE(*joined.GetValue()[1] == '+');
+    }
+}
