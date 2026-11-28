@@ -74,9 +74,6 @@ What is listed here is known and meant to change. It is not a reason to add more
 
 - An allocator the system refused memory is left invalid for the caller to ask about, since it cannot move and so has no
   `Create` to return a failure from.
-- A container's `Clone` builds the copy and then moves it into the `Expected` it returns, and copying an element into a container
-  moves it once more. For storage on the heap that is a pointer or two. `InPlaceArray`, whose elements a move copies one by one,
-  builds its copy in place with `Expected(k_in_place, ...)`; nothing yet copies an element straight into a container's storage.
 - `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
   from the global allocator. `Logger` formats the same way. A formatter of Opal's own is planned.
 
@@ -322,6 +319,11 @@ that holds an error is a broken contract and ends the program, in a release buil
 ```cpp
 Opal::DynamicArray<Opal::i32> defaults = k_defaults.Clone().GetValue();
 ```
+
+Returning the copy costs a move: `Clone` builds it and then moves it into the `Expected`, and a container moves each element's
+copy once more into its own storage. For a type that keeps its contents on the heap that is a few words, and for a short string
+a few dozen bytes, beside the allocation the copy makes anyway, so it is accepted. A type whose move is as costly as the copy,
+such as `InPlaceArray`, builds its copy where it is returned with `Expected(k_in_place, ...)`.
 
 `Deque`, `DynamicArray`, `String`, `HashMap`, `HashSet`, `InPlaceArray`, `Optional`, `Variant`, `Pair` and every `ClonableBase`
 type copy this way. `SharedPtr`, `JsonValue`, `Function` and the ends of a channel have a `Clone` that hands back the object
