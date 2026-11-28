@@ -141,6 +141,24 @@ TEST_CASE("DynamicArray recovers from every failed allocation", "[AllocationFail
                 return array.GetSize() == k_element_count;
             });
     }
+    SECTION("Assign of one of its own elements leaves the array empty")
+    {
+        CheckEachAllocationFailing(
+            [](AllocatorBase& allocator)
+            {
+                DynamicArray<StringUtf8> array(&allocator);
+                if (FillWithTexts(array, 3) != ErrorCode::Success)
+                {
+                    return false;
+                }
+                if (array.Assign(k_element_count, array.GetUnchecked(1)) != ErrorCode::Success)
+                {
+                    CHECK(array.IsEmpty());
+                    return false;
+                }
+                return array.GetSize() == k_element_count;
+            });
+    }
     SECTION("Resize with a value leaves the array as it was")
     {
         CheckEachAllocationFailing(

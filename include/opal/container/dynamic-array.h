@@ -976,7 +976,9 @@ Opal::ErrorCode CLASS_HEADER::Assign(size_type count, const T& value)
     {
         // `value` is one of the elements about to be destroyed. Re-enter with a copy of it that
         // lives on the stack, which the check above then passes over.
+        auto clear_on_failure = MakeScopeGuard([this] { Clear(); });
         OPAL_TRY_LET(const T value_copy, Opal::Clone(value, m_allocator));
+        clear_on_failure.Dismiss();
         return Assign(count, value_copy);
     }
     if constexpr (!IsPOD<T>)
