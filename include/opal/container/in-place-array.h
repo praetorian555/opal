@@ -219,29 +219,20 @@ public:
     bool operator==(const InPlaceArray& other) const;
 
     /**
-     * Access an element of the array.
-     * @param index The index of the element.
-     * @return A reference to the element.
-     * @note Ends the program through the contract violation handler when the index is out of range. Use TryAt instead.
+     * Get the element at an index the caller knows is in range. Checked in a debug build only.
+     * @param index Index of the element. Must be below GetSize().
+     * @return Reference to the element.
      */
-    T& operator[](size_type index);
-    const T& operator[](size_type index) const;
+    T& GetUnchecked(size_type index);
+    const T& GetUnchecked(size_type index) const;
 
     /**
-     * Access an element of the array. If the index is out of bounds, an assertion is triggered in debug builds.
-     * @param index The index of the element.
-     * @return A reference to the element.
+     * Get the element at an index.
+     * @param index Index of the element.
+     * @return Reference to the element, or ErrorCode::OutOfBounds when the index is not below GetSize().
      */
-    T& At(size_type index);
-    const T& At(size_type index) const;
-
-    /**
-     * Access an element of the array.
-     * @param index The index of the element.
-     * @return A reference to the element if the index is in bounds, an ErrorCode::OutOfBounds otherwise.
-     */
-    Expected<T&, ErrorCode> TryAt(size_type index);
-    Expected<const T&, ErrorCode> TryAt(size_type index) const;
+    [[nodiscard]] Expected<T&, ErrorCode> operator[](size_type index);
+    [[nodiscard]] Expected<const T&, ErrorCode> operator[](size_type index) const;
 
     /**
      * Get reference to the first element of the array.
@@ -349,51 +340,37 @@ bool Opal::InPlaceArray<T, N>::operator==(const InPlaceArray& other) const
 }
 
 template <typename T, Opal::u64 N>
-T& Opal::InPlaceArray<T, N>::operator[](size_type index)
-{
-    OPAL_VERIFY(index < N, "Index out of bounds");
-    return m_data[index];
-}
-
-template <typename T, Opal::u64 N>
-const T& Opal::InPlaceArray<T, N>::operator[](size_type index) const
-{
-    OPAL_VERIFY(index < N, "Index out of bounds");
-    return m_data[index];
-}
-
-template <typename T, Opal::u64 N>
-T& Opal::InPlaceArray<T, N>::At(InPlaceArray::size_type index)
+T& Opal::InPlaceArray<T, N>::GetUnchecked(InPlaceArray::size_type index)
 {
     OPAL_ASSERT(index < N, "Index out of bounds");
     return m_data[index];
 }
 
 template <typename T, Opal::u64 N>
-const T& Opal::InPlaceArray<T, N>::At(InPlaceArray::size_type index) const
+const T& Opal::InPlaceArray<T, N>::GetUnchecked(InPlaceArray::size_type index) const
 {
     OPAL_ASSERT(index < N, "Index out of bounds");
     return m_data[index];
 }
 
 template <typename T, Opal::u64 N>
-Opal::Expected<T&, Opal::ErrorCode> Opal::InPlaceArray<T, N>::TryAt(InPlaceArray::size_type index)
+Opal::Expected<T&, Opal::ErrorCode> Opal::InPlaceArray<T, N>::operator[](InPlaceArray::size_type index)
 {
     if (index < N)
     {
         return Expected<T&, ErrorCode>(m_data[index]);
     }
-    return Expected<T&, ErrorCode>(ErrorCode::OutOfBounds);
+    return Expected<T&, ErrorCode>(Unexpected(ErrorCode::OutOfBounds));
 }
 
 template <typename T, Opal::u64 N>
-Opal::Expected<const T&, Opal::ErrorCode> Opal::InPlaceArray<T, N>::TryAt(InPlaceArray::size_type index) const
+Opal::Expected<const T&, Opal::ErrorCode> Opal::InPlaceArray<T, N>::operator[](InPlaceArray::size_type index) const
 {
     if (index < N)
     {
         return Expected<const T&, ErrorCode>(m_data[index]);
     }
-    return Expected<const T&, ErrorCode>(ErrorCode::OutOfBounds);
+    return Expected<const T&, ErrorCode>(Unexpected(ErrorCode::OutOfBounds));
 }
 
 template <typename T, Opal::u64 N>
@@ -425,7 +402,7 @@ void Opal::Swap(InPlaceArray<T, N>& lhs, InPlaceArray<T, N>& rhs)
 {
     for (u64 i = 0; i < N; ++i)
     {
-        Swap(lhs[i], rhs[i]);
+        Swap(lhs.GetUnchecked(i), rhs.GetUnchecked(i));
     }
 }
 

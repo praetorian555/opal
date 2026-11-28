@@ -321,12 +321,20 @@ Thread-local allocator stacks with RAII guards: `PushDefault`, `PushScratch`, `S
 A failure the caller can act on is returned. A failure that means the caller broke a contract ends the program. Nothing throws.
 
 1. **`ErrorCode`** when the operation has no value to hand back - `Reserve`, `Insert`, `Erase`.
-2. **`Expected<T, ErrorCode>`** when it does - `TryAt`, `Front`, `Back`, an `Insert` that yields an iterator.
+2. **`Expected<T, ErrorCode>`** when it does - `operator[]`, `Front`, `Back`, `HashMap::GetValue`, an `Insert` that yields an
+   iterator.
 
    Both are `[[nodiscard]]` as types, so a dropped result is a warning, and an error on MSVC (`/WX`) and builder. Where a
    failure really changes nothing, discard it with `(void)`. Tests check it with `REQUIRE(... == ErrorCode::Success)`, or
    `OPAL_VERIFY` inside a thread body, where Catch2 cannot be used.
-3. **Contract violations** are not reported back. `OPAL_VERIFY` sends them to the contract violation handler in every build (`GetValue` on a key that is not in the map, `operator[]` out of bounds, a JSON value read as the wrong type, an argument defined with no name).
+3. **Contract violations** are not reported back. `OPAL_VERIFY` sends them to the contract violation handler in every build (`GetValue` on an `Expected` that holds an error, a JSON value iterated as an array when it is not one, an argument defined with no name).
+
+Accessors follow one shape. `operator[]`, `Front`, `Back` and every `Get*` that can miss (`HashMap::GetValue`, `Variant::Get`,
+the `JsonValue` getters, `GetPath`, `Logger::GetCategoryLevel`) return `Expected`, with `OutOfBounds`, `KeyNotFound` or
+`TypeMismatch`. Beside each is an unchecked form named for it - `GetUnchecked(index)`, `GetValueUnchecked(key)`,
+`GetBoolUnchecked()` - that checks with `OPAL_ASSERT` only. There is no `At` and no `TryAt`/`TryGet` form. Library code that has
+already checked the index or type uses the unchecked form; tests take the value with `*x[i]`. The `Try` prefix is left only on
+threading operations that do not wait (`TryLock`, `TryReceive`, `Future::TryGet`).
 
 Some types report a failed allocation through an empty state they already have instead of a code. `ScopePtr`, `SharedPtr`, `MakeScoped` and `MakeShared` come back invalid, and so does a `SystemMemoryAllocator` or `LinearAllocator` the system refused memory: neither can move, so there is no `Create` to return one from. The caller checks `IsValid()`. A `ThreadSafe` `SharedPtr` given an allocator that is not thread-safe is a contract violation, since that is a bug rather than a shortage.
 

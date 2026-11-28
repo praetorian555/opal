@@ -120,7 +120,7 @@ Opal::ErrorCode Opal::ThreadPool::StartWorkers(const ThreadPoolDesc& desc)
         OPAL_VERIFY(m_threads.PushBack(std::move(thread_handle).GetValue()) == ErrorCode::Success, "Room for every thread was reserved");
         if (!desc.worker_cores.IsEmpty())
         {
-            SetThreadAffinity(handle, desc.worker_cores[i]);
+            SetThreadAffinity(handle, desc.worker_cores.GetUnchecked(i));
         }
         if (!desc.name.IsEmpty())
         {
@@ -241,7 +241,7 @@ Opal::ErrorCode Opal::ThreadPool::Post(SharedPtr<Runnable>&& work)
     SendMakingRoom(std::move(work));
     while (!t_deferred.IsEmpty())
     {
-        SharedPtr<Runnable> deferred = std::move(t_deferred[t_deferred.GetSize() - 1]);
+        SharedPtr<Runnable> deferred = std::move(t_deferred.GetUnchecked(t_deferred.GetSize() - 1));
         t_deferred.PopBack();
         SendMakingRoom(std::move(deferred));
     }

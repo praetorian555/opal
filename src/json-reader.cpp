@@ -77,13 +77,13 @@ Expected<JsonValue, ErrorCode> JsonValue::MakeObject(AllocatorBase* allocator)
 ErrorCode JsonValue::PushBack(JsonValue&& value)
 {
     OPAL_VERIFY(IsArray(), "JsonValue does not hold an array");
-    return m_data.Get<JsonArray>()->PushBack(std::move(value));
+    return m_data.GetUnchecked<JsonArray>()->PushBack(std::move(value));
 }
 
 ErrorCode JsonValue::Insert(StringViewUtf8 key, JsonValue&& value)
 {
     OPAL_VERIFY(IsObject(), "JsonValue does not hold an object");
-    return m_data.Get<JsonObject>()->Insert(key, std::move(value));
+    return m_data.GetUnchecked<JsonObject>()->Insert(key, std::move(value));
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -148,105 +148,97 @@ bool JsonValue::IsObject() const
 // JsonValue value extraction.
 // ------------------------------------------------------------------------------------------------
 
-Expected<bool, ErrorCode> JsonValue::TryGetBool() const
+Expected<bool, ErrorCode> JsonValue::GetBool() const
 {
     using Result = Expected<bool, ErrorCode>;
     if (!IsBool())
     {
         return Result(ErrorCode::TypeMismatch);
     }
-    return Result(m_data.Get<bool>());
+    return Result(m_data.GetUnchecked<bool>());
 }
 
-Expected<f64, ErrorCode> JsonValue::TryGetNumber() const
+Expected<f64, ErrorCode> JsonValue::GetNumber() const
 {
     using Result = Expected<f64, ErrorCode>;
     if (!IsNumber())
     {
         return Result(ErrorCode::TypeMismatch);
     }
-    if (m_data.IsActive<i64>())
-    {
-        return Result(static_cast<f64>(m_data.Get<i64>()));
-    }
-    return Result(m_data.Get<f64>());
+    return Result(GetNumberUnchecked());
 }
 
-Expected<i64, ErrorCode> JsonValue::TryGetIntegerNumber() const
+Expected<i64, ErrorCode> JsonValue::GetIntegerNumber() const
 {
     using Result = Expected<i64, ErrorCode>;
     if (!IsIntegerNumber())
     {
         return Result(ErrorCode::TypeMismatch);
     }
-    return Result(m_data.Get<i64>());
+    return Result(m_data.GetUnchecked<i64>());
 }
 
-Expected<StringViewUtf8, ErrorCode> JsonValue::TryGetString() const
+Expected<StringViewUtf8, ErrorCode> JsonValue::GetString() const
 {
     using Result = Expected<StringViewUtf8, ErrorCode>;
     if (!IsString())
     {
         return Result(ErrorCode::TypeMismatch);
     }
-    return Result(m_data.Get<StringViewUtf8>());
+    return Result(m_data.GetUnchecked<StringViewUtf8>());
 }
 
-bool JsonValue::GetBool() const
+bool JsonValue::GetBoolUnchecked() const
 {
-    const Expected<bool, ErrorCode> value = TryGetBool();
-    OPAL_VERIFY(value.HasValue(), "JsonValue does not hold a bool");
-    return value.GetValue();
+    return m_data.GetUnchecked<bool>();
 }
 
-f64 JsonValue::GetNumber() const
+f64 JsonValue::GetNumberUnchecked() const
 {
-    const Expected<f64, ErrorCode> value = TryGetNumber();
-    OPAL_VERIFY(value.HasValue(), "JsonValue does not hold a number");
-    return value.GetValue();
+    if (m_data.IsActive<i64>())
+    {
+        return static_cast<f64>(m_data.GetUnchecked<i64>());
+    }
+    return m_data.GetUnchecked<f64>();
 }
 
-i64 JsonValue::GetIntegerNumber() const
+i64 JsonValue::GetIntegerNumberUnchecked() const
 {
-    const Expected<i64, ErrorCode> value = TryGetIntegerNumber();
-    OPAL_VERIFY(value.HasValue(), "JsonValue does not hold an integer number");
-    return value.GetValue();
+    return m_data.GetUnchecked<i64>();
 }
 
-StringViewUtf8 JsonValue::GetString() const
+StringViewUtf8 JsonValue::GetStringUnchecked() const
 {
-    const Expected<StringViewUtf8, ErrorCode> value = TryGetString();
-    OPAL_VERIFY(value.HasValue(), "JsonValue does not hold a string");
-    return value.GetValue();
+    return m_data.GetUnchecked<StringViewUtf8>();
 }
 
 // ------------------------------------------------------------------------------------------------
 // JsonValue element access.
 // ------------------------------------------------------------------------------------------------
 
-Expected<const JsonValue&, ErrorCode> JsonValue::TryAt(u64 index) const
+Expected<const JsonValue&, ErrorCode> JsonValue::operator[](u64 index) const
 {
     using Result = Expected<const JsonValue&, ErrorCode>;
     if (!IsArray())
     {
         return Result(ErrorCode::TypeMismatch);
     }
-    const auto& arr = m_data.Get<JsonArray>();
+    const auto& arr = m_data.GetUnchecked<JsonArray>();
     if (index >= arr->GetSize())
     {
         return Result(ErrorCode::OutOfBounds);
     }
-    return Result(arr->operator[](index));
+    return Result(arr->GetUnchecked(index));
 }
 
-Expected<const JsonValue&, ErrorCode> JsonValue::TryFind(StringViewUtf8 key) const
+Expected<const JsonValue&, ErrorCode> JsonValue::operator[](StringViewUtf8 key) const
 {
     using Result = Expected<const JsonValue&, ErrorCode>;
     if (!IsObject())
     {
         return Result(ErrorCode::TypeMismatch);
     }
-    const auto& obj = m_data.Get<JsonObject>();
+    const auto& obj = m_data.GetUnchecked<JsonObject>();
     const auto it = obj->Find(key);
     if (it == obj->cend())
     {
@@ -255,30 +247,22 @@ Expected<const JsonValue&, ErrorCode> JsonValue::TryFind(StringViewUtf8 key) con
     return Result(it.GetValue());
 }
 
-const JsonValue& JsonValue::operator[](u64 index) const
+const JsonValue& JsonValue::GetUnchecked(u64 index) const
 {
-    OPAL_VERIFY(IsArray(), "JsonValue does not hold an array");
-    const Expected<const JsonValue&, ErrorCode> value = TryAt(index);
-    OPAL_VERIFY(value.HasValue(), "Index is past the end of the JsonValue array");
-    return value.GetValue();
+    return m_data.GetUnchecked<JsonArray>()->GetUnchecked(index);
 }
 
-const JsonValue& JsonValue::operator[](StringViewUtf8 key) const
+const JsonValue& JsonValue::GetUnchecked(StringViewUtf8 key) const
 {
-    OPAL_VERIFY(IsObject(), "JsonValue does not hold an object");
-    const Expected<const JsonValue&, ErrorCode> value = TryFind(key);
-    OPAL_VERIFY(value.HasValue(), "JsonValue object has no such key");
-    return value.GetValue();
+    return m_data.GetUnchecked<JsonObject>()->GetValueUnchecked(key);
 }
 
-const JsonValue& JsonValue::GetPath(StringViewUtf8 path) const
+const JsonValue& JsonValue::GetPathUnchecked(StringViewUtf8 path) const
 {
-    const Expected<const JsonValue&, ErrorCode> value = TryGetPath(path);
-    OPAL_VERIFY(value.HasValue(), "JsonValue has nothing at that path");
-    return value.GetValue();
+    return GetPath(path).GetValue();
 }
 
-Expected<const JsonValue&, ErrorCode> JsonValue::TryGetPath(StringViewUtf8 path) const
+Expected<const JsonValue&, ErrorCode> JsonValue::GetPath(StringViewUtf8 path) const
 {
     using Result = Expected<const JsonValue&, ErrorCode>;
     const JsonValue* current = this;
@@ -311,8 +295,7 @@ Expected<const JsonValue&, ErrorCode> JsonValue::TryGetPath(StringViewUtf8 path)
                 index = (index * 10) + static_cast<u64>(c - '0');
             }
 
-            Expected<const JsonValue&, ErrorCode> next =
-                (is_index && current->IsArray()) ? current->TryAt(index) : current->TryFind(segment);
+            Expected<const JsonValue&, ErrorCode> next = (is_index && current->IsArray()) ? (*current)[index] : (*current)[segment];
             if (!next.HasValue())
             {
                 return Result(next.GetError());
@@ -334,10 +317,10 @@ u64 JsonValue::GetSize() const
 {
     if (IsArray())
     {
-        return m_data.Get<JsonArray>()->GetSize();
+        return m_data.GetUnchecked<JsonArray>()->GetSize();
     }
     OPAL_VERIFY(IsObject(), "JsonValue holds neither an array nor an object");
-    return m_data.Get<JsonObject>()->GetSize();
+    return m_data.GetUnchecked<JsonObject>()->GetSize();
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -370,14 +353,14 @@ bool JsonValue::ArrayIterator::operator!=(const ArrayIterator& other) const
 JsonValue::ArrayIterator JsonValue::begin() const
 {
     OPAL_VERIFY(IsArray(), "JsonValue does not hold an array");
-    const auto& arr = m_data.Get<JsonArray>();
+    const auto& arr = m_data.GetUnchecked<JsonArray>();
     return {arr->GetData(), 0};
 }
 
 JsonValue::ArrayIterator JsonValue::end() const
 {
     OPAL_VERIFY(IsArray(), "JsonValue does not hold an array");
-    const auto& arr = m_data.Get<JsonArray>();
+    const auto& arr = m_data.GetUnchecked<JsonArray>();
     return {arr->GetData(), arr->GetSize()};
 }
 
@@ -427,7 +410,7 @@ JsonValue::ObjectIterator JsonValue::ObjectRange::end() const
 JsonValue::ObjectRange JsonValue::Items() const
 {
     OPAL_VERIFY(IsObject(), "JsonValue does not hold an object");
-    const auto& obj = m_data.Get<JsonObject>();
+    const auto& obj = m_data.GetUnchecked<JsonObject>();
     return {ObjectIterator(obj->begin()), ObjectIterator(obj->end())};
 }
 
@@ -492,7 +475,7 @@ public:
             }
 
             // Deliver value to the current container frame.
-            ParseFrame& frame = m_stack.Back();
+            ParseFrame& frame = *m_stack.Back();
             const ErrorCode delivered =
                 frame.is_object ? frame.obj->Insert(frame.key, std::move(value)) : frame.arr->PushBack(std::move(value));
             if (delivered != ErrorCode::Success) [[unlikely]]
@@ -515,7 +498,7 @@ public:
                 {
                     ++m_pos;
                     ++m_column;
-                    value = JsonValue(std::move(m_stack.Back().obj));
+                    value = JsonValue(std::move(m_stack.Back()->obj));
                     m_stack.PopBack();
                     continue;
                 }
@@ -534,7 +517,7 @@ public:
                     FailParse("Expected string key in object");
                     return {};
                 }
-                m_stack.Back().key = ParseString();
+                m_stack.Back()->key = ParseString();
                 SkipWhitespace();
                 Expect(':');
                 if (m_failed) [[unlikely]]
@@ -548,7 +531,7 @@ public:
                 {
                     ++m_pos;
                     ++m_column;
-                    value = JsonValue(std::move(m_stack.Back().arr));
+                    value = JsonValue(std::move(m_stack.Back()->arr));
                     m_stack.PopBack();
                     continue;
                 }
@@ -774,9 +757,9 @@ private:
         }
         for (u64 i = 0; i < len; ++i)
         {
-            buf[i] = static_cast<char>(m_input[start + i]);
+            buf.GetUnchecked(i) = static_cast<char>(m_input[start + i]);
         }
-        buf[len] = '\0';
+        buf.GetUnchecked(len) = '\0';
 
         // Integer literals (no '.' or 'e'/'E') are stored as i64 when they fit.
         if (!is_float)

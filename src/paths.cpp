@@ -187,11 +187,11 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
 
 #if defined(OPAL_PLATFORM_WINDOWS)
     // Figure out what is the root of the path and where does the relative part starts if the path starts with disk name and colon
-    if (original_path.GetSize() >= 2 && original_path[1] == ':')
+    if (original_path.GetSize() >= 2 && original_path.GetUnchecked(1) == ':')
     {
         // Path is absolute and starts with a drive letter
-        Append(root, original_path[0]);
-        Append(root, original_path[1]);
+        Append(root, original_path.GetUnchecked(0));
+        Append(root, original_path.GetUnchecked(1));
         Append(root, k_preferred_separator);
         prev_is_separator = true;
         start = 2;
@@ -200,7 +200,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
 
 #if defined(OPAL_PLATFORM_POSIX) || defined(OPAL_PLATFORM_WINDOWS)
     // Figure out what is the root of the path and where does the relative part starts if the path starts with a separator
-    if (original_path.GetSize() >= 1 && (original_path[0] == '\\' || original_path[0] == '/'))
+    if (original_path.GetSize() >= 1 && (original_path.GetUnchecked(0) == '\\' || original_path.GetUnchecked(0) == '/'))
     {
         // Path is absolute but starts only with a separator
         Append(root, k_preferred_separator);
@@ -217,7 +217,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
     // Remove redundant separators and switch to using preferred separators
     for (StringUtf8::size_type i = start; i < original_path.GetSize(); ++i)
     {
-        if (original_path[i] == '\\' || original_path[i] == '/')
+        if (original_path.GetUnchecked(i) == '\\' || original_path.GetUnchecked(i) == '/')
         {
             if (prev_is_separator)
             {
@@ -230,7 +230,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
         else
         {
             prev_is_separator = false;
-            Append(relative, original_path[i]);
+            Append(relative, original_path.GetUnchecked(i));
         }
     }
 
@@ -255,7 +255,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
             (void)relative.Erase(pos);
         }
     }
-    if (relative.GetSize() > 1 && relative[0] == '.' && relative[1] == k_preferred_separator)
+    if (relative.GetSize() > 1 && relative.GetUnchecked(0) == '.' && relative.GetUnchecked(1) == k_preferred_separator)
     {
         (void)relative.Erase(0, 2);
     }
@@ -334,17 +334,17 @@ bool Opal::Paths::IsPathAbsolute(StringViewUtf8 path)
         return false;
     }
 #if defined(OPAL_PLATFORM_WINDOWS)
-    if (path.GetSize() >= 2 && path[1] == ':')
+    if (path.GetSize() >= 2 && path.GetUnchecked(1) == ':')
     {
         return true;
     }
-    if (path.GetSize() >= 1 && (path[0] == '\\' || path[0] == '/'))
+    if (path.GetSize() >= 1 && (path.GetUnchecked(0) == '\\' || path.GetUnchecked(0) == '/'))
     {
         return true;
     }
     return false;
 #elif defined(OPAL_PLATFORM_POSIX)
-    if (path.GetSize() >= 1 && (path[0] == '\\' || path[0] == '/'))
+    if (path.GetSize() >= 1 && (path.GetUnchecked(0) == '\\' || path.GetUnchecked(0) == '/'))
     {
         return true;
     }
@@ -382,7 +382,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetStem(StringVie
     }
     const StringUtf8::size_type last_dot = ReverseFind(file_name.GetValue(), '.');
     if (last_dot == StringUtf8::k_npos || last_dot == 0 ||
-        (last_dot == 1 && file_name.GetValue()[0] == '.' && file_name.GetValue().GetSize() == 2))
+        (last_dot == 1 && file_name.GetValue().GetUnchecked(0) == '.' && file_name.GetValue().GetSize() == 2))
     {
         return Expected<StringUtf8, ErrorCode>(std::move(file_name.GetValue()));
     }
@@ -404,7 +404,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExtension(Stri
     }
     const StringUtf8::size_type last_dot = ReverseFind(file_name.GetValue(), '.');
     if (last_dot == StringUtf8::k_npos || last_dot == 0 ||
-        (last_dot == 1 && file_name.GetValue()[0] == '.' && file_name.GetValue().GetSize() == 2))
+        (last_dot == 1 && file_name.GetValue().GetUnchecked(0) == '.' && file_name.GetValue().GetSize() == 2))
     {
         return Expected<StringUtf8, ErrorCode>(StringUtf8(allocator));
     }
@@ -428,7 +428,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetParentPath(Str
     {
         return path.ToString(allocator);
     }
-    if (last_separator == 2 && path[1] == ':')
+    if (last_separator == 2 && path.GetUnchecked(1) == ':')
     {
         return path.ToString(allocator);
     }

@@ -386,7 +386,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
     DynamicArray<DirectoryEntry> out_contents;
     while (!directories.IsEmpty())
     {
-        const StringWide dir_wide = Move(directories.Back());
+        const StringWide dir_wide = Move(*directories.Back());
         directories.PopBack();
 
         StringWide pattern;
@@ -482,7 +482,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
 
     while (!directories.IsEmpty())
     {
-        StringUtf8 dir_path = std::move(directories.Back());
+        StringUtf8 dir_path = std::move(*directories.Back());
         directories.PopBack();
         DIR* dir = opendir(*dir_path);
         if (dir == nullptr)
@@ -941,12 +941,12 @@ Opal::ErrorCode Opal::CreateDirectories(StringViewUtf8 path)
     // could not be made shows up as PathNotFound on the next level.
     for (u64 i = 1; i < path.GetSize(); ++i)
     {
-        const char8 c = path[i];
+        const char8 c = path.GetUnchecked(i);
         if (c != '/' && c != '\\')
         {
             continue;
         }
-        if (i == 2 && path[1] == ':')
+        if (i == 2 && path.GetUnchecked(1) == ':')
         {
             continue;
         }

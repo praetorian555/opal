@@ -239,7 +239,7 @@ Opal::ErrorCode Opal::SetThreadName(ThreadHandle handle, StringViewUtf8 name)
     constexpr size_t k_longest_name = 15;
 #endif
     size_t size = valid_name.GetSize() < k_longest_name ? valid_name.GetSize() : k_longest_name;
-    while (size > 0 && size < valid_name.GetSize() && (static_cast<u8>(valid_name[size]) & 0xC0) == 0x80)
+    while (size > 0 && size < valid_name.GetSize() && (static_cast<u8>(valid_name.GetUnchecked(size)) & 0xC0) == 0x80)
     {
         --size;
     }
@@ -292,18 +292,19 @@ Opal::ErrorCode FinishL3Domains(Opal::CpuInfo& info, Opal::DynamicArray<L3Domain
         Opal::u64 lowest = 0;
         for (Opal::u64 i = 1; i < domains.GetSize(); ++i)
         {
-            if (Opal::CountTrailingZeros(domains[i].logical_cores) < Opal::CountTrailingZeros(domains[lowest].logical_cores))
+            if (Opal::CountTrailingZeros(domains.GetUnchecked(i).logical_cores) <
+                Opal::CountTrailingZeros(domains.GetUnchecked(lowest).logical_cores))
             {
                 lowest = i;
             }
         }
         Opal::CacheDomainInfo domain;
         domain.id = static_cast<Opal::u32>(info.l3_domains.GetSize());
-        domain.logical_cores = Opal::BitMask<Opal::u64>(domains[lowest].logical_cores);
-        domain.size_bytes = domains[lowest].size_bytes;
+        domain.logical_cores = Opal::BitMask<Opal::u64>(domains.GetUnchecked(lowest).logical_cores);
+        domain.size_bytes = domains.GetUnchecked(lowest).size_bytes;
         for (Opal::PhysicalCoreInfo& core : info.physical_processors)
         {
-            if (core.logical_cores && ((domains[lowest].logical_cores >> core.logical_cores.GetLowestSetBitIndex()) & 1) != 0)
+            if (core.logical_cores && ((domains.GetUnchecked(lowest).logical_cores >> core.logical_cores.GetLowestSetBitIndex()) & 1) != 0)
             {
                 core.l3_domain = domain.id;
             }
@@ -312,7 +313,7 @@ Opal::ErrorCode FinishL3Domains(Opal::CpuInfo& info, Opal::DynamicArray<L3Domain
         {
             return Opal::ErrorCode::OutOfMemory;
         }
-        domains[lowest] = domains[domains.GetSize() - 1];
+        domains.GetUnchecked(lowest) = domains.GetUnchecked(domains.GetSize() - 1);
         domains.PopBack();
     }
     return Opal::ErrorCode::Success;
@@ -598,9 +599,9 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
         bool found = false;
         for (u64 i = 0; i < accums.GetSize(); ++i)
         {
-            if (accums[i].package_id == package_id && accums[i].core_id == core_id)
+            if (accums.GetUnchecked(i).package_id == package_id && accums.GetUnchecked(i).core_id == core_id)
             {
-                accums[i].mask |= (1ULL << logical_id);
+                accums.GetUnchecked(i).mask |= (1ULL << logical_id);
                 found = true;
                 break;
             }
@@ -620,7 +621,7 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
     {
         PhysicalCoreInfo pp_info;
         pp_info.id = static_cast<u32>(i);
-        pp_info.logical_cores = BitMask<u64>(accums[i].mask);
+        pp_info.logical_cores = BitMask<u64>(accums.GetUnchecked(i).mask);
         pp_info.is_hyperthreaded = pp_info.logical_cores.GetSetBitCount() > 1;
         info.logical_cores_count += pp_info.logical_cores.GetSetBitCount();
         if (info.physical_processors.PushBack(std::move(pp_info)) != ErrorCode::Success) [[unlikely]]
@@ -666,7 +667,7 @@ Opal::ErrorCode Opal::PrintCpuInfo()
     logger.Info("General", "  Physical cores count: {}", static_cast<u32>(info.physical_processors.GetSize()));
     for (u64 i = 0; i < info.physical_processors.GetSize(); ++i)
     {
-        const PhysicalCoreInfo& core = info.physical_processors[i];
+        const PhysicalCoreInfo& core = info.physical_processors.GetUnchecked(i);
         logger.Info("General", "  Physical core {}:", core.id);
         logger.Info("General", "    Hyperthreaded: {}", core.is_hyperthreaded ? "yes" : "no");
         char logical_cores_str[300] = {};

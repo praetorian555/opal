@@ -97,7 +97,7 @@ public:
         }
 
         size_t bound_write_idx = write_idx & (m_capacity - 1);
-        m_data[bound_write_idx] = item;  // Do copy
+        m_data.GetUnchecked(bound_write_idx) = item;  // Do copy
 
         m_write_idx.Store<MemoryOrder::Release>(write_idx + 1);
         SignalPushed();
@@ -114,7 +114,7 @@ public:
         }
 
         size_t bound_write_idx = write_idx & (m_capacity - 1);
-        m_data[bound_write_idx] = item;  // Do copy
+        m_data.GetUnchecked(bound_write_idx) = item;  // Do copy
 
         m_write_idx.Store<MemoryOrder::Release>(write_idx + 1);
         SignalPushed();
@@ -136,7 +136,7 @@ public:
         }
 
         size_t bound_write_idx = write_idx & (m_capacity - 1);
-        m_data[bound_write_idx] = std::move(item);  // Do move
+        m_data.GetUnchecked(bound_write_idx) = std::move(item);  // Do move
 
         m_write_idx.Store<MemoryOrder::Release>(write_idx + 1);
         SignalPushed();
@@ -158,7 +158,7 @@ public:
         }
 
         size_t bound_write_idx = write_idx & (m_capacity - 1);
-        EmplaceAt(m_data[bound_write_idx], args...);
+        EmplaceAt(m_data.GetUnchecked(bound_write_idx), args...);
 
         m_write_idx.Store<MemoryOrder::Release>(write_idx + 1);
         SignalPushed();
@@ -176,7 +176,7 @@ public:
         }
 
         size_t bound_write_idx = write_idx & (m_capacity - 1);
-        EmplaceAt(m_data[bound_write_idx], args...);
+        EmplaceAt(m_data.GetUnchecked(bound_write_idx), args...);
 
         m_write_idx.Store<MemoryOrder::Release>(write_idx + 1);
         SignalPushed();
@@ -226,7 +226,7 @@ public:
             return false;
         }
         size_t bound_read_idx = read_idx & (m_capacity - 1);
-        result = std::move(m_data[bound_read_idx]);
+        result = std::move(m_data.GetUnchecked(bound_read_idx));
         m_read_idx.Store<MemoryOrder::Release>(read_idx + 1);
         SignalPopped();
         return true;

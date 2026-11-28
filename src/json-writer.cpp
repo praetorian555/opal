@@ -59,7 +59,7 @@ public:
         WriteValue(root);
         while (!m_stack.IsEmpty() && m_error == ErrorCode::Success)
         {
-            Frame& frame = m_stack.Back();
+            Frame& frame = *m_stack.Back();
             if (frame.index >= frame.size)
             {
                 const bool is_object = frame.is_object;
@@ -84,7 +84,7 @@ public:
                 const JsonValue* val = nullptr;
                 if (frame.sorted_begin != k_unsorted)
                 {
-                    const SortedEntry& entry = m_sorted[frame.sorted_begin + frame.index];
+                    const SortedEntry& entry = m_sorted.GetUnchecked(frame.sorted_begin + frame.index);
                     key = entry.key;
                     val = entry.value;
                 }
@@ -106,7 +106,7 @@ public:
             }
             else
             {
-                const JsonValue& child = (*frame.container)[frame.index];
+                const JsonValue& child = frame.container->GetUnchecked(frame.index);
                 ++frame.index;
                 WriteValue(child);
             }
@@ -152,20 +152,20 @@ private:
                 WriteNull();
                 break;
             case JsonType::Bool:
-                WriteBool(value.GetBool());
+                WriteBool(value.GetBoolUnchecked());
                 break;
             case JsonType::Number:
                 if (value.IsIntegerNumber())
                 {
-                    WriteInteger(value.GetIntegerNumber());
+                    WriteInteger(value.GetIntegerNumberUnchecked());
                 }
                 else
                 {
-                    WriteNumber(value.GetNumber());
+                    WriteNumber(value.GetNumberUnchecked());
                 }
                 break;
             case JsonType::String:
-                WriteString(value.GetString());
+                WriteString(value.GetStringUnchecked());
                 break;
             case JsonType::Array:
                 OpenArray(value);

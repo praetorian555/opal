@@ -135,8 +135,8 @@ TEST_CASE("Optional", "[Optional]")
             Optional<DynamicArray<i32>> clone = opt.Clone().GetValue();
             REQUIRE(clone.HasValue() == true);
             REQUIRE(clone.GetValue().GetSize() == 2);
-            REQUIRE(clone.GetValue()[0] == 1);
-            REQUIRE(clone.GetValue()[1] == 2);
+            REQUIRE(*clone.GetValue()[0] == 1);
+            REQUIRE(*clone.GetValue()[1] == 2);
             // Independent storage.
             REQUIRE(clone.GetValue().GetData() != opt.GetValue().GetData());
         }

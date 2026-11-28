@@ -101,30 +101,30 @@ TEST_CASE("Equality", "[Span]")
     }
 }
 
-TEST_CASE("At access", "[Span]")
+TEST_CASE("GetUnchecked access", "[Span]")
 {
     SECTION("Const access")
     {
         i32 array[] = {1, 2, 3, 4, 5};
         const ArrayView<i32> span(array);
-        REQUIRE(span.At(2) == 3);
+        REQUIRE(span.GetUnchecked(2) == 3);
     }
     SECTION("Non-const access")
     {
         i32 array[] = {1, 2, 3, 4, 5};
         ArrayView<i32> span(array);
-        span.At(2) = 30;
+        span.GetUnchecked(2) = 30;
         REQUIRE(array[2] == 30);
     }
 }
 
-TEST_CASE("TryAt access", "[Span]")
+TEST_CASE("Index access", "[Span]")
 {
     SECTION("Const good access")
     {
         i32 array[] = {1, 2, 3, 4, 5};
         const ArrayView<i32> span(array);
-        auto value = span.TryAt(2);
+        auto value = span[2];
         REQUIRE(value.HasValue());
         REQUIRE(value.GetValue() == 3);
     }
@@ -132,7 +132,7 @@ TEST_CASE("TryAt access", "[Span]")
     {
         i32 array[] = {1, 2, 3, 4, 5};
         const ArrayView<i32> span(array);
-        auto value = span.TryAt(5);
+        auto value = span[5];
         REQUIRE(!value.HasValue());
         REQUIRE(value.GetError() == ErrorCode::OutOfBounds);
     }
@@ -140,7 +140,7 @@ TEST_CASE("TryAt access", "[Span]")
     {
         i32 array[] = {1, 2, 3, 4, 5};
         ArrayView<i32> span(array);
-        auto value = span.TryAt(2);
+        auto value = span[2];
         REQUIRE(value.HasValue());
         REQUIRE(value.GetValue() == 3);
     }
@@ -148,7 +148,7 @@ TEST_CASE("TryAt access", "[Span]")
     {
         i32 array[] = {1, 2, 3, 4, 5};
         ArrayView<i32> span(array);
-        auto value = span.TryAt(5);
+        auto value = span[5];
         REQUIRE(!value.HasValue());
         REQUIRE(value.GetError() == ErrorCode::OutOfBounds);
     }
@@ -160,13 +160,13 @@ TEST_CASE("Operator [] access", "[Span]")
     {
         i32 array[] = {1, 2, 3, 4, 5};
         const ArrayView<i32> span(array);
-        REQUIRE(span[2] == 3);
+        REQUIRE(*span[2] == 3);
     }
     SECTION("Non-const good access")
     {
         i32 array[] = {1, 2, 3, 4, 5};
         ArrayView<i32> span(array);
-        REQUIRE(span[2] == 3);
+        REQUIRE(*span[2] == 3);
     }
 }
 
@@ -352,7 +352,7 @@ TEST_CASE("SubSpan defaulting to the rest of the span", "[Span]")
         auto rest = span.SubSpan(2);
         REQUIRE(rest.HasValue());
         REQUIRE(rest.GetValue().GetSize() == 3);
-        REQUIRE(rest.GetValue()[0] == 3);
+        REQUIRE(*rest.GetValue()[0] == 3);
     }
     SECTION("From the end")
     {
@@ -372,16 +372,16 @@ TEST_CASE("First and Last", "[Span]")
         auto first = span.First(2);
         REQUIRE(first.HasValue());
         REQUIRE(first.GetValue().GetSize() == 2);
-        REQUIRE(first.GetValue()[0] == 1);
-        REQUIRE(first.GetValue()[1] == 2);
+        REQUIRE(*first.GetValue()[0] == 1);
+        REQUIRE(*first.GetValue()[1] == 2);
     }
     SECTION("Last")
     {
         auto last = span.Last(2);
         REQUIRE(last.HasValue());
         REQUIRE(last.GetValue().GetSize() == 2);
-        REQUIRE(last.GetValue()[0] == 4);
-        REQUIRE(last.GetValue()[1] == 5);
+        REQUIRE(*last.GetValue()[0] == 4);
+        REQUIRE(*last.GetValue()[1] == 5);
     }
     SECTION("The whole span")
     {

@@ -384,9 +384,9 @@ TEST_CASE("WhenAll gathers results in order", "[Future]")
     auto results = all.Get();
     REQUIRE(results.HasValue());
     REQUIRE(results.GetValue().GetSize() == 3);
-    REQUIRE(results.GetValue()[0].GetValue() == 1);
-    REQUIRE(results.GetValue()[1].GetError() == ErrorCode::OutOfBounds);
-    REQUIRE(results.GetValue()[2].GetValue() == 3);
+    REQUIRE(results.GetValue()[0]->GetValue() == 1);
+    REQUIRE(results.GetValue()[1]->GetError() == ErrorCode::OutOfBounds);
+    REQUIRE(results.GetValue()[2]->GetValue() == 3);
 }
 
 TEST_CASE("WhenAll of void futures, an empty list and an invalid future", "[Future]")
@@ -404,8 +404,8 @@ TEST_CASE("WhenAll of void futures, an empty list and an invalid future", "[Futu
         broken = Promise<void>();
         auto results = all.Get();
         REQUIRE(results.HasValue());
-        REQUIRE(results.GetValue()[0] == ErrorCode::Success);
-        REQUIRE(results.GetValue()[1] == ErrorCode::BrokenPromise);
+        REQUIRE(*results.GetValue()[0] == ErrorCode::Success);
+        REQUIRE(*results.GetValue()[1] == ErrorCode::BrokenPromise);
     }
     SECTION("Empty")
     {
@@ -422,8 +422,8 @@ TEST_CASE("WhenAll of void futures, an empty list and an invalid future", "[Futu
         auto all = WhenAll(Move(futures));
         promise.SetValue(5);
         auto results = all.Get();
-        REQUIRE(results.GetValue()[0].GetError() == ErrorCode::InvalidArgument);
-        REQUIRE(results.GetValue()[1].GetValue() == 5);
+        REQUIRE(results.GetValue()[0]->GetError() == ErrorCode::InvalidArgument);
+        REQUIRE(results.GetValue()[1]->GetValue() == 5);
     }
     SECTION("Not thread safe allocator")
     {

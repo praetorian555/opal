@@ -22,7 +22,7 @@ TEST_CASE("Create a hash map", "[HashMap]")
         REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
         REQUIRE(map.GetSize() == 1);
         REQUIRE(map.Contains(2));
-        REQUIRE(map.GetValue(2) == 7);
+        REQUIRE(*map.GetValue(2) == 7);
     }
     SECTION("Clone")
     {
@@ -33,9 +33,9 @@ TEST_CASE("Create a hash map", "[HashMap]")
         const HashMap<i32, i32> clone = map.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(map.Contains(2));
-        REQUIRE(map.GetValue(2) == 7);
+        REQUIRE(*map.GetValue(2) == 7);
         REQUIRE(map.Contains(5));
-        REQUIRE(map.GetValue(5) == 14);
+        REQUIRE(*map.GetValue(5) == 14);
     }
     SECTION("Move")
     {
@@ -46,9 +46,9 @@ TEST_CASE("Create a hash map", "[HashMap]")
         auto moved_map = Move(map);
         REQUIRE(moved_map.GetSize() == 2);
         REQUIRE(moved_map.Contains(2));
-        REQUIRE(moved_map.GetValue(2) == 7);
+        REQUIRE(*moved_map.GetValue(2) == 7);
         REQUIRE(moved_map.Contains(5));
-        REQUIRE(moved_map.GetValue(5) == 14);
+        REQUIRE(*moved_map.GetValue(5) == 14);
 
         REQUIRE(map.GetSize() == 0);
         REQUIRE(!map.Contains(2));
@@ -66,9 +66,9 @@ TEST_CASE("Create a hash map", "[HashMap]")
         second_map = Move(map);
         REQUIRE(second_map.GetSize() == 2);
         REQUIRE(second_map.Contains(2));
-        REQUIRE(second_map.GetValue(2) == 7);
+        REQUIRE(*second_map.GetValue(2) == 7);
         REQUIRE(second_map.Contains(5));
-        REQUIRE(second_map.GetValue(5) == 14);
+        REQUIRE(*second_map.GetValue(5) == 14);
 
         REQUIRE(map.GetSize() == 0);
         REQUIRE(!map.Contains(2));
@@ -79,9 +79,9 @@ TEST_CASE("Create a hash map", "[HashMap]")
         HashMap<i32, i32> map = HashMap<i32, i32>::Create({{2, 7}, {5, 14}}).GetValue();
         REQUIRE(map.GetSize() == 2);
         REQUIRE(map.Contains(2));
-        REQUIRE(map.GetValue(2) == 7);
+        REQUIRE(*map.GetValue(2) == 7);
         REQUIRE(map.Contains(5));
-        REQUIRE(map.GetValue(5) == 14);
+        REQUIRE(*map.GetValue(5) == 14);
     }
 }
 
@@ -96,9 +96,9 @@ TEST_CASE("Hash map self move assignment", "[HashMap]")
 
     REQUIRE(map.GetSize() == 2);
     REQUIRE(map.Contains("Hello"));
-    REQUIRE(map.GetValue("Hello") == "World");
+    REQUIRE(*map.GetValue("Hello") == "World");
     REQUIRE(map.Contains("name"));
-    REQUIRE(map.GetValue("name") == "Marko");
+    REQUIRE(*map.GetValue("name") == "Marko");
 }
 
 TEST_CASE("Hash map use after move", "[HashMap]")
@@ -121,7 +121,7 @@ TEST_CASE("Hash map use after move", "[HashMap]")
     {
         REQUIRE(map.Insert("Again", "Value") == ErrorCode::Success);
         REQUIRE(map.GetSize() == 1);
-        REQUIRE(map.GetValue("Again") == "Value");
+        REQUIRE(*map.GetValue("Again") == "Value");
         // The map must not come back as a degenerate table that cannot hold a pair.
         REQUIRE(map.GetCapacity() >= (HashMap<StringUtf8, StringUtf8>::k_default_capacity));
     }
@@ -133,14 +133,14 @@ TEST_CASE("Hash map insert", "[HashMap]")
     REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
     REQUIRE(map.GetSize() == 1);
     REQUIRE(map.Contains(2));
-    REQUIRE(map.GetValue(2) == 7);
+    REQUIRE(*map.GetValue(2) == 7);
 
     i32 key = 5;
     i32 value = 14;
     REQUIRE(map.Insert(key, value) == ErrorCode::Success);
     REQUIRE(map.GetSize() == 2);
     REQUIRE(map.Contains(key));
-    REQUIRE(map.GetValue(key) == value);
+    REQUIRE(*map.GetValue(key) == value);
 }
 
 OPAL_START_DISABLE_WARNINGS
@@ -173,7 +173,7 @@ TEST_CASE("Hash map reports failures through error codes", "[HashMap]")
         // Inserting over an existing key is an overwrite, not a failure.
         REQUIRE(map.Insert(1, 20) == ErrorCode::Success);
         REQUIRE(map.GetSize() == 1);
-        REQUIRE(map.GetValue(1) == 20);
+        REQUIRE(*map.GetValue(1) == 20);
     }
     SECTION("Erasing a key that is not there is reported")
     {
@@ -253,10 +253,10 @@ TEST_CASE("Clone a hash map on a budgeted allocator", "[HashMap]")
         auto clone = source.Clone();
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetSize() == 2);
-        REQUIRE(clone.GetValue().GetValue(StringUtf8("two")) == 2);
+        REQUIRE(*clone.GetValue().GetValue(StringUtf8("two")) == 2);
 
-        source.GetValue(StringUtf8("two")) = 99;
-        REQUIRE(clone.GetValue().GetValue(StringUtf8("two")) == 2);
+        *source.GetValue(StringUtf8("two")) = 99;
+        REQUIRE(*clone.GetValue().GetValue(StringUtf8("two")) == 2);
     }
     SECTION("Reports a failed allocation")
     {
@@ -292,7 +292,7 @@ TEST_CASE("Hash map default constructor does not allocate", "[HashMap]")
         REQUIRE(map.GetCapacity() == 0);
         REQUIRE(map.Insert(StringUtf8("key"), StringUtf8("value")) == ErrorCode::Success);
         REQUIRE(map.GetCapacity() == 7);
-        REQUIRE(map.GetValue(StringUtf8("key")) == StringUtf8("value"));
+        REQUIRE(*map.GetValue(StringUtf8("key")) == StringUtf8("value"));
     }
     SECTION("Clone of an empty map does not allocate")
     {
@@ -387,7 +387,7 @@ TEST_CASE("Hash map with pairs aligned more strictly than the block", "[HashMap]
     for (const auto& pair : map)
     {
         REQUIRE(reinterpret_cast<u64>(&pair) % alignof(Pair<CacheLineAlignedMapKey, i32>) == 0);
-        REQUIRE(map.GetValue(pair.key) == pair.key.value * 2);
+        REQUIRE(*map.GetValue(pair.key) == pair.key.value * 2);
     }
 }
 
@@ -406,12 +406,12 @@ TEST_CASE("Hash map reserve never drops below what the map holds", "[HashMap]")
     REQUIRE(map.GetCapacity() > 100);
     for (i32 i = 0; i < 100; i++)
     {
-        REQUIRE(map.GetValue(i) == i * 2);
+        REQUIRE(*map.GetValue(i) == i * 2);
     }
 
     // The map is still usable afterwards.
     REQUIRE(map.Insert(100, 200) == ErrorCode::Success);
-    REQUIRE(map.GetValue(100) == 200);
+    REQUIRE(*map.GetValue(100) == 200);
 }
 
 TEST_CASE("Hash map capacity survives insert and erase churn", "[HashMap]")
@@ -434,7 +434,7 @@ TEST_CASE("Hash map capacity survives insert and erase churn", "[HashMap]")
     REQUIRE(map.GetCapacity() < 1000);
     for (i32 i = 10000 - k_live_keys; i < 10000; i++)
     {
-        REQUIRE(map.GetValue(i) == i * 2);
+        REQUIRE(*map.GetValue(i) == i * 2);
     }
 }
 
@@ -504,7 +504,7 @@ TEST_CASE("Hash map keyed by u64", "[HashMap]")
     HashMap<u64, u64> map;
     REQUIRE(map.Insert(u64{7}, u64{70}) == ErrorCode::Success);
     REQUIRE(map.Insert(u64{9}, u64{90}) == ErrorCode::Success);
-    REQUIRE(map.GetValue(u64{7}) == 70);
+    REQUIRE(*map.GetValue(u64{7}) == 70);
 
     HashMap<u64, u64>::iterator it = map.Find(u64{9});
     REQUIRE(it != map.end());
@@ -513,7 +513,7 @@ TEST_CASE("Hash map keyed by u64", "[HashMap]")
     it.GetValue() = 91;
 
     const HashMap<u64, u64>& const_map = map;
-    REQUIRE(const_map.GetValue(u64{9}) == 91);
+    REQUIRE(*const_map.GetValue(u64{9}) == 91);
     HashMap<u64, u64>::const_iterator const_it = const_map.Find(u64{7});
     REQUIRE(const_it != const_map.end());
     REQUIRE(const_it.GetKey() == 7);
@@ -537,14 +537,14 @@ TEST_CASE("Hash map clone", "[HashMap]")
 
         HashMap<StringUtf8, StringUtf8> clone = map.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
-        REQUIRE(clone.GetValue("Hello") == "World");
-        REQUIRE(clone.GetValue("name") == "Marko");
+        REQUIRE(*clone.GetValue("Hello") == "World");
+        REQUIRE(*clone.GetValue("name") == "Marko");
 
         // Dropping the original must leave the clone intact, so the copy has to be deep.
         map.Clear();
         REQUIRE(clone.GetSize() == 2);
-        REQUIRE(clone.GetValue("Hello") == "World");
-        REQUIRE(clone.GetValue("name") == "Marko");
+        REQUIRE(*clone.GetValue("Hello") == "World");
+        REQUIRE(*clone.GetValue("name") == "Marko");
     }
     SECTION("Empty map")
     {
@@ -561,7 +561,7 @@ TEST_CASE("Hash map clone", "[HashMap]")
 
         HashMap<StringUtf8, StringUtf8> clone = map.Clone(&allocator).GetValue();
         REQUIRE(clone.GetSize() == 1);
-        REQUIRE(clone.GetValue("Hello") == "World");
+        REQUIRE(*clone.GetValue("Hello") == "World");
     }
 }
 
@@ -701,8 +701,8 @@ TEST_CASE("Clonable interface for pair", "[HashMap]")
     REQUIRE(second.a.key == 1);
     REQUIRE(second.a.value == 2);
     REQUIRE(second.b == 3);
-    REQUIRE(second.c[0].key == Color::Red);
-    REQUIRE(second.c[0].value == 5);
+    REQUIRE(second.c[0]->key == Color::Red);
+    REQUIRE(second.c[0]->value == 5);
 }
 
 TEST_CASE("Clonable deep copy for pair", "[HashMap]")
@@ -722,12 +722,12 @@ TEST_CASE("Clonable deep copy for pair", "[HashMap]")
 
     // Mutating the original should not affect the clone.
     original.a.key = "Changed";
-    original.b[0].key = "Changed";
+    original.b[0]->key = "Changed";
 
     REQUIRE(cloned.a.key == "Hello");
     REQUIRE(cloned.a.value == 1);
-    REQUIRE(cloned.b[0].key == "World");
-    REQUIRE(cloned.b[1].key == "Foo");
+    REQUIRE(cloned.b[0]->key == "World");
+    REQUIRE(cloned.b[1]->key == "Foo");
 }
 
 TEST_CASE("Clonable with user-defined constructor for pair", "[HashMap]")
@@ -767,7 +767,7 @@ TEST_CASE("Create a hash map and get the failure back", "[HashMap]")
         auto map = HashMap<i32, i32>::Create({{1, 10}, {2, 20}});
         REQUIRE(map.HasValue());
         REQUIRE(map.GetValue().GetSize() == 2);
-        REQUIRE(map.GetValue().GetValue(1) == 10);
+        REQUIRE(*map.GetValue().GetValue(1) == 10);
     }
     SECTION("Reports a failed allocation")
     {
@@ -858,11 +858,11 @@ TEST_CASE("HashMap Clone after erasures", "[hash-map]")
         {
             REQUIRE(clone.Contains(i * 3) == (i % 2 == 1));
         }
-        REQUIRE(clone.GetValue(9) == 3);
+        REQUIRE(*clone.GetValue(9) == 3);
 
         // The clone stays independent and usable, on both erased and live slots.
         REQUIRE(clone.Insert(6, 2) == ErrorCode::Success);
-        REQUIRE(clone.GetValue(6) == 2);
+        REQUIRE(*clone.GetValue(6) == 2);
         REQUIRE_FALSE(map.Contains(6));
         REQUIRE(clone.Erase(9) == ErrorCode::Success);
         REQUIRE(map.Contains(9));
@@ -891,13 +891,13 @@ TEST_CASE("HashMap Clone after erasures", "[hash-map]")
             REQUIRE(clone.Contains(key) == (i % 3 != 0));
             if (i % 3 != 0)
             {
-                REQUIRE(clone.GetValue(key) == key);
+                REQUIRE(*clone.GetValue(key) == key);
             }
         }
 
         // Dropping the original must leave the clone intact, so the copy has to be deep.
         map.Clear();
-        REQUIRE(clone.GetValue("ab") == "ab");
+        REQUIRE(*clone.GetValue("ab") == "ab");
         REQUIRE_FALSE(clone.Contains("aa"));
     }
 }
@@ -919,7 +919,7 @@ TEST_CASE("Hash map lookup without building a key", "[HashMap]")
     SECTION("By literal")
     {
         REQUIRE(map.Contains(k_key));
-        REQUIRE(map.GetValue("short") == 2);
+        REQUIRE(*map.GetValue("short") == 2);
         REQUIRE(map.Find("short") != map.end());
         REQUIRE_FALSE(map.Contains("missing"));
     }
@@ -928,14 +928,14 @@ TEST_CASE("Hash map lookup without building a key", "[HashMap]")
         const StringViewUtf8 text("short and more");
         const StringViewUtf8 prefix(text.GetData(), 5);
         REQUIRE(map.Contains(prefix));
-        REQUIRE(map.GetValue(prefix) == 2);
+        REQUIRE(*map.GetValue(prefix) == 2);
         REQUIRE_FALSE(map.Contains(StringViewUtf8(text.GetData(), 4)));
     }
     SECTION("Through a const map")
     {
         const HashMap<StringUtf8, i32>& const_map = map;
         REQUIRE(const_map.Find(StringViewUtf8("short")) != const_map.cend());
-        REQUIRE(const_map.GetValue(StringViewUtf8("short")) == 2);
+        REQUIRE(*const_map.GetValue(StringViewUtf8("short")) == 2);
     }
     SECTION("Erase")
     {
@@ -949,7 +949,7 @@ TEST_CASE("Hash map lookup without building a key", "[HashMap]")
         NullAllocator null_allocator;
         PushDefault no_allocations(&null_allocator);
         REQUIRE(map.Contains(k_key));
-        REQUIRE(map.GetValue(k_key) == 1);
+        REQUIRE(*map.GetValue(k_key) == 1);
         REQUIRE(map.Erase(k_key) == ErrorCode::Success);
     }
     SECTION("Other key types keep their own lookups")
@@ -959,6 +959,6 @@ TEST_CASE("Hash map lookup without building a key", "[HashMap]")
         STATIC_REQUIRE(HashLookupFor<StringUtf8, StringViewUtf8>);
         HashMap<i32, i32> numbers;
         REQUIRE(numbers.Insert(5, 50) == ErrorCode::Success);
-        REQUIRE(numbers.GetValue(5) == 50);
+        REQUIRE(*numbers.GetValue(5) == 50);
     }
 }

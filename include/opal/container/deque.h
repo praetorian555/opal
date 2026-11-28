@@ -182,29 +182,20 @@ public:
     ErrorCode AssignIt(InputIt first, InputIt last);
 
     /**
-     * Accesses the element at the specified index, with no error checking outside of debug builds.
-     * @param index Index of the element to access.
-     * @return Reference to the element at the specified index.
+     * Get the element at an index the caller knows is in range. Checked in a debug build only.
+     * @param index Index of the element. Must be below GetSize().
+     * @return Reference to the element.
      */
-    T& At(SizeType index);
-    const T& At(SizeType index) const;
+    T& GetUnchecked(SizeType index);
+    const T& GetUnchecked(SizeType index) const;
 
     /**
-     * Accesses the element at the specified index.
-     * @param index Index of the element to access.
-     * @return Expected containing a reference to the element if the index is valid, ErrorCode::OutOfBounds otherwise.
+     * Get the element at an index.
+     * @param index Index of the element.
+     * @return Reference to the element, or ErrorCode::OutOfBounds when the index is not below GetSize().
      */
-    Expected<T&, ErrorCode> TryAt(SizeType index);
-    Expected<const T&, ErrorCode> TryAt(SizeType index) const;
-
-    /**
-     * Accesses the element at the specified index.
-     * @param index Index of the element to access.
-     * @return Reference to the element at the specified index.
-     * @note Ends the program through the contract violation handler when the index is out of range. Use TryAt instead.
-     */
-    T& operator[](SizeType index);
-    const T& operator[](SizeType index) const;
+    [[nodiscard]] Expected<T&, ErrorCode> operator[](SizeType index);
+    [[nodiscard]] Expected<const T&, ErrorCode> operator[](SizeType index) const;
 
     /**
      * Accesses the first element in the container.
@@ -615,75 +606,61 @@ Opal::ErrorCode CLASS_HEADER::AssignIt(InputIt first, InputIt last)
 }
 
 TEMPLATE_HEADER
-T& CLASS_HEADER::At(SizeType index)
+T& CLASS_HEADER::GetUnchecked(SizeType index)
 {
     OPAL_ASSERT(index < m_size, "Index out of bounds");
     return m_data[(m_first + index) & (m_capacity - 1)];
 }
 
 TEMPLATE_HEADER
-const T& CLASS_HEADER::At(SizeType index) const
+const T& CLASS_HEADER::GetUnchecked(SizeType index) const
 {
     OPAL_ASSERT(index < m_size, "Index out of bounds");
     return m_data[(m_first + index) & (m_capacity - 1)];
 }
 
 TEMPLATE_HEADER
-Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::TryAt(SizeType index)
+Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::operator[](SizeType index)
 {
     if (index >= m_size)
     {
-        return Expected<T&, ErrorCode>(ErrorCode::OutOfBounds);
+        return Expected<T&, ErrorCode>(Unexpected(ErrorCode::OutOfBounds));
     }
     return Expected<T&, ErrorCode>(m_data[(m_first + index) & (m_capacity - 1)]);
 }
 
 TEMPLATE_HEADER
-Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::TryAt(SizeType index) const
+Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::operator[](SizeType index) const
 {
     if (index >= m_size)
     {
-        return Expected<const T&, ErrorCode>(ErrorCode::OutOfBounds);
+        return Expected<const T&, ErrorCode>(Unexpected(ErrorCode::OutOfBounds));
     }
     return Expected<const T&, ErrorCode>(m_data[(m_first + index) & (m_capacity - 1)]);
 }
 
 TEMPLATE_HEADER
-T& CLASS_HEADER::operator[](SizeType index)
-{
-    OPAL_VERIFY(index < m_size, "Index out of bounds");
-    return m_data[(m_first + index) & (m_capacity - 1)];
-}
-
-TEMPLATE_HEADER
-const T& CLASS_HEADER::operator[](SizeType index) const
-{
-    OPAL_VERIFY(index < m_size, "Index out of bounds");
-    return m_data[(m_first + index) & (m_capacity - 1)];
-}
-
-TEMPLATE_HEADER
 Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::Front()
 {
-    return TryAt(0);
+    return (*this)[0];
 }
 
 TEMPLATE_HEADER
 Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::Front() const
 {
-    return TryAt(0);
+    return (*this)[0];
 }
 
 TEMPLATE_HEADER
 Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::Back()
 {
-    return TryAt(m_size - 1);
+    return (*this)[m_size - 1];
 }
 
 TEMPLATE_HEADER
 Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::Back() const
 {
-    return TryAt(m_size - 1);
+    return (*this)[m_size - 1];
 }
 
 TEMPLATE_HEADER

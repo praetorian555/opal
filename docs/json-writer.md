@@ -194,8 +194,8 @@ Opal::JsonReader reader = Opal::JsonReader::Parse(input);
 auto output = Opal::JsonWriter::Serialize(reader.GetRoot());
 Opal::JsonReader reader2 = Opal::JsonReader::Parse(output);
 
-// reader2.GetRoot()["name"].GetString() == "Alice"
-// reader2.GetRoot()["score"].GetNumberAs<Opal::i32>() == 100
+// *reader2.GetRoot()["name"]->GetString() == "Alice"
+// *reader2.GetRoot()["score"]->GetNumberAs<Opal::i32>() == 100
 ```
 
 Note that object key order may differ between input and output since `HashMap` does not preserve insertion order.

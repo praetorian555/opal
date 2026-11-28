@@ -260,19 +260,32 @@ public:
     bool Contains(const LookupType& key) const;
 
     /**
-     * Reads the value stored under a key. Check with Contains or Find when the key might be absent.
+     * Get the value stored under a key.
      * @param key Key to look for.
-     * @return The value stored under the key.
-     * @note Ends the program through the contract violation handler when the map does not hold the key. Use Find instead.
+     * @return The value stored under the key, or ErrorCode::KeyNotFound when the map does not hold it.
      */
-    value_type& GetValue(const key_type& key);
-    const value_type& GetValue(const key_type& key) const;
+    [[nodiscard]] Expected<value_type&, ErrorCode> GetValue(const key_type& key);
+    [[nodiscard]] Expected<const value_type&, ErrorCode> GetValue(const key_type& key) const;
     template <typename LookupType>
         requires HashLookupFor<KeyType, LookupType>
-    value_type& GetValue(const LookupType& key);
+    [[nodiscard]] Expected<value_type&, ErrorCode> GetValue(const LookupType& key);
     template <typename LookupType>
         requires HashLookupFor<KeyType, LookupType>
-    const value_type& GetValue(const LookupType& key) const;
+    [[nodiscard]] Expected<const value_type&, ErrorCode> GetValue(const LookupType& key) const;
+
+    /**
+     * Get the value stored under a key the caller knows the map holds. Checked in a debug build only.
+     * @param key Key to look for. Must be in the map.
+     * @return The value stored under the key.
+     */
+    value_type& GetValueUnchecked(const key_type& key);
+    const value_type& GetValueUnchecked(const key_type& key) const;
+    template <typename LookupType>
+        requires HashLookupFor<KeyType, LookupType>
+    value_type& GetValueUnchecked(const LookupType& key);
+    template <typename LookupType>
+        requires HashLookupFor<KeyType, LookupType>
+    const value_type& GetValueUnchecked(const LookupType& key) const;
 
     /**
      * Stores a value under a key, replacing the pair already stored under an equal key.
@@ -752,20 +765,53 @@ bool Opal::HashMap<KeyType, ValueType>::Contains(const LookupType& key) const
 template <typename KeyType, typename ValueType>
 template <typename LookupType>
     requires Opal::HashLookupFor<KeyType, LookupType>
-Opal::HashMap<KeyType, ValueType>::value_type& Opal::HashMap<KeyType, ValueType>::GetValue(const LookupType& key)
+Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetValue(
+    const LookupType& key)
+{
+    using Result = Expected<value_type&, ErrorCode>;
+    u64 index = 0;
+    if (!FindLookupIndex(key, index))
+    {
+        return Result(Unexpected(ErrorCode::KeyNotFound));
+    }
+    return Result(m_slots[index].value);
+}
+
+template <typename KeyType, typename ValueType>
+template <typename LookupType>
+    requires Opal::HashLookupFor<KeyType, LookupType>
+Opal::Expected<const typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetValue(
+    const LookupType& key) const
+{
+    using Result = Expected<const value_type&, ErrorCode>;
+    u64 index = 0;
+    if (!FindLookupIndex(key, index))
+    {
+        return Result(Unexpected(ErrorCode::KeyNotFound));
+    }
+    return Result(m_slots[index].value);
+}
+
+template <typename KeyType, typename ValueType>
+template <typename LookupType>
+    requires Opal::HashLookupFor<KeyType, LookupType>
+Opal::HashMap<KeyType, ValueType>::value_type& Opal::HashMap<KeyType, ValueType>::GetValueUnchecked(const LookupType& key)
 {
     u64 index = 0;
-    OPAL_VERIFY(FindLookupIndex(key, index), "Key not found");
+    [[maybe_unused]] const bool found = FindLookupIndex(key, index);
+    OPAL_ASSERT(found, "Key not found");
     return m_slots[index].value;
 }
 
 template <typename KeyType, typename ValueType>
 template <typename LookupType>
     requires Opal::HashLookupFor<KeyType, LookupType>
-const typename Opal::HashMap<KeyType, ValueType>::value_type& Opal::HashMap<KeyType, ValueType>::GetValue(const LookupType& key) const
+const typename Opal::HashMap<KeyType, ValueType>::value_type& Opal::HashMap<KeyType, ValueType>::GetValueUnchecked(
+    const LookupType& key) const
 {
     u64 index = 0;
-    OPAL_VERIFY(FindLookupIndex(key, index), "Key not found");
+    [[maybe_unused]] const bool found = FindLookupIndex(key, index);
+    OPAL_ASSERT(found, "Key not found");
     return m_slots[index].value;
 }
 
@@ -836,18 +882,45 @@ void Opal::HashMap<KeyType, ValueType>::DeleteSlot(u64 index)
 }
 
 template <typename KeyType, typename ValueType>
-Opal::HashMap<KeyType, ValueType>::value_type& Opal::HashMap<KeyType, ValueType>::GetValue(const key_type& key)
+Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetValue(
+    const key_type& key)
+{
+    using Result = Expected<value_type&, ErrorCode>;
+    iterator it = Find(key);
+    if (it == end())
+    {
+        return Result(Unexpected(ErrorCode::KeyNotFound));
+    }
+    return Result(it.GetValue());
+}
+
+template <typename KeyType, typename ValueType>
+Opal::Expected<const typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetValue(
+    const key_type& key) const
+{
+    using Result = Expected<const value_type&, ErrorCode>;
+    const_iterator it = Find(key);
+    if (it == cend())
+    {
+        return Result(Unexpected(ErrorCode::KeyNotFound));
+    }
+    return Result(it.GetValue());
+}
+
+template <typename KeyType, typename ValueType>
+Opal::HashMap<KeyType, ValueType>::value_type& Opal::HashMap<KeyType, ValueType>::GetValueUnchecked(const key_type& key)
 {
     iterator it = Find(key);
-    OPAL_VERIFY(it != end(), "Key not found");
+    OPAL_ASSERT(it != end(), "Key not found");
     return it.GetValue();
 }
 
 template <typename KeyType, typename ValueType>
-const typename Opal::HashMap<KeyType, ValueType>::value_type& Opal::HashMap<KeyType, ValueType>::GetValue(const key_type& key) const
+const typename Opal::HashMap<KeyType, ValueType>::value_type& Opal::HashMap<KeyType, ValueType>::GetValueUnchecked(
+    const key_type& key) const
 {
     const_iterator it = Find(key);
-    OPAL_VERIFY(it != cend(), "Key not found");
+    OPAL_ASSERT(it != cend(), "Key not found");
     return it.GetValue();
 }
 

@@ -369,7 +369,7 @@ struct TypedProgramArgumentDefinition<StringUtf8> final : TypedProgramArgumentDe
     ErrorCode SetValue(const StringUtf8& str) override
     {
         OPAL_TRY_LET(StringUtf8 trimmed, str.Clone());
-        if (!str.IsEmpty() && str[0] == '\"')
+        if (!str.IsEmpty() && str.GetUnchecked(0) == '\"')
         {
             trimmed = std::move(GetSubString(str, 1, str.GetSize() - 2).GetValue());
         }
@@ -494,7 +494,7 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
     ErrorCode SetValue(const StringUtf8& str) override
     {
         OPAL_TRY_LET(StringUtf8 trimmed, str.Clone());
-        if (!str.IsEmpty() && str[0] == '\"')
+        if (!str.IsEmpty() && str.GetUnchecked(0) == '\"')
         {
             trimmed = std::move(GetSubString(str, 1, str.GetSize() - 2).GetValue());
         }

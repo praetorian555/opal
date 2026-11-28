@@ -163,82 +163,100 @@ public:
     }
 
     /**
-     * Returns a reference to the stored value of type T.
-     * @note Ends the program through the contract violation handler when T is not the active alternative. Use TryGet instead.
-     */
-    template <typename T>
-    auto& Get()
-    {
-        using DecayT = Decay<T>::Type;
-        constexpr size_t k_idx = Impl::TypeIndex<DecayT, Ts...>::k_index;
-        OPAL_VERIFY(k_idx == m_index, "Requested alternative is not the active one");
-        return Impl::VariantAccessor<k_idx, Ts...>::Get(m_storage);
-    }
-
-    /**
-     * Returns a const reference to the stored value of type T.
-     * @note Ends the program through the contract violation handler when T is not the active alternative. Use TryGet instead.
-     */
-    template <typename T>
-    const auto& Get() const
-    {
-        using DecayT = Decay<T>::Type;
-        constexpr size_t k_idx = Impl::TypeIndex<DecayT, Ts...>::k_index;
-        OPAL_VERIFY(k_idx == m_index, "Requested alternative is not the active one");
-        return Impl::VariantAccessor<k_idx, Ts...>::Get(m_storage);
-    }
-
-    /**
-     * Returns a reference to the stored value at the compile-time Index.
-     * @note Ends the program through the contract violation handler when Index is not the active alternative. Use TryGet instead.
-     */
-    template <size_t Index>
-    auto& Get()
-    {
-        OPAL_VERIFY(Index == m_index, "Requested alternative is not the active one");
-        return Impl::VariantAccessor<Index, Ts...>::Get(m_storage);
-    }
-
-    /**
-     * Returns a const reference to the stored value at the compile-time Index.
-     * @note Ends the program through the contract violation handler when Index is not the active alternative. Use TryGet instead.
-     */
-    template <size_t Index>
-    const auto& Get() const
-    {
-
-        OPAL_VERIFY(Index == m_index, "Requested alternative is not the active one");
-        return Impl::VariantAccessor<Index, Ts...>::Get(m_storage);
-    }
-
-    /**
-     * The same value as Get, for callers that did not check IsActive first.
+     * Get the stored value of type T.
      * @return A reference to the stored value, or ErrorCode::TypeMismatch when T is not the active alternative.
      */
     template <typename T>
-    [[nodiscard]] auto TryGet() -> Expected<typename Decay<T>::Type&, ErrorCode>
+    [[nodiscard]] auto Get() -> Expected<typename Decay<T>::Type&, ErrorCode>
     {
         using DecayT = Decay<T>::Type;
         using Result = Expected<DecayT&, ErrorCode>;
         constexpr size_t k_idx = Impl::TypeIndex<DecayT, Ts...>::k_index;
         if (k_idx != m_index)
         {
-            return Result(ErrorCode::TypeMismatch);
+            return Result(Unexpected(ErrorCode::TypeMismatch));
         }
         return Result(Impl::VariantAccessor<k_idx, Ts...>::Get(m_storage));
     }
 
     template <typename T>
-    [[nodiscard]] auto TryGet() const -> Expected<const typename Decay<T>::Type&, ErrorCode>
+    [[nodiscard]] auto Get() const -> Expected<const typename Decay<T>::Type&, ErrorCode>
     {
         using DecayT = Decay<T>::Type;
         using Result = Expected<const DecayT&, ErrorCode>;
         constexpr size_t k_idx = Impl::TypeIndex<DecayT, Ts...>::k_index;
         if (k_idx != m_index)
         {
-            return Result(ErrorCode::TypeMismatch);
+            return Result(Unexpected(ErrorCode::TypeMismatch));
         }
         return Result(Impl::VariantAccessor<k_idx, Ts...>::Get(m_storage));
+    }
+
+    /**
+     * Get the stored value at the compile-time Index.
+     * @return A reference to the stored value, or ErrorCode::TypeMismatch when Index is not the active alternative.
+     */
+    template <size_t Index>
+    [[nodiscard]] auto Get()
+    {
+        using Result = Expected<decltype(Impl::VariantAccessor<Index, Ts...>::Get(m_storage)), ErrorCode>;
+        if (Index != m_index)
+        {
+            return Result(Unexpected(ErrorCode::TypeMismatch));
+        }
+        return Result(Impl::VariantAccessor<Index, Ts...>::Get(m_storage));
+    }
+
+    template <size_t Index>
+    [[nodiscard]] auto Get() const
+    {
+        using Result = Expected<decltype(Impl::VariantAccessor<Index, Ts...>::Get(m_storage)), ErrorCode>;
+        if (Index != m_index)
+        {
+            return Result(Unexpected(ErrorCode::TypeMismatch));
+        }
+        return Result(Impl::VariantAccessor<Index, Ts...>::Get(m_storage));
+    }
+
+    /**
+     * Get the stored value of type T when the caller knows T is the active alternative. Checked in a debug build only.
+     * @return A reference to the stored value.
+     */
+    template <typename T>
+    auto& GetUnchecked()
+    {
+        using DecayT = Decay<T>::Type;
+        constexpr size_t k_idx = Impl::TypeIndex<DecayT, Ts...>::k_index;
+        OPAL_ASSERT(k_idx == m_index, "Requested alternative is not the active one");
+        return Impl::VariantAccessor<k_idx, Ts...>::Get(m_storage);
+    }
+
+    template <typename T>
+    const auto& GetUnchecked() const
+    {
+        using DecayT = Decay<T>::Type;
+        constexpr size_t k_idx = Impl::TypeIndex<DecayT, Ts...>::k_index;
+        OPAL_ASSERT(k_idx == m_index, "Requested alternative is not the active one");
+        return Impl::VariantAccessor<k_idx, Ts...>::Get(m_storage);
+    }
+
+    /**
+     * Get the stored value at the compile-time Index when the caller knows it is the active alternative. Checked in a debug
+     * build only.
+     * @return A reference to the stored value.
+     */
+    template <size_t Index>
+    auto& GetUnchecked()
+    {
+        OPAL_ASSERT(Index == m_index, "Requested alternative is not the active one");
+        return Impl::VariantAccessor<Index, Ts...>::Get(m_storage);
+    }
+
+    template <size_t Index>
+    const auto& GetUnchecked() const
+    {
+        OPAL_ASSERT(Index == m_index, "Requested alternative is not the active one");
+        return Impl::VariantAccessor<Index, Ts...>::Get(m_storage);
     }
 
     /** Returns the zero-based index of the currently active alternative. */

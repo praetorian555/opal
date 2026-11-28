@@ -22,8 +22,8 @@ if (!parsed.HasValue())
 }
 
 const Opal::JsonValue& root = parsed.GetValue().GetRoot();
-Opal::StringViewUtf8 name = root["name"].GetString();
-Opal::i32 score = root["score"].GetNumberAs<Opal::i32>();
+Opal::StringViewUtf8 name = *root["name"]->GetString();
+Opal::i32 score = *root["score"]->GetNumberAs<Opal::i32>();
 ```
 
 ---
@@ -93,14 +93,14 @@ root.IsObject();
 
 ### Value Extraction
 
-Reading a value as a type it does not hold is a contract violation and ends the program. Check the type first, or use the
-`TryGet` forms below on input that has not been checked.
+Each getter returns an `Expected` holding the value, or `ErrorCode::TypeMismatch` when the value is of another type. The
+`Unchecked` forms return the value itself, for code that has already checked the type; they check it in a debug build only.
 
 ```cpp
-bool b = root.GetBool();
-Opal::f64 n = root.GetNumber();          // Returns f64 for both f64 and i64 values
-Opal::i64 i = root.GetIntegerNumber();   // Returns i64; a number stored as f64 is a contract violation
-Opal::StringViewUtf8 s = root.GetString();
+Opal::Expected<bool, Opal::ErrorCode> b = root.GetBool();
+Opal::f64 n = *root.GetNumber();                       // f64 for both f64 and i64 values
+Opal::i64 i = *root.GetIntegerNumber();                // i64; a number stored as f64 is TypeMismatch
+Opal::StringViewUtf8 s = root.GetStringUnchecked();    // After IsString()
 ```
 
 #### Number Storage
@@ -110,16 +110,16 @@ The parser stores JSON numbers in two internal representations:
 - **`i64`** for integer literals (no `.` or `e`/`E`) that fit in 64-bit signed range.
 - **`f64`** for numbers with fractional parts, exponents, or integers that overflow `i64`.
 
-`GetNumber()` always returns `f64`, converting from `i64` if needed (lossy for values beyond 2^53). `GetIntegerNumber()` returns `i64` directly, and a value stored as `f64` is a contract violation.
+`GetNumber()` always returns `f64`, converting from `i64` if needed (lossy for values beyond 2^53). `GetIntegerNumber()` returns `i64` directly, and a value stored as `f64` is `ErrorCode::TypeMismatch`.
 
 #### GetNumberAs
 
 `GetNumberAs<T>()` converts the number via `Opal::Narrow`, supporting any integral or floating-point type. When the value is stored as `i64`, it narrows directly from `i64` without going through `f64`, preserving full precision for large integers:
 
 ```cpp
-Opal::i32 x = root.GetNumberAs<Opal::i32>();
-Opal::u64 y = root.GetNumberAs<Opal::u64>();
-Opal::i64 hash = root.GetNumberAs<Opal::i64>();  // Exact for integers up to i64 max
+Opal::i32 x = *root.GetNumberAs<Opal::i32>();
+Opal::u64 y = *root.GetNumberAs<Opal::u64>();
+Opal::i64 hash = *root.GetNumberAs<Opal::i64>();  // Exact for integers up to i64 max
 ```
 
 ### Element Access
@@ -127,20 +127,21 @@ Opal::i64 hash = root.GetNumberAs<Opal::i64>();  // Exact for integers up to i64
 Access array elements by index and object values by key:
 
 ```cpp
-const Opal::JsonValue& first = root[0];            // Array index
-const Opal::JsonValue& name = root["name"];         // Object key
+const Opal::JsonValue& first = *root[0];                  // Array index
+const Opal::JsonValue& name = *root["name"];               // Object key
+const Opal::JsonValue& known = root.GetUnchecked("name");  // Checked in a debug build only
 ```
 
-A value that is not the expected container type, an index past the end and a key that is not there are all contract violations.
-`TryAt(index)` and `TryFind(key)` return `ErrorCode::TypeMismatch`, `ErrorCode::OutOfBounds` or `ErrorCode::KeyNotFound` instead.
+`operator[]` returns an `Expected`: `ErrorCode::TypeMismatch` when the value is not the container it is indexed as,
+`ErrorCode::OutOfBounds` for an index past the end and `ErrorCode::KeyNotFound` for a key that is not there.
 
 ### Dot-Path Access
 
 Navigate nested structures with a dot-separated path. Numeric segments are treated as array indices when the current value is an array:
 
 ```cpp
-// Equivalent to root["players"][0]["name"]
-const Opal::JsonValue& name = root.GetPath("players.0.name");
+// Equivalent to indexing "players", then 0, then "name"
+Opal::Expected<const Opal::JsonValue&, Opal::ErrorCode> name = root.GetPath("players.0.name");
 ```
 
 ### Container Size
@@ -161,7 +162,7 @@ A value that is neither an array nor an object is a contract violation.
 auto parsed = Opal::JsonReader::Parse("[10, 20, 30]");
 for (const Opal::JsonValue& elem : parsed.GetValue().GetRoot())
 {
-    Opal::f64 n = elem.GetNumber();
+    Opal::f64 n = *elem.GetNumber();
 }
 ```
 
@@ -233,6 +234,7 @@ Both use `SingleThread` policy since JSON values are not designed for concurrent
 | What happened | How it is reported |
 |---------------|--------------------|
 | Malformed input | Returned from `Parse` as a `JsonParseError`. |
-| A value read as the wrong type | Contract violation from `Get...`, `operator[]`, `GetSize`, `begin` and `Items`; `ErrorCode::TypeMismatch` from the `Try...` forms. |
-| Array index out of range | Contract violation from `operator[]`; `ErrorCode::OutOfBounds` from `TryAt`. |
-| Object key not found | Contract violation from `operator[]` and `GetPath`; `ErrorCode::KeyNotFound` from `TryFind` and `TryGetPath`. |
+| A value read as the wrong type | `ErrorCode::TypeMismatch` from the `Get...` accessors, `operator[]` and `GetPath`; contract violation from `GetSize`, `begin` and `Items`. |
+| Array index out of range | `ErrorCode::OutOfBounds` from `operator[]` and `GetPath`. |
+| Object key not found | `ErrorCode::KeyNotFound` from `operator[]` and `GetPath`. |
+| Any of the above through an `Unchecked` accessor | Contract violation in a debug build; undefined in a release build. |

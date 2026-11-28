@@ -411,7 +411,7 @@ Read and write JSON with allocator support.
 // Parse
 Opal::JsonReader reader = Opal::JsonReader::Parse(R"({"name":"Alice","score":100})");
 const Opal::JsonValue& root = reader.GetRoot();
-Opal::StringViewUtf8 name = root["name"].GetString();
+Opal::StringViewUtf8 name = *root["name"]->GetString();
 
 // Serialize (compact)
 Opal::StringUtf8 json = Opal::JsonWriter::Serialize(root);

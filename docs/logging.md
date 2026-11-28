@@ -62,7 +62,7 @@ logger.SetCategoryLevel("Rendering", Opal::LogLevel::Warning);
 
 // Query
 bool registered = logger.IsCategoryRegistered("Rendering");       // true
-Opal::LogLevel level = logger.GetCategoryLevel("Rendering");      // Warning
+Opal::LogLevel level = *logger.GetCategoryLevel("Rendering");     // Warning
 ```
 
 Registering a category only gives it a level of its own. Logging to a category that was never registered is allowed, and the message is
@@ -280,7 +280,7 @@ struct LogSink
 | `RegisterCategory(category, level)` | Register a category with a minimum log level (default: `Info`). Returns `ErrorCode` |
 | `IsCategoryRegistered(category)` | Check if a category is registered |
 | `SetCategoryLevel(category, level)` | Change a category's minimum level at runtime |
-| `GetCategoryLevel(category)` | Get a category's current minimum level |
+| `GetCategoryLevel(category)` | Get a category's current minimum level. Returns `Expected`, `ErrorCode::KeyNotFound` when it is not registered |
 | `SetLogLevel(level)` | Set the global minimum log level (default: `Info`) |
 | `SetPattern(pattern)` | Set the output format pattern (see [Output Format](#output-format)). Returns `ErrorCode` |
 | `GetPattern()` | Get the current output format pattern |

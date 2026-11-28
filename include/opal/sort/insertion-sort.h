@@ -15,9 +15,9 @@ void InsertionSortRange(ArrayView<T>& array, u64 lo, u64 hi)
 {
     for (u64 i = lo + 1; i <= hi; ++i)
     {
-        for (u64 j = i; j > lo && array.At(j) < array.At(j - 1); --j)
+        for (u64 j = i; j > lo && array.GetUnchecked(j) < array.GetUnchecked(j - 1); --j)
         {
-            Swap(array.At(j - 1), array.At(j));
+            Swap(array.GetUnchecked(j - 1), array.GetUnchecked(j));
         }
     }
 }
@@ -34,22 +34,22 @@ void InsertionSortRangeImproved(ArrayView<T>& array, u64 lo, u64 hi)
     u64 min_index = lo;
     for (u64 i = lo + 1; i <= hi; ++i)
     {
-        if (array.At(i) < array.At(min_index))
+        if (array.GetUnchecked(i) < array.GetUnchecked(min_index))
         {
             min_index = i;
         }
     }
-    Swap(array.At(min_index), array.At(lo));
+    Swap(array.GetUnchecked(min_index), array.GetUnchecked(lo));
 
     for (u64 i = lo + 2; i <= hi; ++i)
     {
-        T value = Move(array.At(i));
+        T value = Move(array.GetUnchecked(i));
         u64 j = i;
-        for (; value < array.At(j - 1); --j)
+        for (; value < array.GetUnchecked(j - 1); --j)
         {
-            array.At(j) = Move(array.At(j - 1));
+            array.GetUnchecked(j) = Move(array.GetUnchecked(j - 1));
         }
-        array.At(j) = Move(value);
+        array.GetUnchecked(j) = Move(value);
     }
 }
 

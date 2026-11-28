@@ -143,10 +143,10 @@ TEST_CASE("Failed contract check", "[Assert]")
     {
         REQUIRE_THROWS_AS(FailVerify(), ViolationThrown);
         REQUIRE(g_report_lines.GetSize() >= 4);
-        REQUIRE(g_report_lines[0] == "Opal contract violation: Size is too large");
-        REQUIRE(g_report_lines[1] == "  condition: g_size < 2");
-        REQUIRE(StartsWith(g_report_lines[2], "  at "));
-        REQUIRE(Contains(g_report_lines[2], "assert-test.cpp:"));
+        REQUIRE(*g_report_lines[0] == "Opal contract violation: Size is too large");
+        REQUIRE(*g_report_lines[1] == "  condition: g_size < 2");
+        REQUIRE(StartsWith(*g_report_lines[2], "  at "));
+        REQUIRE(Contains(*g_report_lines[2], "assert-test.cpp:"));
         REQUIRE(ReportHas("call stack"));
     }
 #if !defined(OPAL_PLATFORM_WEB)
@@ -154,10 +154,10 @@ TEST_CASE("Failed contract check", "[Assert]")
     {
         REQUIRE_THROWS_AS(FailVerify(), ViolationThrown);
         REQUIRE(g_report_lines.GetSize() >= 6);
-        REQUIRE(g_report_lines[3] == "  call stack:");
-        REQUIRE(StartsWith(g_report_lines[4], "    #0 "));
-        REQUIRE(StartsWith(g_report_lines[5], "    #1 "));
-        REQUIRE(g_report_lines[4].GetSize() > 7);
+        REQUIRE(*g_report_lines[3] == "  call stack:");
+        REQUIRE(StartsWith(*g_report_lines[4], "    #0 "));
+        REQUIRE(StartsWith(*g_report_lines[5], "    #1 "));
+        REQUIRE(g_report_lines[4]->GetSize() > 7);
     }
 #endif
     SECTION("The report is written before the handler runs")
@@ -171,7 +171,7 @@ TEST_CASE("Failed contract check", "[Assert]")
     SECTION("A violation with no condition to point at")
     {
         REQUIRE_THROWS_AS(FailWithNoCondition(), ViolationThrown);
-        REQUIRE(g_report_lines[0] == "Opal contract violation: Waited where nothing could wake it");
+        REQUIRE(*g_report_lines[0] == "Opal contract violation: Waited where nothing could wake it");
         REQUIRE_FALSE(ReportHas("condition:"));
         REQUIRE_FALSE(ReportHas("  at "));
         REQUIRE(ReportHas("call stack"));
@@ -179,7 +179,7 @@ TEST_CASE("Failed contract check", "[Assert]")
     SECTION("A violation with no message")
     {
         REQUIRE_THROWS_AS(FailWithNoMessage(), ViolationThrown);
-        REQUIRE(g_report_lines[0] == "Opal contract violation: (no message)");
+        REQUIRE(*g_report_lines[0] == "Opal contract violation: (no message)");
     }
     SECTION("OPAL_ASSERT checks in a debug build and does nothing in a release one")
     {
@@ -187,8 +187,8 @@ TEST_CASE("Failed contract check", "[Assert]")
 #if defined(OPAL_DEBUG)
         REQUIRE_THROWS_AS(FailAssert(), ViolationThrown);
         REQUIRE(g_was_condition_evaluated);
-        REQUIRE(g_report_lines[0] == "Opal contract violation: Never holds");
-        REQUIRE(g_report_lines[1] == "  condition: MarkConditionEvaluated()");
+        REQUIRE(*g_report_lines[0] == "Opal contract violation: Never holds");
+        REQUIRE(*g_report_lines[1] == "  condition: MarkConditionEvaluated()");
 #else
         REQUIRE_NOTHROW(FailAssert());
         REQUIRE_FALSE(g_was_condition_evaluated);

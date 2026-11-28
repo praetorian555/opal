@@ -164,10 +164,21 @@ void Opal::Logger::SetCategoryLevel(StringViewUtf8 category, LogLevel level)
     registered->level = level;
 }
 
-Opal::LogLevel Opal::Logger::GetCategoryLevel(StringViewUtf8 category) const
+Opal::Expected<Opal::LogLevel, Opal::ErrorCode> Opal::Logger::GetCategoryLevel(StringViewUtf8 category) const
+{
+    using Result = Expected<LogLevel, ErrorCode>;
+    const Category* registered = FindCategory(category);
+    if (registered == nullptr)
+    {
+        return Result(ErrorCode::KeyNotFound);
+    }
+    return Result(registered->level);
+}
+
+Opal::LogLevel Opal::Logger::GetCategoryLevelUnchecked(StringViewUtf8 category) const
 {
     const Category* registered = FindCategory(category);
-    OPAL_VERIFY(registered != nullptr, "Category not registered");
+    OPAL_ASSERT(registered != nullptr, "Category not registered");
     return registered->level;
 }
 
@@ -197,7 +208,7 @@ void Opal::Logger::Flush()
 {
     for (u64 i = 0; i < m_sinks.GetSize(); ++i)
     {
-        m_sinks[i]->Flush();
+        m_sinks.GetUnchecked(i)->Flush();
     }
 }
 
@@ -274,7 +285,7 @@ void Opal::Logger::Emit(LogLevel level, StringViewUtf8 category, StringViewUtf8 
 
     for (u64 i = 0; i < m_sinks.GetSize(); ++i)
     {
-        m_sinks[i]->Write(level, category, formatted_view);
+        m_sinks.GetUnchecked(i)->Write(level, category, formatted_view);
     }
 }
 

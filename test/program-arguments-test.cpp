@@ -402,9 +402,9 @@ TEST_CASE("DynamicArray<i32> argument", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "vals=1,2,3"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
         REQUIRE(values.GetSize() == 3);
-        REQUIRE(values[0] == 1);
-        REQUIRE(values[1] == 2);
-        REQUIRE(values[2] == 3);
+        REQUIRE(*values[0] == 1);
+        REQUIRE(*values[1] == 2);
+        REQUIRE(*values[2] == 3);
     }
     SECTION("With possible values - valid")
     {
@@ -419,8 +419,8 @@ TEST_CASE("DynamicArray<i32> argument", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "vals=1,3"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
         REQUIRE(values.GetSize() == 2);
-        REQUIRE(values[0] == 1);
-        REQUIRE(values[1] == 3);
+        REQUIRE(*values[0] == 1);
+        REQUIRE(*values[1] == 3);
     }
     SECTION("With possible values - invalid")
     {
@@ -450,9 +450,9 @@ TEST_CASE("DynamicArray<u64> argument", "[ProgramArguments]")
     const char* arguments[] = {"program-name", "vals=100,200,300"};
     REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
     REQUIRE(values.GetSize() == 3);
-    REQUIRE(values[0] == 100);
-    REQUIRE(values[1] == 200);
-    REQUIRE(values[2] == 300);
+    REQUIRE(*values[0] == 100);
+    REQUIRE(*values[1] == 200);
+    REQUIRE(*values[2] == 300);
 
     SetLogger(nullptr);
 }
@@ -471,8 +471,8 @@ TEST_CASE("DynamicArray<StringUtf8> argument", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "names=hello,world"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
         REQUIRE(values.GetSize() == 2);
-        REQUIRE(values[0] == "hello");
-        REQUIRE(values[1] == "world");
+        REQUIRE(*values[0] == "hello");
+        REQUIRE(*values[1] == "world");
     }
     SECTION("With quotes")
     {
@@ -483,8 +483,8 @@ TEST_CASE("DynamicArray<StringUtf8> argument", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "names=\"hello,world\""};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
         REQUIRE(values.GetSize() == 2);
-        REQUIRE(values[0] == "hello");
-        REQUIRE(values[1] == "world");
+        REQUIRE(*values[0] == "hello");
+        REQUIRE(*values[1] == "world");
     }
     SECTION("With possible values - valid")
     {
@@ -498,8 +498,8 @@ TEST_CASE("DynamicArray<StringUtf8> argument", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "names=foo,bar"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
         REQUIRE(values.GetSize() == 2);
-        REQUIRE(values[0] == "foo");
-        REQUIRE(values[1] == "bar");
+        REQUIRE(*values[0] == "foo");
+        REQUIRE(*values[1] == "bar");
     }
     SECTION("With possible values - invalid")
     {
@@ -524,8 +524,8 @@ TEST_CASE("DynamicArray<StringUtf8> argument", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "paths=home,tmp"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
         REQUIRE(values.GetSize() == 2);
-        REQUIRE(values[0] == "/home/user");
-        REQUIRE(values[1] == "/tmp");
+        REQUIRE(*values[0] == "/home/user");
+        REQUIRE(*values[1] == "/tmp");
     }
     SECTION("With mappings - invalid")
     {
@@ -565,8 +565,8 @@ TEST_CASE("DynamicArray<Enum> argument", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "colors=red,blue"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
         REQUIRE(values.GetSize() == 2);
-        REQUIRE(values[0] == Color::Red);
-        REQUIRE(values[1] == Color::Blue);
+        REQUIRE(*values[0] == Color::Red);
+        REQUIRE(*values[1] == Color::Blue);
     }
     SECTION("With mappings - invalid")
     {
@@ -672,9 +672,9 @@ TEST_CASE("Positional arguments are collected in order", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "Game", "--root=/work", "help", "https://example.com/a?b=c"};
         REQUIRE(builder.Build(arguments, 5) == ProgramArgumentsResult::Success);
         REQUIRE(targets.GetSize() == 3);
-        REQUIRE(targets[0] == "Game");
-        REQUIRE(targets[1] == "help");
-        REQUIRE(targets[2] == "https://example.com/a?b=c");
+        REQUIRE(*targets[0] == "Game");
+        REQUIRE(*targets[1] == "help");
+        REQUIRE(*targets[2] == "https://example.com/a?b=c");
         REQUIRE(root == "/work");
         REQUIRE(builder.IsProvided("target"));
     }
@@ -713,9 +713,9 @@ TEST_CASE("Arguments after -- pass through untouched", "[ProgramArguments]")
         REQUIRE(builder.Build(arguments, 6) == ProgramArgumentsResult::Success);
         REQUIRE(verbose);
         REQUIRE(rest.GetSize() == 3);
-        REQUIRE(rest[0] == "--help");
-        REQUIRE(rest[1] == "--verbose");
-        REQUIRE(rest[2] == "x=y");
+        REQUIRE(*rest[0] == "--help");
+        REQUIRE(*rest[1] == "--verbose");
+        REQUIRE(*rest[2] == "x=y");
     }
     {
         // Without a passthrough, "--" is an argument like any other.
@@ -741,8 +741,8 @@ TEST_CASE("Prefix arguments collect what follows the prefix", "[ProgramArguments
     const char* arguments[] = {"program-name", "-Dforge=true", "-Drndr::profile=fast"};
     REQUIRE(builder.Build(arguments, 3) == ProgramArgumentsResult::Success);
     REQUIRE(settings.GetSize() == 2);
-    REQUIRE(settings[0] == "forge=true");
-    REQUIRE(settings[1] == "rndr::profile=fast");
+    REQUIRE(*settings[0] == "forge=true");
+    REQUIRE(*settings[1] == "rndr::profile=fast");
     REQUIRE(builder.IsProvided("-D"));
 
     const char* bare[] = {"program-name", "-D"};
@@ -820,7 +820,7 @@ TEST_CASE("Arguments that do not come from main parse the same way", "[ProgramAr
     REQUIRE(builder.Build("tool build", ArrayView<const StringViewUtf8>(arguments)) == ProgramArgumentsResult::Success);
     REQUIRE(clean);
     REQUIRE(targets.GetSize() == 1);
-    REQUIRE(targets[0] == "Game");
+    REQUIRE(*targets[0] == "Game");
 
     ProgramArgumentsBuilder commands;
     commands.SetSilent(true).AddCommand("build", "Build things");

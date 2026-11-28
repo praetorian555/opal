@@ -715,7 +715,7 @@ TEST_CASE("HashSet ToArray", "[hash-set]")
         REQUIRE(arr.GetSize() == 3);
         for (u64 i = 0; i < arr.GetSize(); i++)
         {
-            REQUIRE(set.Contains(arr[i]));
+            REQUIRE(set.Contains(*arr[i]));
         }
     }
     SECTION("Empty set")
@@ -733,7 +733,7 @@ TEST_CASE("HashSet ToArray", "[hash-set]")
         REQUIRE(arr.GetSize() == 2);
         for (u64 i = 0; i < arr.GetSize(); i++)
         {
-            REQUIRE(set.Contains(arr[i]));
+            REQUIRE(set.Contains(*arr[i]));
         }
     }
 }

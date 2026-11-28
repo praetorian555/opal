@@ -659,7 +659,7 @@ public:
     /** Store the result for the future at index. The last one to arrive hands every result to the promise. */
     void Complete(u64 index, FutureResult<T>&& result)
     {
-        m_results[index] = std::move(result);
+        m_results.GetUnchecked(index) = std::move(result);
         if (m_remaining.template FetchSub<MemoryOrder::AcqRel>(1) == 1)
         {
             m_promise.SetValue(std::move(m_results));
@@ -728,7 +728,7 @@ Future<DynamicArray<FutureResult<T>>> WhenAll(DynamicArray<Future<T>>&& futures,
     }
     for (u64 i = 0; i < count; ++i)
     {
-        Future<T>& future = futures[i];
+        Future<T>& future = futures.GetUnchecked(i);
         if (!future.IsValid())
         {
             state->Complete(i, Impl::MakeFutureError<T>(ErrorCode::InvalidArgument));

@@ -19,7 +19,7 @@ void QuickSortShuffle(ArrayView<T>& array, RNG& rng)
     for (u64 i = array.GetSize() - 1; i > 0; --i)
     {
         const u64 j = rng.RandomU32(0, static_cast<u32>(i) + 1);
-        Swap(array.At(i), array.At(j));
+        Swap(array.GetUnchecked(i), array.GetUnchecked(j));
     }
 }
 
@@ -29,18 +29,18 @@ u64 QuickSortPartition(ArrayView<T>& array, u64 lo, u64 hi)
 {
     u64 i = lo;
     u64 j = hi + 1;
-    const T pivot = array.At(lo);
+    const T pivot = array.GetUnchecked(lo);
     while (true)
     {
-        while (array.At(++i) < pivot && i != hi) {}
-        while (pivot < array.At(--j) && j != lo) {}
+        while (array.GetUnchecked(++i) < pivot && i != hi) {}
+        while (pivot < array.GetUnchecked(--j) && j != lo) {}
         if (i >= j)
         {
             break;
         }
-        Swap(array.At(i), array.At(j));
+        Swap(array.GetUnchecked(i), array.GetUnchecked(j));
     }
-    Swap(array.At(lo), array.At(j));
+    Swap(array.GetUnchecked(lo), array.GetUnchecked(j));
     return j;
 }
 
@@ -67,34 +67,34 @@ template <typename T>
 u64 QuickSortPartitionImproved(ArrayView<T>& array, u64 lo, u64 hi)
 {
     const u64 mid = lo + (hi - lo) / 2;
-    if (array.At(hi) < array.At(lo))
+    if (array.GetUnchecked(hi) < array.GetUnchecked(lo))
     {
-        Swap(array.At(hi), array.At(lo));
+        Swap(array.GetUnchecked(hi), array.GetUnchecked(lo));
     }
-    if (array.At(mid) < array.At(lo))
+    if (array.GetUnchecked(mid) < array.GetUnchecked(lo))
     {
-        Swap(array.At(mid), array.At(lo));
+        Swap(array.GetUnchecked(mid), array.GetUnchecked(lo));
     }
-    if (array.At(hi) < array.At(mid))
+    if (array.GetUnchecked(hi) < array.GetUnchecked(mid))
     {
-        Swap(array.At(mid), array.At(hi));
+        Swap(array.GetUnchecked(mid), array.GetUnchecked(hi));
     }
-    Swap(array.At(mid), array.At(lo));
+    Swap(array.GetUnchecked(mid), array.GetUnchecked(lo));
 
     u64 i = lo;
     u64 j = hi + 1;
-    const T pivot = array.At(lo);
+    const T pivot = array.GetUnchecked(lo);
     while (true)
     {
-        while (array.At(++i) < pivot) {}
-        while (pivot < array.At(--j)) {}
+        while (array.GetUnchecked(++i) < pivot) {}
+        while (pivot < array.GetUnchecked(--j)) {}
         if (i >= j)
         {
             break;
         }
-        Swap(array.At(i), array.At(j));
+        Swap(array.GetUnchecked(i), array.GetUnchecked(j));
     }
-    Swap(array.At(lo), array.At(j));
+    Swap(array.GetUnchecked(lo), array.GetUnchecked(j));
     return j;
 }
 
@@ -133,18 +133,18 @@ void QuickSortRangeThreeWay(ArrayView<T>& array, u64 lo, u64 hi)
     u64 lt = lo;
     u64 i = lo + 1;
     u64 gt = hi;
-    const T pivot = array.At(lo);
+    const T pivot = array.GetUnchecked(lo);
     while (i <= gt)
     {
-        if (array.At(i) < pivot)
+        if (array.GetUnchecked(i) < pivot)
         {
-            Swap(array.At(i), array.At(lt));
+            Swap(array.GetUnchecked(i), array.GetUnchecked(lt));
             ++i;
             ++lt;
         }
-        else if (pivot < array.At(i))
+        else if (pivot < array.GetUnchecked(i))
         {
-            Swap(array.At(i), array.At(gt));
+            Swap(array.GetUnchecked(i), array.GetUnchecked(gt));
             --gt;
         }
         else

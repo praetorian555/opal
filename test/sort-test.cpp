@@ -25,7 +25,7 @@ bool IsSortedAscending(const DynamicArray<i32>& values)
 {
     for (u64 i = 1; i < values.GetSize(); ++i)
     {
-        if (values.At(i) < values.At(i - 1))
+        if (values.GetUnchecked(i) < values.GetUnchecked(i - 1))
         {
             return false;
         }
@@ -39,7 +39,7 @@ DynamicArray<i32> MakeRandom(u64 count, u64 seed)
     DynamicArray<i32> values = DynamicArray<i32>::Create(count).GetValue();
     for (u64 i = 0; i < count; ++i)
     {
-        values.At(i) = rng.RandomI32(-1000, 1000);
+        values.GetUnchecked(i) = rng.RandomI32(-1000, 1000);
     }
     return values;
 }
@@ -110,11 +110,11 @@ void CheckSortIsStable(SortFunction sort)
     REQUIRE(values.GetSize() == 9);
     for (u64 i = 0; i < values.GetSize(); ++i)
     {
-        CHECK(values.At(i).tag == expected_tags[i]);
+        CHECK(values.GetUnchecked(i).tag == expected_tags[i]);
     }
     for (u64 i = 1; i < values.GetSize(); ++i)
     {
-        CHECK(!(values.At(i) < values.At(i - 1)));
+        CHECK(!(values.GetUnchecked(i) < values.GetUnchecked(i - 1)));
     }
 }
 

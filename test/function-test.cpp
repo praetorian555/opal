@@ -187,7 +187,8 @@ TEST_CASE("Function capacity is configurable", "[Function]")
 {
     // Read through a reference so the captures are genuinely stored, not folded into the lambda.
     DynamicArray<i64> source = DynamicArray<i64>::Create({1, 2, 3, 4, 5, 6}).GetValue();
-    const i64 a = source.At(0), b = source.At(1), c = source.At(2), d = source.At(3), e = source.At(4), f = source.At(5);
+    const i64 a = source.GetUnchecked(0), b = source.GetUnchecked(1), c = source.GetUnchecked(2), d = source.GetUnchecked(3),
+              e = source.GetUnchecked(4), f = source.GetUnchecked(5);
     Function<i64(), 64> function([a, b, c, d, e, f]() { return a + b + c + d + e + f; });
 
     static_assert(sizeof(decltype(function)) >= 64, "Storage must hold the requested capacity");

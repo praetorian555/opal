@@ -370,7 +370,6 @@ public:
      */
     ErrorCode Assign(std::initializer_list<CodeUnitType> init_list);
 
-
     /**
      * @brief Override a string with a specific number of code units from a null-terminated string.
      * @param str Pointer to the null-terminated string to assign.
@@ -394,30 +393,20 @@ public:
     ErrorCode Assign(InputIt start_it, InputIt end_it);
 
     /**
-     * @brief Get the code unit at a specific position in the string. Bounds checking only in debug mode.
-     * @param pos Position in the string to get the code unit from.
+     * Get the code unit at an index the caller knows is in range. Checked in a debug build only.
+     * @param pos Index of the code unit. Must be below GetSize().
      * @return Reference to the code unit.
      */
-    CodeUnitType& At(size_type pos);
-    [[nodiscard]] const CodeUnitType& At(size_type pos) const;
+    CodeUnitType& GetUnchecked(size_type pos);
+    const CodeUnitType& GetUnchecked(size_type pos) const;
 
     /**
-     * @brief Get the code unit at a specific position in the string. Bounds-checked.
-     * @param pos Position in the string to get the code unit from.
-     * @return Reference to the code unit.
-     * @note An out of range position is a caller mistake, not a runtime outcome: the check runs in every build and ends the
-     *       program through the contract violation handler. Use TryAt when the position is not known to be in range.
+     * Get the code unit at an index.
+     * @param pos Index of the code unit.
+     * @return Reference to the code unit, or ErrorCode::OutOfBounds when the index is not below GetSize().
      */
-    CodeUnitType& operator[](size_type pos);
-    const CodeUnitType& operator[](size_type pos) const;
-
-    /**
-     * @brief Get the code unit at a specific position, for callers that did not check the size first.
-     * @param pos Position in the string.
-     * @return Reference to the code unit, or ErrorCode::OutOfBounds.
-     */
-    [[nodiscard]] Expected<CodeUnitType&, ErrorCode> TryAt(size_type pos);
-    [[nodiscard]] Expected<const CodeUnitType&, ErrorCode> TryAt(size_type pos) const;
+    [[nodiscard]] Expected<CodeUnitType&, ErrorCode> operator[](size_type pos);
+    [[nodiscard]] Expected<const CodeUnitType&, ErrorCode> operator[](size_type pos) const;
 
     /**
      * @brief Get the first code unit in the string.
@@ -1838,53 +1827,37 @@ Opal::ErrorCode CLASS_HEADER::Assign(InputIt start_it, InputIt end_it)
 }
 
 TEMPLATE_HEADER
-CodeUnitType& CLASS_HEADER::At(size_type pos)
+CodeUnitType& CLASS_HEADER::GetUnchecked(size_type pos)
 {
     OPAL_ASSERT(pos < GetSize(), "Index out of bounds");
     return GetData()[pos];
 }
 
 TEMPLATE_HEADER
-const CodeUnitType& CLASS_HEADER::At(size_type pos) const
+const CodeUnitType& CLASS_HEADER::GetUnchecked(size_type pos) const
 {
     OPAL_ASSERT(pos < GetSize(), "Index out of bounds");
     return GetData()[pos];
 }
 
 TEMPLATE_HEADER
-CodeUnitType& CLASS_HEADER::operator[](size_type pos)
-{
-    const size_type sz = GetSize();
-    OPAL_VERIFY(pos < sz, "Index out of bounds");
-    return GetData()[pos];
-}
-
-TEMPLATE_HEADER
-const CodeUnitType& CLASS_HEADER::operator[](size_type pos) const
-{
-    const size_type sz = GetSize();
-    OPAL_VERIFY(pos < sz, "Index out of bounds");
-    return GetData()[pos];
-}
-
-TEMPLATE_HEADER
-Opal::Expected<CodeUnitType&, Opal::ErrorCode> CLASS_HEADER::TryAt(size_type pos)
+Opal::Expected<CodeUnitType&, Opal::ErrorCode> CLASS_HEADER::operator[](size_type pos)
 {
     using Result = Expected<CodeUnitType&, ErrorCode>;
     if (pos >= GetSize()) [[unlikely]]
     {
-        return Result(ErrorCode::OutOfBounds);
+        return Result(Unexpected(ErrorCode::OutOfBounds));
     }
     return Result(GetData()[pos]);
 }
 
 TEMPLATE_HEADER
-Opal::Expected<const CodeUnitType&, Opal::ErrorCode> CLASS_HEADER::TryAt(size_type pos) const
+Opal::Expected<const CodeUnitType&, Opal::ErrorCode> CLASS_HEADER::operator[](size_type pos) const
 {
     using Result = Expected<const CodeUnitType&, ErrorCode>;
     if (pos >= GetSize()) [[unlikely]]
     {
-        return Result(ErrorCode::OutOfBounds);
+        return Result(Unexpected(ErrorCode::OutOfBounds));
     }
     return Result(GetData()[pos]);
 }
@@ -3467,7 +3440,8 @@ typename StringClass::size_type Opal::Find(const StringClass& haystack, const ty
         for (typename StringClass::size_type needle_pos = 0; needle_pos < needle_count; ++needle_pos)
         {
             // We found the symbol only if there is enough of a haystack to find it
-            is_found = haystack_pos + needle_pos < haystack.GetSize() && needle[needle_pos] == haystack.At(haystack_pos + needle_pos);
+            is_found =
+                haystack_pos + needle_pos < haystack.GetSize() && needle[needle_pos] == haystack.GetUnchecked(haystack_pos + needle_pos);
             if (!is_found)
             {
                 break;
@@ -3495,7 +3469,7 @@ typename StringClass::size_type Opal::Find(const StringClass& haystack, const ty
     }
     for (typename StringClass::size_type haystack_pos = start_pos; haystack_pos < haystack.GetSize(); ++haystack_pos)
     {
-        if (haystack.At(haystack_pos) == ch)
+        if (haystack.GetUnchecked(haystack_pos) == ch)
         {
             return haystack_pos;
         }
@@ -3545,7 +3519,7 @@ typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, c
         bool is_found = true;
         for (typename StringClass::size_type needle_pos = 0; needle_pos < needle_count; ++needle_pos)
         {
-            if (needle[needle_pos] != haystack.At(haystack_pos + needle_pos))
+            if (needle[needle_pos] != haystack.GetUnchecked(haystack_pos + needle_pos))
             {
                 is_found = false;
                 break;
@@ -3573,7 +3547,7 @@ typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, c
     }
     for (typename StringClass::size_type haystack_pos = start_pos; haystack_pos != StringClass::k_npos; --haystack_pos)
     {
-        if (haystack.At(haystack_pos) == ch)
+        if (haystack.GetUnchecked(haystack_pos) == ch)
         {
             return haystack_pos;
         }
@@ -3635,7 +3609,7 @@ bool Opal::StartsWith(const StringClass& str, typename StringClass::view_type pr
     }
     for (typename StringClass::size_type i = 0; i < prefix.GetSize(); ++i)
     {
-        if (prefix.At(i) != str.At(i))
+        if (prefix.GetUnchecked(i) != str.GetUnchecked(i))
         {
             return false;
         }
@@ -3652,7 +3626,7 @@ bool Opal::EndsWith(const StringClass& str, typename StringClass::view_type suff
     }
     for (typename StringClass::size_type i = 0; i < suffix.GetSize(); ++i)
     {
-        if (suffix.At(i) != str.At(str.GetSize() - suffix.GetSize() + i))
+        if (suffix.GetUnchecked(i) != str.GetUnchecked(str.GetSize() - suffix.GetSize() + i))
         {
             return false;
         }
@@ -3663,13 +3637,13 @@ bool Opal::EndsWith(const StringClass& str, typename StringClass::view_type suff
 template <Opal::StringLike StringClass>
 bool Opal::StartsWith(const StringClass& str, const typename StringClass::value_type& ch)
 {
-    return !str.IsEmpty() && str.At(0) == ch;
+    return !str.IsEmpty() && str.GetUnchecked(0) == ch;
 }
 
 template <Opal::StringLike StringClass>
 bool Opal::EndsWith(const StringClass& str, const typename StringClass::value_type& ch)
 {
-    return !str.IsEmpty() && str.At(str.GetSize() - 1) == ch;
+    return !str.IsEmpty() && str.GetUnchecked(str.GetSize() - 1) == ch;
 }
 
 template <Opal::StringLike StringClass>

@@ -91,39 +91,26 @@ public:
     [[nodiscard]] bool empty() const { return m_size == 0; }
 
     /**
-     * @brief Get the code unit at a specific position. Bounds-checked.
-     * @param pos Position in the view.
-     * @return Reference to the code unit.
-     * @note An out of range position is a caller mistake, not a runtime outcome: the check runs in every build and ends the
-     *       program through the contract violation handler. Use TryAt when the position is not known to be in range.
+     * Get the code unit at an index.
+     * @param pos Index of the code unit.
+     * @return Reference to the code unit, or ErrorCode::OutOfBounds when the index is not below GetSize().
      */
-    const CodeUnitType& operator[](size_type pos) const
-    {
-        OPAL_VERIFY(pos < m_size, "Index out of bounds");
-        return m_data[pos];
-    }
-
-    /**
-     * @brief Get the code unit at a specific position, for callers that did not check the size first.
-     * @param pos Position in the view.
-     * @return Reference to the code unit, or ErrorCode::OutOfBounds.
-     */
-    [[nodiscard]] Expected<const CodeUnitType&, ErrorCode> TryAt(size_type pos) const
+    [[nodiscard]] Expected<const CodeUnitType&, ErrorCode> operator[](size_type pos) const
     {
         using Result = Expected<const CodeUnitType&, ErrorCode>;
         if (pos >= m_size) [[unlikely]]
         {
-            return Result(ErrorCode::OutOfBounds);
+            return Result(Unexpected(ErrorCode::OutOfBounds));
         }
         return Result(m_data[pos]);
     }
 
     /**
-     * @brief Get the code unit at a specific position. No bounds checking outside of debug builds.
-     * @param pos Position in the view.
+     * Get the code unit at an index the caller knows is in range. Checked in a debug build only.
+     * @param pos Index of the code unit. Must be below GetSize().
      * @return Reference to the code unit.
      */
-    const CodeUnitType& At(size_type pos) const
+    const CodeUnitType& GetUnchecked(size_type pos) const
     {
         OPAL_ASSERT(pos < m_size, "Index out of bounds");
         return m_data[pos];

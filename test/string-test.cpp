@@ -1009,59 +1009,59 @@ TEST_CASE("Accessors", "[String]")
 {
     SECTION("Short string")
     {
-        SECTION("At")
+        SECTION("GetUnchecked")
         {
             StringUtf8 str("Hello there");
-            REQUIRE(str.At(0) == 'H');
-            REQUIRE(str.At(1) == 'e');
-            REQUIRE(str.At(2) == 'l');
-            REQUIRE(str.At(3) == 'l');
-            REQUIRE(str.At(4) == 'o');
-            REQUIRE(str.At(5) == ' ');
-            REQUIRE(str.At(6) == 't');
-            REQUIRE(str.At(7) == 'h');
-            REQUIRE(str.At(8) == 'e');
-            REQUIRE(str.At(9) == 'r');
-            REQUIRE(str.At(10) == 'e');
+            REQUIRE(str.GetUnchecked(0) == 'H');
+            REQUIRE(str.GetUnchecked(1) == 'e');
+            REQUIRE(str.GetUnchecked(2) == 'l');
+            REQUIRE(str.GetUnchecked(3) == 'l');
+            REQUIRE(str.GetUnchecked(4) == 'o');
+            REQUIRE(str.GetUnchecked(5) == ' ');
+            REQUIRE(str.GetUnchecked(6) == 't');
+            REQUIRE(str.GetUnchecked(7) == 'h');
+            REQUIRE(str.GetUnchecked(8) == 'e');
+            REQUIRE(str.GetUnchecked(9) == 'r');
+            REQUIRE(str.GetUnchecked(10) == 'e');
         }
         SECTION("Out of bounds array operator")
         {
             StringUtf8 str("Hello there");
-            REQUIRE(str.TryAt(12).GetError() == ErrorCode::OutOfBounds);
+            REQUIRE(str[12].GetError() == ErrorCode::OutOfBounds);
         }
-        SECTION("Const At")
+        SECTION("Const GetUnchecked")
         {
             const StringUtf8 str("Hello there");
-            REQUIRE(str.At(0) == 'H');
-            REQUIRE(str.At(1) == 'e');
-            REQUIRE(str.At(2) == 'l');
-            REQUIRE(str.At(3) == 'l');
-            REQUIRE(str.At(4) == 'o');
-            REQUIRE(str.At(5) == ' ');
-            REQUIRE(str.At(6) == 't');
-            REQUIRE(str.At(7) == 'h');
-            REQUIRE(str.At(8) == 'e');
-            REQUIRE(str.At(9) == 'r');
-            REQUIRE(str.At(10) == 'e');
+            REQUIRE(str.GetUnchecked(0) == 'H');
+            REQUIRE(str.GetUnchecked(1) == 'e');
+            REQUIRE(str.GetUnchecked(2) == 'l');
+            REQUIRE(str.GetUnchecked(3) == 'l');
+            REQUIRE(str.GetUnchecked(4) == 'o');
+            REQUIRE(str.GetUnchecked(5) == ' ');
+            REQUIRE(str.GetUnchecked(6) == 't');
+            REQUIRE(str.GetUnchecked(7) == 'h');
+            REQUIRE(str.GetUnchecked(8) == 'e');
+            REQUIRE(str.GetUnchecked(9) == 'r');
+            REQUIRE(str.GetUnchecked(10) == 'e');
         }
         SECTION("Out of bounds const array operator")
         {
             const StringUtf8 str("Hello there");
-            REQUIRE(str.TryAt(11).GetError() == ErrorCode::OutOfBounds);
+            REQUIRE(str[11].GetError() == ErrorCode::OutOfBounds);
         }
         SECTION("Array operator")
         {
             StringUtf8 str("Hello there");
-            REQUIRE(str[0] == 'H');
-            REQUIRE(str[1] == 'e');
-            REQUIRE(str[2] == 'l');
+            REQUIRE(*str[0] == 'H');
+            REQUIRE(*str[1] == 'e');
+            REQUIRE(*str[2] == 'l');
         }
         SECTION("Const array operator")
         {
             const StringUtf8 str("Hello there");
-            REQUIRE(str[0] == 'H');
-            REQUIRE(str[1] == 'e');
-            REQUIRE(str[2] == 'l');
+            REQUIRE(*str[0] == 'H');
+            REQUIRE(*str[1] == 'e');
+            REQUIRE(*str[2] == 'l');
         }
         SECTION("Front")
         {
@@ -1110,10 +1110,8 @@ TEST_CASE("Accessors", "[String]")
     }
     SECTION("Long string")
     {
-        SECTION("At") {}
-        SECTION("Out of bounds At") {}
-        SECTION("Const At") {}
-        SECTION("Out of bounds const At") {}
+        SECTION("GetUnchecked") {}
+        SECTION("Const GetUnchecked") {}
         SECTION("Array operator") {}
         SECTION("Const array operator") {}
         SECTION("Front") {}
@@ -4020,7 +4018,7 @@ TEST_CASE("Make string from floating point", "[String]")
     {
         const StringUtf8 text = NumberToString(1e300, 2).GetValue();
         REQUIRE(text.GetSize() == 304);
-        REQUIRE(text[0] == '1');
+        REQUIRE(*text[0] == '1');
         REQUIRE(EndsWith(text, ".00"));
     }
     SECTION("Largest value")
@@ -4595,9 +4593,9 @@ TEST_CASE("SplitToArray", "[String]")
         DynamicArray<StringUtf8> result;
         REQUIRE(Opal::SplitToArray(str, delimiter, result));
         REQUIRE(result.GetSize() == 3);
-        REQUIRE(result[0] == "Hello");
-        REQUIRE(result[1] == "there");
-        REQUIRE(result[2] == "friend");
+        REQUIRE(*result[0] == "Hello");
+        REQUIRE(*result[1] == "there");
+        REQUIRE(*result[2] == "friend");
     }
     SECTION("No delimiter found")
     {
@@ -4606,7 +4604,7 @@ TEST_CASE("SplitToArray", "[String]")
         DynamicArray<StringUtf8> result;
         REQUIRE(!Opal::SplitToArray(str, delimiter, result));
         REQUIRE(result.GetSize() == 1);
-        REQUIRE(result[0] == "Hello");
+        REQUIRE(*result[0] == "Hello");
     }
     SECTION("Empty string")
     {
@@ -4622,9 +4620,9 @@ TEST_CASE("SplitToArray", "[String]")
         DynamicArray<StringUtf8> result;
         REQUIRE(Opal::SplitToArray(str, delimiter, result));
         REQUIRE(result.GetSize() == 3);
-        REQUIRE(result[0] == "Hello");
-        REQUIRE(result[1] == "");
-        REQUIRE(result[2] == "there");
+        REQUIRE(*result[0] == "Hello");
+        REQUIRE(*result[1] == "");
+        REQUIRE(*result[2] == "there");
     }
     SECTION("Single character delimiter at the end")
     {
@@ -4633,9 +4631,9 @@ TEST_CASE("SplitToArray", "[String]")
         DynamicArray<StringUtf8> result;
         REQUIRE(Opal::SplitToArray(str, delimiter, result));
         REQUIRE(result.GetSize() == 3);
-        REQUIRE(result[0] == "Hello");
-        REQUIRE(result[1] == "there");
-        REQUIRE(result[2] == "");
+        REQUIRE(*result[0] == "Hello");
+        REQUIRE(*result[1] == "there");
+        REQUIRE(*result[2] == "");
     }
     SECTION("Multi code unit delimiter")
     {
@@ -4644,9 +4642,9 @@ TEST_CASE("SplitToArray", "[String]")
         DynamicArray<StringUtf8> result;
         REQUIRE(Opal::SplitToArray(str, delimiter, result));
         REQUIRE(result.GetSize() == 3);
-        REQUIRE(result[0] == "a");
-        REQUIRE(result[1] == "b");
-        REQUIRE(result[2] == "c");
+        REQUIRE(*result[0] == "a");
+        REQUIRE(*result[1] == "b");
+        REQUIRE(*result[2] == "c");
     }
     SECTION("Multi code unit delimiter at the end")
     {
@@ -4655,9 +4653,9 @@ TEST_CASE("SplitToArray", "[String]")
         DynamicArray<StringUtf8> result;
         REQUIRE(Opal::SplitToArray(str, delimiter, result));
         REQUIRE(result.GetSize() == 3);
-        REQUIRE(result[0] == "a");
-        REQUIRE(result[1] == "b");
-        REQUIRE(result[2] == "");
+        REQUIRE(*result[0] == "a");
+        REQUIRE(*result[1] == "b");
+        REQUIRE(*result[2] == "");
     }
     SECTION("Empty delimiter never matches")
     {
@@ -4666,7 +4664,7 @@ TEST_CASE("SplitToArray", "[String]")
         DynamicArray<StringUtf8> result;
         REQUIRE(!Opal::SplitToArray(str, delimiter, result));
         REQUIRE(result.GetSize() == 1);
-        REQUIRE(result[0] == "Hello");
+        REQUIRE(*result[0] == "Hello");
     }
 }
 
@@ -5275,17 +5273,17 @@ TEST_CASE("String ordering", "[String]")
         {
             for (u64 j = i + 1; j < strings.GetSize(); ++j)
             {
-                if (strings[j] < strings[i])
+                if (*strings[j] < *strings[i])
                 {
-                    StringUtf8 temp = Move(strings[i]);
-                    strings[i] = Move(strings[j]);
-                    strings[j] = Move(temp);
+                    StringUtf8 temp = Move(*strings[i]);
+                    *strings[i] = Move(*strings[j]);
+                    *strings[j] = Move(temp);
                 }
             }
         }
-        REQUIRE(strings[0] == "apple");
-        REQUIRE(strings[1] == "orange");
-        REQUIRE(strings[2] == "pear");
+        REQUIRE(*strings[0] == "apple");
+        REQUIRE(*strings[1] == "orange");
+        REQUIRE(*strings[2] == "pear");
     }
 }
 
@@ -5468,10 +5466,10 @@ TEST_CASE("Substring and split on a view", "[String]")
         DynamicArray<StringViewUtf8> result;
         REQUIRE(Opal::SplitToArray(view, StringViewUtf8(","), result));
         REQUIRE(result.GetSize() == 3);
-        REQUIRE(result[0] == StringViewUtf8("a"));
-        REQUIRE(result[1] == StringViewUtf8("b"));
-        REQUIRE(result[2].GetSize() == 0);
-        REQUIRE(result[0].GetData() == source.GetData());
+        REQUIRE(*result[0] == StringViewUtf8("a"));
+        REQUIRE(*result[1] == StringViewUtf8("b"));
+        REQUIRE(result[2]->GetSize() == 0);
+        REQUIRE(result[0]->GetData() == source.GetData());
     }
 }
 
@@ -5945,7 +5943,7 @@ TEST_CASE("Amortized growth", "[String]")
         REQUIRE(reallocation_count < 32);
         for (u64 i = 0; i < str.GetSize(); ++i)
         {
-            REQUIRE(str[i] == 'x');
+            REQUIRE(*str[i] == 'x');
         }
         REQUIRE(str.GetData()[str.GetSize()] == 0);
     }
@@ -6033,9 +6031,9 @@ TEST_CASE("Null pointer construction", "[String]")
 TEST_CASE("Subscript on an empty string reports a sane range", "[String]")
 {
     StringUtf8 str;
-    REQUIRE(str.TryAt(0).GetError() == ErrorCode::OutOfBounds);
+    REQUIRE(str[0].GetError() == ErrorCode::OutOfBounds);
     const StringUtf8& const_str = str;
-    REQUIRE(const_str.TryAt(0).GetError() == ErrorCode::OutOfBounds);
+    REQUIRE(const_str[0].GetError() == ErrorCode::OutOfBounds);
 }
 
 TEST_CASE("Appending and inserting a string into itself", "[String]")
@@ -6297,7 +6295,7 @@ TEST_CASE("Create a string and get the failure back", "[String]")
         auto str = StringUtf8::Create(StringUtf8::k_sso_capacity * 4, 'a');
         REQUIRE(str.HasValue());
         REQUIRE(str.GetValue().GetSize() == StringUtf8::k_sso_capacity * 4);
-        REQUIRE(str.GetValue()[0] == 'a');
+        REQUIRE(*str.GetValue()[0] == 'a');
     }
     SECTION("Pointer and count")
     {
@@ -6527,7 +6525,7 @@ TEST_CASE("String free functions build on the allocator they are given", "[Strin
         DynamicArray<StringUtf8> parts;
         REQUIRE(SplitToArray(str, StringUtf8(","), parts, &allocator));
         REQUIRE(parts.GetSize() == 3);
-        REQUIRE(parts[2] == "three");
+        REQUIRE(*parts[2] == "three");
         for (const StringUtf8& part : parts)
         {
             REQUIRE(&part.GetAllocator() == given);
@@ -6689,12 +6687,12 @@ TEST_CASE("String free functions take a string, a view or a literal as their sec
         DynamicArray<StringUtf8> parts;
         REQUIRE(SplitToArray(str, "::", parts));
         REQUIRE(parts.GetSize() == 3);
-        REQUIRE(parts[1] == "right");
+        REQUIRE(*parts[1] == "right");
 
         DynamicArray<StringViewUtf8> view_parts;
         REQUIRE(SplitToArray(view, StringUtf8("::"), view_parts));
         REQUIRE(view_parts.GetSize() == 3);
-        REQUIRE(view_parts[2] == "left");
+        REQUIRE(*view_parts[2] == "left");
     }
 }
 
@@ -6824,33 +6822,33 @@ TEST_CASE("Append a code unit of the string itself", "[String]")
     SECTION("Inline string with no room left")
     {
         StringUtf8 str = StringUtf8::Create(StringUtf8::k_sso_capacity - 1, 'a').GetValue();
-        str[0] = 'z';
-        REQUIRE(str.Append(str[0]) == ErrorCode::Success);
+        *str[0] = 'z';
+        REQUIRE(str.Append(*str[0]) == ErrorCode::Success);
         REQUIRE(str.GetSize() == StringUtf8::k_sso_capacity);
-        REQUIRE(str[0] == 'z');
-        REQUIRE(str[StringUtf8::k_sso_capacity - 1] == 'z');
+        REQUIRE(*str[0] == 'z');
+        REQUIRE(*str[StringUtf8::k_sso_capacity - 1] == 'z');
     }
     SECTION("Heap string with no room left")
     {
         StringUtf8 str = StringUtf8::Create(k_heap_text).GetValue();
         REQUIRE(str.GetCapacity() == str.GetSize() + 1);
-        str[0] = 'z';
-        REQUIRE(str.Append(str[0]) == ErrorCode::Success);
+        *str[0] = 'z';
+        REQUIRE(str.Append(*str[0]) == ErrorCode::Success);
         REQUIRE(str.GetSize() == 41);
-        REQUIRE(str[40] == 'z');
+        REQUIRE(*str[40] == 'z');
     }
     SECTION("Last code unit, taken through Back")
     {
         StringUtf8 str = StringUtf8::Create(k_heap_text).GetValue();
         REQUIRE(str.Append(str.Back().GetValue()) == ErrorCode::Success);
-        REQUIRE(str[40] == '9');
-        REQUIRE(str[39] == '9');
+        REQUIRE(*str[40] == '9');
+        REQUIRE(*str[39] == '9');
     }
     SECTION("Through an iterator")
     {
         StringUtf8 str = StringUtf8::Create(k_heap_text).GetValue();
         REQUIRE(str.Append(*(str.begin() + 5)) == ErrorCode::Success);
-        REQUIRE(str[40] == '5');
+        REQUIRE(*str[40] == '5');
     }
 }
 

@@ -297,55 +297,29 @@ public:
     ErrorCode Assign(std::initializer_list<T> init_list);
 
     /**
-     * Get a reference to the element at specified index. No index bounds checking outside of debug builds.
+     * Get the element at an index.
      * @param index Index of the element in the array.
+     * @return Reference to the element, or ErrorCode::OutOfBounds when the index is not below GetSize().
+     */
+    [[nodiscard]] Expected<T&, ErrorCode> operator[](size_type index);
+    [[nodiscard]] Expected<const T&, ErrorCode> operator[](size_type index) const;
+
+    /**
+     * Get the element at an index the caller knows is in range. Checked in a debug build only.
+     * @param index Index of the element in the array. Must be below GetSize().
      * @return Reference to the element.
      */
-    reference At(size_type index);
-    const_reference At(size_type index) const;
+    reference GetUnchecked(size_type index);
+    const_reference GetUnchecked(size_type index) const;
 
     /**
-     * Get a reference to the element at specified index.
-     * @param index Index of the element in the array.
-     * @return Returns a reference to the element in the array at the given index.
-     * @note An out of range index is a caller mistake, not a runtime outcome: the check runs in every build and ends the program
-     *       through the contract violation handler. Use TryAt when the index is not known to be in range.
-     */
-    reference operator[](size_type index);
-    const_reference operator[](size_type index) const;
-
-    /**
-     * Get a reference to the element at specified index, for callers that did not check the size first.
-     * @param index Index of the element in the array.
-     * @return Reference to the element, or ErrorCode::OutOfBounds.
-     */
-    [[nodiscard]] Expected<T&, ErrorCode> TryAt(size_type index);
-    [[nodiscard]] Expected<const T&, ErrorCode> TryAt(size_type index) const;
-
-    /**
-     * Get a reference to the first element in the array.
-     * @return Reference to the first element.
-     * @note Ends the program through the contract violation handler when the array is empty. Use TryFront instead.
-     */
-    reference Front();
-    const_reference Front() const;
-
-    /**
-     * Get a reference to the last element in the array.
-     * @return Reference to the last element.
-     * @note Ends the program through the contract violation handler when the array is empty. Use TryBack instead.
-     */
-    reference Back();
-    const_reference Back() const;
-
-    /**
-     * First and last element, for callers that did not check whether the array is empty.
+     * Get the first and the last element.
      * @return Reference to the element, or ErrorCode::OutOfBounds when the array is empty.
      */
-    [[nodiscard]] Expected<T&, ErrorCode> TryFront();
-    [[nodiscard]] Expected<const T&, ErrorCode> TryFront() const;
-    [[nodiscard]] Expected<T&, ErrorCode> TryBack();
-    [[nodiscard]] Expected<const T&, ErrorCode> TryBack() const;
+    [[nodiscard]] Expected<T&, ErrorCode> Front();
+    [[nodiscard]] Expected<const T&, ErrorCode> Front() const;
+    [[nodiscard]] Expected<T&, ErrorCode> Back();
+    [[nodiscard]] Expected<const T&, ErrorCode> Back() const;
 
     /**
      * Get a pointer to the first element. The elements are contiguous, so the pointer addresses
@@ -1158,113 +1132,71 @@ Opal::ErrorCode CLASS_HEADER::Assign(std::initializer_list<T> init_list)
 }
 
 TEMPLATE_HEADER
-typename CLASS_HEADER::reference CLASS_HEADER::At(size_type index)
-{
-    OPAL_ASSERT(index < m_size, "Index out of bounds");
-    return m_data[index];
-}
-
-TEMPLATE_HEADER
-typename CLASS_HEADER::const_reference CLASS_HEADER::At(size_type index) const
-{
-    OPAL_ASSERT(index < m_size, "Index out of bounds");
-    return m_data[index];
-}
-
-TEMPLATE_HEADER
-typename CLASS_HEADER::reference CLASS_HEADER::operator[](DynamicArray::size_type index)
-{
-    OPAL_VERIFY(index < m_size, "Index out of bounds");
-    return m_data[index];
-}
-
-TEMPLATE_HEADER
-typename CLASS_HEADER::const_reference CLASS_HEADER::operator[](DynamicArray::size_type index) const
-{
-    OPAL_VERIFY(index < m_size, "Index out of bounds");
-    return m_data[index];
-}
-
-TEMPLATE_HEADER
-typename CLASS_HEADER::reference CLASS_HEADER::Front()
-{
-    OPAL_VERIFY(m_size > 0, "The array is empty");
-    return m_data[0];
-}
-
-TEMPLATE_HEADER
-typename CLASS_HEADER::const_reference CLASS_HEADER::Front() const
-{
-    OPAL_VERIFY(m_size > 0, "The array is empty");
-    return m_data[0];
-}
-
-TEMPLATE_HEADER
-typename CLASS_HEADER::reference CLASS_HEADER::Back()
-{
-    OPAL_VERIFY(m_size > 0, "The array is empty");
-    return m_data[m_size - 1];
-}
-
-TEMPLATE_HEADER
-typename CLASS_HEADER::const_reference CLASS_HEADER::Back() const
-{
-    OPAL_VERIFY(m_size > 0, "The array is empty");
-    return m_data[m_size - 1];
-}
-
-TEMPLATE_HEADER
-Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::TryAt(size_type index)
+Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::operator[](size_type index)
 {
     using Result = Expected<T&, ErrorCode>;
     if (index >= m_size) [[unlikely]]
     {
-        return Result(ErrorCode::OutOfBounds);
+        return Result(Unexpected(ErrorCode::OutOfBounds));
     }
     return Result(m_data[index]);
 }
 
 TEMPLATE_HEADER
-Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::TryAt(size_type index) const
+Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::operator[](size_type index) const
 {
     using Result = Expected<const T&, ErrorCode>;
     if (index >= m_size) [[unlikely]]
     {
-        return Result(ErrorCode::OutOfBounds);
+        return Result(Unexpected(ErrorCode::OutOfBounds));
     }
     return Result(m_data[index]);
 }
 
 TEMPLATE_HEADER
-Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::TryFront()
+typename CLASS_HEADER::reference CLASS_HEADER::GetUnchecked(size_type index)
 {
-    return TryAt(0);
+    OPAL_ASSERT(index < m_size, "Index out of bounds");
+    return m_data[index];
 }
 
 TEMPLATE_HEADER
-Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::TryFront() const
+typename CLASS_HEADER::const_reference CLASS_HEADER::GetUnchecked(size_type index) const
 {
-    return TryAt(0);
+    OPAL_ASSERT(index < m_size, "Index out of bounds");
+    return m_data[index];
 }
 
 TEMPLATE_HEADER
-Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::TryBack()
+Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::Front()
+{
+    return (*this)[0];
+}
+
+TEMPLATE_HEADER
+Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::Front() const
+{
+    return (*this)[0];
+}
+
+TEMPLATE_HEADER
+Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::Back()
 {
     using Result = Expected<T&, ErrorCode>;
     if (m_size == 0) [[unlikely]]
     {
-        return Result(ErrorCode::OutOfBounds);
+        return Result(Unexpected(ErrorCode::OutOfBounds));
     }
     return Result(m_data[m_size - 1]);
 }
 
 TEMPLATE_HEADER
-Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::TryBack() const
+Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::Back() const
 {
     using Result = Expected<const T&, ErrorCode>;
     if (m_size == 0) [[unlikely]]
     {
-        return Result(ErrorCode::OutOfBounds);
+        return Result(Unexpected(ErrorCode::OutOfBounds));
     }
     return Result(m_data[m_size - 1]);
 }

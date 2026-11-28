@@ -31,52 +31,52 @@ TEST_CASE("Construction", "[InPlaceArray][Constructor]")
     {
         InPlaceArray<int32_t, 5> array({1, 2, 3});
         REQUIRE(array.GetSize() == 5);
-        REQUIRE(array[0] == 1);
-        REQUIRE(array[1] == 2);
-        REQUIRE(array[2] == 3);
-        REQUIRE(array[3] == 0);
-        REQUIRE(array[4] == 0);
+        REQUIRE(*array[0] == 1);
+        REQUIRE(*array[1] == 2);
+        REQUIRE(*array[2] == 3);
+        REQUIRE(*array[3] == 0);
+        REQUIRE(*array[4] == 0);
 
         InPlaceArray<int32_t, 5> array2{1, 2, 3, 4, 5};
         REQUIRE(array2.GetSize() == 5);
-        REQUIRE(array2[0] == 1);
-        REQUIRE(array2[1] == 2);
-        REQUIRE(array2[2] == 3);
-        REQUIRE(array2[3] == 4);
-        REQUIRE(array2[4] == 5);
+        REQUIRE(*array2[0] == 1);
+        REQUIRE(*array2[1] == 2);
+        REQUIRE(*array2[2] == 3);
+        REQUIRE(*array2[3] == 4);
+        REQUIRE(*array2[4] == 5);
 
         InPlaceArray<int32_t, 5> array3{};
         REQUIRE(array3.GetSize() == 5);
-        REQUIRE(array3[0] == 0);
-        REQUIRE(array3[1] == 0);
-        REQUIRE(array3[2] == 0);
-        REQUIRE(array3[3] == 0);
-        REQUIRE(array3[4] == 0);
+        REQUIRE(*array3[0] == 0);
+        REQUIRE(*array3[1] == 0);
+        REQUIRE(*array3[2] == 0);
+        REQUIRE(*array3[3] == 0);
+        REQUIRE(*array3[4] == 0);
     }
     SECTION("Initializer list with clonable type")
     {
         InPlaceArray<StringUtf8, 3> array{"Hello", "There", "World"};
-        REQUIRE(array[0] == "Hello");
-        REQUIRE(array[1] == "There");
-        REQUIRE(array[2] == "World");
+        REQUIRE(*array[0] == "Hello");
+        REQUIRE(*array[1] == "There");
+        REQUIRE(*array[2] == "World");
     }
     SECTION("Initializer list with clonable type and not enough members")
     {
         InPlaceArray<StringUtf8, 4> array{"Hello", "There", "World"};
-        REQUIRE(array[0] == "Hello");
-        REQUIRE(array[1] == "There");
-        REQUIRE(array[2] == "World");
-        REQUIRE(array[3] == "");
+        REQUIRE(*array[0] == "Hello");
+        REQUIRE(*array[1] == "There");
+        REQUIRE(*array[2] == "World");
+        REQUIRE(*array[3] == "");
     }
 }
 
 TEST_CASE("Get data", "[InPlaceArray][Getter]")
 {
     InPlaceArray<int32_t, 3> array({1, 2, 3});
-    REQUIRE(array.GetData() == &array[0]);
+    REQUIRE(array.GetData() == &*array[0]);
 
     const InPlaceArray<int32_t, 3> const_array({1, 2, 3});
-    REQUIRE(const_array.GetData() == &const_array[0]);
+    REQUIRE(const_array.GetData() == &*const_array[0]);
 }
 
 TEST_CASE("Swap", "[InPlaceArray][Swap]")
@@ -84,10 +84,10 @@ TEST_CASE("Swap", "[InPlaceArray][Swap]")
     InPlaceArray<int32_t, 2> a = {1, 2};
     InPlaceArray<int32_t, 2> b = {3, 4};
     Opal::Swap(a, b);
-    REQUIRE(a[0] == 3);
-    REQUIRE(a[1] == 4);
-    REQUIRE(b[0] == 1);
-    REQUIRE(b[1] == 2);
+    REQUIRE(*a[0] == 3);
+    REQUIRE(*a[1] == 4);
+    REQUIRE(*b[0] == 1);
+    REQUIRE(*b[1] == 2);
 }
 
 TEST_CASE("Comparison", "[InPlaceArray][Comparison]")
@@ -100,41 +100,41 @@ TEST_CASE("Comparison", "[InPlaceArray][Comparison]")
     REQUIRE(a != c);
 }
 
-TEST_CASE("At", "[InPlaceArray]")
+TEST_CASE("GetUnchecked", "[InPlaceArray]")
 {
     InPlaceArray<int32_t, 3> array = {1, 2, 3};
-    REQUIRE(array.At(0) == 1);
-    REQUIRE(array.At(1) == 2);
-    REQUIRE(array.At(2) == 3);
+    REQUIRE(array.GetUnchecked(0) == 1);
+    REQUIRE(array.GetUnchecked(1) == 2);
+    REQUIRE(array.GetUnchecked(2) == 3);
 
     const InPlaceArray<int32_t, 3> const_array = {1, 2, 3};
-    REQUIRE(const_array.At(0) == 1);
-    REQUIRE(const_array.At(1) == 2);
-    REQUIRE(const_array.At(2) == 3);
+    REQUIRE(const_array.GetUnchecked(0) == 1);
+    REQUIRE(const_array.GetUnchecked(1) == 2);
+    REQUIRE(const_array.GetUnchecked(2) == 3);
 }
 
-TEST_CASE("TryAt", "[InPlaceArray]")
+TEST_CASE("Index", "[InPlaceArray]")
 {
     InPlaceArray<int32_t, 3> array = {1, 2, 3};
-    REQUIRE(array.TryAt(0).GetValue() == 1);
-    REQUIRE(array.TryAt(2).GetValue() == 3);
-    REQUIRE(array.TryAt(3).GetError() == ErrorCode::OutOfBounds);
+    REQUIRE(array[0].GetValue() == 1);
+    REQUIRE(array[2].GetValue() == 3);
+    REQUIRE(array[3].GetError() == ErrorCode::OutOfBounds);
 
     const InPlaceArray<int32_t, 3> const_array = {1, 2, 3};
-    REQUIRE(const_array.TryAt(0).GetValue() == 1);
-    REQUIRE(const_array.TryAt(2).GetValue() == 3);
-    REQUIRE(const_array.TryAt(3).GetError() == ErrorCode::OutOfBounds);
+    REQUIRE(const_array[0].GetValue() == 1);
+    REQUIRE(const_array[2].GetValue() == 3);
+    REQUIRE(const_array[3].GetError() == ErrorCode::OutOfBounds);
 }
 
 TEST_CASE("Subscript is bounds checked", "[InPlaceArray]")
 {
     InPlaceArray<int32_t, 3> array = {1, 2, 3};
-    REQUIRE(array[0] == 1);
-    REQUIRE(array.TryAt(3).GetError() == ErrorCode::OutOfBounds);
+    REQUIRE(*array[0] == 1);
+    REQUIRE(array[3].GetError() == ErrorCode::OutOfBounds);
 
     const InPlaceArray<int32_t, 3> const_array = {1, 2, 3};
-    REQUIRE(const_array[2] == 3);
-    REQUIRE(const_array.TryAt(3).GetError() == ErrorCode::OutOfBounds);
+    REQUIRE(*const_array[2] == 3);
+    REQUIRE(const_array[3].GetError() == ErrorCode::OutOfBounds);
 }
 
 TEST_CASE("Front", "[InPlaceArray]")
@@ -159,9 +159,9 @@ TEST_CASE("Fill", "[InPlaceArray]")
 {
     InPlaceArray<int32_t, 3> array = {1, 2, 3};
     REQUIRE(array.Fill(42) == ErrorCode::Success);
-    REQUIRE(array[0] == 42);
-    REQUIRE(array[1] == 42);
-    REQUIRE(array[2] == 42);
+    REQUIRE(*array[0] == 42);
+    REQUIRE(*array[1] == 42);
+    REQUIRE(*array[2] == 42);
 }
 
 TEST_CASE("Iterator", "[InPlaceArray]")
@@ -500,29 +500,29 @@ TEST_CASE("Clone with POD elements", "[InPlaceArray][Clone]")
 {
     InPlaceArray<i32, 3> original = {10, 20, 30};
     InPlaceArray<i32, 3> cloned = original.Clone().GetValue();
-    REQUIRE(cloned[0] == 10);
-    REQUIRE(cloned[1] == 20);
-    REQUIRE(cloned[2] == 30);
+    REQUIRE(*cloned[0] == 10);
+    REQUIRE(*cloned[1] == 20);
+    REQUIRE(*cloned[2] == 30);
 }
 
 TEST_CASE("Clone is a deep copy with Clonable elements", "[InPlaceArray][Clone]")
 {
     InPlaceArray<ClonableData, 2> original;
-    original[0].name = "Alice";
-    original[0].value = 1;
-    original[1].name = "Bob";
-    original[1].value = 2;
+    original[0]->name = "Alice";
+    original[0]->value = 1;
+    original[1]->name = "Bob";
+    original[1]->value = 2;
 
     InPlaceArray<ClonableData, 2> cloned = original.Clone().GetValue();
-    REQUIRE(cloned[0].name == "Alice");
-    REQUIRE(cloned[0].value == 1);
-    REQUIRE(cloned[1].name == "Bob");
-    REQUIRE(cloned[1].value == 2);
+    REQUIRE(cloned[0]->name == "Alice");
+    REQUIRE(cloned[0]->value == 1);
+    REQUIRE(cloned[1]->name == "Bob");
+    REQUIRE(cloned[1]->value == 2);
 
-    original[0].name = "Modified";
-    original[0].value = 99;
-    REQUIRE(cloned[0].name == "Alice");
-    REQUIRE(cloned[0].value == 1);
+    original[0]->name = "Modified";
+    original[0]->value = 99;
+    REQUIRE(cloned[0]->name == "Alice");
+    REQUIRE(cloned[0]->value == 1);
 }
 
 TEST_CASE("Default construction with Clonable elements", "[InPlaceArray][Constructor]")
@@ -534,44 +534,44 @@ TEST_CASE("Default construction with Clonable elements", "[InPlaceArray][Constru
 TEST_CASE("Move construction with Clonable elements", "[InPlaceArray][Constructor]")
 {
     InPlaceArray<ClonableData, 2> original;
-    original[0].name = "Hello";
-    original[0].value = 42;
+    original[0]->name = "Hello";
+    original[0]->value = 42;
 
     InPlaceArray<ClonableData, 2> moved(Move(original));
-    REQUIRE(moved[0].name == "Hello");
-    REQUIRE(moved[0].value == 42);
+    REQUIRE(moved[0]->name == "Hello");
+    REQUIRE(moved[0]->value == 42);
 }
 
 TEST_CASE("Move assignment with Clonable elements", "[InPlaceArray][Constructor]")
 {
     InPlaceArray<ClonableData, 2> original;
-    original[0].name = "Hello";
-    original[0].value = 42;
+    original[0]->name = "Hello";
+    original[0]->value = 42;
 
     InPlaceArray<ClonableData, 2> assigned;
     assigned = Move(original);
-    REQUIRE(assigned[0].name == "Hello");
-    REQUIRE(assigned[0].value == 42);
+    REQUIRE(assigned[0]->name == "Hello");
+    REQUIRE(assigned[0]->value == 42);
 }
 
 TEST_CASE("Access with Clonable elements", "[InPlaceArray]")
 {
     InPlaceArray<ClonableData, 3> array;
-    array[0].name = "A";
-    array[0].value = 1;
-    array[1].name = "B";
-    array[1].value = 2;
-    array[2].name = "C";
-    array[2].value = 3;
+    array[0]->name = "A";
+    array[0]->value = 1;
+    array[1]->name = "B";
+    array[1]->value = 2;
+    array[2]->name = "C";
+    array[2]->value = 3;
 
-    REQUIRE(array[0].name == "A");
-    REQUIRE(array[1].name == "B");
-    REQUIRE(array[2].name == "C");
+    REQUIRE(array[0]->name == "A");
+    REQUIRE(array[1]->name == "B");
+    REQUIRE(array[2]->name == "C");
 
-    REQUIRE(array.At(0).name == "A");
-    REQUIRE(array.At(1).name == "B");
-    REQUIRE(array.At(2).name == "C");
-    REQUIRE(array.TryAt(3).HasValue() == false);
+    REQUIRE(array.GetUnchecked(0).name == "A");
+    REQUIRE(array.GetUnchecked(1).name == "B");
+    REQUIRE(array.GetUnchecked(2).name == "C");
+    REQUIRE(array[3].HasValue() == false);
 
     REQUIRE(array.Front().name == "A");
     REQUIRE(array.Back().name == "C");
@@ -585,63 +585,63 @@ TEST_CASE("Fill with Clonable elements", "[InPlaceArray]")
 
     InPlaceArray<ClonableData, 3> array;
     REQUIRE(array.Fill(fill_value) == ErrorCode::Success);
-    REQUIRE(array[0].name == "Filled");
-    REQUIRE(array[0].value == 7);
-    REQUIRE(array[1].name == "Filled");
-    REQUIRE(array[1].value == 7);
-    REQUIRE(array[2].name == "Filled");
-    REQUIRE(array[2].value == 7);
+    REQUIRE(array[0]->name == "Filled");
+    REQUIRE(array[0]->value == 7);
+    REQUIRE(array[1]->name == "Filled");
+    REQUIRE(array[1]->value == 7);
+    REQUIRE(array[2]->name == "Filled");
+    REQUIRE(array[2]->value == 7);
 }
 
 TEST_CASE("Swap with Clonable elements", "[InPlaceArray][Swap]")
 {
     InPlaceArray<ClonableData, 2> a;
-    a[0].name = "A0";
-    a[0].value = 1;
-    a[1].name = "A1";
-    a[1].value = 2;
+    a[0]->name = "A0";
+    a[0]->value = 1;
+    a[1]->name = "A1";
+    a[1]->value = 2;
 
     InPlaceArray<ClonableData, 2> b;
-    b[0].name = "B0";
-    b[0].value = 3;
-    b[1].name = "B1";
-    b[1].value = 4;
+    b[0]->name = "B0";
+    b[0]->value = 3;
+    b[1]->name = "B1";
+    b[1]->value = 4;
 
     Opal::Swap(a, b);
-    REQUIRE(a[0].name == "B0");
-    REQUIRE(a[0].value == 3);
-    REQUIRE(a[1].name == "B1");
-    REQUIRE(a[1].value == 4);
-    REQUIRE(b[0].name == "A0");
-    REQUIRE(b[0].value == 1);
-    REQUIRE(b[1].name == "A1");
-    REQUIRE(b[1].value == 2);
+    REQUIRE(a[0]->name == "B0");
+    REQUIRE(a[0]->value == 3);
+    REQUIRE(a[1]->name == "B1");
+    REQUIRE(a[1]->value == 4);
+    REQUIRE(b[0]->name == "A0");
+    REQUIRE(b[0]->value == 1);
+    REQUIRE(b[1]->name == "A1");
+    REQUIRE(b[1]->value == 2);
 }
 
 TEST_CASE("Comparison with Clonable elements", "[InPlaceArray][Comparison]")
 {
     InPlaceArray<ClonableData, 2> a;
-    a[0].name = "X";
-    a[0].value = 1;
-    a[1].name = "Y";
-    a[1].value = 2;
+    a[0]->name = "X";
+    a[0]->value = 1;
+    a[1]->name = "Y";
+    a[1]->value = 2;
 
     InPlaceArray<ClonableData, 2> b = a.Clone().GetValue();
     REQUIRE(a == b);
 
-    b[0].value = 99;
+    b[0]->value = 99;
     REQUIRE(a != b);
 }
 
 TEST_CASE("Iterator with Clonable elements", "[InPlaceArray]")
 {
     InPlaceArray<ClonableData, 3> array;
-    array[0].name = "A";
-    array[0].value = 1;
-    array[1].name = "B";
-    array[1].value = 2;
-    array[2].name = "C";
-    array[2].value = 3;
+    array[0]->name = "A";
+    array[0]->value = 1;
+    array[1]->name = "B";
+    array[1]->value = 2;
+    array[2]->name = "C";
+    array[2]->value = 3;
 
     i32 sum = 0;
     for (const auto& item : array)

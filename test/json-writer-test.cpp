@@ -81,7 +81,7 @@ TEST_CASE("Serialize float", "[JsonWriter]")
     StringUtf8 result = SerializeOrFail(reader.GetRoot());
     // Round-trip: parse the result and compare numbers.
     JsonReader reader2 = ParseOrFail(result);
-    REQUIRE(reader2.GetRoot().GetNumber() == Catch::Approx(3.14));
+    REQUIRE(*reader2.GetRoot().GetNumber() == Catch::Approx(3.14));
 }
 
 TEST_CASE("Serialize empty string", "[JsonWriter]")
@@ -318,10 +318,10 @@ TEST_CASE("Serialize without sorted keys writes every key", "[JsonWriter]")
 
     const JsonValue& root = round_trip.GetRoot();
     REQUIRE(root.GetSize() == 3);
-    REQUIRE(root["c"]["y"].GetNumberAs<i32>() == 1);
-    REQUIRE(root["c"]["x"].GetNumberAs<i32>() == 2);
-    REQUIRE(root["a"][0].GetNumberAs<i32>() == 3);
-    REQUIRE(root["b"].GetString() == StringViewUtf8("text"));
+    REQUIRE(*root["c"].GetValue()["y"]->GetNumberAs<i32>() == 1);
+    REQUIRE(*root["c"].GetValue()["x"]->GetNumberAs<i32>() == 2);
+    REQUIRE(*root["a"].GetValue()[0]->GetNumberAs<i32>() == 3);
+    REQUIRE(*root["b"]->GetString() == StringViewUtf8("text"));
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -335,8 +335,8 @@ TEST_CASE("Round-trip simple object", "[JsonWriter]")
     StringUtf8 serialized = SerializeOrFail(reader1.GetRoot());
     JsonReader reader2 = ParseOrFail(serialized);
 
-    REQUIRE(reader2.GetRoot()["name"].GetString() == StringViewUtf8("Alice"));
-    REQUIRE(reader2.GetRoot()["score"].GetNumberAs<i32>() == 100);
+    REQUIRE(*reader2.GetRoot()["name"]->GetString() == StringViewUtf8("Alice"));
+    REQUIRE(*reader2.GetRoot()["score"]->GetNumberAs<i32>() == 100);
 }
 
 TEST_CASE("Round-trip array of mixed types", "[JsonWriter]")
@@ -347,11 +347,11 @@ TEST_CASE("Round-trip array of mixed types", "[JsonWriter]")
     JsonReader reader2 = ParseOrFail(serialized);
 
     const JsonValue& root = reader2.GetRoot();
-    REQUIRE(root[0].IsNull());
-    REQUIRE(root[1].GetBool() == true);
-    REQUIRE(root[2].GetBool() == false);
-    REQUIRE(root[3].GetNumberAs<i32>() == 42);
-    REQUIRE(root[4].GetString() == StringViewUtf8("hello"));
+    REQUIRE(root[0]->IsNull());
+    REQUIRE(*root[1]->GetBool() == true);
+    REQUIRE(*root[2]->GetBool() == false);
+    REQUIRE(*root[3]->GetNumberAs<i32>() == 42);
+    REQUIRE(*root[4]->GetString() == StringViewUtf8("hello"));
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -446,5 +446,5 @@ TEST_CASE("Round-trip large integer", "[JsonWriter]")
     JsonReader reader1 = ParseOrFail(input);
     StringUtf8 serialized = SerializeOrFail(reader1.GetRoot());
     JsonReader reader2 = ParseOrFail(serialized);
-    REQUIRE(reader2.GetRoot().GetIntegerNumber() == 9007199254740993LL);
+    REQUIRE(*reader2.GetRoot().GetIntegerNumber() == 9007199254740993LL);
 }

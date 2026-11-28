@@ -54,12 +54,16 @@ of memory is not something the code can go on from, or branch on `HasValue()` wh
 ### Element Access
 
 ```cpp
-arr[0];              // Unchecked access
-arr.At(0);           // Checked in a debug build; out of range is a contract violation
-arr.Front();         // First element
-arr.Back();          // Last element
+arr[0];              // Returns Expected<T&, ErrorCode>: ErrorCode::OutOfBounds past the end
+*arr[0];             // The element; an index past the end is a contract violation
+arr.GetUnchecked(0); // The element, for an index known to be in range; checked in a debug build only
+arr.Front();         // Returns Expected<T&, ErrorCode>
+arr.Back();          // Returns Expected<T&, ErrorCode>
 arr.GetData();       // Raw pointer to underlying storage
 ```
+
+Every container indexes the same way: `operator[]` reports an index out of range, and `GetUnchecked` is for loops and other
+code that has already checked it.
 
 ### Modification
 
@@ -120,8 +124,8 @@ auto dq = Opal::Deque<int>::Create(16, 0);          // 16 elements, all 0
 ### Element Access
 
 ```cpp
-dq[0];                // Unchecked access
-dq.At(0);             // Returns Expected<T&, ErrorCode>
+dq[0];                // Returns Expected<T&, ErrorCode>
+dq.GetUnchecked(0);   // Checked in a debug build only
 dq.Front();           // Returns Expected<T&, ErrorCode>
 dq.Back();            // Returns Expected<T&, ErrorCode>
 ```
@@ -172,8 +176,8 @@ Opal::ArrayView<int> view(raw);                     // From C array
 view.GetData();                    // Raw pointer
 view.GetSize();                    // Element count
 view.IsEmpty();
-view[0];                           // Unchecked access
-view.At(0);                        // Returns Expected<T&, ErrorCode>
+view[0];                           // Returns Expected<T&, ErrorCode>
+view.GetUnchecked(0);              // Checked in a debug build only
 view.Front();                      // Returns Expected<T&, ErrorCode>
 view.Back();                       // Returns Expected<T&, ErrorCode>
 view.SubSpan(offset, count);       // Returns Expected<ArrayView<T>, ErrorCode>
@@ -206,8 +210,8 @@ Opal::InPlaceArray<int, 4> arr = {1, 2, 3, 4};    // Initializer list
 
 ```cpp
 arr.GetSize();           // Always N
-arr[0];                  // Unchecked access
-arr.At(0);               // Returns Expected<T&, ErrorCode>
+arr[0];                  // Returns Expected<T&, ErrorCode>
+arr.GetUnchecked(0);     // Checked in a debug build only
 arr.Front();
 arr.Back();
 arr.GetData();           // Raw pointer
@@ -336,8 +340,8 @@ str.GetData();                     // Null-terminated code unit pointer
 str.GetSize();                     // Size in code units
 str.GetCapacity();
 str.IsEmpty();
-str[0];                            // Unchecked access by code unit index
-str.At(0);                         // Checked access
+str[0];                            // Code unit at an index, returns Expected<char8&, ErrorCode>
+str.GetUnchecked(0);               // Checked in a debug build only
 str.Front();                       // Returns Expected
 str.Back();                        // Returns Expected
 ```
@@ -352,7 +356,8 @@ Opal::StringViewUtf8 view(str);                   // From String
 
 view.GetData();
 view.GetSize();
-view[0];
+view[0];                           // Returns Expected<const char8&, ErrorCode>
+view.GetUnchecked(0);              // Checked in a debug build only
 view.SubView(offset, count);       // Returns Expected<StringView, ErrorCode>
 view.RemovePrefix(n);              // Shrink from front
 view.RemoveSuffix(n);              // Shrink from back
@@ -566,7 +571,8 @@ auto map = Opal::HashMap<int, int>::Create(ArrayView<Pair<int, int>>(pairs)); //
 ```cpp
 map.Find(key);                     // Returns iterator (end() if not found)
 map.Contains(key);                 // Returns bool
-map.GetValue(key);                 // Returns reference (ends the program if not found)
+map.GetValue(key);                 // Returns Expected<V&, ErrorCode>: ErrorCode::KeyNotFound if not found
+map.GetValueUnchecked(key);        // For a key known to be there; checked in a debug build only
 ```
 
 A map keyed by strings can be searched with a `StringViewUtf8` or a literal without building a `StringUtf8` for the lookup. `Find`,
@@ -919,7 +925,7 @@ For an `Expected<bool, E>` the conversion still says whether there is a value, n
 A reference specialization `Expected<T&, E>` stores a pointer internally and provides access as a reference:
 
 ```cpp
-Opal::Expected<int&, Opal::ErrorCode> ref_result = arr.At(0);
+Opal::Expected<int&, Opal::ErrorCode> ref_result = arr[0];
 if (ref_result.HasValue())
 {
     ref_result.GetValue() = 99;    // Modifies the original element
@@ -951,10 +957,10 @@ Containers answer two different questions in two different ways:
 | Style | Used for | Example |
 |-------|----------|---------|
 | **Returned** | What the caller can act on: an allocator running out, an index that may be out of range | `ErrorCode::OutOfMemory`, `ErrorCode::OutOfBounds`, `ErrorCode::InvalidArgument` |
-| **Contract violation** | What means the calling code is wrong | `HashMap::GetValue` on a key that is not there, `Expected::GetValue` on an error |
+| **Contract violation** | What means the calling code is wrong | `Expected::GetValue` on an error, `GetUnchecked` past the end in a debug build |
 
 `ErrorCode` is returned when there is no value to hand back, and `Expected<T, ErrorCode>` when there is, such as `Create`,
-`Clone`, `Deque::At()` or `ArrayView::SubSpan()`. A contract violation writes a report with the call stack and ends the program.
+`Clone`, `operator[]`, `HashMap::GetValue` or `ArrayView::SubSpan()`. A contract violation writes a report with the call stack and ends the program.
 Nothing throws. See the error handling section of `CLAUDE.md`.
 
 ---
@@ -979,9 +985,10 @@ Nothing throws. See the error handling section of `CLAUDE.md`.
 
 ### Areas for improvement
 
-**1. Inconsistent error handling across containers.**
+**1. Error handling across containers.**
 
-`DynamicArray::At` and `String::At` treat an out-of-range index as a contract violation, checked in a debug build only, while `Deque::At` and `ArrayView::At` return `Expected<T&, ErrorCode>`. The checked form on the first two is `TryAt`.
+Element access used to differ between containers and no longer does: `operator[]`, `Front`, `Back` and `HashMap::GetValue`
+return `Expected`, and `GetUnchecked` and `GetValueUnchecked` are the forms that skip the check.
 
 Allocation failure is where they used to disagree, and no longer do. `Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all return `ErrorCode::OutOfMemory`, from `Create` and `Clone` as much as from the mutators. No constructor allocates and nothing throws.
 

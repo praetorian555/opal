@@ -79,21 +79,21 @@ TEST_CASE("Categories", "[Logging]")
     SECTION("Default category General is registered")
     {
         REQUIRE(logger.IsCategoryRegistered("General"));
-        REQUIRE(logger.GetCategoryLevel("General") == LogLevel::Info);
+        REQUIRE(*logger.GetCategoryLevel("General") == LogLevel::Info);
     }
 
     SECTION("Register custom category")
     {
         REQUIRE(logger.RegisterCategory("Rendering", LogLevel::Verbose) == ErrorCode::Success);
         REQUIRE(logger.IsCategoryRegistered("Rendering"));
-        REQUIRE(logger.GetCategoryLevel("Rendering") == LogLevel::Verbose);
+        REQUIRE(*logger.GetCategoryLevel("Rendering") == LogLevel::Verbose);
     }
 
     SECTION("Register category with default level")
     {
         REQUIRE(logger.RegisterCategory("Audio") == ErrorCode::Success);
         REQUIRE(logger.IsCategoryRegistered("Audio"));
-        REQUIRE(logger.GetCategoryLevel("Audio") == LogLevel::Info);
+        REQUIRE(*logger.GetCategoryLevel("Audio") == LogLevel::Info);
     }
 
     SECTION("Unregistered category")
@@ -104,10 +104,10 @@ TEST_CASE("Categories", "[Logging]")
     SECTION("Change category level at runtime")
     {
         REQUIRE(logger.RegisterCategory("Physics", LogLevel::Warning) == ErrorCode::Success);
-        REQUIRE(logger.GetCategoryLevel("Physics") == LogLevel::Warning);
+        REQUIRE(*logger.GetCategoryLevel("Physics") == LogLevel::Warning);
 
         logger.SetCategoryLevel("Physics", LogLevel::Verbose);
-        REQUIRE(logger.GetCategoryLevel("Physics") == LogLevel::Verbose);
+        REQUIRE(*logger.GetCategoryLevel("Physics") == LogLevel::Verbose);
     }
 }
 
@@ -128,7 +128,7 @@ TEST_CASE("Sink management", "[Logging]")
         logger.Info("General", "Hello {}", 42);
 
         REQUIRE(test_sink->m_entries.GetSize() == 1);
-        REQUIRE(test_sink->m_entries[0].level == LogLevel::Info);
+        REQUIRE(test_sink->m_entries[0]->level == LogLevel::Info);
     }
 
     SECTION("Clear sinks")
@@ -180,8 +180,8 @@ TEST_CASE("Level filtering", "[Logging]")
         logger.Error("Rendering", "Error message");
 
         REQUIRE(test_sink->m_entries.GetSize() == 2);
-        REQUIRE(test_sink->m_entries[0].level == LogLevel::Warning);
-        REQUIRE(test_sink->m_entries[1].level == LogLevel::Error);
+        REQUIRE(test_sink->m_entries[0]->level == LogLevel::Warning);
+        REQUIRE(test_sink->m_entries[1]->level == LogLevel::Error);
     }
 
     SECTION("Category level Off disables all logging")
@@ -226,7 +226,7 @@ TEST_CASE("Message formatting", "[Logging]")
         REQUIRE(test_sink->m_entries.GetSize() == 1);
 
         // Check that formatted message contains expected parts
-        StringViewUtf8 msg(test_sink->m_entries[0].message);
+        StringViewUtf8 msg(test_sink->m_entries[0]->message);
         // Should contain [Info] [General] Simple message
         REQUIRE(msg.GetSize() > 0);
     }
@@ -241,7 +241,7 @@ TEST_CASE("Message formatting", "[Logging]")
     {
         logger.Info("General", "Test message");
 
-        StringViewUtf8 msg(test_sink->m_entries[0].message);
+        StringViewUtf8 msg(test_sink->m_entries[0]->message);
         std::string_view sv(msg.GetData(), msg.GetSize());
 
         // Should start with [
@@ -303,7 +303,7 @@ TEST_CASE("Fatal behavior", "[Logging]")
         {
         }
         REQUIRE(test_sink->m_entries.GetSize() == 1);
-        REQUIRE(test_sink->m_entries[0].level == LogLevel::Fatal);
+        REQUIRE(test_sink->m_entries[0]->level == LogLevel::Fatal);
     }
 
     SECTION("An installed handler runs instead of the default")
@@ -408,7 +408,7 @@ TEST_CASE("Pattern", "[Logging]")
         REQUIRE(logger.SetPattern("<level>: <message>\n") == ErrorCode::Success);
         logger.Info("General", "Hello");
 
-        StringViewUtf8 result(test_sink->m_entries[0].message);
+        StringViewUtf8 result(test_sink->m_entries[0]->message);
         std::string_view sv(result.GetData(), result.GetSize());
         REQUIRE(sv == "Info: Hello\n");
     }
@@ -441,7 +441,7 @@ TEST_CASE("Global log level filtering", "[Logging]")
         logger.Info("Test", "msg");
 
         REQUIRE(test_sink->m_entries.GetSize() == 1);
-        REQUIRE(test_sink->m_entries[0].level == LogLevel::Info);
+        REQUIRE(test_sink->m_entries[0]->level == LogLevel::Info);
     }
 
     SECTION("SetLogLevel filters below global level")
@@ -455,8 +455,8 @@ TEST_CASE("Global log level filtering", "[Logging]")
         logger.Error("Test", "msg");
 
         REQUIRE(test_sink->m_entries.GetSize() == 2);
-        REQUIRE(test_sink->m_entries[0].level == LogLevel::Warning);
-        REQUIRE(test_sink->m_entries[1].level == LogLevel::Error);
+        REQUIRE(test_sink->m_entries[0]->level == LogLevel::Warning);
+        REQUIRE(test_sink->m_entries[1]->level == LogLevel::Error);
     }
 
     SECTION("Global level Off disables all logging")
@@ -533,7 +533,7 @@ TEST_CASE("Message larger than 2048 bytes", "[Logging]")
         logger.Info("General", large_msg);
 
         REQUIRE(test_sink->m_entries.GetSize() == 1);
-        StringViewUtf8 result(test_sink->m_entries[0].message);
+        StringViewUtf8 result(test_sink->m_entries[0]->message);
         REQUIRE(result.GetSize() == Logger::k_max_message_size);
         std::string_view sv(result.GetData(), result.GetSize());
         for (u64 i = 0; i < sv.size(); ++i)
@@ -552,7 +552,7 @@ TEST_CASE("Message larger than 2048 bytes", "[Logging]")
         logger.Info("General", exact_msg);
 
         REQUIRE(test_sink->m_entries.GetSize() == 1);
-        StringViewUtf8 result(test_sink->m_entries[0].message);
+        StringViewUtf8 result(test_sink->m_entries[0]->message);
         REQUIRE(result.GetSize() == Logger::k_max_message_size);
         std::string_view sv(result.GetData(), result.GetSize());
         for (u64 i = 0; i < k_exact_size; ++i)
@@ -572,16 +572,16 @@ TEST_CASE("Message larger than 2048 bytes", "[Logging]")
         logger.Info("General", "msg: {}", std::string_view(large_str.GetData(), large_str.GetSize()));
 
         REQUIRE(test_sink->m_entries.GetSize() == 1);
-        StringViewUtf8 result(test_sink->m_entries[0].message);
+        StringViewUtf8 result(test_sink->m_entries[0]->message);
         REQUIRE(result.GetSize() == Logger::k_max_message_size);
-        REQUIRE(result[0] == 'm');
-        REQUIRE(result[1] == 's');
-        REQUIRE(result[2] == 'g');
-        REQUIRE(result[3] == ':');
-        REQUIRE(result[4] == ' ');
+        REQUIRE(*result[0] == 'm');
+        REQUIRE(*result[1] == 's');
+        REQUIRE(*result[2] == 'g');
+        REQUIRE(*result[3] == ':');
+        REQUIRE(*result[4] == ' ');
         for (u64 i = 5; i < Logger::k_max_message_size; ++i)
         {
-            REQUIRE(result[i] == 'C');
+            REQUIRE(*result[i] == 'C');
         }
     }
 }
@@ -598,8 +598,8 @@ TEST_CASE("Unregistered category still logs", "[Logging]")
     {
         logger.Info("NonExistent", "Should still arrive");
         REQUIRE(test_sink->m_entries.GetSize() == 1);
-        REQUIRE(test_sink->m_entries[0].level == LogLevel::Info);
-        REQUIRE(test_sink->m_entries[0].category == "NonExistent");
+        REQUIRE(test_sink->m_entries[0]->level == LogLevel::Info);
+        REQUIRE(test_sink->m_entries[0]->category == "NonExistent");
     }
 
     SECTION("Every level below the logger's own level is written")
@@ -669,8 +669,8 @@ TEST_CASE("A failed contract check is written to the logger", "[Logging]")
         REQUIRE(logger.SetPattern("<message>") == ErrorCode::Success);
         REQUIRE_THROWS_AS(FailContractCheck(), ContractViolationThrown);
         REQUIRE(test_sink->m_entries.GetSize() >= 4);
-        REQUIRE(test_sink->m_entries[0].message == "Opal contract violation: Logged violation");
-        REQUIRE(test_sink->m_entries[1].message == "  condition: g_checked_size < 2");
+        REQUIRE(test_sink->m_entries[0]->message == "Opal contract violation: Logged violation");
+        REQUIRE(test_sink->m_entries[1]->message == "  condition: g_checked_size < 2");
         for (const TestSink::Entry& entry : test_sink->m_entries)
         {
             REQUIRE(entry.level == LogLevel::Error);

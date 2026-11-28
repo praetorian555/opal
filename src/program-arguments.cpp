@@ -262,7 +262,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
 
     for (u64 i = 0; i < arguments.GetSize(); ++i)
     {
-        const Expected<StringUtf8, ErrorCode> argument_copy = arguments[i].ToString();
+        const Expected<StringUtf8, ErrorCode> argument_copy = arguments.GetUnchecked(i).ToString();
         if (!argument_copy.HasValue()) [[unlikely]]
         {
             return ProgramArgumentsResult::OutOfMemory;
@@ -272,7 +272,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         {
             for (u64 j = i + 1; j < arguments.GetSize(); ++j)
             {
-                Expected<StringUtf8, ErrorCode> passed = arguments[j].ToString();
+                Expected<StringUtf8, ErrorCode> passed = arguments.GetUnchecked(j).ToString();
                 if (!passed.HasValue() || m_passthrough_destination->PushBack(Move(passed).GetValue()) != ErrorCode::Success) [[unlikely]]
                 {
                     return ProgramArgumentsResult::OutOfMemory;
@@ -307,7 +307,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         Split<StringUtf8>(argument, "=", name, value);
         for (u32 j = 0; j < m_argument_definitions.GetSize(); ++j)
         {
-            Impl::ProgramArgumentDefinition* arg_def = m_argument_definitions[j].Get();
+            Impl::ProgramArgumentDefinition* arg_def = m_argument_definitions.GetUnchecked(j).Get();
             if (arg_def->m_name != name)
             {
                 continue;
@@ -329,7 +329,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
                 const DynamicArray<StringUtf8>& allowed = allowed_values.GetValue();
                 for (u64 k = 0; k < allowed.GetSize(); ++k)
                 {
-                    (void)AppendFormat(message, "{}{}", k == 0 ? "; allowed values: " : ", ", SafeCStr(allowed[k]));
+                    (void)AppendFormat(message, "{}{}", k == 0 ? "; allowed values: " : ", ", SafeCStr(allowed.GetUnchecked(k)));
                 }
                 return fail(std::move(message));
             }
@@ -419,7 +419,7 @@ Opal::StringUtf8 Opal::ProgramArgumentsBuilder::GetHelpText() const
         (void)AppendFormat(text, "\t{:<30}{}", SafeCStr(name), SafeCStr(description));
         for (u64 i = 0; i < allowed.GetSize(); ++i)
         {
-            (void)AppendFormat(text, "{}{}", i == 0 ? " (allowed values: " : ", ", SafeCStr(allowed[i]));
+            (void)AppendFormat(text, "{}{}", i == 0 ? " (allowed values: " : ", ", SafeCStr(allowed.GetUnchecked(i)));
         }
         (void)AppendFormat(text, "{}\n", allowed.IsEmpty() ? "" : ")");
     };
@@ -484,12 +484,12 @@ void Opal::ProgramArgumentsBuilder::ShowHelp()
     StringUtf8 line;
     for (u64 i = 0; i < text.GetSize(); ++i)
     {
-        if (text[i] == '\n')
+        if (text.GetUnchecked(i) == '\n')
         {
             GetLogger().Info("ProgramArguments", "{}", SafeCStr(line));
             line.Clear();
         }
-        else if (line.Append(text[i]) != ErrorCode::Success)
+        else if (line.Append(text.GetUnchecked(i)) != ErrorCode::Success)
         {
             return;
         }

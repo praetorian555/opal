@@ -35,15 +35,19 @@ on.
 
 ### 2. A bug stops the program, in every build
 
-A broken contract - an index past the end, a value taken out of an `Expected` that holds an error - is not reported back and is
-not left undefined. It goes to the contract violation handler, in a release build as in a debug one. An access that skips the
-check says so in its name.
+A broken contract - a value taken out of an `Expected` that holds an error, a JSON value iterated as an array when it is not
+one - is not reported back and is not left undefined. It goes to the contract violation handler, in a release build as in a debug
+one. An access that skips the check says so in its name.
 
-### 3. Absence is not failure
+### 3. An access returns an Expected, a search an Optional
 
-Not being there is an `Optional`; a failure is an `ErrorCode`. An operation with one way of coming back empty - the first element
-of an empty array, a search that finds nothing - returns an `Optional`. It does not return an `Expected` whose error has one
-possible value, a position that means "none", or a `bool` beside an out-parameter.
+Getting an element by index, by key or by type returns an `Expected`, with `ErrorCode::OutOfBounds`, `ErrorCode::KeyNotFound` or
+`ErrorCode::TypeMismatch` when it is not there: `operator[]`, `Front`, `Back`, `HashMap::GetValue`, `Variant::Get`, the JSON
+getters. Every container does it the same way. The same access without the check is named for it - `GetUnchecked`,
+`GetValueUnchecked`, `GetBoolUnchecked` - and checks in a debug build only. There is no `At` and no `Try` form beside them.
+
+A search that finds nothing has one way of coming back empty, so it returns an `Optional`. It does not return a position that
+means "none", or a `bool` beside an out-parameter.
 
 ### 4. Memory is asked for by name
 
@@ -79,14 +83,11 @@ What is listed here is known and meant to change. It is not a reason to add more
 
 **A bug stops the program**
 
-- Many checks are `OPAL_ASSERT`, which a release build leaves out: `Optional::GetValue`, `String::At`, `StringView::At`. What they
-  guard is then undefined. `Expected::GetValue` and `GetError` check in every build.
-- `At` is the access that skips the check and `operator[]` the one that makes it. Neither name says so, and it is the reverse of
-  the standard library.
+- `Optional::GetValue` is checked with `OPAL_ASSERT`, which a release build leaves out, so taking the value out of an empty
+  `Optional` is then undefined. `Expected::GetValue` and `GetError` check in every build.
 
-**Absence is not failure**
+**An access returns an Expected, a search an Optional**
 
-- `Front`, `Back` and `TryAt` return `Expected<T&, ErrorCode>` with one error they can hold.
 - `Find` and `ReverseFind` return a position, with `k_npos` for no match.
 - `Split` and `SplitToArray` return a `bool` that means both "no delimiter" and "could not allocate", and hand their result back
   through parameters.
@@ -124,7 +125,7 @@ budgeted - a `LinearAllocator` per frame, a `NullAllocator` around code that mus
 ordinary outcome to branch on, not an exceptional one.
 
 - An operation with nothing to hand back returns `ErrorCode`: `Reserve`, `Insert`, `PushBack`, `Erase`.
-- An operation that hands back a value returns `Expected<T, ErrorCode>`: `TryAt`, `Front`, `Create`, `Clone`.
+- An operation that hands back a value returns `Expected<T, ErrorCode>`: `operator[]`, `Front`, `Create`, `Clone`.
 - `AllocatorBase::Alloc` returns `nullptr`. It never throws.
 
 `ErrorCode` and `Expected` are both `[[nodiscard]]` as types, so a call whose result is dropped is a warning wherever it is
@@ -157,8 +158,8 @@ Opal::Expected<Config, Opal::ErrorCode> LoadConfig(Opal::StringViewUtf8 path)
 They hide a `return`, so nothing is undone on the way out except what destructors undo. Write the `if` where the error has to be
 turned into another one, or where something has to be put back first.
 
-**A failure that means the caller broke a contract is not reported back.** Looking up a key with `GetValue` when the map does not hold
-it, indexing past the end of an array. `OPAL_VERIFY(condition, message)` checks such a contract in every build, and `OPAL_ASSERT`
+**A failure that means the caller broke a contract is not reported back.** Taking the value out of an `Expected` that holds an
+error, iterating a JSON value that is not an array. `OPAL_VERIFY(condition, message)` checks such a contract in every build, and `OPAL_ASSERT`
 is the same check in a debug build and nothing in a release one. The fix is in the calling code, not in a branch that handles
 it.
 
@@ -167,9 +168,9 @@ A check that fails writes a report, runs the contract violation handler and ends
 ```
 Opal contract violation: Index out of bounds
   condition: pos < m_size
-  at include/opal/container/string-view.h:110
+  at include/opal/container/string-view.h:115
   call stack:
-    #0 Opal::StringView<char, Opal::EncodingUtf8<char> >::operator[](unsigned long long) const + 0xc1 (/app/game+0x4a8d)
+    #0 Opal::StringView<char, Opal::EncodingUtf8<char> >::GetUnchecked(unsigned long long) const + 0xc1 (/app/game+0x4a8d)
     #1 /app/game+0x467d
     #2 main + 0xd2 (/app/game+0x492a)
 ```

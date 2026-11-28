@@ -85,8 +85,10 @@ public:
     bool IsCategoryRegistered(StringViewUtf8 category) const;
     /** Change the level of a registered category. A category that is not registered is a contract violation. */
     void SetCategoryLevel(StringViewUtf8 category, LogLevel level);
-    /** @return The level of a registered category. A category that is not registered is a contract violation. */
-    LogLevel GetCategoryLevel(StringViewUtf8 category) const;
+    /** @return The level of a category, or ErrorCode::KeyNotFound when it is not registered. */
+    [[nodiscard]] Expected<LogLevel, ErrorCode> GetCategoryLevel(StringViewUtf8 category) const;
+    /** @return The level of a category the caller knows is registered. Checked in a debug build only. */
+    LogLevel GetCategoryLevelUnchecked(StringViewUtf8 category) const;
 
     /**
      * Set what a written message looks like.
@@ -178,7 +180,7 @@ struct BoundedFormatIterator
     {
         if (*m_size < m_buffer->GetSize())
         {
-            m_buffer->At(*m_size) = static_cast<char8>(c);
+            m_buffer->GetUnchecked(*m_size) = static_cast<char8>(c);
             *m_size += 1;
         }
         return *this;
@@ -200,7 +202,8 @@ void Logger::Log(LogLevel level, StringViewUtf8 category, StringViewUtf8 fmt, Ar
     {
         return;
     }
-    if (IsCategoryRegistered(category) && level > GetCategoryLevel(category))
+    if (const Expected<LogLevel, ErrorCode> category_level = GetCategoryLevel(category);
+        category_level.HasValue() && level > category_level.GetValue())
     {
         return;
     }

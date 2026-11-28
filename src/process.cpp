@@ -63,7 +63,7 @@ bool HasSeparator(StringViewUtf8 path)
 {
     for (u64 i = 0; i < path.GetSize(); ++i)
     {
-        if (IsSeparator(path[i]))
+        if (IsSeparator(path.GetUnchecked(i)))
         {
             return true;
         }
@@ -76,7 +76,7 @@ bool HasExtension(StringViewUtf8 name)
 {
     for (u64 i = name.GetSize(); i > 0; --i)
     {
-        const char8 c = name[i - 1];
+        const char8 c = name.GetUnchecked(i - 1);
         if (c == '.')
         {
             return true;
@@ -109,7 +109,7 @@ StringViewUtf8 EntryName(StringViewUtf8 entry)
 {
     for (u64 i = 1; i < entry.GetSize(); ++i)
     {
-        if (entry[i] == '=')
+        if (entry.GetUnchecked(i) == '=')
         {
             return StringViewUtf8(entry.GetData(), i);
         }
@@ -128,12 +128,12 @@ bool NamesEqual(StringViewUtf8 a, StringViewUtf8 b)
 #if defined(OPAL_PLATFORM_WINDOWS)
         // Environment names are case-insensitive on Windows.
         const auto lower = [](char8 c) { return c >= 'A' && c <= 'Z' ? static_cast<char8>(c - 'A' + 'a') : c; };
-        if (lower(a[i]) != lower(b[i]))
+        if (lower(a.GetUnchecked(i)) != lower(b.GetUnchecked(i)))
         {
             return false;
         }
 #else
-        if (a[i] != b[i])
+        if (a.GetUnchecked(i) != b.GetUnchecked(i))
         {
             return false;
         }
@@ -257,7 +257,7 @@ ErrorCode AppendQuotedArgument(StringUtf8& command_line, StringViewUtf8 argument
     bool needs_quotes = argument.GetSize() == 0;
     for (u64 i = 0; i < argument.GetSize() && !needs_quotes; ++i)
     {
-        const char8 c = argument[i];
+        const char8 c = argument.GetUnchecked(i);
         needs_quotes = c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '"';
     }
     if (!needs_quotes)
@@ -268,7 +268,7 @@ ErrorCode AppendQuotedArgument(StringUtf8& command_line, StringViewUtf8 argument
     u64 backslashes = 0;
     for (u64 i = 0; i < argument.GetSize() && err == ErrorCode::Success; ++i)
     {
-        const char8 c = argument[i];
+        const char8 c = argument.GetUnchecked(i);
         if (c == '\\')
         {
             ++backslashes;
@@ -496,7 +496,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::LocateExecutable(StringV
     while (start <= search_path.GetSize())
     {
         u64 end = start;
-        while (end < search_path.GetSize() && search_path[end] != k_path_list_separator)
+        while (end < search_path.GetSize() && search_path.GetUnchecked(end) != k_path_list_separator)
         {
             ++end;
         }
@@ -1133,8 +1133,8 @@ void ListProcesses(DynamicArray<pid_t>& pids, DynamicArray<pid_t>& parents)
     }
     for (u64 i = 0; i < size / sizeof(kinfo_proc); ++i)
     {
-        if (pids.PushBack(processes[i].kp_proc.p_pid) != ErrorCode::Success ||
-            parents.PushBack(processes[i].kp_eproc.e_ppid) != ErrorCode::Success)
+        if (pids.PushBack(processes.GetUnchecked(i).kp_proc.p_pid) != ErrorCode::Success ||
+            parents.PushBack(processes.GetUnchecked(i).kp_eproc.e_ppid) != ErrorCode::Success)
         {
             return;
         }
@@ -1196,7 +1196,8 @@ void CollectDescendants(DynamicArray<pid_t>& tree)
         grew = false;
         for (u64 i = 0; i < pids.GetSize(); ++i)
         {
-            if (Contains(tree, parents[i]) && !Contains(tree, pids[i]) && tree.PushBack(pids[i]) == ErrorCode::Success)
+            if (Contains(tree, parents.GetUnchecked(i)) && !Contains(tree, pids.GetUnchecked(i)) &&
+                tree.PushBack(pids.GetUnchecked(i)) == ErrorCode::Success)
             {
                 grew = true;
             }

@@ -200,7 +200,7 @@ TEST_CASE("CPU topology reports the L3 caches the cores share", "[Thread]")
     u64 seen = 0;
     for (u64 i = 0; i < info.l3_domains.GetSize(); ++i)
     {
-        const CacheDomainInfo& domain = info.l3_domains[i];
+        const CacheDomainInfo& domain = *info.l3_domains[i];
         CHECK(domain.id == i);
         CHECK(domain.logical_cores.GetSetBitCount() > 0);
         for (const u32 core : domain.logical_cores)
@@ -210,7 +210,7 @@ TEST_CASE("CPU topology reports the L3 caches the cores share", "[Thread]")
         }
         if (i > 0)
         {
-            CHECK(info.l3_domains[i - 1].logical_cores.GetLowestSetBitIndex() < domain.logical_cores.GetLowestSetBitIndex());
+            CHECK(info.l3_domains[i - 1]->logical_cores.GetLowestSetBitIndex() < domain.logical_cores.GetLowestSetBitIndex());
         }
     }
     for (const PhysicalCoreInfo& core : info.physical_processors)
@@ -221,7 +221,7 @@ TEST_CASE("CPU topology reports the L3 caches the cores share", "[Thread]")
             continue;
         }
         REQUIRE(core.l3_domain < info.l3_domains.GetSize());
-        const CacheDomainInfo& domain = info.l3_domains[core.l3_domain];
+        const CacheDomainInfo& domain = *info.l3_domains[core.l3_domain];
         for (const u32 logical : core.logical_cores)
         {
             bool is_in_domain = false;
@@ -274,7 +274,7 @@ TEST_CASE("SPSC queue basic Push and Pop", "[Thread]")
             size_t count = 0;
             while (count < k_capacity)
             {
-                const i64 value = in_data[count];
+                const i64 value = *in_data[count];
                 const i64 queued_value = in_queue.Pop();
                 out_mismatches += queued_value == value ? 0 : 1;
                 count++;
@@ -310,7 +310,7 @@ TEST_CASE("SPSC queue TryPush", "[Thread]")
             size_t count = 0;
             while (count < k_capacity)
             {
-                const i64 value = in_data[count];
+                const i64 value = *in_data[count];
                 i64 queued_value;
                 while (!in_queue.TryPop(queued_value))
                 {
@@ -372,7 +372,7 @@ TEST_CASE("SPSC queue Push with move", "[Thread]")
             size_t count = 0;
             while (count < k_capacity)
             {
-                const Data& value = in_data[count];
+                const Data& value = *in_data[count];
                 const Data queued_value = in_queue.Pop();
                 out_mismatches += queued_value.value == value.value ? 0 : 1;
                 count++;
@@ -564,7 +564,7 @@ TEST_CASE("SPSC queue basic Push and Pop with spin wait", "[Thread]")
             size_t count = 0;
             while (count < k_capacity)
             {
-                const i64 value = in_data[count];
+                const i64 value = *in_data[count];
                 const i64 queued_value = in_queue.Pop();
                 out_mismatches += queued_value == value ? 0 : 1;
                 count++;
@@ -1218,7 +1218,7 @@ void TransferThroughMPMC(size_t capacity)
                     OPAL_VERIFY(out->PushBack(result.GetValue()) == ErrorCode::Success, "Cannot fail in this test");
                 }
             },
-            channel.receiver.Clone(), r % 2 == 1, Ref(received[r]));
+            channel.receiver.Clone(), r % 2 == 1, Ref(*received[r]));
         REQUIRE(threads.PushBack(thread) == ErrorCode::Success);
     }
     for (const ThreadHandle& t : threads)
@@ -1237,7 +1237,7 @@ void TransferThroughMPMC(size_t capacity)
                 out_of_range++;
                 continue;
             }
-            seen[static_cast<u64>(value)]++;
+            seen[static_cast<u64>(value)].GetValue()++;
         }
     }
     i32 not_once = 0;
@@ -1436,12 +1436,12 @@ void TransferThroughMPSC(size_t capacity)
         }
         use_try = !use_try;
         const u64 producer = static_cast<u64>(value / k_items_per_producer);
-        if (value < 0 || producer >= k_producer_count || value % k_items_per_producer != next[producer])
+        if (value < 0 || producer >= k_producer_count || value % k_items_per_producer != *next[producer])
         {
             out_of_order++;
             continue;
         }
-        next[producer]++;
+        next[producer].GetValue()++;
     }
     for (const ThreadHandle& t : threads)
     {
@@ -2139,7 +2139,7 @@ TEST_CASE("ReadWriteMutex reads what was written", "[Thread]")
     }
     ReadGuard<DynamicArray<i32>> reader = mutex.LockRead();
     REQUIRE(reader->GetSize() == 2);
-    REQUIRE((*reader)[1] == 2);
+    REQUIRE((*reader)[1].GetValue() == 2);
 }
 
 TEST_CASE("ReadWriteMutex lets readers in together and keeps a writer out", "[Thread]")
@@ -2430,10 +2430,10 @@ void CheckParallelForVisitsEachIndexOnce(ThreadPool& pool, u64 begin, u64 end, u
 {
     const u64 count = end > begin ? end - begin : 0;
     DynamicArray<std::atomic<i32>> visits = DynamicArray<std::atomic<i32>>::Create(count).GetValue();
-    ParallelFor(pool, begin, end, grain_size, [&visits, begin](u64 index) { visits[index - begin].fetch_add(1); });
+    ParallelFor(pool, begin, end, grain_size, [&visits, begin](u64 index) { visits[index - begin]->fetch_add(1); });
     for (u64 i = 0; i < count; ++i)
     {
-        REQUIRE(visits[i].load() == 1);
+        REQUIRE(visits[i]->load() == 1);
     }
 }
 

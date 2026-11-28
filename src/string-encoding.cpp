@@ -55,7 +55,7 @@ Opal::ErrorCode Opal::Impl::EncodeSingleByte(const HighHalfTable& table, uchar32
     {
         return ErrorCode::InvalidArgument;
     }
-    output[0] = static_cast<char8>(static_cast<u8>(byte));
+    output.GetUnchecked(0) = static_cast<char8>(static_cast<u8>(byte));
     output = ArrayView<char8>(output.begin() + 1, output.end());
     return ErrorCode::Success;
 }
@@ -66,7 +66,7 @@ Opal::ErrorCode Opal::Impl::DecodeSingleByte(const HighHalfTable& table, ArrayVi
     {
         return ErrorCode::EndOfString;
     }
-    const u8 byte = static_cast<u8>(input[0]);
+    const u8 byte = static_cast<u8>(input.GetUnchecked(0));
     const uchar32 code_point = byte < 0x80 ? byte : table[byte - 0x80];
     if (byte >= 0x80 && code_point == 0)
     {

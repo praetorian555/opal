@@ -86,7 +86,7 @@ E TakeTryError(const Expected<T, E>& result)
  * error; otherwise move its value into what the first argument declares or names.
  *
  *     OPAL_TRY_LET(StringUtf8 text, ReadFileAsString(path));   // declares text
- *     OPAL_TRY_LET(T& element, values.TryAt(index));           // binds a reference
+ *     OPAL_TRY_LET(T& element, values[index]);                // binds a reference
  *     OPAL_TRY_LET(config.name, ParseName(view));              // assigns to something that exists
  *
  * The expression has to be a temporary: to take the value out of an Expected that has a name, pass Move(name). This expands

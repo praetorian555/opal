@@ -212,8 +212,8 @@ TEST_CASE("Process captures large output on both streams", "[Process]")
     REQUIRE(result.exit_code == 0);
     REQUIRE(result.stdout_text.GetSize() == 4194304);
     REQUIRE(result.stderr_text.GetSize() == 3145728);
-    REQUIRE(result.stdout_text[0] == 'o');
-    REQUIRE(result.stderr_text[result.stderr_text.GetSize() - 1] == 'e');
+    REQUIRE(*result.stdout_text[0] == 'o');
+    REQUIRE(*result.stderr_text[result.stderr_text.GetSize() - 1] == 'e');
 }
 
 TEST_CASE("Process output modes", "[Process]")

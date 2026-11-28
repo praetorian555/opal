@@ -213,7 +213,7 @@ Opal::ErrorCode CLASS_HEADER::EncodeOne(typename CLASS_HEADER::CodePointType in_
         {
             return ErrorCode::InsufficientSpace;
         }
-        output[0] = static_cast<CodeUnitType>(in_code_point);
+        output.GetUnchecked(0) = static_cast<CodeUnitType>(in_code_point);
         output = ArrayView<CodeUnitT>(out_begin + 1, out_end);
         return ErrorCode::Success;
     }
@@ -223,8 +223,8 @@ Opal::ErrorCode CLASS_HEADER::EncodeOne(typename CLASS_HEADER::CodePointType in_
         {
             return ErrorCode::InsufficientSpace;
         }
-        output[0] = static_cast<CodeUnitType>(0xC0 | ((in_code_point >> 6) & 0x1F));
-        output[1] = static_cast<CodeUnitType>(0x80 | (in_code_point & 0x3F));
+        output.GetUnchecked(0) = static_cast<CodeUnitType>(0xC0 | ((in_code_point >> 6) & 0x1F));
+        output.GetUnchecked(1) = static_cast<CodeUnitType>(0x80 | (in_code_point & 0x3F));
         output = ArrayView<CodeUnitT>(out_begin + 2, out_end);
         return ErrorCode::Success;
     }
@@ -238,9 +238,9 @@ Opal::ErrorCode CLASS_HEADER::EncodeOne(typename CLASS_HEADER::CodePointType in_
         {
             return ErrorCode::InsufficientSpace;
         }
-        output[0] = static_cast<CodeUnitType>(0xE0 | ((in_code_point >> 12) & 0x0F));
-        output[1] = static_cast<CodeUnitType>(0x80 | ((in_code_point >> 6) & 0x3F));
-        output[2] = static_cast<CodeUnitType>(0x80 | (in_code_point & 0x3F));
+        output.GetUnchecked(0) = static_cast<CodeUnitType>(0xE0 | ((in_code_point >> 12) & 0x0F));
+        output.GetUnchecked(1) = static_cast<CodeUnitType>(0x80 | ((in_code_point >> 6) & 0x3F));
+        output.GetUnchecked(2) = static_cast<CodeUnitType>(0x80 | (in_code_point & 0x3F));
         output = ArrayView<CodeUnitT>(out_begin + 3, out_end);
         return ErrorCode::Success;
     }
@@ -250,10 +250,10 @@ Opal::ErrorCode CLASS_HEADER::EncodeOne(typename CLASS_HEADER::CodePointType in_
         {
             return ErrorCode::InsufficientSpace;
         }
-        output[0] = static_cast<CodeUnitType>(0xF0 | ((in_code_point >> 18) & 0x07));
-        output[1] = static_cast<CodeUnitType>(0x80 | ((in_code_point >> 12) & 0x3F));
-        output[2] = static_cast<CodeUnitType>(0x80 | ((in_code_point >> 6) & 0x3F));
-        output[3] = static_cast<CodeUnitType>(0x80 | (in_code_point & 0x3F));
+        output.GetUnchecked(0) = static_cast<CodeUnitType>(0xF0 | ((in_code_point >> 18) & 0x07));
+        output.GetUnchecked(1) = static_cast<CodeUnitType>(0x80 | ((in_code_point >> 12) & 0x3F));
+        output.GetUnchecked(2) = static_cast<CodeUnitType>(0x80 | ((in_code_point >> 6) & 0x3F));
+        output.GetUnchecked(3) = static_cast<CodeUnitType>(0x80 | (in_code_point & 0x3F));
         output = ArrayView<CodeUnitT>(out_begin + 4, out_end);
         return ErrorCode::Success;
     }
@@ -270,7 +270,7 @@ Opal::ErrorCode CLASS_HEADER::DecodeOne(ArrayView<const CodeUnitT>& input, CodeP
     {
         return ErrorCode::EndOfString;
     }
-    const u8 lead = static_cast<u8>(input[0]);
+    const u8 lead = static_cast<u8>(input.GetUnchecked(0));
     if (lead < 0x80)
     {
         out_code_point = static_cast<CodePointType>(lead);
@@ -305,7 +305,7 @@ Opal::ErrorCode CLASS_HEADER::DecodeOne(ArrayView<const CodeUnitT>& input, CodeP
     const i64 available = in_size < length ? static_cast<i64>(in_size) : length;
     for (i64 i = 1; i < available; ++i)
     {
-        const u8 next = static_cast<u8>(input[static_cast<u64>(i)]);
+        const u8 next = static_cast<u8>(input.GetUnchecked(static_cast<u64>(i)));
         if ((next & 0xC0) != 0x80)
         {
             return ErrorCode::InvalidArgument;
@@ -338,7 +338,7 @@ Opal::ErrorCode CLASS_HEADER::EncodeOne(typename CLASS_HEADER::CodePointType in_
     {
         return ErrorCode::InsufficientSpace;
     }
-    output[0] = static_cast<CodeUnitT>(in_code_point);
+    output.GetUnchecked(0) = static_cast<CodeUnitT>(in_code_point);
     output = ArrayView<CodeUnitT>(output.begin() + 1, output.end());
     return ErrorCode::Success;
 }
@@ -350,7 +350,7 @@ Opal::ErrorCode CLASS_HEADER::DecodeOne(ArrayView<const CodeUnitT>& input, CodeP
     {
         return ErrorCode::EndOfString;
     }
-    out_code_point = static_cast<CodePointType>(input[0]);
+    out_code_point = static_cast<CodePointType>(input.GetUnchecked(0));
     input = ArrayView<const CodeUnitT>(input.begin() + 1, input.end());
     return ErrorCode::Success;
 }
@@ -375,7 +375,7 @@ Opal::ErrorCode CLASS_HEADER::EncodeOne(typename CLASS_HEADER::CodePointType in_
             // Surrogate values are not valid Unicode code points
             return ErrorCode::InvalidArgument;
         }
-        output[0] = static_cast<CodeUnitT>(in_code_point);
+        output.GetUnchecked(0) = static_cast<CodeUnitT>(in_code_point);
         output = ArrayView<CodeUnitT>(output.begin() + 1, output.end());
         return ErrorCode::Success;
     }
@@ -388,8 +388,8 @@ Opal::ErrorCode CLASS_HEADER::EncodeOne(typename CLASS_HEADER::CodePointType in_
         const CodePointType code = in_code_point - 0x10000;
         const CodeUnitT high_surrogate = static_cast<CodeUnitT>((code >> 10) + 0xD800);
         const CodeUnitT low_surrogate = static_cast<CodeUnitT>((code & 0x3FF) + 0xDC00);
-        output[0] = high_surrogate;
-        output[1] = low_surrogate;
+        output.GetUnchecked(0) = high_surrogate;
+        output.GetUnchecked(1) = low_surrogate;
         output = ArrayView<CodeUnitT>(output.begin() + 2, output.end());
         return ErrorCode::Success;
     }
@@ -403,7 +403,7 @@ Opal::ErrorCode CLASS_HEADER::DecodeOne(ArrayView<const CodeUnitT>& input, CodeP
     {
         return ErrorCode::EndOfString;
     }
-    const CodePointType unit = static_cast<CodePointType>(input[0]) & 0xFFFF;
+    const CodePointType unit = static_cast<CodePointType>(input.GetUnchecked(0)) & 0xFFFF;
     if (unit < 0xD800 || unit > 0xDFFF)
     {
         out_code_point = unit;
@@ -416,7 +416,7 @@ Opal::ErrorCode CLASS_HEADER::DecodeOne(ArrayView<const CodeUnitT>& input, CodeP
         {
             return ErrorCode::IncompleteSequence;
         }
-        const CodePointType low = static_cast<CodePointType>(input[1]) & 0xFFFF;
+        const CodePointType low = static_cast<CodePointType>(input.GetUnchecked(1)) & 0xFFFF;
         if (low >= 0xDC00 && low <= 0xDFFF)
         {
             out_code_point = ((unit - 0xD800) << 10) + (low - 0xDC00) + 0x10000;

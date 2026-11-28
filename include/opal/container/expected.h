@@ -118,7 +118,8 @@ class [[nodiscard]] Expected<T&, E>
 public:
     Expected() = delete;
     explicit(!Impl::k_is_expected_unambiguous_value<T&, E>) Expected(T& value);
-    explicit(!Impl::k_is_expected_unambiguous_value<T&, E>) Expected(E error);
+    explicit(!Impl::k_is_expected_unambiguous_value<T&, E>) Expected(E error)
+        requires(!SameAs<std::remove_const_t<T>, E>);
     template <typename G>
         requires std::is_constructible_v<E, G>
     Expected(Unexpected<G> error);
@@ -214,7 +215,9 @@ Opal::Expected<T&, E>::Expected(T& value) : m_value(&value), m_has_value(true)
 }
 
 template <typename T, typename E>
-Opal::Expected<T&, E>::Expected(E error) : m_error(std::move(error)), m_has_value(false)
+Opal::Expected<T&, E>::Expected(E error)
+    requires(!SameAs<std::remove_const_t<T>, E>)
+    : m_error(std::move(error)), m_has_value(false)
 {
 }
 

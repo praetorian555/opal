@@ -50,10 +50,10 @@ TEST_CASE("Swap", "[common]")
         DynamicArray<u32> a = DynamicArray<u32>::Create({1, 2}).GetValue();
         DynamicArray<u32> b = DynamicArray<u32>::Create({3, 4}).GetValue();
         Opal::Swap(a, b);
-        REQUIRE(a[0] == 3);
-        REQUIRE(a[1] == 4);
-        REQUIRE(b[0] == 1);
-        REQUIRE(b[1] == 2);
+        REQUIRE(*a[0] == 3);
+        REQUIRE(*a[1] == 4);
+        REQUIRE(*b[0] == 1);
+        REQUIRE(*b[1] == 2);
     }
 }
 
@@ -174,8 +174,8 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         CountedAllocator enough(k_blocks_for_all);
         auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
-        REQUIRE(clone.GetValue()[2] == source[2]);
-        REQUIRE(&clone.GetValue()[2].GetAllocator() == &enough);
+        REQUIRE(*clone.GetValue()[2] == *source[2]);
+        REQUIRE(&clone.GetValue()[2]->GetAllocator() == &enough);
     }
     SECTION("Deque")
     {
@@ -209,7 +209,7 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         CountedAllocator enough(k_blocks_for_all);
         auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
-        REQUIRE(clone.GetValue().GetValue(StringUtf8::Create(k_long_strings[2]).GetValue()) == 2);
+        REQUIRE(*clone.GetValue().GetValue(StringUtf8::Create(k_long_strings[2]).GetValue()) == 2);
     }
     SECTION("HashSet")
     {
@@ -252,7 +252,7 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         InPlaceArray<StringUtf8, 3> source;
         for (u64 i = 0; i < 3; i++)
         {
-            source[i] = StringUtf8::Create(k_long_strings[i]).GetValue();
+            *source[i] = StringUtf8::Create(k_long_strings[i]).GetValue();
         }
 
         // An InPlaceArray holds its elements itself, so only the elements allocate.
@@ -264,7 +264,7 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         CountedAllocator enough(3);
         auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
-        REQUIRE(clone.GetValue()[2] == source[2]);
+        REQUIRE(*clone.GetValue()[2] == *source[2]);
     }
     SECTION("Variant")
     {
@@ -279,12 +279,12 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         CountedAllocator enough(1);
         auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
-        REQUIRE(clone.GetValue().Get<StringUtf8>() == source.Get<StringUtf8>());
+        REQUIRE(*clone.GetValue().Get<StringUtf8>() == *source.Get<StringUtf8>());
 
         Variant<i32, StringUtf8> number(7);
         auto number_clone = number.Clone(&starved);
         REQUIRE(number_clone.HasValue());
-        REQUIRE(number_clone.GetValue().Get<i32>() == 7);
+        REQUIRE(*number_clone.GetValue().Get<i32>() == 7);
     }
     SECTION("ClonableBase")
     {

@@ -646,9 +646,9 @@ TEST_CASE("FixedPoint as a hash map key", "[math][fixed-point]")
     CHECK(map.Contains(Q16(1.5)));
     CHECK(map.Contains(Q16(-2.25)));
     CHECK_FALSE(map.Contains(Q16(3)));
-    CHECK(map.GetValue(Q16(1.5)) == 10);
-    CHECK(map.GetValue(Q16(-2.25)) == 20);
+    CHECK(*map.GetValue(Q16(1.5)) == 10);
+    CHECK(*map.GetValue(Q16(-2.25)) == 20);
 
     // Equal keys have to hash the same however they were built.
-    CHECK(map.GetValue(Q16(3) / Q16(2)) == 10);
+    CHECK(*map.GetValue(Q16(3) / Q16(2)) == 10);
 }

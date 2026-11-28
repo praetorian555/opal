@@ -32,32 +32,32 @@ TEST_CASE("MakeBool creates bool value", "[JsonValue]")
 {
     JsonValue value_true = JsonValue::MakeBool(true);
     REQUIRE(value_true.IsBool());
-    REQUIRE(value_true.GetBool() == true);
+    REQUIRE(*value_true.GetBool() == true);
 
     JsonValue value_false = JsonValue::MakeBool(false);
     REQUIRE(value_false.IsBool());
-    REQUIRE(value_false.GetBool() == false);
+    REQUIRE(*value_false.GetBool() == false);
 }
 
 TEST_CASE("MakeNumber creates number value from f64", "[JsonValue]")
 {
     JsonValue value = JsonValue::MakeNumber(3.14);
     REQUIRE(value.IsNumber());
-    REQUIRE(value.GetNumber() == Catch::Approx(3.14));
+    REQUIRE(*value.GetNumber() == Catch::Approx(3.14));
 }
 
 TEST_CASE("MakeNumber creates number value from integer", "[JsonValue]")
 {
     JsonValue value = JsonValue::MakeNumber(42);
     REQUIRE(value.IsNumber());
-    REQUIRE(value.GetNumberAs<i32>() == 42);
+    REQUIRE(*value.GetNumberAs<i32>() == 42);
 }
 
 TEST_CASE("MakeNumber creates number value from negative integer", "[JsonValue]")
 {
     JsonValue value = JsonValue::MakeNumber(-7);
     REQUIRE(value.IsNumber());
-    REQUIRE(value.GetNumberAs<i32>() == -7);
+    REQUIRE(*value.GetNumberAs<i32>() == -7);
 }
 
 TEST_CASE("MakeString creates string value", "[JsonValue]")
@@ -65,7 +65,7 @@ TEST_CASE("MakeString creates string value", "[JsonValue]")
     StringUtf8 str("hello");
     JsonValue value = JsonValue::MakeString(str);
     REQUIRE(value.IsString());
-    REQUIRE(value.GetString() == StringViewUtf8("hello"));
+    REQUIRE(*value.GetString() == StringViewUtf8("hello"));
 }
 
 TEST_CASE("MakeArray creates empty array", "[JsonValue]")
@@ -110,9 +110,9 @@ TEST_CASE("PushBack adds elements to array", "[JsonValue]")
     REQUIRE(arr.PushBack(JsonValue::MakeNumber(3)) == ErrorCode::Success);
 
     REQUIRE(arr.GetSize() == 3);
-    REQUIRE(arr[0].GetNumberAs<i32>() == 1);
-    REQUIRE(arr[1].GetNumberAs<i32>() == 2);
-    REQUIRE(arr[2].GetNumberAs<i32>() == 3);
+    REQUIRE(*arr[0]->GetNumberAs<i32>() == 1);
+    REQUIRE(*arr[1]->GetNumberAs<i32>() == 2);
+    REQUIRE(*arr[2]->GetNumberAs<i32>() == 3);
 }
 
 TEST_CASE("PushBack on non-array is a contract violation", "[JsonValue]")
@@ -132,8 +132,8 @@ TEST_CASE("Insert adds key-value pairs to object", "[JsonValue]")
     REQUIRE(obj.Insert(key_score, JsonValue::MakeNumber(100)) == ErrorCode::Success);
 
     REQUIRE(obj.GetSize() == 2);
-    REQUIRE(obj[StringViewUtf8("name")].GetString() == StringViewUtf8("Alice"));
-    REQUIRE(obj[StringViewUtf8("score")].GetNumberAs<i32>() == 100);
+    REQUIRE(*obj[StringViewUtf8("name")]->GetString() == StringViewUtf8("Alice"));
+    REQUIRE(*obj[StringViewUtf8("score")]->GetNumberAs<i32>() == 100);
 }
 
 TEST_CASE("Insert on non-object is a contract violation", "[JsonValue]")
@@ -157,11 +157,11 @@ TEST_CASE("Build nested array", "[JsonValue]")
     REQUIRE(outer.PushBack(JsonValue::MakeNumber(3)) == ErrorCode::Success);
 
     REQUIRE(outer.GetSize() == 2);
-    REQUIRE(outer[0].IsArray());
-    REQUIRE(outer[0].GetSize() == 2);
-    REQUIRE(outer[0][0].GetNumberAs<i32>() == 1);
-    REQUIRE(outer[0][1].GetNumberAs<i32>() == 2);
-    REQUIRE(outer[1].GetNumberAs<i32>() == 3);
+    REQUIRE(outer[0]->IsArray());
+    REQUIRE(outer[0]->GetSize() == 2);
+    REQUIRE(*outer[0].GetValue()[0]->GetNumberAs<i32>() == 1);
+    REQUIRE(*outer[0].GetValue()[1]->GetNumberAs<i32>() == 2);
+    REQUIRE(*outer[1]->GetNumberAs<i32>() == 3);
 }
 
 TEST_CASE("Build object with nested array", "[JsonValue]")
@@ -178,10 +178,10 @@ TEST_CASE("Build object with nested array", "[JsonValue]")
     REQUIRE(obj.Insert(key_name, JsonValue::MakeString(name_value)) == ErrorCode::Success);
     REQUIRE(obj.Insert(key_scores, std::move(scores)) == ErrorCode::Success);
 
-    REQUIRE(obj[StringViewUtf8("name")].GetString() == StringViewUtf8("Bob"));
-    REQUIRE(obj[StringViewUtf8("scores")].GetSize() == 2);
-    REQUIRE(obj[StringViewUtf8("scores")][0].GetNumberAs<i32>() == 90);
-    REQUIRE(obj[StringViewUtf8("scores")][1].GetNumberAs<i32>() == 85);
+    REQUIRE(*obj[StringViewUtf8("name")]->GetString() == StringViewUtf8("Bob"));
+    REQUIRE(obj[StringViewUtf8("scores")]->GetSize() == 2);
+    REQUIRE(*obj[StringViewUtf8("scores")].GetValue()[0]->GetNumberAs<i32>() == 90);
+    REQUIRE(*obj[StringViewUtf8("scores")].GetValue()[1]->GetNumberAs<i32>() == 85);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -240,7 +240,7 @@ TEST_CASE("MakeNumber from integer stores as i64", "[JsonValue]")
     JsonValue value = JsonValue::MakeNumber(42);
     REQUIRE(value.IsNumber());
     REQUIRE(value.IsIntegerNumber());
-    REQUIRE(value.GetIntegerNumber() == 42);
+    REQUIRE(*value.GetIntegerNumber() == 42);
     REQUIRE(value.GetType() == JsonType::Number);
 }
 
@@ -248,7 +248,7 @@ TEST_CASE("MakeNumber from i64 stores as i64", "[JsonValue]")
 {
     JsonValue value = JsonValue::MakeNumber(9007199254740993LL);
     REQUIRE(value.IsIntegerNumber());
-    REQUIRE(value.GetIntegerNumber() == 9007199254740993LL);
+    REQUIRE(*value.GetIntegerNumber() == 9007199254740993LL);
 }
 
 TEST_CASE("MakeNumber from f64 stores as f64", "[JsonValue]")
@@ -261,11 +261,11 @@ TEST_CASE("MakeNumber from f64 stores as f64", "[JsonValue]")
 TEST_CASE("GetNumber on i64 converts to f64", "[JsonValue]")
 {
     JsonValue value = JsonValue::MakeNumber(42);
-    REQUIRE(value.GetNumber() == 42.0);
+    REQUIRE(*value.GetNumber() == 42.0);
 }
 
 TEST_CASE("GetNumberAs from i64 narrows directly", "[JsonValue]")
 {
     JsonValue value = JsonValue::MakeNumber(9007199254740993LL);
-    REQUIRE(value.GetNumberAs<i64>() == 9007199254740993LL);
+    REQUIRE(*value.GetNumberAs<i64>() == 9007199254740993LL);
 }

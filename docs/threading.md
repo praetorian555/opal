@@ -144,7 +144,7 @@ if (cpu_info.HasValue())
     const Opal::CpuInfo& info = cpu_info.GetValue();
     for (Opal::u64 i = 0; i < info.physical_processors.GetSize(); ++i)
     {
-        const Opal::PhysicalCoreInfo& core = info.physical_processors[i];
+        const Opal::PhysicalCoreInfo& core = info.physical_processors.GetUnchecked(i);
         // core.id               - Physical core index
         // core.is_hyperthreaded  - true if SMT is enabled on this core
         // core.logical_cores     - BitMask<u64> of assigned logical core indices
@@ -152,7 +152,7 @@ if (cpu_info.HasValue())
     }
     for (Opal::u64 i = 0; i < info.l3_domains.GetSize(); ++i)
     {
-        const Opal::CacheDomainInfo& domain = info.l3_domains[i];
+        const Opal::CacheDomainInfo& domain = info.l3_domains.GetUnchecked(i);
         // domain.logical_cores   - Logical cores sharing this L3
         // domain.size_bytes      - Its size, 0 if not reported
     }
@@ -834,7 +834,7 @@ returned.
 ```cpp
 Opal::ParallelFor(pool, 0, particles.GetSize(), 256, [&particles, dt](Opal::u64 i)
 {
-    particles[i].Integrate(dt);
+    particles.GetUnchecked(i).Integrate(dt);
 });
 ```
 

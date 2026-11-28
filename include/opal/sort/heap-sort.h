@@ -16,15 +16,15 @@ void HeapSortSink(ArrayView<T>& array, u64 k, u64 size)
     while (2 * k <= size)
     {
         u64 j = 2 * k;
-        if (j < size && array.At(j - 1) < array.At(j))
+        if (j < size && array.GetUnchecked(j - 1) < array.GetUnchecked(j))
         {
             ++j;
         }
-        if (!(array.At(k - 1) < array.At(j - 1)))
+        if (!(array.GetUnchecked(k - 1) < array.GetUnchecked(j - 1)))
         {
             break;
         }
-        Swap(array.At(k - 1), array.At(j - 1));
+        Swap(array.GetUnchecked(k - 1), array.GetUnchecked(j - 1));
         k = j;
     }
 }
@@ -54,7 +54,7 @@ void HeapSort(ArrayView<T>& in_out_values)
     u64 k = size;
     while (k > 1)
     {
-        Swap(in_out_values.At(0), in_out_values.At(k - 1));
+        Swap(in_out_values.GetUnchecked(0), in_out_values.GetUnchecked(k - 1));
         --k;
         Impl::HeapSortSink(in_out_values, 1, k);
     }

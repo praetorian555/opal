@@ -197,30 +197,20 @@ public:
     [[nodiscard]] bool empty() const { return m_size == 0; }
 
     /**
-     * Get a reference to the element at the specified index. No index bounds checking outside of debug builds.
-     * @param index Index of the element.
+     * Get the element at an index the caller knows is in range. Checked in a debug build only.
+     * @param index Index of the element. Must be below GetSize().
      * @return Reference to the element.
      */
-    reference At(size_type index);
-    [[nodiscard]] const_reference At(size_type index) const;
+    reference GetUnchecked(size_type index);
+    const_reference GetUnchecked(size_type index) const;
 
     /**
-     * Get a reference to the element at the specified index.
+     * Get the element at an index.
      * @param index Index of the element.
-     * @return Reference to the element.
-     * @note An out of range index is a caller mistake, not a runtime outcome: the check runs in every build and ends the program
-     *       through the contract violation handler. Use TryAt when the index is not known to be in range.
+     * @return Reference to the element, or ErrorCode::OutOfBounds when the index is not below GetSize().
      */
-    reference operator[](size_type index);
-    const_reference operator[](size_type index) const;
-
-    /**
-     * Get a reference to the element at the specified index, for callers that did not check the size first.
-     * @param index Index of the element.
-     * @return Reference to the element, or ErrorCode::OutOfBounds.
-     */
-    [[nodiscard]] Expected<T&, ErrorCode> TryAt(size_type index);
-    [[nodiscard]] Expected<const T&, ErrorCode> TryAt(size_type index) const;
+    [[nodiscard]] Expected<T&, ErrorCode> operator[](size_type index);
+    [[nodiscard]] Expected<const T&, ErrorCode> operator[](size_type index) const;
 
     /**
      * Get a reference to the first element.
@@ -422,49 +412,35 @@ bool CLASS_HEADER::operator==(const ArrayView& other) const
 }
 
 TEMPLATE_HEADER
-typename CLASS_HEADER::reference CLASS_HEADER::At(size_type index)
+typename CLASS_HEADER::reference CLASS_HEADER::GetUnchecked(size_type index)
 {
     OPAL_ASSERT(index < m_size, "Index out of bounds");
     return m_data[index];
 }
 
 TEMPLATE_HEADER
-typename CLASS_HEADER::const_reference CLASS_HEADER::At(size_type index) const
+typename CLASS_HEADER::const_reference CLASS_HEADER::GetUnchecked(size_type index) const
 {
     OPAL_ASSERT(index < m_size, "Index out of bounds");
     return m_data[index];
 }
 
 TEMPLATE_HEADER
-typename CLASS_HEADER::reference CLASS_HEADER::operator[](size_type index)
-{
-    OPAL_VERIFY(index < m_size, "Index out of bounds");
-    return m_data[index];
-}
-
-TEMPLATE_HEADER
-typename CLASS_HEADER::const_reference CLASS_HEADER::operator[](size_type index) const
-{
-    OPAL_VERIFY(index < m_size, "Index out of bounds");
-    return m_data[index];
-}
-
-TEMPLATE_HEADER
-Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::TryAt(size_type index)
+Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::operator[](size_type index)
 {
     if (index >= m_size) [[unlikely]]
     {
-        return Expected<T&, ErrorCode>(ErrorCode::OutOfBounds);
+        return Expected<T&, ErrorCode>(Unexpected(ErrorCode::OutOfBounds));
     }
     return Expected<T&, ErrorCode>(m_data[index]);
 }
 
 TEMPLATE_HEADER
-Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::TryAt(size_type index) const
+Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::operator[](size_type index) const
 {
     if (index >= m_size) [[unlikely]]
     {
-        return Expected<const T&, ErrorCode>(ErrorCode::OutOfBounds);
+        return Expected<const T&, ErrorCode>(Unexpected(ErrorCode::OutOfBounds));
     }
     return Expected<const T&, ErrorCode>(m_data[index]);
 }
@@ -474,7 +450,7 @@ Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::Front()
 {
     if (m_size == 0)
     {
-        return Expected<T&, ErrorCode>(ErrorCode::OutOfBounds);
+        return Expected<T&, ErrorCode>(Unexpected(ErrorCode::OutOfBounds));
     }
     return Expected<T&, ErrorCode>(m_data[0]);
 }
@@ -484,7 +460,7 @@ Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::Front() const
 {
     if (m_size == 0)
     {
-        return Expected<const T&, ErrorCode>(ErrorCode::OutOfBounds);
+        return Expected<const T&, ErrorCode>(Unexpected(ErrorCode::OutOfBounds));
     }
     return Expected<const T&, ErrorCode>(m_data[0]);
 }
@@ -494,7 +470,7 @@ Opal::Expected<T&, Opal::ErrorCode> CLASS_HEADER::Back()
 {
     if (m_size == 0)
     {
-        return Expected<T&, ErrorCode>(ErrorCode::OutOfBounds);
+        return Expected<T&, ErrorCode>(Unexpected(ErrorCode::OutOfBounds));
     }
     return Expected<T&, ErrorCode>(m_data[m_size - 1]);
 }
@@ -504,7 +480,7 @@ Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::Back() const
 {
     if (m_size == 0)
     {
-        return Expected<const T&, ErrorCode>(ErrorCode::OutOfBounds);
+        return Expected<const T&, ErrorCode>(Unexpected(ErrorCode::OutOfBounds));
     }
     return Expected<const T&, ErrorCode>(m_data[m_size - 1]);
 }

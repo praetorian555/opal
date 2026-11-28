@@ -56,11 +56,11 @@ TEST_CASE("Constructor", "[Deque]")
         Deque<i32> deque = Deque<i32>::Create(5).GetValue();
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 0);
-        REQUIRE(deque[1] == 0);
-        REQUIRE(deque[2] == 0);
-        REQUIRE(deque[3] == 0);
-        REQUIRE(deque[4] == 0);
+        REQUIRE(*deque[0] == 0);
+        REQUIRE(*deque[1] == 0);
+        REQUIRE(*deque[2] == 0);
+        REQUIRE(*deque[3] == 0);
+        REQUIRE(*deque[4] == 0);
     }
     SECTION("Constructor with count and allocator")
     {
@@ -68,22 +68,22 @@ TEST_CASE("Constructor", "[Deque]")
         Deque<i32> deque = Deque<i32>::Create(5, &allocator).GetValue();
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 0);
-        REQUIRE(deque[1] == 0);
-        REQUIRE(deque[2] == 0);
-        REQUIRE(deque[3] == 0);
-        REQUIRE(deque[4] == 0);
+        REQUIRE(*deque[0] == 0);
+        REQUIRE(*deque[1] == 0);
+        REQUIRE(*deque[2] == 0);
+        REQUIRE(*deque[3] == 0);
+        REQUIRE(*deque[4] == 0);
     }
     SECTION("Constructor with count and default value")
     {
         Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Constructor with count, default value and allocator")
     {
@@ -91,11 +91,11 @@ TEST_CASE("Constructor", "[Deque]")
         Deque<i32> deque = Deque<i32>::Create(5, 10, &allocator).GetValue();
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Clone")
     {
@@ -103,11 +103,11 @@ TEST_CASE("Constructor", "[Deque]")
         Deque<i32> copy = deque.Clone().GetValue();
         REQUIRE(copy.GetCapacity() == 8);
         REQUIRE(copy.GetSize() == 5);
-        REQUIRE(copy[0] == 10);
-        REQUIRE(copy[1] == 10);
-        REQUIRE(copy[2] == 10);
-        REQUIRE(copy[3] == 10);
-        REQUIRE(copy[4] == 10);
+        REQUIRE(*copy[0] == 10);
+        REQUIRE(*copy[1] == 10);
+        REQUIRE(*copy[2] == 10);
+        REQUIRE(*copy[3] == 10);
+        REQUIRE(*copy[4] == 10);
     }
     SECTION("Clone with allocator")
     {
@@ -116,11 +116,11 @@ TEST_CASE("Constructor", "[Deque]")
         Deque<i32> copy = deque.Clone(&allocator).GetValue();
         REQUIRE(copy.GetCapacity() == 8);
         REQUIRE(copy.GetSize() == 5);
-        REQUIRE(copy[0] == 10);
-        REQUIRE(copy[1] == 10);
-        REQUIRE(copy[2] == 10);
-        REQUIRE(copy[3] == 10);
-        REQUIRE(copy[4] == 10);
+        REQUIRE(*copy[0] == 10);
+        REQUIRE(*copy[1] == 10);
+        REQUIRE(*copy[2] == 10);
+        REQUIRE(*copy[3] == 10);
+        REQUIRE(*copy[4] == 10);
     }
     SECTION("Clone empty")
     {
@@ -135,11 +135,11 @@ TEST_CASE("Constructor", "[Deque]")
         Deque<i32> other(Move(deque));
         REQUIRE(other.GetCapacity() == 8);
         REQUIRE(other.GetSize() == 5);
-        REQUIRE(other[0] == 10);
-        REQUIRE(other[1] == 10);
-        REQUIRE(other[2] == 10);
-        REQUIRE(other[3] == 10);
-        REQUIRE(other[4] == 10);
+        REQUIRE(*other[0] == 10);
+        REQUIRE(*other[1] == 10);
+        REQUIRE(*other[2] == 10);
+        REQUIRE(*other[3] == 10);
+        REQUIRE(*other[4] == 10);
         REQUIRE(deque.GetCapacity() == 0);
     }
 }
@@ -154,9 +154,9 @@ TEST_CASE("Assignment", "[Deque]")
         REQUIRE(deque.PushBack(3) == ErrorCode::Success);
         Deque<i32> copy = deque.Clone().GetValue();
         REQUIRE(copy.GetSize() == 3);
-        REQUIRE(copy[0] == 1);
-        REQUIRE(copy[1] == 2);
-        REQUIRE(copy[2] == 3);
+        REQUIRE(*copy[0] == 1);
+        REQUIRE(*copy[1] == 2);
+        REQUIRE(*copy[2] == 3);
     }
     SECTION("Move assignment")
     {
@@ -165,11 +165,11 @@ TEST_CASE("Assignment", "[Deque]")
         other = Move(deque);
         REQUIRE(other.GetCapacity() == 8);
         REQUIRE(other.GetSize() == 5);
-        REQUIRE(other[0] == 10);
-        REQUIRE(other[1] == 10);
-        REQUIRE(other[2] == 10);
-        REQUIRE(other[3] == 10);
-        REQUIRE(other[4] == 10);
+        REQUIRE(*other[0] == 10);
+        REQUIRE(*other[1] == 10);
+        REQUIRE(*other[2] == 10);
+        REQUIRE(*other[3] == 10);
+        REQUIRE(*other[4] == 10);
         REQUIRE(deque.GetCapacity() == 0);
     }
 }
@@ -219,11 +219,11 @@ TEST_CASE("Assign", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 0);
-        REQUIRE(deque[1] == 0);
-        REQUIRE(deque[2] == 0);
-        REQUIRE(deque[3] == 0);
-        REQUIRE(deque[4] == 0);
+        REQUIRE(*deque[0] == 0);
+        REQUIRE(*deque[1] == 0);
+        REQUIRE(*deque[2] == 0);
+        REQUIRE(*deque[3] == 0);
+        REQUIRE(*deque[4] == 0);
     }
     SECTION("with count and value")
     {
@@ -232,11 +232,11 @@ TEST_CASE("Assign", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("with iterators")
     {
@@ -246,57 +246,57 @@ TEST_CASE("Assign", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 1);
-        REQUIRE(deque[1] == 2);
-        REQUIRE(deque[2] == 3);
-        REQUIRE(deque[3] == 4);
-        REQUIRE(deque[4] == 5);
+        REQUIRE(*deque[0] == 1);
+        REQUIRE(*deque[1] == 2);
+        REQUIRE(*deque[2] == 3);
+        REQUIRE(*deque[3] == 4);
+        REQUIRE(*deque[4] == 5);
     }
 }
 
-TEST_CASE("At", "[Deque]")
+TEST_CASE("GetUnchecked", "[Deque]")
 {
     SECTION("Good access")
     {
         Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
-        REQUIRE(deque.At(0) == 10);
-        REQUIRE(deque.At(4) == 10);
+        REQUIRE(deque.GetUnchecked(0) == 10);
+        REQUIRE(deque.GetUnchecked(4) == 10);
     }
     SECTION("Modify with good access")
     {
         Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
-        deque.At(0) = 20;
-        deque.At(4) = 60;
-        REQUIRE(deque.At(0) == 20);
-        REQUIRE(deque.At(4) == 60);
+        deque.GetUnchecked(0) = 20;
+        deque.GetUnchecked(4) = 60;
+        REQUIRE(deque.GetUnchecked(0) == 20);
+        REQUIRE(deque.GetUnchecked(4) == 60);
     }
     SECTION("Good access const")
     {
         const Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
-        REQUIRE(deque.At(0) == 10);
-        REQUIRE(deque.At(4) == 10);
+        REQUIRE(deque.GetUnchecked(0) == 10);
+        REQUIRE(deque.GetUnchecked(4) == 10);
     }
 }
 
-TEST_CASE("TryAt", "[Deque]")
+TEST_CASE("Index", "[Deque]")
 {
     SECTION("Good access")
     {
         Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
-        REQUIRE(deque.TryAt(0).GetValue() == 10);
-        REQUIRE(deque.TryAt(4).GetValue() == 10);
+        REQUIRE(deque[0].GetValue() == 10);
+        REQUIRE(deque[4].GetValue() == 10);
     }
     SECTION("Bad access")
     {
         Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
-        REQUIRE(deque.TryAt(5).HasValue() == false);
-        REQUIRE(deque.TryAt(5).GetError() == ErrorCode::OutOfBounds);
+        REQUIRE(deque[5].HasValue() == false);
+        REQUIRE(deque[5].GetError() == ErrorCode::OutOfBounds);
     }
     SECTION("Bad access const")
     {
         const Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
-        REQUIRE(deque.TryAt(5).HasValue() == false);
-        REQUIRE(deque.TryAt(5).GetError() == ErrorCode::OutOfBounds);
+        REQUIRE(deque[5].HasValue() == false);
+        REQUIRE(deque[5].GetError() == ErrorCode::OutOfBounds);
     }
     SECTION("A deque whose contents wrap around the buffer")
     {
@@ -316,11 +316,11 @@ TEST_CASE("TryAt", "[Deque]")
         REQUIRE(deque.GetSize() == 6);
         for (u64 i = 0; i < deque.GetSize(); ++i)
         {
-            REQUIRE(deque.TryAt(i).HasValue());
+            REQUIRE(deque[i].HasValue());
         }
-        REQUIRE(deque.TryAt(deque.GetSize()).HasValue() == false);
-        REQUIRE(deque.TryAt(0).GetValue() == 6);
-        REQUIRE(deque.TryAt(5).GetValue() == 103);
+        REQUIRE(deque[deque.GetSize()].HasValue() == false);
+        REQUIRE(deque[0].GetValue() == 6);
+        REQUIRE(deque[5].GetValue() == 103);
         REQUIRE(deque.Front().GetValue() == 6);
         REQUIRE(deque.Back().GetValue() == 103);
     }
@@ -329,15 +329,15 @@ TEST_CASE("TryAt", "[Deque]")
 TEST_CASE("Subscript is bounds checked", "[Deque]")
 {
     Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
-    REQUIRE(deque[0] == 10);
-    REQUIRE(deque.TryAt(5).GetError() == ErrorCode::OutOfBounds);
+    REQUIRE(*deque[0] == 10);
+    REQUIRE(deque[5].GetError() == ErrorCode::OutOfBounds);
 
     const Deque<i32> const_deque = Deque<i32>::Create(5, 10).GetValue();
-    REQUIRE(const_deque[4] == 10);
-    REQUIRE(const_deque.TryAt(5).GetError() == ErrorCode::OutOfBounds);
+    REQUIRE(*const_deque[4] == 10);
+    REQUIRE(const_deque[5].GetError() == ErrorCode::OutOfBounds);
 
     Deque<i32> empty_deque;
-    REQUIRE(empty_deque.TryAt(0).GetError() == ErrorCode::OutOfBounds);
+    REQUIRE(empty_deque[0].GetError() == ErrorCode::OutOfBounds);
 }
 
 TEST_CASE("Front access", "[Deque]")
@@ -357,7 +357,7 @@ TEST_CASE("Front access", "[Deque]")
     SECTION("Non-empty deque")
     {
         Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
-        deque.At(0) = 20;
+        deque.GetUnchecked(0) = 20;
         REQUIRE(deque.Front().GetValue() == 20);
     }
     SECTION("Non-empty const deque")
@@ -384,7 +384,7 @@ TEST_CASE("Back access", "[Deque]")
     SECTION("Non-empty deque")
     {
         Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
-        deque.At(4) = 20;
+        deque.GetUnchecked(4) = 20;
         REQUIRE(deque.Back().GetValue() == 20);
     }
     SECTION("Non-empty const deque")
@@ -411,11 +411,11 @@ TEST_CASE("Reserve", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 16);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Decrease capacity")
     {
@@ -424,11 +424,11 @@ TEST_CASE("Reserve", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
 }
 
@@ -441,8 +441,8 @@ TEST_CASE("Resize", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 2);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
     }
     SECTION("New size same as the old size")
     {
@@ -451,11 +451,11 @@ TEST_CASE("Resize", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("New size larger then old size but smaller then capacity")
     {
@@ -464,13 +464,13 @@ TEST_CASE("Resize", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 7);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 0);
-        REQUIRE(deque[6] == 0);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 0);
+        REQUIRE(*deque[6] == 0);
     }
     SECTION("New size larger then capacity")
     {
@@ -479,16 +479,16 @@ TEST_CASE("Resize", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 16);
         REQUIRE(deque.GetSize() == 10);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 0);
-        REQUIRE(deque[6] == 0);
-        REQUIRE(deque[7] == 0);
-        REQUIRE(deque[8] == 0);
-        REQUIRE(deque[9] == 0);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 0);
+        REQUIRE(*deque[6] == 0);
+        REQUIRE(*deque[7] == 0);
+        REQUIRE(*deque[8] == 0);
+        REQUIRE(*deque[9] == 0);
     }
 }
 
@@ -501,7 +501,7 @@ TEST_CASE("Push front", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 1);
         REQUIRE(deque.GetSize() == 1);
-        REQUIRE(deque[0] == 10);
+        REQUIRE(*deque[0] == 10);
     }
     SECTION("Non-empty deque")
     {
@@ -510,12 +510,12 @@ TEST_CASE("Push front", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 6);
-        REQUIRE(deque[0] == 20);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
+        REQUIRE(*deque[0] == 20);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
     }
     SECTION("Triggers resize")
     {
@@ -524,15 +524,15 @@ TEST_CASE("Push front", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 16);
         REQUIRE(deque.GetSize() == 9);
-        REQUIRE(deque[0] == 20);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
-        REQUIRE(deque[6] == 10);
-        REQUIRE(deque[7] == 10);
-        REQUIRE(deque[8] == 10);
+        REQUIRE(*deque[0] == 20);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
+        REQUIRE(*deque[6] == 10);
+        REQUIRE(*deque[7] == 10);
+        REQUIRE(*deque[8] == 10);
     }
     SECTION("Empty deque with a copy")
     {
@@ -542,7 +542,7 @@ TEST_CASE("Push front", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 1);
         REQUIRE(deque.GetSize() == 1);
-        REQUIRE(deque[0] == 10);
+        REQUIRE(*deque[0] == 10);
     }
     SECTION("Non-empty deque with a copy")
     {
@@ -552,12 +552,12 @@ TEST_CASE("Push front", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 6);
-        REQUIRE(deque[0] == 20);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
+        REQUIRE(*deque[0] == 20);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
     }
     SECTION("Triggers resize with a copy")
     {
@@ -567,15 +567,15 @@ TEST_CASE("Push front", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 16);
         REQUIRE(deque.GetSize() == 9);
-        REQUIRE(deque[0] == 20);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
-        REQUIRE(deque[6] == 10);
-        REQUIRE(deque[7] == 10);
-        REQUIRE(deque[8] == 10);
+        REQUIRE(*deque[0] == 20);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
+        REQUIRE(*deque[6] == 10);
+        REQUIRE(*deque[7] == 10);
+        REQUIRE(*deque[8] == 10);
     }
 }
 
@@ -588,7 +588,7 @@ TEST_CASE("Push back", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 1);
         REQUIRE(deque.GetSize() == 1);
-        REQUIRE(deque[0] == 10);
+        REQUIRE(*deque[0] == 10);
     }
     SECTION("Empty copy")
     {
@@ -598,7 +598,7 @@ TEST_CASE("Push back", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 1);
         REQUIRE(deque.GetSize() == 1);
-        REQUIRE(deque[0] == 10);
+        REQUIRE(*deque[0] == 10);
     }
     SECTION("Non-empty deque")
     {
@@ -607,12 +607,12 @@ TEST_CASE("Push back", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 6);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 20);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 20);
     }
     SECTION("Non-empty deque copy")
     {
@@ -622,12 +622,12 @@ TEST_CASE("Push back", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 6);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 20);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 20);
     }
     SECTION("Triggers resize")
     {
@@ -636,15 +636,15 @@ TEST_CASE("Push back", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 16);
         REQUIRE(deque.GetSize() == 9);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
-        REQUIRE(deque[6] == 10);
-        REQUIRE(deque[7] == 10);
-        REQUIRE(deque[8] == 20);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
+        REQUIRE(*deque[6] == 10);
+        REQUIRE(*deque[7] == 10);
+        REQUIRE(*deque[8] == 20);
     }
     SECTION("Triggers resize copy")
     {
@@ -654,15 +654,15 @@ TEST_CASE("Push back", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 16);
         REQUIRE(deque.GetSize() == 9);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
-        REQUIRE(deque[6] == 10);
-        REQUIRE(deque[7] == 10);
-        REQUIRE(deque[8] == 20);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
+        REQUIRE(*deque[6] == 10);
+        REQUIRE(*deque[7] == 10);
+        REQUIRE(*deque[8] == 20);
     }
 }
 
@@ -675,10 +675,10 @@ TEST_CASE("Pop front and back", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 4);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
     }
     SECTION("Pop front empty")
     {
@@ -693,10 +693,10 @@ TEST_CASE("Pop front and back", "[Deque]")
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 4);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
     }
     SECTION("Pop back empty")
     {
@@ -1038,12 +1038,12 @@ TEST_CASE("Insert single", "[Deque]")
         REQUIRE(deque.Begin() == it);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 6);
-        REQUIRE(deque[0] == 20);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
+        REQUIRE(*deque[0] == 20);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
     }
     SECTION("Insert good copy mid")
     {
@@ -1053,12 +1053,12 @@ TEST_CASE("Insert single", "[Deque]")
         REQUIRE(deque.Begin() + 2 == it);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 6);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 20);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 20);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
     }
     SECTION("Insert good copy back")
     {
@@ -1068,12 +1068,12 @@ TEST_CASE("Insert single", "[Deque]")
         REQUIRE(deque.End() - 1 == it);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 6);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 20);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 20);
     }
     SECTION("Insert good move front")
     {
@@ -1082,12 +1082,12 @@ TEST_CASE("Insert single", "[Deque]")
         REQUIRE(deque.Begin() == it);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 6);
-        REQUIRE(deque[0] == 20);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
+        REQUIRE(*deque[0] == 20);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
     }
     SECTION("Insert good move mid")
     {
@@ -1096,12 +1096,12 @@ TEST_CASE("Insert single", "[Deque]")
         REQUIRE(deque.Begin() + 2 == it);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 6);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 20);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 20);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
     }
     SECTION("Insert good move back")
     {
@@ -1110,12 +1110,12 @@ TEST_CASE("Insert single", "[Deque]")
         REQUIRE(deque.End() - 1 == it);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 6);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 20);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 20);
     }
     SECTION("Insert bad copy")
     {
@@ -1125,11 +1125,11 @@ TEST_CASE("Insert single", "[Deque]")
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Insert bad move")
     {
@@ -1138,11 +1138,11 @@ TEST_CASE("Insert single", "[Deque]")
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
 }
 
@@ -1155,11 +1155,11 @@ TEST_CASE("Insert multiple", "[Deque]")
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Zero count")
     {
@@ -1168,11 +1168,11 @@ TEST_CASE("Insert multiple", "[Deque]")
         REQUIRE(it == deque.End());
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Insert front")
     {
@@ -1181,14 +1181,14 @@ TEST_CASE("Insert multiple", "[Deque]")
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 8);
-        REQUIRE(deque[0] == 20);
-        REQUIRE(deque[1] == 20);
-        REQUIRE(deque[2] == 20);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
-        REQUIRE(deque[6] == 10);
-        REQUIRE(deque[7] == 10);
+        REQUIRE(*deque[0] == 20);
+        REQUIRE(*deque[1] == 20);
+        REQUIRE(*deque[2] == 20);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
+        REQUIRE(*deque[6] == 10);
+        REQUIRE(*deque[7] == 10);
     }
     SECTION("Insert mid")
     {
@@ -1197,14 +1197,14 @@ TEST_CASE("Insert multiple", "[Deque]")
         REQUIRE(it == deque.Begin() + 2);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 8);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 20);
-        REQUIRE(deque[3] == 20);
-        REQUIRE(deque[4] == 20);
-        REQUIRE(deque[5] == 10);
-        REQUIRE(deque[6] == 10);
-        REQUIRE(deque[7] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 20);
+        REQUIRE(*deque[3] == 20);
+        REQUIRE(*deque[4] == 20);
+        REQUIRE(*deque[5] == 10);
+        REQUIRE(*deque[6] == 10);
+        REQUIRE(*deque[7] == 10);
     }
     SECTION("Insert back")
     {
@@ -1213,14 +1213,14 @@ TEST_CASE("Insert multiple", "[Deque]")
         REQUIRE(it == deque.End() - 3);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 8);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 20);
-        REQUIRE(deque[6] == 20);
-        REQUIRE(deque[7] == 20);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 20);
+        REQUIRE(*deque[6] == 20);
+        REQUIRE(*deque[7] == 20);
     }
 }
 
@@ -1233,11 +1233,11 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Bad input")
     {
@@ -1246,11 +1246,11 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
         REQUIRE(err == ErrorCode::InvalidArgument);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Zero count")
     {
@@ -1259,11 +1259,11 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
         REQUIRE(it == deque.End());
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Insert front")
     {
@@ -1273,14 +1273,14 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 8);
-        REQUIRE(deque[0] == 20);
-        REQUIRE(deque[1] == 30);
-        REQUIRE(deque[2] == 40);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 10);
-        REQUIRE(deque[6] == 10);
-        REQUIRE(deque[7] == 10);
+        REQUIRE(*deque[0] == 20);
+        REQUIRE(*deque[1] == 30);
+        REQUIRE(*deque[2] == 40);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 10);
+        REQUIRE(*deque[6] == 10);
+        REQUIRE(*deque[7] == 10);
     }
     SECTION("Insert mid")
     {
@@ -1290,14 +1290,14 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
         REQUIRE(it == deque.Begin() + 2);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 8);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 20);
-        REQUIRE(deque[3] == 30);
-        REQUIRE(deque[4] == 40);
-        REQUIRE(deque[5] == 10);
-        REQUIRE(deque[6] == 10);
-        REQUIRE(deque[7] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 20);
+        REQUIRE(*deque[3] == 30);
+        REQUIRE(*deque[4] == 40);
+        REQUIRE(*deque[5] == 10);
+        REQUIRE(*deque[6] == 10);
+        REQUIRE(*deque[7] == 10);
     }
     SECTION("Insert back")
     {
@@ -1307,14 +1307,14 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
         REQUIRE(it == deque.End() - 3);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 8);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
-        REQUIRE(deque[5] == 20);
-        REQUIRE(deque[6] == 30);
-        REQUIRE(deque[7] == 40);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
+        REQUIRE(*deque[5] == 20);
+        REQUIRE(*deque[6] == 30);
+        REQUIRE(*deque[7] == 40);
     }
 }
 
@@ -1327,11 +1327,11 @@ TEST_CASE("Erase single", "[Deque]")
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Erase front")
     {
@@ -1340,10 +1340,10 @@ TEST_CASE("Erase single", "[Deque]")
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 4);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
     }
     SECTION("Erase mid")
     {
@@ -1352,10 +1352,10 @@ TEST_CASE("Erase single", "[Deque]")
         REQUIRE(it == deque.Begin() + 2);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 4);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
     }
     SECTION("Erase back")
     {
@@ -1364,10 +1364,10 @@ TEST_CASE("Erase single", "[Deque]")
         REQUIRE(it == deque.End() - 1);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 4);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
     }
     SECTION("Out of bounds non-const iterator")
     {
@@ -1376,11 +1376,11 @@ TEST_CASE("Erase single", "[Deque]")
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Erase front non-const iterator")
     {
@@ -1389,10 +1389,10 @@ TEST_CASE("Erase single", "[Deque]")
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 4);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
     }
     SECTION("Erase mid non-const iterator")
     {
@@ -1401,10 +1401,10 @@ TEST_CASE("Erase single", "[Deque]")
         REQUIRE(it == deque.Begin() + 2);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 4);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
     }
     SECTION("Erase back non-const iterator")
     {
@@ -1413,10 +1413,10 @@ TEST_CASE("Erase single", "[Deque]")
         REQUIRE(it == deque.End() - 1);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 4);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
     }
 }
 
@@ -1429,11 +1429,11 @@ TEST_CASE("Erase multiple", "[Deque]")
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Bad input")
     {
@@ -1442,11 +1442,11 @@ TEST_CASE("Erase multiple", "[Deque]")
         REQUIRE(err == ErrorCode::InvalidArgument);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Zero count")
     {
@@ -1455,11 +1455,11 @@ TEST_CASE("Erase multiple", "[Deque]")
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
-        REQUIRE(deque[2] == 10);
-        REQUIRE(deque[3] == 10);
-        REQUIRE(deque[4] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
+        REQUIRE(*deque[2] == 10);
+        REQUIRE(*deque[3] == 10);
+        REQUIRE(*deque[4] == 10);
     }
     SECTION("Front")
     {
@@ -1468,8 +1468,8 @@ TEST_CASE("Erase multiple", "[Deque]")
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 2);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
     }
     SECTION("Back")
     {
@@ -1478,8 +1478,8 @@ TEST_CASE("Erase multiple", "[Deque]")
         REQUIRE(it == deque.Begin() + 2);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 2);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
     }
     SECTION("Mid")
     {
@@ -1488,8 +1488,8 @@ TEST_CASE("Erase multiple", "[Deque]")
         REQUIRE(it == deque.Begin() + 1);
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 2);
-        REQUIRE(deque[0] == 10);
-        REQUIRE(deque[1] == 10);
+        REQUIRE(*deque[0] == 10);
+        REQUIRE(*deque[1] == 10);
     }
 }
 
@@ -1506,14 +1506,14 @@ TEST_CASE("Create a deque and get the failure back", "[Deque]")
         auto deque = Deque<i32>::Create(4);
         REQUIRE(deque.HasValue());
         REQUIRE(deque.GetValue().GetSize() == 4);
-        REQUIRE(deque.GetValue()[0] == 0);
+        REQUIRE(*deque.GetValue()[0] == 0);
     }
     SECTION("Count and value")
     {
         auto deque = Deque<i32>::Create(4, 7);
         REQUIRE(deque.HasValue());
         REQUIRE(deque.GetValue().GetSize() == 4);
-        REQUIRE(deque.GetValue()[3] == 7);
+        REQUIRE(*deque.GetValue()[3] == 7);
     }
 }
 
@@ -1544,7 +1544,7 @@ TEST_CASE("Clone a deque on a budgeted allocator", "[Deque]")
         auto clone = source.Clone();
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetSize() == 3);
-        REQUIRE(clone.GetValue()[1] == 5);
+        REQUIRE(*clone.GetValue()[1] == 5);
     }
     SECTION("Reports a failed allocation instead of writing through a null pointer")
     {

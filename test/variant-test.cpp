@@ -71,7 +71,7 @@ TEST_CASE("Variant default construction", "[Variant]")
     REQUIRE(v.GetIndex() == 0);
     REQUIRE(v.IsActive<i32>());
     REQUIRE_FALSE(v.IsActive<f32>());
-    REQUIRE(v.Get<i32>() == 0);
+    REQUIRE(*v.Get<i32>() == 0);
 }
 
 TEST_CASE("Variant value construction with first alternative", "[Variant]")
@@ -79,7 +79,7 @@ TEST_CASE("Variant value construction with first alternative", "[Variant]")
     Variant<i32, f32> v(42);
     REQUIRE(v.GetIndex() == 0);
     REQUIRE(v.IsActive<i32>());
-    REQUIRE(v.Get<i32>() == 42);
+    REQUIRE(*v.Get<i32>() == 42);
 }
 
 TEST_CASE("Variant value construction with second alternative", "[Variant]")
@@ -87,7 +87,7 @@ TEST_CASE("Variant value construction with second alternative", "[Variant]")
     Variant<i32, f32> v(1.5f);
     REQUIRE(v.GetIndex() == 1);
     REQUIRE(v.IsActive<f32>());
-    REQUIRE(v.Get<f32>() == 1.5f);
+    REQUIRE(*v.Get<f32>() == 1.5f);
 }
 
 TEST_CASE("Variant value construction from lvalue", "[Variant]")
@@ -95,7 +95,7 @@ TEST_CASE("Variant value construction from lvalue", "[Variant]")
     i32 value = 42;
     Variant<i32, f32> v(value);
     REQUIRE(v.IsActive<i32>());
-    REQUIRE(v.Get<i32>() == 42);
+    REQUIRE(*v.Get<i32>() == 42);
 }
 
 TEST_CASE("Variant value construction with three alternatives", "[Variant]")
@@ -104,19 +104,19 @@ TEST_CASE("Variant value construction with three alternatives", "[Variant]")
     {
         Variant<i32, f32, f64> v(10);
         REQUIRE(v.GetIndex() == 0);
-        REQUIRE(v.Get<i32>() == 10);
+        REQUIRE(*v.Get<i32>() == 10);
     }
     SECTION("Second")
     {
         Variant<i32, f32, f64> v(2.5f);
         REQUIRE(v.GetIndex() == 1);
-        REQUIRE(v.Get<f32>() == 2.5f);
+        REQUIRE(*v.Get<f32>() == 2.5f);
     }
     SECTION("Third")
     {
         Variant<i32, f32, f64> v(3.5);
         REQUIRE(v.GetIndex() == 2);
-        REQUIRE(v.Get<f64>() == 3.5);
+        REQUIRE(*v.Get<f64>() == 3.5);
     }
 }
 
@@ -124,7 +124,7 @@ TEST_CASE("Variant value construction with non-trivial type", "[Variant]")
 {
     Variant<i32, NonTrivialType> v(NonTrivialType(99));
     REQUIRE(v.IsActive<NonTrivialType>());
-    REQUIRE(v.Get<NonTrivialType>().value == 99);
+    REQUIRE(v.Get<NonTrivialType>()->value == 99);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -136,7 +136,7 @@ TEST_CASE("Variant move construction", "[Variant]")
     Variant<i32, f32> v1(42);
     Variant<i32, f32> v2(Move(v1));
     REQUIRE(v2.IsActive<i32>());
-    REQUIRE(v2.Get<i32>() == 42);
+    REQUIRE(*v2.Get<i32>() == 42);
 }
 
 TEST_CASE("Variant move construction with second alternative", "[Variant]")
@@ -144,7 +144,7 @@ TEST_CASE("Variant move construction with second alternative", "[Variant]")
     Variant<i32, f32> v1(1.5f);
     Variant<i32, f32> v2(Move(v1));
     REQUIRE(v2.IsActive<f32>());
-    REQUIRE(v2.Get<f32>() == 1.5f);
+    REQUIRE(*v2.Get<f32>() == 1.5f);
 }
 
 TEST_CASE("Variant move construction of non-trivial type", "[Variant]")
@@ -153,7 +153,7 @@ TEST_CASE("Variant move construction of non-trivial type", "[Variant]")
     Variant<i32, NonTrivialType> v1(NonTrivialType(77, &destroyed));
     Variant<i32, NonTrivialType> v2(Move(v1));
     REQUIRE(v2.IsActive<NonTrivialType>());
-    REQUIRE(v2.Get<NonTrivialType>().value == 77);
+    REQUIRE(v2.Get<NonTrivialType>()->value == 77);
     REQUIRE_FALSE(destroyed);
 }
 
@@ -163,7 +163,7 @@ TEST_CASE("Variant move assignment", "[Variant]")
     Variant<i32, f32> v2(1.5f);
     v2 = Move(v1);
     REQUIRE(v2.IsActive<i32>());
-    REQUIRE(v2.Get<i32>() == 42);
+    REQUIRE(*v2.Get<i32>() == 42);
 }
 
 TEST_CASE("Variant move assignment to self", "[Variant]")
@@ -171,7 +171,7 @@ TEST_CASE("Variant move assignment to self", "[Variant]")
     Variant<i32, f32> v(42);
     v = Move(v);
     REQUIRE(v.IsActive<i32>());
-    REQUIRE(v.Get<i32>() == 42);
+    REQUIRE(*v.Get<i32>() == 42);
 }
 
 TEST_CASE("Variant move assignment destroys previous value", "[Variant]")
@@ -182,7 +182,7 @@ TEST_CASE("Variant move assignment destroys previous value", "[Variant]")
     v = Variant<i32, NonTrivialType>(42);
     REQUIRE(destroyed);
     REQUIRE(v.IsActive<i32>());
-    REQUIRE(v.Get<i32>() == 42);
+    REQUIRE(*v.Get<i32>() == 42);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -193,21 +193,21 @@ TEST_CASE("Variant Get by type", "[Variant]")
 {
     Variant<i32, f32, f64> v(2.5);
     REQUIRE(v.IsActive<f64>());
-    REQUIRE(v.Get<f64>() == 2.5);
+    REQUIRE(*v.Get<f64>() == 2.5);
 }
 
-TEST_CASE("Variant Get wrong type is reported by TryGet", "[Variant]")
+TEST_CASE("Variant Get wrong type is reported by Get", "[Variant]")
 {
     // Get itself ends the program through the contract violation handler, so the check is exercised through its Try sibling.
     Variant<i32, f32> v(42);
-    REQUIRE(v.TryGet<f32>().GetError() == ErrorCode::TypeMismatch);
+    REQUIRE(v.Get<f32>().GetError() == ErrorCode::TypeMismatch);
 }
 
 TEST_CASE("Variant mutation through Get by type", "[Variant]")
 {
     Variant<i32, f32> v(42);
-    v.Get<i32>() = 100;
-    REQUIRE(v.Get<i32>() == 100);
+    *v.Get<i32>() = 100;
+    REQUIRE(*v.Get<i32>() == 100);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -218,20 +218,20 @@ TEST_CASE("Variant Get by index", "[Variant]")
 {
     Variant<i32, f32, f64> v(1.5f);
     REQUIRE(v.GetIndex() == 1);
-    REQUIRE(v.Get<1>() == 1.5f);
+    REQUIRE(*v.Get<1>() == 1.5f);
 }
 
-TEST_CASE("Variant Get wrong index is reported by TryGet", "[Variant]")
+TEST_CASE("Variant Get wrong index is reported by Get", "[Variant]")
 {
     Variant<i32, f32> v(42);
-    REQUIRE(v.TryGet<f32>().GetError() == ErrorCode::TypeMismatch);
+    REQUIRE(v.Get<f32>().GetError() == ErrorCode::TypeMismatch);
 }
 
 TEST_CASE("Variant mutation through Get by index", "[Variant]")
 {
     Variant<i32, f32> v(42);
-    v.Get<0>() = 100;
-    REQUIRE(v.Get<0>() == 100);
+    *v.Get<0>() = 100;
+    REQUIRE(*v.Get<0>() == 100);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -241,13 +241,13 @@ TEST_CASE("Variant mutation through Get by index", "[Variant]")
 TEST_CASE("Variant const Get by type", "[Variant]")
 {
     const Variant<i32, f32> v(42);
-    REQUIRE(v.Get<i32>() == 42);
+    REQUIRE(*v.Get<i32>() == 42);
 }
 
 TEST_CASE("Variant const Get by index", "[Variant]")
 {
     const Variant<i32, f32> v(42);
-    REQUIRE(v.Get<0>() == 42);
+    REQUIRE(*v.Get<0>() == 42);
 }
 
 TEST_CASE("Variant const IsActive", "[Variant]")
@@ -257,10 +257,10 @@ TEST_CASE("Variant const IsActive", "[Variant]")
     REQUIRE_FALSE(v.IsActive<f32>());
 }
 
-TEST_CASE("Variant const Get wrong type is reported by TryGet", "[Variant]")
+TEST_CASE("Variant const Get wrong type is reported by Get", "[Variant]")
 {
     const Variant<i32, f32> v(42);
-    REQUIRE(v.TryGet<f32>().GetError() == ErrorCode::TypeMismatch);
+    REQUIRE(v.Get<f32>().GetError() == ErrorCode::TypeMismatch);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -296,7 +296,7 @@ TEST_CASE("Variant destroys non-trivial type on destruction", "[Variant]")
     {
         Variant<i32, NonTrivialType> v(NonTrivialType(99, &destroyed));
         REQUIRE(v.IsActive<NonTrivialType>());
-        REQUIRE(v.Get<NonTrivialType>().value == 99);
+        REQUIRE(v.Get<NonTrivialType>()->value == 99);
     }
     REQUIRE(destroyed);
 }
@@ -320,8 +320,8 @@ TEST_CASE("Variant with single alternative", "[Variant]")
     Variant<i32> v(42);
     REQUIRE(v.GetIndex() == 0);
     REQUIRE(v.IsActive<i32>());
-    REQUIRE(v.Get<i32>() == 42);
-    REQUIRE(v.Get<0>() == 42);
+    REQUIRE(*v.Get<i32>() == 42);
+    REQUIRE(*v.Get<0>() == 42);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -334,7 +334,7 @@ TEST_CASE("Variant Clone with POD first alternative", "[Variant]")
     Variant<i32, f32> cloned = v.Clone().GetValue();
     REQUIRE(cloned.GetIndex() == 0);
     REQUIRE(cloned.IsActive<i32>());
-    REQUIRE(cloned.Get<i32>() == 42);
+    REQUIRE(*cloned.Get<i32>() == 42);
 }
 
 TEST_CASE("Variant Clone with POD second alternative", "[Variant]")
@@ -343,7 +343,7 @@ TEST_CASE("Variant Clone with POD second alternative", "[Variant]")
     Variant<i32, f32> cloned = v.Clone().GetValue();
     REQUIRE(cloned.GetIndex() == 1);
     REQUIRE(cloned.IsActive<f32>());
-    REQUIRE(cloned.Get<f32>() == 1.5f);
+    REQUIRE(*cloned.Get<f32>() == 1.5f);
 }
 
 TEST_CASE("Variant Clone with clonable type", "[Variant]")
@@ -353,16 +353,16 @@ TEST_CASE("Variant Clone with clonable type", "[Variant]")
     Variant<i32, ClonableType> v(Move(ct));
     Variant<i32, ClonableType> cloned = v.Clone().GetValue();
     REQUIRE(cloned.IsActive<ClonableType>());
-    REQUIRE(cloned.Get<ClonableType>().value == 99);
+    REQUIRE(cloned.Get<ClonableType>()->value == 99);
 }
 
 TEST_CASE("Variant Clone does not affect original", "[Variant]")
 {
     Variant<i32, f32> v(42);
     Variant<i32, f32> cloned = v.Clone().GetValue();
-    cloned.Get<i32>() = 100;
-    REQUIRE(v.Get<i32>() == 42);
-    REQUIRE(cloned.Get<i32>() == 100);
+    *cloned.Get<i32>() = 100;
+    REQUIRE(*v.Get<i32>() == 42);
+    REQUIRE(*cloned.Get<i32>() == 100);
 }
 
 TEST_CASE("Variant Clone with three alternatives", "[Variant]")
@@ -370,7 +370,7 @@ TEST_CASE("Variant Clone with three alternatives", "[Variant]")
     Variant<i32, f32, f64> v(3.5);
     Variant<i32, f32, f64> cloned = v.Clone().GetValue();
     REQUIRE(cloned.GetIndex() == 2);
-    REQUIRE(cloned.Get<f64>() == 3.5);
+    REQUIRE(*cloned.Get<f64>() == 3.5);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -428,7 +428,7 @@ TEST_CASE("Variant Visit mutates value", "[Variant]")
         [](i32& val) { val = 100; },
         [](f32&) {},
     });
-    REQUIRE(v.Get<i32>() == 100);
+    REQUIRE(*v.Get<i32>() == 100);
 }
 
 TEST_CASE("Variant Visit on const variant", "[Variant]")
@@ -474,8 +474,8 @@ TEST_CASE("Variant reports a moved-from state", "[Variant]")
 
     REQUIRE_FALSE(v.IsActive<i32>());
     REQUIRE_FALSE(v.IsActive<f32>());
-    REQUIRE(v.TryGet<i32>().GetError() == ErrorCode::TypeMismatch);
-    REQUIRE(v.TryGet<f32>().GetError() == ErrorCode::TypeMismatch);
+    REQUIRE(v.Get<i32>().GetError() == ErrorCode::TypeMismatch);
+    REQUIRE(v.Get<f32>().GetError() == ErrorCode::TypeMismatch);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -542,27 +542,27 @@ TEST_CASE("Variant VisitPartial with generic lambda", "[Variant]")
     REQUIRE(visited);
 }
 
-TEST_CASE("Variant TryGet", "[Variant]")
+TEST_CASE("Variant Get reports the active alternative", "[Variant]")
 {
     Variant<i32, f32> value(42);
 
     SECTION("Reports the value when the alternative is active")
     {
-        REQUIRE(value.TryGet<i32>().GetValue() == 42);
+        REQUIRE(value.Get<i32>().GetValue() == 42);
     }
     SECTION("Reports TypeMismatch")
     {
-        REQUIRE(value.TryGet<f32>().GetError() == ErrorCode::TypeMismatch);
+        REQUIRE(value.Get<f32>().GetError() == ErrorCode::TypeMismatch);
     }
     SECTION("Writes through the reference")
     {
-        value.TryGet<i32>().GetValue() = 7;
-        REQUIRE(value.Get<i32>() == 7);
+        value.Get<i32>().GetValue() = 7;
+        REQUIRE(*value.Get<i32>() == 7);
     }
     SECTION("Works on a const variant")
     {
         const Variant<i32, f32> const_value(1.5f);
-        REQUIRE(const_value.TryGet<f32>().GetValue() == 1.5f);
-        REQUIRE(const_value.TryGet<i32>().GetError() == ErrorCode::TypeMismatch);
+        REQUIRE(const_value.Get<f32>().GetValue() == 1.5f);
+        REQUIRE(const_value.Get<i32>().GetError() == ErrorCode::TypeMismatch);
     }
 }

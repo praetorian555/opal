@@ -181,61 +181,90 @@ public:
     [[nodiscard]] bool IsArray() const;
     [[nodiscard]] bool IsObject() const;
 
-    // -- Value extraction (a value of another type is a contract violation; check the type first or use TryGet) --
-
-    [[nodiscard]] bool GetBool() const;
-    [[nodiscard]] f64 GetNumber() const;
-    [[nodiscard]] i64 GetIntegerNumber() const;
-    [[nodiscard]] StringViewUtf8 GetString() const;
-
-    // -- Value extraction (report ErrorCode::TypeMismatch) --
+    // -- Value extraction --
 
     /**
-     * The same values as the Get accessors above, for callers that did not check the type first.
-     * @return The value, or ErrorCode::TypeMismatch.
+     * Get the value this holds.
+     * @return The value, or ErrorCode::TypeMismatch when this holds a value of another type.
      */
-    [[nodiscard]] Expected<bool, ErrorCode> TryGetBool() const;
-    [[nodiscard]] Expected<f64, ErrorCode> TryGetNumber() const;
-    [[nodiscard]] Expected<i64, ErrorCode> TryGetIntegerNumber() const;
-    [[nodiscard]] Expected<StringViewUtf8, ErrorCode> TryGetString() const;
+    [[nodiscard]] Expected<bool, ErrorCode> GetBool() const;
+    [[nodiscard]] Expected<f64, ErrorCode> GetNumber() const;
+    [[nodiscard]] Expected<i64, ErrorCode> GetIntegerNumber() const;
+    [[nodiscard]] Expected<StringViewUtf8, ErrorCode> GetString() const;
 
+    /**
+     * Get the value this holds when the caller knows its type. Checked in a debug build only.
+     * @return The value.
+     */
+    [[nodiscard]] bool GetBoolUnchecked() const;
+    [[nodiscard]] f64 GetNumberUnchecked() const;
+    [[nodiscard]] i64 GetIntegerNumberUnchecked() const;
+    [[nodiscard]] StringViewUtf8 GetStringUnchecked() const;
+
+    /**
+     * Get the number this holds as T. A value that does not fit in T is a contract violation.
+     * @return The number, or ErrorCode::TypeMismatch when this does not hold a number.
+     */
     template <typename T>
         requires IntegralOrFloatingPoint<T>
-    [[nodiscard]] T GetNumberAs() const
+    [[nodiscard]] Expected<T, ErrorCode> GetNumberAs() const
+    {
+        using Result = Expected<T, ErrorCode>;
+        if (!IsNumber())
+        {
+            return Result(ErrorCode::TypeMismatch);
+        }
+        return Result(GetNumberAsUnchecked<T>());
+    }
+
+    /**
+     * Get the number this holds as T when the caller knows it holds one. Checked in a debug build only. A value that does not
+     * fit in T is a contract violation.
+     * @return The number.
+     */
+    template <typename T>
+        requires IntegralOrFloatingPoint<T>
+    [[nodiscard]] T GetNumberAsUnchecked() const
     {
         if (m_data.IsActive<i64>())
         {
-            return Narrow<T>(m_data.Get<i64>());
+            return Narrow<T>(m_data.GetUnchecked<i64>());
         }
-        return Narrow<T>(GetNumber());
+        return Narrow<T>(GetNumberUnchecked());
     }
 
-    // -- Element access (a type mismatch or a missing key or index is a contract violation) --
-
-    [[nodiscard]] const JsonValue& operator[](u64 index) const;
-    [[nodiscard]] const JsonValue& operator[](StringViewUtf8 key) const;
-
-    [[nodiscard]] const JsonValue& GetPath(StringViewUtf8 path) const;
-
-    // -- Element access (report a code) --
+    // -- Element access --
 
     /**
-     * Element at @p index of an array.
+     * Get the element at an index of an array.
      * @return The element, ErrorCode::TypeMismatch when this is not an array, or ErrorCode::OutOfBounds.
      */
-    [[nodiscard]] Expected<const JsonValue&, ErrorCode> TryAt(u64 index) const;
+    [[nodiscard]] Expected<const JsonValue&, ErrorCode> operator[](u64 index) const;
 
     /**
-     * Value stored under @p key in an object.
+     * Get the value stored under a key of an object.
      * @return The value, ErrorCode::TypeMismatch when this is not an object, or ErrorCode::KeyNotFound.
      */
-    [[nodiscard]] Expected<const JsonValue&, ErrorCode> TryFind(StringViewUtf8 key) const;
+    [[nodiscard]] Expected<const JsonValue&, ErrorCode> operator[](StringViewUtf8 key) const;
 
     /**
-     * Value at a dot separated @p path, where a numeric segment indexes an array.
+     * Get the element at an index, or the value under a key, that the caller knows is there. Checked in a debug build only.
+     * @return The element or value.
+     */
+    [[nodiscard]] const JsonValue& GetUnchecked(u64 index) const;
+    [[nodiscard]] const JsonValue& GetUnchecked(StringViewUtf8 key) const;
+
+    /**
+     * Get the value at a dot separated path, where a numeric segment indexes an array.
      * @return The value, or whatever the first failing step of the walk reported.
      */
-    [[nodiscard]] Expected<const JsonValue&, ErrorCode> TryGetPath(StringViewUtf8 path) const;
+    [[nodiscard]] Expected<const JsonValue&, ErrorCode> GetPath(StringViewUtf8 path) const;
+
+    /**
+     * Get the value at a dot separated path the caller knows is there. Checked in a debug build only.
+     * @return The value.
+     */
+    [[nodiscard]] const JsonValue& GetPathUnchecked(StringViewUtf8 path) const;
 
     // -- Container queries --
 

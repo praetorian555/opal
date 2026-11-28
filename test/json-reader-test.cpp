@@ -30,48 +30,48 @@ TEST_CASE("JsonReader parse true", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("true");
     REQUIRE(reader.GetRoot().IsBool());
-    REQUIRE(reader.GetRoot().GetBool() == true);
+    REQUIRE(*reader.GetRoot().GetBool() == true);
 }
 
 TEST_CASE("JsonReader parse false", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("false");
     REQUIRE(reader.GetRoot().IsBool());
-    REQUIRE(reader.GetRoot().GetBool() == false);
+    REQUIRE(*reader.GetRoot().GetBool() == false);
 }
 
 TEST_CASE("JsonReader parse integer number", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("42");
     REQUIRE(reader.GetRoot().IsNumber());
-    REQUIRE(reader.GetRoot().GetNumber() == 42.0);
+    REQUIRE(*reader.GetRoot().GetNumber() == 42.0);
 }
 
 TEST_CASE("JsonReader parse negative number", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("-3.14");
     REQUIRE(reader.GetRoot().IsNumber());
-    REQUIRE(reader.GetRoot().GetNumber() == Catch::Approx(-3.14));
+    REQUIRE(*reader.GetRoot().GetNumber() == Catch::Approx(-3.14));
 }
 
 TEST_CASE("JsonReader parse exponent number", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("1.5e10");
-    REQUIRE(reader.GetRoot().GetNumber() == Catch::Approx(1.5e10));
+    REQUIRE(*reader.GetRoot().GetNumber() == Catch::Approx(1.5e10));
 }
 
 TEST_CASE("JsonReader parse string", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail(R"("hello")");
     REQUIRE(reader.GetRoot().IsString());
-    REQUIRE(reader.GetRoot().GetString() == StringViewUtf8("hello"));
+    REQUIRE(*reader.GetRoot().GetString() == StringViewUtf8("hello"));
 }
 
 TEST_CASE("JsonReader parse string with escapes", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail(R"("hello\nworld")");
     REQUIRE(reader.GetRoot().IsString());
-    REQUIRE(reader.GetRoot().GetString() == StringViewUtf8("hello\nworld"));
+    REQUIRE(*reader.GetRoot().GetString() == StringViewUtf8("hello\nworld"));
 }
 
 TEST_CASE("JsonReader parse many short strings with escapes", "[JsonReader]")
@@ -91,7 +91,7 @@ TEST_CASE("JsonReader parse many short strings with escapes", "[JsonReader]")
     for (u64 i = 0; i < 100; ++i)
     {
         const char8 expected[] = {'a', '/', static_cast<char8>('0' + i % 10)};
-        REQUIRE(reader.GetRoot()[i].GetString() == StringViewUtf8(expected, 3));
+        REQUIRE(*reader.GetRoot()[i]->GetString() == StringViewUtf8(expected, 3));
     }
 }
 
@@ -99,7 +99,7 @@ TEST_CASE("JsonReader parse string with unicode escape", "[JsonReader]")
 {
     // \u0041 = 'A'
     JsonReader reader = ParseOrFail(R"("\u0041")");
-    REQUIRE(reader.GetRoot().GetString() == StringViewUtf8("A"));
+    REQUIRE(*reader.GetRoot().GetString() == StringViewUtf8("A"));
 }
 
 TEST_CASE("JsonReader parse empty array", "[JsonReader]")
@@ -115,9 +115,9 @@ TEST_CASE("JsonReader parse array", "[JsonReader]")
     const JsonValue& root = reader.GetRoot();
     REQUIRE(root.IsArray());
     REQUIRE(root.GetSize() == 3);
-    REQUIRE(root[0].GetNumber() == 1.0);
-    REQUIRE(root[1].GetNumber() == 2.0);
-    REQUIRE(root[2].GetNumber() == 3.0);
+    REQUIRE(*root[0]->GetNumber() == 1.0);
+    REQUIRE(*root[1]->GetNumber() == 2.0);
+    REQUIRE(*root[2]->GetNumber() == 3.0);
 }
 
 TEST_CASE("JsonReader parse empty object", "[JsonReader]")
@@ -133,8 +133,8 @@ TEST_CASE("JsonReader parse object", "[JsonReader]")
     const JsonValue& root = reader.GetRoot();
     REQUIRE(root.IsObject());
     REQUIRE(root.GetSize() == 2);
-    REQUIRE(root["a"].GetNumber() == 1.0);
-    REQUIRE(root["b"].GetBool() == true);
+    REQUIRE(*root["a"]->GetNumber() == 1.0);
+    REQUIRE(*root["b"]->GetBool() == true);
 }
 
 TEST_CASE("JsonReader parse nested structure", "[JsonReader]")
@@ -146,8 +146,8 @@ TEST_CASE("JsonReader parse nested structure", "[JsonReader]")
         ]
     })");
     const JsonValue& root = reader.GetRoot();
-    REQUIRE(root["players"][0]["name"].GetString() == StringViewUtf8("Alice"));
-    REQUIRE(root["players"][1]["score"].GetNumber() == 200.0);
+    REQUIRE(*root.GetPath("players.0.name")->GetString() == StringViewUtf8("Alice"));
+    REQUIRE(*root.GetPath("players.1.score")->GetNumber() == 200.0);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -157,8 +157,8 @@ TEST_CASE("JsonReader parse nested structure", "[JsonReader]")
 TEST_CASE("JsonReader GetNumberAs", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("42");
-    REQUIRE(reader.GetRoot().GetNumberAs<i32>() == 42);
-    REQUIRE(reader.GetRoot().GetNumberAs<u64>() == 42);
+    REQUIRE(*reader.GetRoot().GetNumberAs<i32>() == 42);
+    REQUIRE(*reader.GetRoot().GetNumberAs<u64>() == 42);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -170,7 +170,7 @@ TEST_CASE("JsonReader GetPath", "[JsonReader]")
     JsonReader reader = ParseOrFail(R"({
         "a": {"b": {"c": 42}}
     })");
-    REQUIRE(reader.GetRoot().GetPath("a.b.c").GetNumber() == 42.0);
+    REQUIRE(*reader.GetRoot().GetPath("a.b.c")->GetNumber() == 42.0);
 }
 
 TEST_CASE("JsonReader GetPath with array index", "[JsonReader]")
@@ -178,7 +178,7 @@ TEST_CASE("JsonReader GetPath with array index", "[JsonReader]")
     JsonReader reader = ParseOrFail(R"({
         "items": [10, 20, 30]
     })");
-    REQUIRE(reader.GetRoot().GetPath("items.1").GetNumber() == 20.0);
+    REQUIRE(*reader.GetRoot().GetPath("items.1")->GetNumber() == 20.0);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -199,26 +199,26 @@ TEST_CASE("JsonReader GetType", "[JsonReader]")
 // Type mismatch errors.
 // ------------------------------------------------------------------------------------------------
 
-TEST_CASE("JsonReader type mismatch is a contract violation", "[JsonReader]")
+TEST_CASE("JsonReader type mismatch is reported", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("42");
-    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot().GetBool());
-    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot().GetString());
-    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot()[0]);
-    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot()["key"]);
+    REQUIRE(reader.GetRoot().GetBool().GetError() == ErrorCode::TypeMismatch);
+    REQUIRE(reader.GetRoot().GetString().GetError() == ErrorCode::TypeMismatch);
+    REQUIRE(reader.GetRoot()[0].GetError() == ErrorCode::TypeMismatch);
+    REQUIRE(reader.GetRoot()["key"].GetError() == ErrorCode::TypeMismatch);
     REQUIRE_CONTRACT_VIOLATION(reader.GetRoot().GetSize());
 }
 
-TEST_CASE("JsonReader array out of bounds is a contract violation", "[JsonReader]")
+TEST_CASE("JsonReader array out of bounds is reported", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("[1]");
-    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot()[1]);
+    REQUIRE(reader.GetRoot()[1].GetError() == ErrorCode::OutOfBounds);
 }
 
-TEST_CASE("JsonReader object missing key is a contract violation", "[JsonReader]")
+TEST_CASE("JsonReader object missing key is reported", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail(R"({"a": 1})");
-    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot()["b"]);
+    REQUIRE(reader.GetRoot()["b"].GetError() == ErrorCode::KeyNotFound);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -276,8 +276,8 @@ TEST_CASE("JsonReader survives being moved", "[JsonReader]")
     const JsonValue& root = moved_again.GetRoot();
     REQUIRE(root.IsObject());
     REQUIRE(root.GetSize() == 2);
-    REQUIRE(root["a"].GetNumber() == 1.0);
-    REQUIRE(root["b"].GetBool() == true);
+    REQUIRE(*root["a"]->GetNumber() == 1.0);
+    REQUIRE(*root["b"]->GetBool() == true);
 }
 
 TEST_CASE("JsonReader parse error has line and column", "[JsonReader]")
@@ -301,7 +301,7 @@ TEST_CASE("JsonReader array range-for", "[JsonReader]")
     f64 sum = 0;
     for (const JsonValue& elem : reader.GetRoot())
     {
-        sum += elem.GetNumber();
+        sum += *elem.GetNumber();
     }
     REQUIRE(sum == 60.0);
 }
@@ -384,7 +384,7 @@ TEST_CASE("JsonReader Clone value", "[JsonReader]")
     JsonValue cloned = reader.GetRoot().Clone();
     REQUIRE(cloned.IsArray());
     REQUIRE(cloned.GetSize() == 3);
-    REQUIRE(cloned[0].GetNumber() == 1.0);
+    REQUIRE(*cloned[0]->GetNumber() == 1.0);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -399,7 +399,7 @@ TEST_CASE("JsonReader Parse with owned input", "[JsonReader]")
     REQUIRE(input.Append(']') == ErrorCode::Success);
     JsonReader reader = ParseOrFail(Move(input));
     REQUIRE(reader.GetRoot().IsArray());
-    REQUIRE(reader.GetRoot()[0].GetNumber() == 1.0);
+    REQUIRE(*reader.GetRoot()[0]->GetNumber() == 1.0);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -410,7 +410,7 @@ TEST_CASE("JsonReader handles whitespace", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("  \t\n { \n \"a\" : 1 \n } \n ");
     REQUIRE(reader.GetRoot().IsObject());
-    REQUIRE(reader.GetRoot()["a"].GetNumber() == 1.0);
+    REQUIRE(*reader.GetRoot()["a"]->GetNumber() == 1.0);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -437,14 +437,14 @@ TEST_CASE("JsonReader parses integer as i64", "[JsonReader]")
     JsonReader reader = ParseOrFail("42");
     REQUIRE(reader.GetRoot().IsNumber());
     REQUIRE(reader.GetRoot().IsIntegerNumber());
-    REQUIRE(reader.GetRoot().GetIntegerNumber() == 42);
+    REQUIRE(*reader.GetRoot().GetIntegerNumber() == 42);
 }
 
 TEST_CASE("JsonReader parses negative integer as i64", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("-100");
     REQUIRE(reader.GetRoot().IsIntegerNumber());
-    REQUIRE(reader.GetRoot().GetIntegerNumber() == -100);
+    REQUIRE(*reader.GetRoot().GetIntegerNumber() == -100);
 }
 
 TEST_CASE("JsonReader parses float as f64", "[JsonReader]")
@@ -466,15 +466,15 @@ TEST_CASE("JsonReader large integer preserves precision", "[JsonReader]")
     // 2^53 + 1, not representable as f64.
     JsonReader reader = ParseOrFail("9007199254740993");
     REQUIRE(reader.GetRoot().IsIntegerNumber());
-    REQUIRE(reader.GetRoot().GetIntegerNumber() == 9007199254740993LL);
-    REQUIRE(reader.GetRoot().GetNumberAs<i64>() == 9007199254740993LL);
+    REQUIRE(*reader.GetRoot().GetIntegerNumber() == 9007199254740993LL);
+    REQUIRE(*reader.GetRoot().GetNumberAs<i64>() == 9007199254740993LL);
 }
 
 TEST_CASE("JsonReader i64 max", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("9223372036854775807");
     REQUIRE(reader.GetRoot().IsIntegerNumber());
-    REQUIRE(reader.GetRoot().GetIntegerNumber() == 9223372036854775807LL);
+    REQUIRE(*reader.GetRoot().GetIntegerNumber() == 9223372036854775807LL);
 }
 
 TEST_CASE("JsonReader i64 min", "[JsonReader]")
@@ -482,7 +482,7 @@ TEST_CASE("JsonReader i64 min", "[JsonReader]")
     JsonReader reader = ParseOrFail("-9223372036854775808");
     REQUIRE(reader.GetRoot().IsIntegerNumber());
     // Use explicit comparison to avoid literal issues.
-    REQUIRE(reader.GetRoot().GetIntegerNumber() == (-9223372036854775807LL - 1));
+    REQUIRE(*reader.GetRoot().GetIntegerNumber() == (-9223372036854775807LL - 1));
 }
 
 TEST_CASE("JsonReader integer overflow falls back to f64", "[JsonReader]")
@@ -493,12 +493,12 @@ TEST_CASE("JsonReader integer overflow falls back to f64", "[JsonReader]")
     REQUIRE_FALSE(reader.GetRoot().IsIntegerNumber());
 }
 
-TEST_CASE("JsonReader GetIntegerNumber on f64 is a contract violation", "[JsonReader]")
+TEST_CASE("JsonReader GetIntegerNumber on f64 is reported", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("3.14");
-    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot().GetIntegerNumber());
+    REQUIRE(reader.GetRoot().GetIntegerNumber().GetError() == ErrorCode::TypeMismatch);
 }
-TEST_CASE("JsonValue Try accessors", "[JsonReader]")
+TEST_CASE("JsonValue accessors", "[JsonReader]")
 {
     auto parsed = JsonReader::Parse(R"({"flag": true, "count": 7, "ratio": 1.5, "name": "opal", "items": [10, 20]})");
     REQUIRE(parsed.HasValue());
@@ -506,44 +506,43 @@ TEST_CASE("JsonValue Try accessors", "[JsonReader]")
 
     SECTION("Report the value when the type matches")
     {
-        REQUIRE(root["flag"].TryGetBool().GetValue() == true);
-        REQUIRE(root["count"].TryGetIntegerNumber().GetValue() == 7);
-        REQUIRE(root["ratio"].TryGetNumber().GetValue() == 1.5);
-        REQUIRE(root["name"].TryGetString().GetValue() == "opal");
+        REQUIRE(root["flag"]->GetBool().GetValue() == true);
+        REQUIRE(root["count"]->GetIntegerNumber().GetValue() == 7);
+        REQUIRE(root["ratio"]->GetNumber().GetValue() == 1.5);
+        REQUIRE(root["name"]->GetString().GetValue() == "opal");
     }
     SECTION("Report TypeMismatch")
     {
-        REQUIRE(root["name"].TryGetBool().GetError() == ErrorCode::TypeMismatch);
-        REQUIRE(root["flag"].TryGetNumber().GetError() == ErrorCode::TypeMismatch);
-        REQUIRE(root["ratio"].TryGetIntegerNumber().GetError() == ErrorCode::TypeMismatch);
-        REQUIRE(root["count"].TryGetString().GetError() == ErrorCode::TypeMismatch);
+        REQUIRE(root["name"]->GetBool().GetError() == ErrorCode::TypeMismatch);
+        REQUIRE(root["flag"]->GetNumber().GetError() == ErrorCode::TypeMismatch);
+        REQUIRE(root["ratio"]->GetIntegerNumber().GetError() == ErrorCode::TypeMismatch);
+        REQUIRE(root["count"]->GetString().GetError() == ErrorCode::TypeMismatch);
     }
-    SECTION("The Get accessors treat the same input as a contract violation")
+    SECTION("Unchecked accessors read the value")
     {
-        REQUIRE_CONTRACT_VIOLATION(root["name"].GetBool());
-        REQUIRE_CONTRACT_VIOLATION(root["flag"].GetNumber());
+        REQUIRE(root.GetUnchecked("flag").GetBoolUnchecked() == true);
+        REQUIRE(root.GetUnchecked("count").GetIntegerNumberUnchecked() == 7);
+        REQUIRE(root.GetUnchecked("ratio").GetNumberUnchecked() == 1.5);
+        REQUIRE(root.GetUnchecked("name").GetStringUnchecked() == "opal");
+        REQUIRE(root.GetUnchecked("items").GetUnchecked(1).GetNumberAsUnchecked<i32>() == 20);
+        REQUIRE(root.GetPathUnchecked("items.0").GetIntegerNumberUnchecked() == 10);
     }
-    SECTION("TryAt")
+    SECTION("Index")
     {
-        REQUIRE(root["items"].TryAt(1).GetValue().GetIntegerNumber() == 20);
-        REQUIRE(root["items"].TryAt(9).GetError() == ErrorCode::OutOfBounds);
-        REQUIRE(root["name"].TryAt(0).GetError() == ErrorCode::TypeMismatch);
+        REQUIRE(*(*root["items"])[1]->GetIntegerNumber() == 20);
+        REQUIRE((*root["items"])[9].GetError() == ErrorCode::OutOfBounds);
+        REQUIRE((*root["name"])[0].GetError() == ErrorCode::TypeMismatch);
     }
-    SECTION("TryFind")
+    SECTION("Key")
     {
-        REQUIRE(root.TryFind("count").GetValue().GetIntegerNumber() == 7);
-        REQUIRE(root.TryFind("missing").GetError() == ErrorCode::KeyNotFound);
-        REQUIRE(root["items"].TryFind("count").GetError() == ErrorCode::TypeMismatch);
+        REQUIRE(*root["count"]->GetIntegerNumber() == 7);
+        REQUIRE(root["missing"].GetError() == ErrorCode::KeyNotFound);
+        REQUIRE((*root["items"])["count"].GetError() == ErrorCode::TypeMismatch);
     }
-    SECTION("TryGetPath")
+    SECTION("Path")
     {
-        REQUIRE(root.TryGetPath("items.0").GetValue().GetIntegerNumber() == 10);
-        REQUIRE(root.TryGetPath("missing.0").GetError() == ErrorCode::KeyNotFound);
-        REQUIRE(root.TryGetPath("items.9").GetError() == ErrorCode::OutOfBounds);
-    }
-    SECTION("GetPath treats the same input as a contract violation")
-    {
-        REQUIRE_CONTRACT_VIOLATION(root.GetPath("missing.0"));
-        REQUIRE_CONTRACT_VIOLATION(root.GetPath("items.9"));
+        REQUIRE(*root.GetPath("items.0")->GetIntegerNumber() == 10);
+        REQUIRE(root.GetPath("missing.0").GetError() == ErrorCode::KeyNotFound);
+        REQUIRE(root.GetPath("items.9").GetError() == ErrorCode::OutOfBounds);
     }
 }

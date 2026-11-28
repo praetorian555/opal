@@ -37,26 +37,26 @@ ErrorCode KeyIndexedCounting(const ArrayView<Key>& in_keys, ArrayView<Value>& in
     // Calculate frequency of each key
     for (u64 i = 0; i < in_keys.GetSize(); ++i)
     {
-        OPAL_ASSERT(in_keys[i] >= 0 && in_keys[i] < k_number_of_unique_keys, "Key out of range");
-        count.At(in_keys[i] + 1)++;
+        OPAL_ASSERT(in_keys.GetUnchecked(i) >= 0 && in_keys.GetUnchecked(i) < k_number_of_unique_keys, "Key out of range");
+        count.GetUnchecked(in_keys.GetUnchecked(i) + 1)++;
     }
 
     // Transform count into indices
     for (u64 r = 0; r < k_number_of_unique_keys; ++r)
     {
-        count.At(r + 1) += count.At(r);
+        count.GetUnchecked(r + 1) += count.GetUnchecked(r);
     }
 
     // Distribute the input values
     for (u64 i = 0; i < in_keys.GetSize(); ++i)
     {
-        aux.At(count.At(in_keys[i])++) = in_out_value[i];
+        aux.GetUnchecked(count.GetUnchecked(in_keys.GetUnchecked(i))++) = in_out_value.GetUnchecked(i);
     }
 
     // Copy back
     for (u64 i = 0; i < in_out_value.GetSize(); ++i)
     {
-        in_out_value[i] = aux.At(i);
+        in_out_value.GetUnchecked(i) = aux.GetUnchecked(i);
     }
     return ErrorCode::Success;
 }

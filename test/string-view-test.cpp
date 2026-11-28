@@ -120,20 +120,20 @@ TEST_CASE("Access", "[StringView]")
 
     SECTION("operator[] valid index")
     {
-        REQUIRE(view[0] == 'H');
-        REQUIRE(view[1] == 'e');
-        REQUIRE(view[4] == 'o');
+        REQUIRE(*view[0] == 'H');
+        REQUIRE(*view[1] == 'e');
+        REQUIRE(*view[4] == 'o');
     }
 
-    SECTION("TryAt out of bounds is reported")
+    SECTION("operator[] out of bounds is reported")
     {
-        REQUIRE(view.TryAt(5).GetError() == ErrorCode::OutOfBounds);
+        REQUIRE(view[5].GetError() == ErrorCode::OutOfBounds);
     }
 
-    SECTION("At unchecked access")
+    SECTION("GetUnchecked access")
     {
-        REQUIRE(view.At(0) == 'H');
-        REQUIRE(view.At(4) == 'o');
+        REQUIRE(view.GetUnchecked(0) == 'H');
+        REQUIRE(view.GetUnchecked(4) == 'o');
     }
 
     SECTION("Front")
@@ -174,7 +174,7 @@ TEST_CASE("View operations", "[StringView]")
         StringViewUtf8 view("Hello World");
         view.RemovePrefix(6);
         REQUIRE(view.GetSize() == 5);
-        REQUIRE(view[0] == 'W');
+        REQUIRE(*view[0] == 'W');
     }
 
     SECTION("RemoveSuffix")
@@ -182,7 +182,7 @@ TEST_CASE("View operations", "[StringView]")
         StringViewUtf8 view("Hello World");
         view.RemoveSuffix(6);
         REQUIRE(view.GetSize() == 5);
-        REQUIRE(view[4] == 'o');
+        REQUIRE(*view[4] == 'o');
     }
 
     SECTION("SubView")
@@ -191,7 +191,7 @@ TEST_CASE("View operations", "[StringView]")
         auto result = view.SubView(6, 5);
         REQUIRE(result.HasValue());
         REQUIRE(result.GetValue().GetSize() == 5);
-        REQUIRE(result.GetValue()[0] == 'W');
+        REQUIRE(*result.GetValue()[0] == 'W');
     }
 
     SECTION("SubView with k_npos count")
@@ -200,7 +200,7 @@ TEST_CASE("View operations", "[StringView]")
         auto result = view.SubView(6);
         REQUIRE(result.HasValue());
         REQUIRE(result.GetValue().GetSize() == 5);
-        REQUIRE(result.GetValue()[0] == 'W');
+        REQUIRE(*result.GetValue()[0] == 'W');
     }
 
     SECTION("SubView out of bounds")
@@ -354,17 +354,17 @@ TEST_CASE("Ordering", "[StringView]")
         {
             for (u64 j = i + 1; j < views.GetSize(); ++j)
             {
-                if (views[j] < views[i])
+                if (*views[j] < *views[i])
                 {
-                    const StringViewUtf8 temp = views[i];
-                    views[i] = views[j];
-                    views[j] = temp;
+                    const StringViewUtf8 temp = *views[i];
+                    *views[i] = *views[j];
+                    *views[j] = temp;
                 }
             }
         }
-        REQUIRE(views[0] == "apple");
-        REQUIRE(views[1] == "orange");
-        REQUIRE(views[2] == "pear");
+        REQUIRE(*views[0] == "apple");
+        REQUIRE(*views[1] == "orange");
+        REQUIRE(*views[2] == "pear");
     }
 }
 

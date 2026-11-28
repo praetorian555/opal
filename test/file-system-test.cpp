@@ -93,7 +93,7 @@ public:
         // Reverse order, so a directory is only reached once the entries registered under it are gone.
         for (u64 i = m_paths.GetSize(); i > 0; --i)
         {
-            const StringUtf8& path = m_paths[i - 1];
+            const StringUtf8& path = *m_paths[i - 1];
             if (!Exists(path))
             {
                 continue;
@@ -295,7 +295,7 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         for (const DirectoryEntry& e : children)
         {
             REQUIRE(dir_paths.Contains(e.path));
-            REQUIRE(path_types.GetValue(e.path) == e.is_directory);
+            REQUIRE(*path_types.GetValue(e.path) == e.is_directory);
             REQUIRE(dir_paths.Erase(e.path) == ErrorCode::Success);
             REQUIRE(path_types.Erase(e.path) == ErrorCode::Success);
         }
@@ -334,7 +334,7 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         for (const DirectoryEntry& e : children)
         {
             REQUIRE(dir_paths.Contains(e.path));
-            REQUIRE(path_types.GetValue(e.path) == e.is_directory);
+            REQUIRE(*path_types.GetValue(e.path) == e.is_directory);
             REQUIRE(dir_paths.Erase(e.path) == ErrorCode::Success);
             REQUIRE(path_types.Erase(e.path) == ErrorCode::Success);
         }
@@ -373,7 +373,7 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         for (const DirectoryEntry& e : children)
         {
             REQUIRE(dir_paths.Contains(e.path));
-            REQUIRE(path_types.GetValue(e.path) == e.is_directory);
+            REQUIRE(*path_types.GetValue(e.path) == e.is_directory);
             REQUIRE(dir_paths.Erase(e.path) == ErrorCode::Success);
             REQUIRE(path_types.Erase(e.path) == ErrorCode::Success);
         }
@@ -468,7 +468,7 @@ TEST_CASE("ReadFileAsBytes", "[FileSystem]")
         REQUIRE(content.GetSize() == sizeof(expected));
         for (u64 i = 0; i < sizeof(expected); ++i)
         {
-            REQUIRE(content[i] == expected[i]);
+            REQUIRE(*content[i] == expected[i]);
         }
         REQUIRE(DeleteFile(file_path) == ErrorCode::Success);
     }
@@ -485,7 +485,7 @@ TEST_CASE("ReadFileAsBytes", "[FileSystem]")
         REQUIRE(content.GetSize() == sizeof(expected));
         for (u64 i = 0; i < sizeof(expected); ++i)
         {
-            REQUIRE(content[i] == expected[i]);
+            REQUIRE(*content[i] == expected[i]);
         }
         REQUIRE(DeleteFile(file_path) == ErrorCode::Success);
     }
@@ -586,7 +586,7 @@ TEST_CASE("WriteBytesToFile", "[FileSystem]")
         REQUIRE(read_back.GetSize() == sizeof(expected));
         for (u64 i = 0; i < sizeof(expected); ++i)
         {
-            REQUIRE(read_back[i] == expected[i]);
+            REQUIRE(*read_back[i] == expected[i]);
         }
         REQUIRE(DeleteFile(file_path) == ErrorCode::Success);
     }
@@ -603,8 +603,8 @@ TEST_CASE("WriteBytesToFile", "[FileSystem]")
         DynamicArray<u8> read_back;
         read_back = ReadBytesOrFail(file_path);
         REQUIRE(read_back.GetSize() == sizeof(replacement));
-        REQUIRE(read_back[0] == 0xAA);
-        REQUIRE(read_back[1] == 0xBB);
+        REQUIRE(*read_back[0] == 0xAA);
+        REQUIRE(*read_back[1] == 0xBB);
         REQUIRE(DeleteFile(file_path) == ErrorCode::Success);
     }
 }
@@ -683,8 +683,8 @@ TEST_CASE("AppendBytesToFile", "[FileSystem]")
         DynamicArray<u8> read_back;
         read_back = ReadBytesOrFail(file_path);
         REQUIRE(read_back.GetSize() == sizeof(data));
-        REQUIRE(read_back[0] == 0x01);
-        REQUIRE(read_back[1] == 0x02);
+        REQUIRE(*read_back[0] == 0x01);
+        REQUIRE(*read_back[1] == 0x02);
         REQUIRE(DeleteFile(file_path) == ErrorCode::Success);
     }
     SECTION("Append adds to existing bytes")
@@ -700,10 +700,10 @@ TEST_CASE("AppendBytesToFile", "[FileSystem]")
         DynamicArray<u8> read_back;
         read_back = ReadBytesOrFail(file_path);
         REQUIRE(read_back.GetSize() == 4);
-        REQUIRE(read_back[0] == 0xAA);
-        REQUIRE(read_back[1] == 0xBB);
-        REQUIRE(read_back[2] == 0xCC);
-        REQUIRE(read_back[3] == 0xDD);
+        REQUIRE(*read_back[0] == 0xAA);
+        REQUIRE(*read_back[1] == 0xBB);
+        REQUIRE(*read_back[2] == 0xCC);
+        REQUIRE(*read_back[3] == 0xDD);
         REQUIRE(DeleteFile(file_path) == ErrorCode::Success);
     }
 }

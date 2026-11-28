@@ -436,9 +436,9 @@ TEST_CASE("Construction with non-POD data", "[Array]")
         DynamicArray<ClonableCopy> arr = DynamicArray<ClonableCopy>::Create({ClonableCopy(1), ClonableCopy(2), ClonableCopy(3)}).GetValue();
         REQUIRE(arr.GetCapacity() == 3);
         REQUIRE(arr.GetSize() == 3);
-        REQUIRE(arr[0].value == 1);
-        REQUIRE(arr[1].value == 2);
-        REQUIRE(arr[2].value == 3);
+        REQUIRE(arr[0]->value == 1);
+        REQUIRE(arr[1]->value == 2);
+        REQUIRE(arr[2]->value == 3);
     }
 }
 
@@ -572,10 +572,10 @@ TEST_CASE("Compare", "[Array]")
         memset(arr2.GetData(), 0xFF, k_count * sizeof(PaddedPod));
         for (u64 i = 0; i < k_count; i++)
         {
-            arr1[i].tag = 7;
-            arr1[i].value = 42;
-            arr2[i].tag = 7;
-            arr2[i].value = 42;
+            arr1[i]->tag = 7;
+            arr1[i]->value = 42;
+            arr2[i]->tag = 7;
+            arr2[i]->value = 42;
         }
         REQUIRE(arr1 == arr2);
     }
@@ -738,32 +738,32 @@ TEST_CASE("Assign with non-POD data", "[Array]")
     }
 }
 
-TEST_CASE("Access element with At", "[Array]")
+TEST_CASE("Access element with GetUnchecked", "[Array]")
 {
     SECTION("POD data")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-        REQUIRE(int_arr.At(0) == 42);
-        REQUIRE(int_arr.At(1) == 42);
-        REQUIRE(int_arr.At(2) == 42);
-        REQUIRE(int_arr.TryAt(3).GetError() == ErrorCode::OutOfBounds);
+        REQUIRE(int_arr.GetUnchecked(0) == 42);
+        REQUIRE(int_arr.GetUnchecked(1) == 42);
+        REQUIRE(int_arr.GetUnchecked(2) == 42);
+        REQUIRE(int_arr[3].GetError() == ErrorCode::OutOfBounds);
     }
     SECTION("Const POD data")
     {
         const DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-        REQUIRE(int_arr.At(0) == 42);
-        REQUIRE(int_arr.At(1) == 42);
-        REQUIRE(int_arr.At(2) == 42);
-        REQUIRE(int_arr.TryAt(3).GetError() == ErrorCode::OutOfBounds);
+        REQUIRE(int_arr.GetUnchecked(0) == 42);
+        REQUIRE(int_arr.GetUnchecked(1) == 42);
+        REQUIRE(int_arr.GetUnchecked(2) == 42);
+        REQUIRE(int_arr[3].GetError() == ErrorCode::OutOfBounds);
     }
     SECTION("An empty array reports an out of range index rather than a wrapped upper bound")
     {
         DynamicArray<i32> int_arr;
-        REQUIRE(int_arr.TryAt(0).GetError() == ErrorCode::OutOfBounds);
+        REQUIRE(int_arr[0].GetError() == ErrorCode::OutOfBounds);
         const DynamicArray<i32> const_int_arr;
-        REQUIRE(const_int_arr.TryAt(0).GetError() == ErrorCode::OutOfBounds);
-        REQUIRE(int_arr.TryFront().GetError() == ErrorCode::OutOfBounds);
-        REQUIRE(int_arr.TryBack().GetError() == ErrorCode::OutOfBounds);
+        REQUIRE(const_int_arr[0].GetError() == ErrorCode::OutOfBounds);
+        REQUIRE(int_arr.Front().GetError() == ErrorCode::OutOfBounds);
+        REQUIRE(int_arr.Back().GetError() == ErrorCode::OutOfBounds);
     }
     SECTION("Non-POD data")
     {
@@ -772,10 +772,10 @@ TEST_CASE("Access element with At", "[Array]")
         g_destroy_call_count = 0;
         {
             DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-            REQUIRE(*non_pod_arr.At(0).ptr == 42);
-            REQUIRE(*non_pod_arr.At(1).ptr == 42);
-            REQUIRE(*non_pod_arr.At(2).ptr == 42);
-            REQUIRE(non_pod_arr.TryAt(3).GetError() == ErrorCode::OutOfBounds);
+            REQUIRE(*non_pod_arr.GetUnchecked(0).ptr == 42);
+            REQUIRE(*non_pod_arr.GetUnchecked(1).ptr == 42);
+            REQUIRE(*non_pod_arr.GetUnchecked(2).ptr == 42);
+            REQUIRE(non_pod_arr[3].GetError() == ErrorCode::OutOfBounds);
             REQUIRE(g_value_call_count == 1);
             REQUIRE(g_clone_call_count == 3);
         }
@@ -783,17 +783,17 @@ TEST_CASE("Access element with At", "[Array]")
     }
 }
 
-TEST_CASE("Change element using At access", "[Array]")
+TEST_CASE("Change element using GetUnchecked access", "[Array]")
 {
     SECTION("POD data")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-        int_arr.At(0) = 24;
-        int_arr.At(1) = 25;
-        int_arr.At(2) = 26;
-        REQUIRE(int_arr.At(0) == 24);
-        REQUIRE(int_arr.At(1) == 25);
-        REQUIRE(int_arr.At(2) == 26);
+        int_arr.GetUnchecked(0) = 24;
+        int_arr.GetUnchecked(1) = 25;
+        int_arr.GetUnchecked(2) = 26;
+        REQUIRE(int_arr.GetUnchecked(0) == 24);
+        REQUIRE(int_arr.GetUnchecked(1) == 25);
+        REQUIRE(int_arr.GetUnchecked(2) == 26);
     }
     SECTION("Non-POD data")
     {
@@ -802,12 +802,12 @@ TEST_CASE("Change element using At access", "[Array]")
         g_destroy_call_count = 0;
         {
             DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-            *non_pod_arr.At(0).ptr = 24;
-            *non_pod_arr.At(1).ptr = 25;
-            *non_pod_arr.At(2).ptr = 26;
-            REQUIRE(*non_pod_arr.At(0).ptr == 24);
-            REQUIRE(*non_pod_arr.At(1).ptr == 25);
-            REQUIRE(*non_pod_arr.At(2).ptr == 26);
+            *non_pod_arr.GetUnchecked(0).ptr = 24;
+            *non_pod_arr.GetUnchecked(1).ptr = 25;
+            *non_pod_arr.GetUnchecked(2).ptr = 26;
+            REQUIRE(*non_pod_arr.GetUnchecked(0).ptr == 24);
+            REQUIRE(*non_pod_arr.GetUnchecked(1).ptr == 25);
+            REQUIRE(*non_pod_arr.GetUnchecked(2).ptr == 26);
             REQUIRE(g_value_call_count == 1);
             REQUIRE(g_clone_call_count == 3);
         }
@@ -820,9 +820,9 @@ TEST_CASE("Access element with operator[]", "[Array]")
     SECTION("POD data")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-        REQUIRE(int_arr[0] == 42);
-        REQUIRE(int_arr[1] == 42);
-        REQUIRE(int_arr[2] == 42);
+        REQUIRE(*int_arr[0] == 42);
+        REQUIRE(*int_arr[1] == 42);
+        REQUIRE(*int_arr[2] == 42);
     }
     SECTION("Non-POD data")
     {
@@ -831,9 +831,9 @@ TEST_CASE("Access element with operator[]", "[Array]")
         g_destroy_call_count = 0;
         {
             DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-            REQUIRE(*non_pod_arr[0].ptr == 42);
-            REQUIRE(*non_pod_arr[1].ptr == 42);
-            REQUIRE(*non_pod_arr[2].ptr == 42);
+            REQUIRE(*non_pod_arr[0]->ptr == 42);
+            REQUIRE(*non_pod_arr[1]->ptr == 42);
+            REQUIRE(*non_pod_arr[2]->ptr == 42);
             REQUIRE(g_value_call_count == 1);
             REQUIRE(g_clone_call_count == 3);
         }
@@ -846,12 +846,12 @@ TEST_CASE("Change value using operator[] access", "[Array]")
     SECTION("POD data")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-        int_arr[0] = 24;
-        int_arr[1] = 25;
-        int_arr[2] = 26;
-        REQUIRE(int_arr[0] == 24);
-        REQUIRE(int_arr[1] == 25);
-        REQUIRE(int_arr[2] == 26);
+        *int_arr[0] = 24;
+        *int_arr[1] = 25;
+        *int_arr[2] = 26;
+        REQUIRE(*int_arr[0] == 24);
+        REQUIRE(*int_arr[1] == 25);
+        REQUIRE(*int_arr[2] == 26);
     }
     SECTION("Non-POD data")
     {
@@ -860,12 +860,12 @@ TEST_CASE("Change value using operator[] access", "[Array]")
         g_destroy_call_count = 0;
         {
             DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-            *non_pod_arr[0].ptr = 24;
-            *non_pod_arr[1].ptr = 25;
-            *non_pod_arr[2].ptr = 26;
-            REQUIRE(*non_pod_arr[0].ptr == 24);
-            REQUIRE(*non_pod_arr[1].ptr == 25);
-            REQUIRE(*non_pod_arr[2].ptr == 26);
+            *non_pod_arr[0]->ptr = 24;
+            *non_pod_arr[1]->ptr = 25;
+            *non_pod_arr[2]->ptr = 26;
+            REQUIRE(*non_pod_arr[0]->ptr == 24);
+            REQUIRE(*non_pod_arr[1]->ptr == 25);
+            REQUIRE(*non_pod_arr[2]->ptr == 26);
             REQUIRE(g_value_call_count == 1);
             REQUIRE(g_clone_call_count == 3);
         }
@@ -878,8 +878,8 @@ TEST_CASE("Access element with Front", "[Array]")
     SECTION("POD data")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-        int_arr[0] = 25;
-        REQUIRE(int_arr.Front() == 25);
+        *int_arr[0] = 25;
+        REQUIRE(*int_arr.Front() == 25);
     }
     SECTION("Non-POD data")
     {
@@ -888,8 +888,8 @@ TEST_CASE("Access element with Front", "[Array]")
         g_destroy_call_count = 0;
         {
             DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-            *non_pod_arr[0].ptr = 25;
-            REQUIRE(*non_pod_arr.Front().ptr == 25);
+            *non_pod_arr[0]->ptr = 25;
+            REQUIRE(*non_pod_arr.Front()->ptr == 25);
             REQUIRE(g_value_call_count == 1);
             REQUIRE(g_clone_call_count == 3);
         }
@@ -902,8 +902,8 @@ TEST_CASE("Access element with Back", "[Array]")
     SECTION("POD data")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-        int_arr[2] = 25;
-        REQUIRE(int_arr.Back() == 25);
+        *int_arr[2] = 25;
+        REQUIRE(*int_arr.Back() == 25);
     }
     SECTION("Non-POD data")
     {
@@ -912,8 +912,8 @@ TEST_CASE("Access element with Back", "[Array]")
         g_destroy_call_count = 0;
         {
             DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-            *non_pod_arr[2].ptr = 25;
-            REQUIRE(*non_pod_arr.Back().ptr == 25);
+            *non_pod_arr[2]->ptr = 25;
+            REQUIRE(*non_pod_arr.Back()->ptr == 25);
             REQUIRE(g_value_call_count == 1);
             REQUIRE(g_clone_call_count == 3);
         }
@@ -966,16 +966,16 @@ TEST_CASE("Standard algorithms over the iterators", "[Array]")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 1, 4, 2, 3}).GetValue();
         std::sort(int_arr.begin(), int_arr.end());
-        REQUIRE(int_arr[0] == 1);
-        REQUIRE(int_arr[1] == 2);
-        REQUIRE(int_arr[4] == 5);
+        REQUIRE(*int_arr[0] == 1);
+        REQUIRE(*int_arr[1] == 2);
+        REQUIRE(*int_arr[4] == 5);
     }
     SECTION("Sorting through the reverse iterators puts it the other way round")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 1, 4, 2, 3}).GetValue();
         std::sort(int_arr.rbegin(), int_arr.rend());
-        REQUIRE(int_arr[0] == 5);
-        REQUIRE(int_arr[4] == 1);
+        REQUIRE(*int_arr[0] == 5);
+        REQUIRE(*int_arr[4] == 1);
     }
     SECTION("Reading algorithms take the const iterators")
     {
@@ -993,8 +993,8 @@ TEST_CASE("Standard algorithms over the iterators", "[Array]")
         REQUIRE(std::binary_search(int_arr.begin(), int_arr.end(), 6));
         REQUIRE(!std::binary_search(int_arr.begin(), int_arr.end(), 9));
         std::reverse(int_arr.begin(), int_arr.end());
-        REQUIRE(int_arr[0] == 8);
-        REQUIRE(int_arr[7] == 1);
+        REQUIRE(*int_arr[0] == 8);
+        REQUIRE(*int_arr[7] == 1);
     }
 }
 
@@ -1009,10 +1009,10 @@ TEST_CASE("Reverse iterator", "[Array]")
             REQUIRE(seen.PushBack(*it) == ErrorCode::Success);
         }
         REQUIRE(seen.GetSize() == 4);
-        REQUIRE(seen[0] == 4);
-        REQUIRE(seen[1] == 3);
-        REQUIRE(seen[2] == 2);
-        REQUIRE(seen[3] == 1);
+        REQUIRE(*seen[0] == 4);
+        REQUIRE(*seen[1] == 3);
+        REQUIRE(*seen[2] == 2);
+        REQUIRE(*seen[3] == 1);
     }
     SECTION("An empty array has nothing to walk")
     {
@@ -1024,7 +1024,7 @@ TEST_CASE("Reverse iterator", "[Array]")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         *int_arr.rbegin() = 9;
-        REQUIRE(int_arr[2] == 9);
+        REQUIRE(*int_arr[2] == 9);
     }
     SECTION("Reads a const array")
     {
@@ -1090,17 +1090,17 @@ TEST_CASE("Emplace at a position", "[Array]")
         REQUIRE(int_arr.Emplace(int_arr.cbegin() + 2, 8).HasValue());
         REQUIRE(int_arr.Emplace(int_arr.cend(), 7).HasValue());
         REQUIRE(int_arr.GetSize() == 6);
-        REQUIRE(int_arr[0] == 9);
-        REQUIRE(int_arr[1] == 1);
-        REQUIRE(int_arr[2] == 8);
-        REQUIRE(int_arr[5] == 7);
+        REQUIRE(*int_arr[0] == 9);
+        REQUIRE(*int_arr[1] == 1);
+        REQUIRE(*int_arr[2] == 8);
+        REQUIRE(*int_arr[5] == 7);
     }
     SECTION("Into an empty array")
     {
         DynamicArray<i32> int_arr;
         REQUIRE(int_arr.Emplace(int_arr.cbegin(), 9).HasValue());
         REQUIRE(int_arr.GetSize() == 1);
-        REQUIRE(int_arr[0] == 9);
+        REQUIRE(*int_arr[0] == 9);
     }
     SECTION("Builds the element from its arguments")
     {
@@ -1108,8 +1108,8 @@ TEST_CASE("Emplace at a position", "[Array]")
         REQUIRE(arr.Emplace(arr.cbegin(), 7).HasValue());
         REQUIRE(arr.Emplace(arr.cbegin(), 8).HasValue());
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 8);
-        REQUIRE(*arr[1].ptr == 7);
+        REQUIRE(*arr[0]->ptr == 8);
+        REQUIRE(*arr[1]->ptr == 7);
     }
     SECTION("From an element of the array, at the capacity boundary")
     {
@@ -1118,11 +1118,11 @@ TEST_CASE("Emplace at a position", "[Array]")
         REQUIRE(arr.PushBack(OwnedCopy(7)) == ErrorCode::Success);
         REQUIRE(arr.PushBack(OwnedCopy(8)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 2);
-        REQUIRE(arr.Emplace(arr.cbegin(), arr[1]).HasValue());
+        REQUIRE(arr.Emplace(arr.cbegin(), *arr[1]).HasValue());
         REQUIRE(arr.GetSize() == 3);
-        REQUIRE(*arr[0].ptr == 8);
-        REQUIRE(*arr[1].ptr == 7);
-        REQUIRE(*arr[2].ptr == 8);
+        REQUIRE(*arr[0]->ptr == 8);
+        REQUIRE(*arr[1]->ptr == 7);
+        REQUIRE(*arr[2]->ptr == 8);
     }
 }
 
@@ -1134,8 +1134,8 @@ TEST_CASE("Assign from an initializer list", "[Array]")
         REQUIRE(int_arr.Assign({1, 2, 3}) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr.GetCapacity() == 5);
-        REQUIRE(int_arr[0] == 1);
-        REQUIRE(int_arr[2] == 3);
+        REQUIRE(*int_arr[0] == 1);
+        REQUIRE(*int_arr[2] == 3);
     }
     SECTION("Grows when the list is longer")
     {
@@ -1143,8 +1143,8 @@ TEST_CASE("Assign from an initializer list", "[Array]")
         REQUIRE(int_arr.Assign({1, 2, 3, 4}) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 4);
         REQUIRE(int_arr.GetCapacity() == 4);
-        REQUIRE(int_arr[0] == 1);
-        REQUIRE(int_arr[3] == 4);
+        REQUIRE(*int_arr[0] == 1);
+        REQUIRE(*int_arr[3] == 4);
     }
     SECTION("An empty list empties the array")
     {
@@ -1160,7 +1160,7 @@ TEST_CASE("Assign from an initializer list", "[Array]")
             DynamicArray<ClonableCopy> arr = DynamicArray<ClonableCopy>::Create({ClonableCopy(1), ClonableCopy(2)}).GetValue();
             REQUIRE(arr.Assign({ClonableCopy(3)}) == ErrorCode::Success);
             REQUIRE(arr.GetSize() == 1);
-            REQUIRE(arr[0].value == 3);
+            REQUIRE(arr[0]->value == 3);
         }
         REQUIRE(g_live_count == 0);
     }
@@ -1207,7 +1207,7 @@ TEST_CASE("Find and Contains", "[Array]")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 7, 9}).GetValue();
         *int_arr.Find(7) = 8;
-        REQUIRE(int_arr[1] == 8);
+        REQUIRE(*int_arr[1] == 8);
     }
 }
 
@@ -1219,17 +1219,17 @@ TEST_CASE("Remove if", "[Array]")
         const u64 removed = int_arr.RemoveIf([](const i32& value) { return value % 2 == 0; });
         REQUIRE(removed == 3);
         REQUIRE(int_arr.GetSize() == 3);
-        REQUIRE(int_arr[0] == 1);
-        REQUIRE(int_arr[1] == 3);
-        REQUIRE(int_arr[2] == 5);
+        REQUIRE(*int_arr[0] == 1);
+        REQUIRE(*int_arr[1] == 3);
+        REQUIRE(*int_arr[2] == 5);
     }
     SECTION("Removing nothing leaves the array alone")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 3, 5}).GetValue();
         REQUIRE(int_arr.RemoveIf([](const i32& value) { return value % 2 == 0; }) == 0);
         REQUIRE(int_arr.GetSize() == 3);
-        REQUIRE(int_arr[0] == 1);
-        REQUIRE(int_arr[2] == 5);
+        REQUIRE(*int_arr[0] == 1);
+        REQUIRE(*int_arr[2] == 5);
     }
     SECTION("Removing everything empties it without giving up the memory")
     {
@@ -1243,8 +1243,8 @@ TEST_CASE("Remove if", "[Array]")
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3, 4}).GetValue();
         REQUIRE(int_arr.RemoveIf([](const i32& value) { return value == 1 || value == 4; }) == 2);
         REQUIRE(int_arr.GetSize() == 2);
-        REQUIRE(int_arr[0] == 2);
-        REQUIRE(int_arr[1] == 3);
+        REQUIRE(*int_arr[0] == 2);
+        REQUIRE(*int_arr[1] == 3);
     }
     SECTION("Owning elements are destroyed exactly once")
     {
@@ -1258,8 +1258,8 @@ TEST_CASE("Remove if", "[Array]")
             REQUIRE(arr.PushBack(CountedLive(4)) == ErrorCode::Success);
             REQUIRE(arr.RemoveIf([](const CountedLive& element) { return element.value % 2 == 0; }) == 2);
             REQUIRE(g_live_count == 2);
-            REQUIRE(arr[0].value == 1);
-            REQUIRE(arr[1].value == 3);
+            REQUIRE(arr[0]->value == 1);
+            REQUIRE(arr[1]->value == 3);
         }
         REQUIRE(g_live_count == 0);
     }
@@ -1277,8 +1277,8 @@ TEST_CASE("Shrink to fit", "[Array]")
         REQUIRE(int_arr.ShrinkToFit() == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 2);
         REQUIRE(int_arr.GetSize() == 2);
-        REQUIRE(int_arr[0] == 1);
-        REQUIRE(int_arr[1] == 2);
+        REQUIRE(*int_arr[0] == 1);
+        REQUIRE(*int_arr[1] == 2);
     }
     SECTION("An array with no spare room is left alone")
     {
@@ -1300,7 +1300,7 @@ TEST_CASE("Shrink to fit", "[Array]")
         // Still usable afterwards.
         REQUIRE(int_arr.PushBack(7) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 1);
-        REQUIRE(int_arr[0] == 7);
+        REQUIRE(*int_arr[0] == 7);
     }
     SECTION("Non-POD elements carry over and the originals are destroyed")
     {
@@ -1313,8 +1313,8 @@ TEST_CASE("Shrink to fit", "[Array]")
             REQUIRE(arr.ShrinkToFit() == ErrorCode::Success);
             REQUIRE(g_live_count == 2);
             REQUIRE(arr.GetCapacity() == 2);
-            REQUIRE(arr[0].value == 1);
-            REQUIRE(arr[1].value == 2);
+            REQUIRE(arr[0]->value == 1);
+            REQUIRE(arr[1]->value == 2);
         }
         REQUIRE(g_live_count == 0);
     }
@@ -1337,11 +1337,11 @@ TEST_CASE("Swap two arrays", "[Array]")
         Swap(left, right);
 
         REQUIRE(left.GetSize() == 2);
-        REQUIRE(left[0] == 2);
-        REQUIRE(left[1] == 3);
+        REQUIRE(*left[0] == 2);
+        REQUIRE(*left[1] == 3);
         REQUIRE(left.GetAllocator() == GetDefaultAllocator());
         REQUIRE(right.GetSize() == 1);
-        REQUIRE(right[0] == 1);
+        REQUIRE(*right[0] == 1);
         REQUIRE(right.GetCapacity() == 8);
         REQUIRE(right.GetAllocator() == &allocator);
     }
@@ -1356,8 +1356,8 @@ TEST_CASE("Swap two arrays", "[Array]")
             const i32 live_before = g_live_count;
             Swap(left, right);
             REQUIRE(g_live_count == live_before);
-            REQUIRE(left[0].value == 2);
-            REQUIRE(right[0].value == 1);
+            REQUIRE(left[0]->value == 2);
+            REQUIRE(right[0]->value == 1);
         }
         REQUIRE(g_live_count == 0);
     }
@@ -1383,8 +1383,8 @@ TEST_CASE("Set allocator", "[Array]")
         REQUIRE(int_arr.GetAllocator() == &allocator);
         REQUIRE(int_arr.GetCapacity() == 2);
         REQUIRE(int_arr.GetSize() == 2);
-        REQUIRE(int_arr[0] == 1);
-        REQUIRE(int_arr[1] == 2);
+        REQUIRE(*int_arr[0] == 1);
+        REQUIRE(*int_arr[1] == 2);
     }
     SECTION("Passing nullptr moves to the default allocator")
     {
@@ -1394,7 +1394,7 @@ TEST_CASE("Set allocator", "[Array]")
         REQUIRE(int_arr.SetAllocator(nullptr) == ErrorCode::Success);
         REQUIRE(int_arr.GetAllocator() == GetDefaultAllocator());
         REQUIRE(int_arr.GetSize() == 1);
-        REQUIRE(int_arr[0] == 1);
+        REQUIRE(*int_arr[0] == 1);
     }
     SECTION("Passing the allocator already in use does nothing")
     {
@@ -1406,7 +1406,7 @@ TEST_CASE("Set allocator", "[Array]")
         REQUIRE(int_arr.SetAllocator(&allocator) == ErrorCode::Success);
         REQUIRE(int_arr.GetData() == data_before);
         REQUIRE(int_arr.GetCapacity() == 16);
-        REQUIRE(int_arr[0] == 1);
+        REQUIRE(*int_arr[0] == 1);
     }
     SECTION("An empty array moves without allocating")
     {
@@ -1459,8 +1459,8 @@ TEST_CASE("Allocation failure", "[Array]")
         REQUIRE(int_arr.Assign(8, 7) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 8);
         REQUIRE(int_arr.GetCapacity() == 8);
-        REQUIRE(int_arr[0] == 7);
-        REQUIRE(int_arr[7] == 7);
+        REQUIRE(*int_arr[0] == 7);
+        REQUIRE(*int_arr[7] == 7);
     }
     SECTION("Assign from a range holds on to a buffer it owns when the allocation fails")
     {
@@ -1473,8 +1473,8 @@ TEST_CASE("Allocation failure", "[Array]")
         allocator.allowed = 1;
         REQUIRE(int_arr.Assign(source.cbegin(), source.cend()) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 8);
-        REQUIRE(int_arr[0] == 7);
-        REQUIRE(int_arr[7] == 7);
+        REQUIRE(*int_arr[0] == 7);
+        REQUIRE(*int_arr[7] == 7);
     }
 }
 
@@ -1569,8 +1569,8 @@ TEST_CASE("Moving to a new buffer destroys the elements it moved from", "[Array]
             REQUIRE(arr.Reserve(8) == ErrorCode::Success);
             REQUIRE(g_live_count == 2);
             REQUIRE(arr.GetCapacity() == 8);
-            REQUIRE(arr[0].value == 1);
-            REQUIRE(arr[1].value == 2);
+            REQUIRE(arr[0]->value == 1);
+            REQUIRE(arr[1]->value == 2);
         }
         REQUIRE(g_live_count == 0);
     }
@@ -1587,8 +1587,8 @@ TEST_CASE("Moving to a new buffer destroys the elements it moved from", "[Array]
             REQUIRE(arr.SetAllocator(&allocator) == ErrorCode::Success);
             REQUIRE(g_live_count == 2);
             REQUIRE(arr.GetAllocator() == &allocator);
-            REQUIRE(arr[0].value == 1);
-            REQUIRE(arr[1].value == 2);
+            REQUIRE(arr[0]->value == 1);
+            REQUIRE(arr[1]->value == 2);
         }
         REQUIRE(g_live_count == 0);
     }
@@ -1778,10 +1778,10 @@ TEST_CASE("Push back", "[Array]")
                 REQUIRE(int_arr.GetCapacity() == 5);
                 REQUIRE(int_arr.GetSize() == 4);
                 REQUIRE(int_arr.GetData() != nullptr);
-                REQUIRE(int_arr[0] == 42);
-                REQUIRE(int_arr[1] == 42);
-                REQUIRE(int_arr[2] == 42);
-                REQUIRE(int_arr[3] == 25);
+                REQUIRE(*int_arr[0] == 42);
+                REQUIRE(*int_arr[1] == 42);
+                REQUIRE(*int_arr[2] == 42);
+                REQUIRE(*int_arr[3] == 25);
             }
             SECTION("without enough capacity")
             {
@@ -1791,11 +1791,11 @@ TEST_CASE("Push back", "[Array]")
                 REQUIRE(int_arr.GetCapacity() == 7);
                 REQUIRE(int_arr.GetSize() == 5);
                 REQUIRE(int_arr.GetData() != nullptr);
-                REQUIRE(int_arr[0] == 42);
-                REQUIRE(int_arr[1] == 42);
-                REQUIRE(int_arr[2] == 42);
-                REQUIRE(int_arr[3] == 42);
-                REQUIRE(int_arr[4] == 25);
+                REQUIRE(*int_arr[0] == 42);
+                REQUIRE(*int_arr[1] == 42);
+                REQUIRE(*int_arr[2] == 42);
+                REQUIRE(*int_arr[3] == 42);
+                REQUIRE(*int_arr[4] == 25);
             }
         }
         SECTION("With move")
@@ -1807,10 +1807,10 @@ TEST_CASE("Push back", "[Array]")
                 REQUIRE(int_arr.GetCapacity() == 5);
                 REQUIRE(int_arr.GetSize() == 4);
                 REQUIRE(int_arr.GetData() != nullptr);
-                REQUIRE(int_arr[0] == 42);
-                REQUIRE(int_arr[1] == 42);
-                REQUIRE(int_arr[2] == 42);
-                REQUIRE(int_arr[3] == 25);
+                REQUIRE(*int_arr[0] == 42);
+                REQUIRE(*int_arr[1] == 42);
+                REQUIRE(*int_arr[2] == 42);
+                REQUIRE(*int_arr[3] == 25);
             }
             SECTION("Without enough capacity")
             {
@@ -1819,11 +1819,11 @@ TEST_CASE("Push back", "[Array]")
                 REQUIRE(int_arr.GetCapacity() == 7);
                 REQUIRE(int_arr.GetSize() == 5);
                 REQUIRE(int_arr.GetData() != nullptr);
-                REQUIRE(int_arr[0] == 42);
-                REQUIRE(int_arr[1] == 42);
-                REQUIRE(int_arr[2] == 42);
-                REQUIRE(int_arr[3] == 42);
-                REQUIRE(int_arr[4] == 25);
+                REQUIRE(*int_arr[0] == 42);
+                REQUIRE(*int_arr[1] == 42);
+                REQUIRE(*int_arr[2] == 42);
+                REQUIRE(*int_arr[3] == 42);
+                REQUIRE(*int_arr[4] == 25);
             }
         }
     }
@@ -1843,10 +1843,10 @@ TEST_CASE("Push back", "[Array]")
                     REQUIRE(non_pod_arr.GetCapacity() == 5);
                     REQUIRE(non_pod_arr.GetSize() == 4);
                     REQUIRE(non_pod_arr.GetData() != nullptr);
-                    REQUIRE(*non_pod_arr[0].ptr == 42);
-                    REQUIRE(*non_pod_arr[1].ptr == 42);
-                    REQUIRE(*non_pod_arr[2].ptr == 42);
-                    REQUIRE(*non_pod_arr[3].ptr == 25);
+                    REQUIRE(*non_pod_arr[0]->ptr == 42);
+                    REQUIRE(*non_pod_arr[1]->ptr == 42);
+                    REQUIRE(*non_pod_arr[2]->ptr == 42);
+                    REQUIRE(*non_pod_arr[3]->ptr == 25);
                     REQUIRE(g_value_call_count == 2);
                     REQUIRE(g_clone_call_count == 3);
                 }
@@ -1866,11 +1866,11 @@ TEST_CASE("Push back", "[Array]")
                     REQUIRE(non_pod_arr.GetCapacity() == 7);
                     REQUIRE(non_pod_arr.GetSize() == 5);
                     REQUIRE(non_pod_arr.GetData() != nullptr);
-                    REQUIRE(*non_pod_arr[0].ptr == 42);
-                    REQUIRE(*non_pod_arr[1].ptr == 42);
-                    REQUIRE(*non_pod_arr[2].ptr == 42);
-                    REQUIRE(*non_pod_arr[3].ptr == 42);
-                    REQUIRE(*non_pod_arr[4].ptr == 25);
+                    REQUIRE(*non_pod_arr[0]->ptr == 42);
+                    REQUIRE(*non_pod_arr[1]->ptr == 42);
+                    REQUIRE(*non_pod_arr[2]->ptr == 42);
+                    REQUIRE(*non_pod_arr[3]->ptr == 42);
+                    REQUIRE(*non_pod_arr[4]->ptr == 25);
                     REQUIRE(g_value_call_count == 2);
                     REQUIRE(g_clone_call_count == 4);
                 }
@@ -1892,10 +1892,10 @@ TEST_CASE("Push back", "[Array]")
                     REQUIRE(non_pod_arr.GetCapacity() == 5);
                     REQUIRE(non_pod_arr.GetSize() == 4);
                     REQUIRE(non_pod_arr.GetData() != nullptr);
-                    REQUIRE(*non_pod_arr[0].ptr == 42);
-                    REQUIRE(*non_pod_arr[1].ptr == 42);
-                    REQUIRE(*non_pod_arr[2].ptr == 42);
-                    REQUIRE(*non_pod_arr[3].ptr == 25);
+                    REQUIRE(*non_pod_arr[0]->ptr == 42);
+                    REQUIRE(*non_pod_arr[1]->ptr == 42);
+                    REQUIRE(*non_pod_arr[2]->ptr == 42);
+                    REQUIRE(*non_pod_arr[3]->ptr == 25);
                     REQUIRE(g_value_call_count == 2);
                     REQUIRE(g_clone_call_count == 3);
                 }
@@ -1914,11 +1914,11 @@ TEST_CASE("Push back", "[Array]")
                     REQUIRE(non_pod_arr.GetCapacity() == 7);
                     REQUIRE(non_pod_arr.GetSize() == 5);
                     REQUIRE(non_pod_arr.GetData() != nullptr);
-                    REQUIRE(*non_pod_arr[0].ptr == 42);
-                    REQUIRE(*non_pod_arr[1].ptr == 42);
-                    REQUIRE(*non_pod_arr[2].ptr == 42);
-                    REQUIRE(*non_pod_arr[3].ptr == 42);
-                    REQUIRE(*non_pod_arr[4].ptr == 25);
+                    REQUIRE(*non_pod_arr[0]->ptr == 42);
+                    REQUIRE(*non_pod_arr[1]->ptr == 42);
+                    REQUIRE(*non_pod_arr[2]->ptr == 42);
+                    REQUIRE(*non_pod_arr[3]->ptr == 42);
+                    REQUIRE(*non_pod_arr[4]->ptr == 25);
                     REQUIRE(g_value_call_count == 2);
                     REQUIRE(g_clone_call_count == 4);
                 }
@@ -1941,11 +1941,11 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         REQUIRE(int_arr.PushBack(7) == ErrorCode::Success);
         REQUIRE(int_arr.PushBack(8) == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 2);
-        REQUIRE(int_arr.PushBack(int_arr[0]) == ErrorCode::Success);
+        REQUIRE(int_arr.PushBack(*int_arr[0]) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 3);
-        REQUIRE(int_arr[0] == 7);
-        REQUIRE(int_arr[1] == 8);
-        REQUIRE(int_arr[2] == 7);
+        REQUIRE(*int_arr[0] == 7);
+        REQUIRE(*int_arr[1] == 8);
+        REQUIRE(*int_arr[2] == 7);
     }
     SECTION("PushBack a move at the capacity boundary")
     {
@@ -1954,11 +1954,11 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         REQUIRE(arr.PushBack(OwnedCopy(7)) == ErrorCode::Success);
         REQUIRE(arr.PushBack(OwnedCopy(8)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 2);
-        REQUIRE(arr.PushBack(Move(arr[0])) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(Move(*arr[0])) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 3);
-        REQUIRE(arr[2].ptr != nullptr);
-        REQUIRE(*arr[1].ptr == 8);
-        REQUIRE(*arr[2].ptr == 7);
+        REQUIRE(arr[2]->ptr != nullptr);
+        REQUIRE(*arr[1]->ptr == 8);
+        REQUIRE(*arr[2]->ptr == 7);
     }
     SECTION("EmplaceBack from an element at the capacity boundary")
     {
@@ -1967,11 +1967,11 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         REQUIRE(arr.PushBack(OwnedCopy(7)) == ErrorCode::Success);
         REQUIRE(arr.PushBack(OwnedCopy(8)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 2);
-        REQUIRE(arr.EmplaceBack(arr[0]).HasValue());
+        REQUIRE(arr.EmplaceBack(*arr[0]).HasValue());
         REQUIRE(arr.GetSize() == 3);
-        REQUIRE(arr[2].ptr != nullptr);
-        REQUIRE(*arr[0].ptr == 7);
-        REQUIRE(*arr[2].ptr == 7);
+        REQUIRE(arr[2]->ptr != nullptr);
+        REQUIRE(*arr[0]->ptr == 7);
+        REQUIRE(*arr[2]->ptr == 7);
     }
     SECTION("Insert a copy at the capacity boundary")
     {
@@ -1980,11 +1980,11 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         REQUIRE(int_arr.PushBack(7) == ErrorCode::Success);
         REQUIRE(int_arr.PushBack(8) == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 2);
-        REQUIRE(int_arr.Insert(int_arr.cbegin(), int_arr[1]).HasValue());
+        REQUIRE(int_arr.Insert(int_arr.cbegin(), *int_arr[1]).HasValue());
         REQUIRE(int_arr.GetSize() == 3);
-        REQUIRE(int_arr[0] == 8);
-        REQUIRE(int_arr[1] == 7);
-        REQUIRE(int_arr[2] == 8);
+        REQUIRE(*int_arr[0] == 8);
+        REQUIRE(*int_arr[1] == 7);
+        REQUIRE(*int_arr[2] == 8);
     }
     SECTION("Insert several copies at the capacity boundary")
     {
@@ -1993,13 +1993,13 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         REQUIRE(arr.PushBack(OwnedCopy(7)) == ErrorCode::Success);
         REQUIRE(arr.PushBack(OwnedCopy(8)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 2);
-        REQUIRE(arr.Insert(arr.cbegin() + 1, 3, arr[0]).HasValue());
+        REQUIRE(arr.Insert(arr.cbegin() + 1, 3, *arr[0]).HasValue());
         REQUIRE(arr.GetSize() == 5);
-        REQUIRE(*arr[0].ptr == 7);
-        REQUIRE(*arr[1].ptr == 7);
-        REQUIRE(*arr[2].ptr == 7);
-        REQUIRE(*arr[3].ptr == 7);
-        REQUIRE(*arr[4].ptr == 8);
+        REQUIRE(*arr[0]->ptr == 7);
+        REQUIRE(*arr[1]->ptr == 7);
+        REQUIRE(*arr[2]->ptr == 7);
+        REQUIRE(*arr[3]->ptr == 7);
+        REQUIRE(*arr[4]->ptr == 8);
     }
     SECTION("Insert a value from after the position, with room to spare")
     {
@@ -2009,12 +2009,12 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         REQUIRE(arr.PushBack(OwnedCopy(1)) == ErrorCode::Success);
         REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
         REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
-        REQUIRE(arr.Insert(arr.cbegin(), arr[2]).HasValue());
+        REQUIRE(arr.Insert(arr.cbegin(), *arr[2]).HasValue());
         REQUIRE(arr.GetSize() == 4);
-        REQUIRE(*arr[0].ptr == 3);
-        REQUIRE(*arr[1].ptr == 1);
-        REQUIRE(*arr[2].ptr == 2);
-        REQUIRE(*arr[3].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 3);
+        REQUIRE(*arr[1]->ptr == 1);
+        REQUIRE(*arr[2]->ptr == 2);
+        REQUIRE(*arr[3]->ptr == 3);
     }
     SECTION("Insert several copies of a value from after the position, with room to spare")
     {
@@ -2023,22 +2023,22 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         REQUIRE(arr.PushBack(OwnedCopy(1)) == ErrorCode::Success);
         REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
         REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
-        REQUIRE(arr.Insert(arr.cbegin(), 2, arr[2]).HasValue());
+        REQUIRE(arr.Insert(arr.cbegin(), 2, *arr[2]).HasValue());
         REQUIRE(arr.GetSize() == 5);
-        REQUIRE(*arr[0].ptr == 3);
-        REQUIRE(*arr[1].ptr == 3);
-        REQUIRE(*arr[2].ptr == 1);
-        REQUIRE(*arr[4].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 3);
+        REQUIRE(*arr[1]->ptr == 3);
+        REQUIRE(*arr[2]->ptr == 1);
+        REQUIRE(*arr[4]->ptr == 3);
     }
     SECTION("Assign from an element of the array")
     {
         DynamicArray<NonPod> arr;
         REQUIRE(arr.PushBack(NonPod(1)) == ErrorCode::Success);
         REQUIRE(arr.PushBack(NonPod(2)) == ErrorCode::Success);
-        REQUIRE(arr.Assign(4, arr[1]) == ErrorCode::Success);
+        REQUIRE(arr.Assign(4, *arr[1]) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 4);
-        REQUIRE(*arr[0].ptr == 2);
-        REQUIRE(*arr[3].ptr == 2);
+        REQUIRE(*arr[0]->ptr == 2);
+        REQUIRE(*arr[3]->ptr == 2);
     }
     SECTION("Resize from an element of the array")
     {
@@ -2046,12 +2046,12 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
         REQUIRE(arr.PushBack(NonPod(1)) == ErrorCode::Success);
         REQUIRE(arr.PushBack(NonPod(2)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 2);
-        REQUIRE(arr.Resize(5, arr[0]) == ErrorCode::Success);
+        REQUIRE(arr.Resize(5, *arr[0]) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 5);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 2);
-        REQUIRE(*arr[2].ptr == 1);
-        REQUIRE(*arr[4].ptr == 1);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 2);
+        REQUIRE(*arr[2]->ptr == 1);
+        REQUIRE(*arr[4]->ptr == 1);
     }
 }
 
@@ -2069,11 +2069,11 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
         REQUIRE(arr.GetCapacity() == 3);
         REQUIRE(arr.Insert(arr.cbegin(), arr.cbegin() + 1, arr.cbegin() + 3).HasValue());
         REQUIRE(arr.GetSize() == 5);
-        REQUIRE(*arr[0].ptr == 2);
-        REQUIRE(*arr[1].ptr == 3);
-        REQUIRE(*arr[2].ptr == 1);
-        REQUIRE(*arr[3].ptr == 2);
-        REQUIRE(*arr[4].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 2);
+        REQUIRE(*arr[1]->ptr == 3);
+        REQUIRE(*arr[2]->ptr == 1);
+        REQUIRE(*arr[3]->ptr == 2);
+        REQUIRE(*arr[4]->ptr == 3);
     }
     SECTION("Insert a subrange from after the position, with room to spare")
     {
@@ -2085,11 +2085,11 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
         REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
         REQUIRE(arr.Insert(arr.cbegin(), arr.cbegin() + 1, arr.cbegin() + 3).HasValue());
         REQUIRE(arr.GetSize() == 5);
-        REQUIRE(*arr[0].ptr == 2);
-        REQUIRE(*arr[1].ptr == 3);
-        REQUIRE(*arr[2].ptr == 1);
-        REQUIRE(*arr[3].ptr == 2);
-        REQUIRE(*arr[4].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 2);
+        REQUIRE(*arr[1]->ptr == 3);
+        REQUIRE(*arr[2]->ptr == 1);
+        REQUIRE(*arr[3]->ptr == 2);
+        REQUIRE(*arr[4]->ptr == 3);
     }
     SECTION("Insert a subrange from before the position")
     {
@@ -2100,10 +2100,10 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
         REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
         REQUIRE(arr.Insert(arr.cend(), arr.cbegin(), arr.cbegin() + 2).HasValue());
         REQUIRE(arr.GetSize() == 5);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[2].ptr == 3);
-        REQUIRE(*arr[3].ptr == 1);
-        REQUIRE(*arr[4].ptr == 2);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[2]->ptr == 3);
+        REQUIRE(*arr[3]->ptr == 1);
+        REQUIRE(*arr[4]->ptr == 2);
     }
     SECTION("Assign from a subrange of the array")
     {
@@ -2114,8 +2114,8 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
         REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
         REQUIRE(arr.Assign(arr.cbegin() + 1, arr.cbegin() + 3) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 2);
-        REQUIRE(*arr[1].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 2);
+        REQUIRE(*arr[1]->ptr == 3);
     }
     SECTION("Assign from the whole array")
     {
@@ -2125,8 +2125,8 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
         REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
         REQUIRE(arr.Assign(arr.cbegin(), arr.cend()) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 2);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 2);
     }
 }
 
@@ -2139,7 +2139,7 @@ TEST_CASE("Emplace back", "[Array]")
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             i32& ref = int_arr.EmplaceBack(25).GetValue();
             REQUIRE(int_arr.GetSize() == 4);
-            REQUIRE(int_arr[3] == 25);
+            REQUIRE(*int_arr[3] == 25);
             REQUIRE(ref == 25);
         }
         SECTION("Without enough capacity")
@@ -2147,7 +2147,7 @@ TEST_CASE("Emplace back", "[Array]")
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(4, 42).GetValue();
             i32& ref = int_arr.EmplaceBack(25).GetValue();
             REQUIRE(int_arr.GetSize() == 5);
-            REQUIRE(int_arr[4] == 25);
+            REQUIRE(*int_arr[4] == 25);
             REQUIRE(ref == 25);
         }
     }
@@ -2164,7 +2164,7 @@ TEST_CASE("Emplace back", "[Array]")
                 g_clone_call_count = 0;
                 NonPod& ref = non_pod_arr.EmplaceBack(25).GetValue();
                 REQUIRE(non_pod_arr.GetSize() == 4);
-                REQUIRE(*non_pod_arr[3].ptr == 25);
+                REQUIRE(*non_pod_arr[3]->ptr == 25);
                 REQUIRE(*ref.ptr == 25);
                 REQUIRE(g_value_call_count == 1);
                 REQUIRE(g_clone_call_count == 0);
@@ -2181,7 +2181,7 @@ TEST_CASE("Emplace back", "[Array]")
                 g_clone_call_count = 0;
                 NonPod& ref = non_pod_arr.EmplaceBack(25).GetValue();
                 REQUIRE(non_pod_arr.GetSize() == 5);
-                REQUIRE(*non_pod_arr[4].ptr == 25);
+                REQUIRE(*non_pod_arr[4]->ptr == 25);
                 REQUIRE(*ref.ptr == 25);
                 REQUIRE(g_value_call_count == 1);
                 REQUIRE(g_clone_call_count == 0);
@@ -2209,8 +2209,8 @@ TEST_CASE("Pop back", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
     }
     SECTION("Non-POD data")
@@ -2242,8 +2242,8 @@ TEST_CASE("Pop back", "[Array]")
                 REQUIRE(non_pod_arr.GetCapacity() == 3);
                 REQUIRE(non_pod_arr.GetSize() == 2);
                 REQUIRE(non_pod_arr.GetData() != nullptr);
-                REQUIRE(*non_pod_arr[0].ptr == 42);
-                REQUIRE(*non_pod_arr[1].ptr == 42);
+                REQUIRE(*non_pod_arr[0]->ptr == 42);
+                REQUIRE(*non_pod_arr[1]->ptr == 42);
                 REQUIRE(g_value_call_count == 1);
                 REQUIRE(g_clone_call_count == 3);
                 REQUIRE(g_destroy_call_count == 2);
@@ -2589,10 +2589,10 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 4);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 25);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 25);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 42);
         }
         SECTION("In mid move")
         {
@@ -2603,10 +2603,10 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 4);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 25);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 25);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 42);
         }
         SECTION("At the end")
         {
@@ -2618,10 +2618,10 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 4);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 25);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 25);
         }
         SECTION("At the end move")
         {
@@ -2632,10 +2632,10 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 4);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 25);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 25);
         }
     }
     SECTION("Insert multiple same elements")
@@ -2651,11 +2651,11 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 25);
-            REQUIRE(int_arr[2] == 25);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 25);
+            REQUIRE(*int_arr[2] == 25);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
         SECTION("At the end")
         {
@@ -2668,11 +2668,11 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 25);
-            REQUIRE(int_arr[4] == 25);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 25);
+            REQUIRE(*int_arr[4] == 25);
         }
         SECTION("At beginning")
         {
@@ -2685,11 +2685,11 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 25);
-            REQUIRE(int_arr[1] == 25);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 25);
+            REQUIRE(*int_arr[1] == 25);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
         SECTION("Bad count")
         {
@@ -2701,9 +2701,9 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
         }
     }
     SECTION("Insert multiple with other iterator")
@@ -2719,11 +2719,11 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 5);
-            REQUIRE(int_arr[2] == 5);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 5);
+            REQUIRE(*int_arr[2] == 5);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
         SECTION("At end")
         {
@@ -2736,11 +2736,11 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 5);
-            REQUIRE(int_arr[4] == 5);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 5);
+            REQUIRE(*int_arr[4] == 5);
         }
         SECTION("At end, a lot of elements")
         {
@@ -2755,12 +2755,12 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 103);
             REQUIRE(int_arr.GetSize() == 103);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
             for (u32 i = 0; i < 100; ++i)
             {
-                REQUIRE(int_arr[3 + i] == 5);
+                REQUIRE(*int_arr[3 + i] == 5);
             }
         }
         SECTION("At beginning")
@@ -2774,11 +2774,11 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 5);
-            REQUIRE(int_arr[1] == 5);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 5);
+            REQUIRE(*int_arr[1] == 5);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
         SECTION("Insert from C style array")
         {
@@ -2791,11 +2791,11 @@ TEST_CASE("Insert", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 5);
-            REQUIRE(int_arr[2] == 5);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 5);
+            REQUIRE(*int_arr[2] == 5);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
     }
 }
@@ -2812,8 +2812,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("from end")
         {
@@ -2823,8 +2823,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("from beginning")
         {
@@ -2834,8 +2834,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("out of bounds")
         {
@@ -2845,9 +2845,9 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
         }
         SECTION("from mid non-const")
         {
@@ -2857,8 +2857,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("from end non-const")
         {
@@ -2868,8 +2868,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("from beginning non-const")
         {
@@ -2879,8 +2879,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("out of bounds non-const")
         {
@@ -2890,9 +2890,9 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
         }
     }
     SECTION("Single element with swap")
@@ -2905,8 +2905,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("from end")
         {
@@ -2916,8 +2916,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("from beginning")
         {
@@ -2927,8 +2927,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("out of bounds")
         {
@@ -2937,9 +2937,9 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
         }
         SECTION("from mid non-const")
         {
@@ -2949,8 +2949,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("from end non-const")
         {
@@ -2960,8 +2960,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("from beginning non-const")
         {
@@ -2971,8 +2971,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("out of bounds non-const")
         {
@@ -2981,9 +2981,9 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
         }
     }
     SECTION("Multiple elements")
@@ -2996,9 +2996,9 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
         }
         SECTION("From end")
         {
@@ -3008,8 +3008,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("From beginning")
         {
@@ -3019,9 +3019,9 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
         }
         SECTION("Out of bounds input")
         {
@@ -3031,11 +3031,11 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
         SECTION("Bad input")
         {
@@ -3045,11 +3045,11 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
         SECTION("Empty range")
         {
@@ -3059,11 +3059,11 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
         SECTION("From mid non-const")
         {
@@ -3073,9 +3073,9 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
         }
         SECTION("From end non-const")
         {
@@ -3085,8 +3085,8 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
         }
         SECTION("From beginning non-const")
         {
@@ -3096,9 +3096,9 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
         }
         SECTION("Out of bounds input non-const")
         {
@@ -3108,11 +3108,11 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
         SECTION("Bad input non-const")
         {
@@ -3122,11 +3122,11 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
         SECTION("Empty range non-const")
         {
@@ -3136,11 +3136,11 @@ TEST_CASE("Erase", "[Array]")
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
-            REQUIRE(int_arr[0] == 42);
-            REQUIRE(int_arr[1] == 42);
-            REQUIRE(int_arr[2] == 42);
-            REQUIRE(int_arr[3] == 42);
-            REQUIRE(int_arr[4] == 42);
+            REQUIRE(*int_arr[0] == 42);
+            REQUIRE(*int_arr[1] == 42);
+            REQUIRE(*int_arr[2] == 42);
+            REQUIRE(*int_arr[3] == 42);
+            REQUIRE(*int_arr[4] == 42);
         }
     }
 }
@@ -3176,25 +3176,25 @@ TEST_CASE("Insert of an owning element type", "[Array]")
         DynamicArray<NonPod> arr = make(3);
         REQUIRE(arr.Insert(arr.cbegin(), NonPod(9)).HasValue());
         REQUIRE(arr.GetSize() == 4);
-        REQUIRE(*arr[0].ptr == 9);
-        REQUIRE(*arr[1].ptr == 1);
-        REQUIRE(*arr[2].ptr == 2);
-        REQUIRE(*arr[3].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 9);
+        REQUIRE(*arr[1]->ptr == 1);
+        REQUIRE(*arr[2]->ptr == 2);
+        REQUIRE(*arr[3]->ptr == 3);
     }
     SECTION("Insert one element at the end")
     {
         DynamicArray<NonPod> arr = make(3);
         REQUIRE(arr.Insert(arr.cend(), NonPod(9)).HasValue());
         REQUIRE(arr.GetSize() == 4);
-        REQUIRE(*arr[2].ptr == 3);
-        REQUIRE(*arr[3].ptr == 9);
+        REQUIRE(*arr[2]->ptr == 3);
+        REQUIRE(*arr[3]->ptr == 9);
     }
     SECTION("Insert into an empty array")
     {
         DynamicArray<NonPod> arr = make(0);
         REQUIRE(arr.Insert(arr.cbegin(), NonPod(9)).HasValue());
         REQUIRE(arr.GetSize() == 1);
-        REQUIRE(*arr[0].ptr == 9);
+        REQUIRE(*arr[0]->ptr == 9);
     }
     SECTION("Insert more elements than the array holds after the position")
     {
@@ -3203,22 +3203,22 @@ TEST_CASE("Insert of an owning element type", "[Array]")
         DynamicArray<OwnedCopy> arr = make_copyable(3);
         REQUIRE(arr.Insert(arr.cbegin() + 2, 4, OwnedCopy(9)).HasValue());
         REQUIRE(arr.GetSize() == 7);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 2);
-        REQUIRE(*arr[2].ptr == 9);
-        REQUIRE(*arr[5].ptr == 9);
-        REQUIRE(*arr[6].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 2);
+        REQUIRE(*arr[2]->ptr == 9);
+        REQUIRE(*arr[5]->ptr == 9);
+        REQUIRE(*arr[6]->ptr == 3);
     }
     SECTION("Insert fewer elements than the array holds after the position")
     {
         DynamicArray<OwnedCopy> arr = make_copyable(5);
         REQUIRE(arr.Insert(arr.cbegin() + 1, 2, OwnedCopy(9)).HasValue());
         REQUIRE(arr.GetSize() == 7);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 9);
-        REQUIRE(*arr[2].ptr == 9);
-        REQUIRE(*arr[3].ptr == 2);
-        REQUIRE(*arr[6].ptr == 5);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 9);
+        REQUIRE(*arr[2]->ptr == 9);
+        REQUIRE(*arr[3]->ptr == 2);
+        REQUIRE(*arr[6]->ptr == 5);
     }
     SECTION("Insert a range at the end")
     {
@@ -3226,11 +3226,11 @@ TEST_CASE("Insert of an owning element type", "[Array]")
         DynamicArray<OwnedCopy> arr = make_copyable(3);     // 1, 2, 3
         REQUIRE(arr.Insert(arr.cbegin() + 3, source.begin(), source.end()).HasValue());
         REQUIRE(arr.GetSize() == 5);
-        REQUIRE(*arr[2].ptr == 3);
-        REQUIRE(*arr[3].ptr == 1);
-        REQUIRE(*arr[4].ptr == 2);
+        REQUIRE(*arr[2]->ptr == 3);
+        REQUIRE(*arr[3]->ptr == 1);
+        REQUIRE(*arr[4]->ptr == 2);
         REQUIRE(source.GetSize() == 2);  // the source is copied, not consumed
-        REQUIRE(*source[0].ptr == 1);
+        REQUIRE(*source[0]->ptr == 1);
     }
     SECTION("Insert a range in the middle")
     {
@@ -3238,11 +3238,11 @@ TEST_CASE("Insert of an owning element type", "[Array]")
         DynamicArray<OwnedCopy> arr = make_copyable(4);
         REQUIRE(arr.Insert(arr.cbegin() + 1, source.begin(), source.end()).HasValue());
         REQUIRE(arr.GetSize() == 6);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 1);
-        REQUIRE(*arr[2].ptr == 2);
-        REQUIRE(*arr[3].ptr == 2);
-        REQUIRE(*arr[5].ptr == 4);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 1);
+        REQUIRE(*arr[2]->ptr == 2);
+        REQUIRE(*arr[3]->ptr == 2);
+        REQUIRE(*arr[5]->ptr == 4);
     }
     SECTION("Insert an empty range")
     {
@@ -3252,10 +3252,10 @@ TEST_CASE("Insert of an owning element type", "[Array]")
         REQUIRE_NOTHROW(it = arr.Insert(arr.cbegin() + 1, source.begin(), source.begin()).GetValue());
         REQUIRE(it == arr.begin() + 1);
         REQUIRE(arr.GetSize() == 4);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 2);
-        REQUIRE(*arr[2].ptr == 3);
-        REQUIRE(*arr[3].ptr == 4);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 2);
+        REQUIRE(*arr[2]->ptr == 3);
+        REQUIRE(*arr[3]->ptr == 4);
     }
     SECTION("Insert an empty range does not move elements onto themselves")
     {
@@ -3271,14 +3271,14 @@ TEST_CASE("Insert of an owning element type", "[Array]")
         }
         REQUIRE(arr.Insert(arr.cbegin() + 1, source.begin(), source.end()).HasValue());
         REQUIRE(arr.GetSize() == 4);
-        REQUIRE(arr[0].ptr != nullptr);
-        REQUIRE(arr[1].ptr != nullptr);
-        REQUIRE(arr[2].ptr != nullptr);
-        REQUIRE(arr[3].ptr != nullptr);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 2);
-        REQUIRE(*arr[2].ptr == 3);
-        REQUIRE(*arr[3].ptr == 4);
+        REQUIRE(arr[0]->ptr != nullptr);
+        REQUIRE(arr[1]->ptr != nullptr);
+        REQUIRE(arr[2]->ptr != nullptr);
+        REQUIRE(arr[3]->ptr != nullptr);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 2);
+        REQUIRE(*arr[2]->ptr == 3);
+        REQUIRE(*arr[3]->ptr == 4);
     }
 }
 
@@ -3304,8 +3304,8 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         arr.Erase(arr.begin());
         REQUIRE(g_destroy_call_count == 1);  // exactly one element left the array
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 2);
-        REQUIRE(*arr[1].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 2);
+        REQUIRE(*arr[1]->ptr == 3);
     }
     SECTION("Erase the first element through a const iterator")
     {
@@ -3313,8 +3313,8 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         arr.Erase(arr.cbegin());
         REQUIRE(g_destroy_call_count == 1);
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 2);
-        REQUIRE(*arr[1].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 2);
+        REQUIRE(*arr[1]->ptr == 3);
     }
     SECTION("Erase the last element, which shifts nothing")
     {
@@ -3322,8 +3322,8 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         arr.Erase(arr.end() - 1);
         REQUIRE(g_destroy_call_count == 1);
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 2);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 2);
     }
     SECTION("EraseWithSwap moves the last element into the hole")
     {
@@ -3331,8 +3331,8 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         arr.EraseWithSwap(arr.begin());
         REQUIRE(g_destroy_call_count == 1);
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 3);
-        REQUIRE(*arr[1].ptr == 2);
+        REQUIRE(*arr[0]->ptr == 3);
+        REQUIRE(*arr[1]->ptr == 2);
     }
     SECTION("Erase a range from the front")
     {
@@ -3340,7 +3340,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         REQUIRE(arr.Erase(arr.begin(), arr.begin() + 2).HasValue());
         REQUIRE(g_destroy_call_count == 2);
         REQUIRE(arr.GetSize() == 1);
-        REQUIRE(*arr[0].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 3);
     }
     SECTION("Erase every element through a range")
     {
@@ -3358,8 +3358,8 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         REQUIRE(it == arr.end());
         REQUIRE(g_destroy_call_count == 1);
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 2);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 2);
     }
     SECTION("EraseWithSwap on the only element")
     {
@@ -3377,8 +3377,8 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         // One for the element removed, one for the temporary compared against.
         REQUIRE(g_destroy_call_count == 2);
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 3);
     }
     SECTION("Remove of a value that is not there leaves the array alone")
     {
@@ -3386,8 +3386,8 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         arr.Remove(NonPod(9));
         REQUIRE(g_destroy_call_count == 1);  // only the temporary
         REQUIRE(arr.GetSize() == 3);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[2].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[2]->ptr == 3);
     }
     SECTION("RemoveWithSwap takes out the first match and destroys it once")
     {
@@ -3395,8 +3395,8 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         arr.RemoveWithSwap(NonPod(1));
         REQUIRE(g_destroy_call_count == 2);
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 3);
-        REQUIRE(*arr[1].ptr == 2);
+        REQUIRE(*arr[0]->ptr == 3);
+        REQUIRE(*arr[1]->ptr == 2);
     }
     SECTION("RemoveWithSwap of the last element")
     {
@@ -3404,8 +3404,8 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         arr.RemoveWithSwap(NonPod(3));
         REQUIRE(g_destroy_call_count == 2);
         REQUIRE(arr.GetSize() == 2);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 2);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 2);
     }
     SECTION("RemoveWithSwap of a value that is not there leaves the array alone")
     {
@@ -3438,30 +3438,30 @@ TEST_CASE("Remove", "[Array]")
         {
             arr.Remove(5);
             REQUIRE(arr.GetSize() == 2);
-            REQUIRE(arr[0] == 10);
-            REQUIRE(arr[1] == 20);
+            REQUIRE(*arr[0] == 10);
+            REQUIRE(*arr[1] == 20);
         }
         SECTION("From end")
         {
             arr.Remove(20);
             REQUIRE(arr.GetSize() == 2);
-            REQUIRE(arr[0] == 5);
-            REQUIRE(arr[1] == 10);
+            REQUIRE(*arr[0] == 5);
+            REQUIRE(*arr[1] == 10);
         }
         SECTION("From middle")
         {
             arr.Remove(10);
             REQUIRE(arr.GetSize() == 2);
-            REQUIRE(arr[0] == 5);
-            REQUIRE(arr[1] == 20);
+            REQUIRE(*arr[0] == 5);
+            REQUIRE(*arr[1] == 20);
         }
         SECTION("Element not in the array")
         {
             arr.Remove(15);
             REQUIRE(arr.GetSize() == 3);
-            REQUIRE(arr[0] == 5);
-            REQUIRE(arr[1] == 10);
-            REQUIRE(arr[2] == 20);
+            REQUIRE(*arr[0] == 5);
+            REQUIRE(*arr[1] == 10);
+            REQUIRE(*arr[2] == 20);
         }
     }
     SECTION("Without swap")
@@ -3470,30 +3470,30 @@ TEST_CASE("Remove", "[Array]")
         {
             arr.RemoveWithSwap(5);
             REQUIRE(arr.GetSize() == 2);
-            REQUIRE(arr[0] == 20);
-            REQUIRE(arr[1] == 10);
+            REQUIRE(*arr[0] == 20);
+            REQUIRE(*arr[1] == 10);
         }
         SECTION("From end")
         {
             arr.RemoveWithSwap(20);
             REQUIRE(arr.GetSize() == 2);
-            REQUIRE(arr[0] == 5);
-            REQUIRE(arr[1] == 10);
+            REQUIRE(*arr[0] == 5);
+            REQUIRE(*arr[1] == 10);
         }
         SECTION("From middle")
         {
             arr.RemoveWithSwap(10);
             REQUIRE(arr.GetSize() == 2);
-            REQUIRE(arr[0] == 5);
-            REQUIRE(arr[1] == 20);
+            REQUIRE(*arr[0] == 5);
+            REQUIRE(*arr[1] == 20);
         }
         SECTION("Element not in the array")
         {
             arr.RemoveWithSwap(15);
             REQUIRE(arr.GetSize() == 3);
-            REQUIRE(arr[0] == 5);
-            REQUIRE(arr[1] == 10);
-            REQUIRE(arr[2] == 20);
+            REQUIRE(*arr[0] == 5);
+            REQUIRE(*arr[1] == 10);
+            REQUIRE(*arr[2] == 20);
         }
     }
 }
@@ -3506,9 +3506,9 @@ TEST_CASE("Append multiple elements", "[Array]")
         DynamicArray<i32> int_arr;
         REQUIRE(int_arr.Append(arr) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 3);
-        REQUIRE(int_arr[0] == 3);
-        REQUIRE(int_arr[1] == 5);
-        REQUIRE(int_arr[2] == 6);
+        REQUIRE(*int_arr[0] == 3);
+        REQUIRE(*int_arr[1] == 5);
+        REQUIRE(*int_arr[2] == 6);
         REQUIRE(!arr.empty());
     }
     SECTION("Append with move from std container")
@@ -3517,9 +3517,9 @@ TEST_CASE("Append multiple elements", "[Array]")
         DynamicArray<i32> int_arr;
         REQUIRE(int_arr.Append(std::move(arr)) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 3);
-        REQUIRE(int_arr[0] == 3);
-        REQUIRE(int_arr[1] == 5);
-        REQUIRE(int_arr[2] == 6);
+        REQUIRE(*int_arr[0] == 3);
+        REQUIRE(*int_arr[1] == 5);
+        REQUIRE(*int_arr[2] == 6);
     }
     SECTION("Append leaves a non-const lvalue source intact")
     {
@@ -3531,13 +3531,13 @@ TEST_CASE("Append multiple elements", "[Array]")
         DynamicArray<NonPod> non_pod_arr;
         REQUIRE(non_pod_arr.Append(source) == ErrorCode::Success);
         REQUIRE(non_pod_arr.GetSize() == 2);
-        REQUIRE(*non_pod_arr[0].ptr == 1);
-        REQUIRE(*non_pod_arr[1].ptr == 2);
+        REQUIRE(*non_pod_arr[0]->ptr == 1);
+        REQUIRE(*non_pod_arr[1]->ptr == 2);
         REQUIRE(source.GetSize() == 2);
-        REQUIRE(source[0].ptr != nullptr);
-        REQUIRE(source[1].ptr != nullptr);
-        REQUIRE(*source[0].ptr == 1);
-        REQUIRE(*source[1].ptr == 2);
+        REQUIRE(source[0]->ptr != nullptr);
+        REQUIRE(source[1]->ptr != nullptr);
+        REQUIRE(*source[0]->ptr == 1);
+        REQUIRE(*source[1]->ptr == 2);
     }
     SECTION("Append an array to itself")
     {
@@ -3550,12 +3550,12 @@ TEST_CASE("Append multiple elements", "[Array]")
         REQUIRE(arr.GetCapacity() == 4);
         REQUIRE(arr.Append(arr) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 6);
-        REQUIRE(*arr[0].ptr == 1);
-        REQUIRE(*arr[1].ptr == 2);
-        REQUIRE(*arr[2].ptr == 3);
-        REQUIRE(*arr[3].ptr == 1);
-        REQUIRE(*arr[4].ptr == 2);
-        REQUIRE(*arr[5].ptr == 3);
+        REQUIRE(*arr[0]->ptr == 1);
+        REQUIRE(*arr[1]->ptr == 2);
+        REQUIRE(*arr[2]->ptr == 3);
+        REQUIRE(*arr[3]->ptr == 1);
+        REQUIRE(*arr[4]->ptr == 2);
+        REQUIRE(*arr[5]->ptr == 3);
     }
     SECTION("Append takes the room for the whole range in one allocation")
     {
@@ -3568,8 +3568,8 @@ TEST_CASE("Append multiple elements", "[Array]")
         REQUIRE_NOTHROW(int_arr.Append(source));
         REQUIRE(allocator.allowed == 0);
         REQUIRE(int_arr.GetSize() == 17);
-        REQUIRE(int_arr[0] == 1);
-        REQUIRE(int_arr[16] == 7);
+        REQUIRE(*int_arr[0] == 1);
+        REQUIRE(*int_arr[16] == 7);
     }
     SECTION("Append consumes an rvalue source")
     {
@@ -3579,11 +3579,11 @@ TEST_CASE("Append multiple elements", "[Array]")
         DynamicArray<NonPod> non_pod_arr;
         REQUIRE(non_pod_arr.Append(Move(source)) == ErrorCode::Success);
         REQUIRE(non_pod_arr.GetSize() == 2);
-        REQUIRE(*non_pod_arr[0].ptr == 1);
-        REQUIRE(*non_pod_arr[1].ptr == 2);
+        REQUIRE(*non_pod_arr[0]->ptr == 1);
+        REQUIRE(*non_pod_arr[1]->ptr == 2);
         REQUIRE(source.GetSize() == 2);
-        REQUIRE(source[0].ptr == nullptr);
-        REQUIRE(source[1].ptr == nullptr);
+        REQUIRE(source[0]->ptr == nullptr);
+        REQUIRE(source[1]->ptr == nullptr);
     }
 }
 
@@ -3601,9 +3601,9 @@ TEST_CASE("Clone", "[Array]")
         DynamicArray<i32> src = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
         REQUIRE(clone.GetSize() == 3);
-        REQUIRE(clone[0] == 1);
-        REQUIRE(clone[1] == 2);
-        REQUIRE(clone[2] == 3);
+        REQUIRE(*clone[0] == 1);
+        REQUIRE(*clone[1] == 2);
+        REQUIRE(*clone[2] == 3);
         REQUIRE(clone.GetCapacity() == src.GetCapacity());
         REQUIRE(clone.GetAllocator() == src.GetAllocator());
         REQUIRE(clone.GetData() != src.GetData());
@@ -3614,9 +3614,9 @@ TEST_CASE("Clone", "[Array]")
         DynamicArray<i32> src = DynamicArray<i32>::Create({10, 20, 30}).GetValue();
         DynamicArray<i32> clone = src.Clone(&allocator).GetValue();
         REQUIRE(clone.GetSize() == 3);
-        REQUIRE(clone[0] == 10);
-        REQUIRE(clone[1] == 20);
-        REQUIRE(clone[2] == 30);
+        REQUIRE(*clone[0] == 10);
+        REQUIRE(*clone[1] == 20);
+        REQUIRE(*clone[2] == 30);
         REQUIRE(clone.GetCapacity() == src.GetCapacity());
         REQUIRE(clone.GetAllocator() == &allocator);
         REQUIRE(clone.GetAllocator() != src.GetAllocator());
@@ -3628,8 +3628,8 @@ TEST_CASE("Clone", "[Array]")
         REQUIRE(src.PushBack(NonPod(2)) == ErrorCode::Success);
         DynamicArray<NonPod> clone = src.Clone(nullptr).GetValue();
         REQUIRE(clone.GetSize() == 2);
-        REQUIRE(*clone[0].ptr == 1);
-        REQUIRE(*clone[1].ptr == 2);
+        REQUIRE(*clone[0]->ptr == 1);
+        REQUIRE(*clone[1]->ptr == 2);
         REQUIRE(clone.GetCapacity() == src.GetCapacity());
         REQUIRE(clone.GetAllocator() == src.GetAllocator());
         REQUIRE(clone.GetData() != src.GetData());
@@ -3642,8 +3642,8 @@ TEST_CASE("Clone", "[Array]")
         REQUIRE(src.PushBack(NonPod(4)) == ErrorCode::Success);
         DynamicArray<NonPod> clone = src.Clone(&allocator).GetValue();
         REQUIRE(clone.GetSize() == 2);
-        REQUIRE(*clone[0].ptr == 3);
-        REQUIRE(*clone[1].ptr == 4);
+        REQUIRE(*clone[0]->ptr == 3);
+        REQUIRE(*clone[1]->ptr == 4);
         REQUIRE(clone.GetAllocator() == &allocator);
     }
     SECTION("The clone takes its memory from the allocator it was given")
@@ -3655,8 +3655,8 @@ TEST_CASE("Clone", "[Array]")
         DynamicArray<i32> clone = src.Clone(&allocator).GetValue();
         REQUIRE(allocator.allowed == 0);
         REQUIRE(clone.GetSize() == 3);
-        REQUIRE(clone[0] == 1);
-        REQUIRE(clone[2] == 3);
+        REQUIRE(*clone[0] == 1);
+        REQUIRE(*clone[2] == 3);
     }
     SECTION("Cloning an array of arrays copies each one deeply")
     {
@@ -3665,29 +3665,29 @@ TEST_CASE("Clone", "[Array]")
         REQUIRE(src.PushBack(DynamicArray<i32>::Create({3}).GetValue()) == ErrorCode::Success);
         DynamicArray<DynamicArray<i32>> clone = src.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
-        REQUIRE(clone[0].GetSize() == 2);
-        REQUIRE(clone[0][0] == 1);
-        REQUIRE(clone[1][0] == 3);
-        REQUIRE(clone[0].GetData() != src[0].GetData());
+        REQUIRE(clone[0]->GetSize() == 2);
+        REQUIRE(*clone[0].GetValue()[0] == 1);
+        REQUIRE(*clone[1].GetValue()[0] == 3);
+        REQUIRE(clone[0]->GetData() != src[0]->GetData());
         // Changing the clone leaves the source alone.
-        clone[0][0] = 9;
-        REQUIRE(src[0][0] == 1);
+        *clone[0].GetValue()[0] = 9;
+        REQUIRE(*src[0].GetValue()[0] == 1);
     }
     SECTION("Modifying clone does not affect source")
     {
         DynamicArray<i32> src = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
-        clone[0] = 99;
-        REQUIRE(src[0] == 1);
-        REQUIRE(clone[0] == 99);
+        *clone[0] = 99;
+        REQUIRE(*src[0] == 1);
+        REQUIRE(*clone[0] == 99);
     }
     SECTION("Modifying source does not affect clone")
     {
         DynamicArray<i32> src = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
-        src[0] = 99;
-        REQUIRE(src[0] == 99);
-        REQUIRE(clone[0] == 1);
+        *src[0] = 99;
+        REQUIRE(*src[0] == 99);
+        REQUIRE(*clone[0] == 1);
     }
 }
 
@@ -3705,8 +3705,8 @@ TEST_CASE("Clonable interface for arrays", "[Array]")
     first.a = DynamicArray<StringUtf8>::Create({"Hello", "There"}).GetValue();
     first.b = 5;
     Data second = first.Clone().GetValue();
-    REQUIRE(second.a[0] == "Hello");
-    REQUIRE(second.a[1] == "There");
+    REQUIRE(*second.a[0] == "Hello");
+    REQUIRE(*second.a[1] == "There");
     REQUIRE(second.b == 5);
 }
 
@@ -3726,13 +3726,13 @@ TEST_CASE("Clonable deep copy for arrays", "[Array]")
     Data cloned = original.Clone().GetValue();
 
     // Mutating the original should not affect the clone.
-    original.a[0] = "Changed";
+    *original.a[0] = "Changed";
     original.b = 99;
 
-    REQUIRE(cloned.a[0] == "Hello");
-    REQUIRE(cloned.a[1] == "There");
+    REQUIRE(*cloned.a[0] == "Hello");
+    REQUIRE(*cloned.a[1] == "There");
     REQUIRE(cloned.b == 5);
-    REQUIRE(original.a[0] == "Changed");
+    REQUIRE(*original.a[0] == "Changed");
     REQUIRE(original.b == 99);
 }
 
@@ -3754,14 +3754,14 @@ TEST_CASE("Clonable with user-defined constructor for arrays", "[Array]")
 
     Data original(DynamicArray<StringUtf8>::Create({"A", "B", "C"}).GetValue());
     Data cloned = original.Clone().GetValue();
-    REQUIRE(cloned.items[0] == "A");
-    REQUIRE(cloned.items[1] == "B");
-    REQUIRE(cloned.items[2] == "C");
+    REQUIRE(*cloned.items[0] == "A");
+    REQUIRE(*cloned.items[1] == "B");
+    REQUIRE(*cloned.items[2] == "C");
     REQUIRE(cloned.count == 3);
 
     // Verify deep copy.
-    original.items[0] = "Changed";
-    REQUIRE(cloned.items[0] == "A");
+    *original.items[0] = "Changed";
+    REQUIRE(*cloned.items[0] == "A");
 }
 
 TEST_CASE("Create a dynamic array and get the failure back", "[DynamicArray]")
@@ -3771,14 +3771,14 @@ TEST_CASE("Create a dynamic array and get the failure back", "[DynamicArray]")
         auto array = DynamicArray<i32>::Create(3);
         REQUIRE(array.HasValue());
         REQUIRE(array.GetValue().GetSize() == 3);
-        REQUIRE(array.GetValue()[0] == 0);
+        REQUIRE(*array.GetValue()[0] == 0);
     }
     SECTION("Count and value")
     {
         auto array = DynamicArray<i32>::Create(3, 42);
         REQUIRE(array.HasValue());
         REQUIRE(array.GetValue().GetSize() == 3);
-        REQUIRE(array.GetValue()[2] == 42);
+        REQUIRE(*array.GetValue()[2] == 42);
     }
     SECTION("Data and count")
     {
@@ -3786,14 +3786,14 @@ TEST_CASE("Create a dynamic array and get the failure back", "[DynamicArray]")
         auto array = DynamicArray<i32>::Create(data, 3);
         REQUIRE(array.HasValue());
         REQUIRE(array.GetValue().GetSize() == 3);
-        REQUIRE(array.GetValue()[1] == 2);
+        REQUIRE(*array.GetValue()[1] == 2);
     }
     SECTION("Initializer list")
     {
         auto array = DynamicArray<i32>::Create({1, 2, 3});
         REQUIRE(array.HasValue());
         REQUIRE(array.GetValue().GetSize() == 3);
-        REQUIRE(array.GetValue()[2] == 3);
+        REQUIRE(*array.GetValue()[2] == 3);
     }
     SECTION("Zero count allocates nothing, even from a null allocator")
     {
@@ -3844,10 +3844,10 @@ TEST_CASE("Clone a dynamic array on a budgeted allocator", "[DynamicArray]")
         auto clone = source.Clone();
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetSize() == 3);
-        REQUIRE(clone.GetValue()[1] == 2);
+        REQUIRE(*clone.GetValue()[1] == 2);
 
-        source[1] = 99;
-        REQUIRE(clone.GetValue()[1] == 2);
+        *source[1] = 99;
+        REQUIRE(*clone.GetValue()[1] == 2);
     }
     SECTION("Reports a failed allocation")
     {
@@ -3871,8 +3871,8 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         REQUIRE(array.Reserve(8) == ErrorCode::Success);
         REQUIRE(array.Resize(5, value) == ErrorCode::OutOfMemory);
         REQUIRE(array.GetSize() == 2);
-        REQUIRE(array[0] == long_text);
-        REQUIRE(array[1] == long_text);
+        REQUIRE(*array[0] == long_text);
+        REQUIRE(*array[1] == long_text);
     }
     SECTION("Resize that has to grow")
     {
@@ -3881,7 +3881,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         DynamicArray<StringUtf8> array;
         REQUIRE(array.Resize(4, value) == ErrorCode::OutOfMemory);
         REQUIRE(array.GetSize() == 1);
-        REQUIRE(array[0] == long_text);
+        REQUIRE(*array[0] == long_text);
     }
     SECTION("Resize can go on once there is memory again")
     {
@@ -3892,7 +3892,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         budget.allowed = 8;
         REQUIRE(array.Resize(3, value) == ErrorCode::Success);
         REQUIRE(array.GetSize() == 3);
-        REQUIRE(array[2] == long_text);
+        REQUIRE(*array[2] == long_text);
     }
     SECTION("Assign with a count and a value")
     {
@@ -3902,7 +3902,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         REQUIRE(array.PushBack(StringUtf8("old")) == ErrorCode::Success);
         REQUIRE(array.Assign(3, value) == ErrorCode::OutOfMemory);
         REQUIRE(array.GetSize() == 1);
-        REQUIRE(array[0] == long_text);
+        REQUIRE(*array[0] == long_text);
     }
     SECTION("Assign with a list")
     {
@@ -3937,7 +3937,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         DynamicArray<StringUtf8> array;
         REQUIRE(array.Append(source) == ErrorCode::OutOfMemory);
         REQUIRE(array.GetSize() == 1);
-        REQUIRE(array[0] == long_text);
+        REQUIRE(*array[0] == long_text);
     }
     SECTION("Clone")
     {
@@ -3953,6 +3953,6 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         Expected<DynamicArray<StringUtf8>, ErrorCode> clone = source.Clone(&budget);
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetSize() == 3);
-        REQUIRE(clone.GetValue()[2] == long_text);
+        REQUIRE(*clone.GetValue()[2] == long_text);
     }
 }

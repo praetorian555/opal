@@ -17,7 +17,7 @@ void MergeSortMerge(ArrayView<T>& dst, ArrayView<T>& src, u64 lo, u64 mid, u64 h
 {
     for (u64 k = lo; k <= hi; ++k)
     {
-        src.At(k) = dst.At(k);
+        src.GetUnchecked(k) = dst.GetUnchecked(k);
     }
 
     u64 i = lo;
@@ -26,19 +26,19 @@ void MergeSortMerge(ArrayView<T>& dst, ArrayView<T>& src, u64 lo, u64 mid, u64 h
     {
         if (i > mid)
         {
-            dst.At(k) = src.At(j++);
+            dst.GetUnchecked(k) = src.GetUnchecked(j++);
         }
         else if (j > hi)
         {
-            dst.At(k) = src.At(i++);
+            dst.GetUnchecked(k) = src.GetUnchecked(i++);
         }
-        else if (src.At(j) < src.At(i))
+        else if (src.GetUnchecked(j) < src.GetUnchecked(i))
         {
-            dst.At(k) = src.At(j++);
+            dst.GetUnchecked(k) = src.GetUnchecked(j++);
         }
         else
         {
-            dst.At(k) = src.At(i++);
+            dst.GetUnchecked(k) = src.GetUnchecked(i++);
         }
     }
 }
@@ -66,19 +66,19 @@ void MergeSortMergeImproved(ArrayView<T>& dst, ArrayView<T>& src, u64 lo, u64 mi
     {
         if (i > mid)
         {
-            dst.At(k) = src.At(j++);
+            dst.GetUnchecked(k) = src.GetUnchecked(j++);
         }
         else if (j > hi)
         {
-            dst.At(k) = src.At(i++);
+            dst.GetUnchecked(k) = src.GetUnchecked(i++);
         }
-        else if (src.At(j) < src.At(i))
+        else if (src.GetUnchecked(j) < src.GetUnchecked(i))
         {
-            dst.At(k) = src.At(j++);
+            dst.GetUnchecked(k) = src.GetUnchecked(j++);
         }
         else
         {
-            dst.At(k) = src.At(i++);
+            dst.GetUnchecked(k) = src.GetUnchecked(i++);
         }
     }
 }
@@ -99,7 +99,7 @@ void MergeSortRangeImproved(ArrayView<T>& dst, ArrayView<T>& src, u64 lo, u64 hi
     const u64 mid = lo + (hi - lo) / 2;
     MergeSortRangeImproved(src, dst, lo, mid);
     MergeSortRangeImproved(src, dst, mid + 1, hi);
-    if (src.At(mid + 1) < src.At(mid))
+    if (src.GetUnchecked(mid + 1) < src.GetUnchecked(mid))
     {
         MergeSortMergeImproved(dst, src, lo, mid, hi);
     }
@@ -107,7 +107,7 @@ void MergeSortRangeImproved(ArrayView<T>& dst, ArrayView<T>& src, u64 lo, u64 hi
     {
         for (u64 k = lo; k <= hi; ++k)
         {
-            dst.At(k) = src.At(k);
+            dst.GetUnchecked(k) = src.GetUnchecked(k);
         }
     }
 }
