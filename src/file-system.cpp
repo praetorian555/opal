@@ -24,6 +24,7 @@
 #include "opal/container/dynamic-array.h"
 #include "opal/container/in-place-string.h"
 #include "opal/threading/atomic.h"
+#include "file-transfer.h"
 #include "os-failure.h"
 #include "platform-path.h"
 
@@ -67,7 +68,93 @@ Opal::FileStatus ToFileStatus(const struct stat& info)
 }
 #endif
 
+constexpr Opal::u64 k_default_transfer_piece_size = Opal::u64{1} << 30;
+Opal::Atomic<Opal::u64> g_transfer_piece_size{k_default_transfer_piece_size};
+
+Opal::u64 GetTransferPiece(Opal::u64 remaining)
+{
+    const Opal::u64 piece_size = g_transfer_piece_size.Load();
+    return remaining < piece_size ? remaining : piece_size;
+}
+
+#if defined(OPAL_PLATFORM_WINDOWS)
+// ReadFile and WriteFile take a 32-bit count, so a file of 4 GiB or more goes in pieces. A file that ends early, having shrunk since
+// its size was taken, fails as reaching the end of the file.
+Opal::ErrorCode ReadWhole(HANDLE file, Opal::u8* data, Opal::u64 size)
+{
+    Opal::u64 done = 0;
+    while (done < size)
+    {
+        DWORD read_count = 0;
+        if (ReadFile(file, data + done, static_cast<DWORD>(GetTransferPiece(size - done)), &read_count, nullptr) == 0)
+        {
+            return Opal::Impl::RecordOSFailure();
+        }
+        if (read_count == 0)
+        {
+            return Opal::Impl::RecordOSFailure(ERROR_HANDLE_EOF);
+        }
+        done += read_count;
+    }
+    return Opal::ErrorCode::Success;
+}
+
+Opal::ErrorCode WriteWhole(HANDLE file, const Opal::u8* data, Opal::u64 size)
+{
+    Opal::u64 done = 0;
+    while (done < size)
+    {
+        DWORD written_count = 0;
+        if (WriteFile(file, data + done, static_cast<DWORD>(GetTransferPiece(size - done)), &written_count, nullptr) == 0)
+        {
+            return Opal::Impl::RecordOSFailure();
+        }
+        if (written_count == 0)
+        {
+            return Opal::Impl::RecordOSFailure(ERROR_WRITE_FAULT);
+        }
+        done += written_count;
+    }
+    return Opal::ErrorCode::Success;
+}
+#elif defined(OPAL_PLATFORM_POSIX)
+Opal::ErrorCode ReadWhole(FILE* file, Opal::u8* data, Opal::u64 size)
+{
+    Opal::u64 done = 0;
+    while (done < size)
+    {
+        const Opal::u64 read_count = fread(data + done, 1, GetTransferPiece(size - done), file);
+        if (read_count == 0)
+        {
+            return Opal::Impl::RecordOSFailure(ferror(file) != 0 ? errno : 0);
+        }
+        done += read_count;
+    }
+    return Opal::ErrorCode::Success;
+}
+
+Opal::ErrorCode WriteWhole(FILE* file, const Opal::u8* data, Opal::u64 size)
+{
+    Opal::u64 done = 0;
+    while (done < size)
+    {
+        const Opal::u64 written_count = fwrite(data + done, 1, GetTransferPiece(size - done), file);
+        if (written_count == 0)
+        {
+            return Opal::Impl::RecordOSFailure(ferror(file) != 0 ? errno : 0);
+        }
+        done += written_count;
+    }
+    return Opal::ErrorCode::Success;
+}
+#endif
+
 }  // namespace
+
+Opal::u64 Opal::Impl::SetFileTransferPieceSize(u64 size)
+{
+    return g_transfer_piece_size.Exchange(size == 0 ? k_default_transfer_piece_size : size);
+}
 
 Opal::ErrorCode Opal::CreateFile(StringViewUtf8 path, bool fail_if_already_exists)
 {
@@ -581,14 +668,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringV
 
     StringUtf8 result(allocator);
     OPAL_TRY(result.Resize(static_cast<u64>(file_size.QuadPart), '\0'));
-    if (file_size.QuadPart > 0)
-    {
-        DWORD bytes_read = 0;
-        if (ReadFile(file_handle, result.GetData(), static_cast<DWORD>(file_size.QuadPart), &bytes_read, nullptr) == 0)
-        {
-            return Result(Impl::RecordOSFailure());
-        }
-    }
+    OPAL_TRY(ReadWhole(file_handle, reinterpret_cast<u8*>(result.GetData()), result.GetSize()));
 
     return Result(Move(result));
 #elif defined(OPAL_PLATFORM_POSIX)
@@ -618,14 +698,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringV
 
     StringUtf8 result(allocator);
     OPAL_TRY(result.Resize(static_cast<u64>(file_size), '\0'));
-    if (file_size > 0)
-    {
-        const u64 read_count = fread(result.GetData(), 1, static_cast<u64>(file_size), file);
-        if (read_count != static_cast<u64>(file_size))
-        {
-            return Result(Impl::RecordOSFailure(ferror(file) != 0 ? errno : 0));
-        }
-    }
+    OPAL_TRY(ReadWhole(file, reinterpret_cast<u8*>(result.GetData()), result.GetSize()));
 
     return Result(Move(result));
 #else
@@ -662,14 +735,7 @@ Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBy
 
     DynamicArray<u8> result(allocator);
     OPAL_TRY(result.Resize(static_cast<u64>(file_size.QuadPart), static_cast<u8>(0)));
-    if (file_size.QuadPart > 0)
-    {
-        DWORD bytes_read = 0;
-        if (ReadFile(file_handle, result.GetData(), static_cast<DWORD>(file_size.QuadPart), &bytes_read, nullptr) == 0)
-        {
-            return Result(Impl::RecordOSFailure());
-        }
-    }
+    OPAL_TRY(ReadWhole(file_handle, result.GetData(), result.GetSize()));
 
     return Result(Move(result));
 #elif defined(OPAL_PLATFORM_POSIX)
@@ -699,14 +765,7 @@ Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBy
 
     DynamicArray<u8> result(allocator);
     OPAL_TRY(result.Resize(static_cast<u64>(file_size), static_cast<u8>(0)));
-    if (file_size > 0)
-    {
-        const u64 read_count = fread(result.GetData(), 1, static_cast<u64>(file_size), file);
-        if (read_count != static_cast<u64>(file_size))
-        {
-            return Result(Impl::RecordOSFailure(ferror(file) != 0 ? errno : 0));
-        }
-    }
+    OPAL_TRY(ReadWhole(file, result.GetData(), result.GetSize()));
 
     return Result(Move(result));
 #else
@@ -741,22 +800,14 @@ Opal::ErrorCode WriteToFileWin32(Opal::StringViewUtf8 path, const void* data, Op
 
     if (creation_disposition == OPEN_ALWAYS)
     {
-        if (SetFilePointer(file_handle, 0, nullptr, FILE_END) == INVALID_SET_FILE_POINTER)
+        const LARGE_INTEGER no_move = {};
+        if (SetFilePointerEx(file_handle, no_move, nullptr, FILE_END) == 0)
         {
             return Impl::RecordOSFailure();
         }
     }
 
-    if (size > 0)
-    {
-        DWORD bytes_written = 0;
-        if (WriteFile(file_handle, data, static_cast<DWORD>(size), &bytes_written, nullptr) == 0)
-        {
-            return Impl::RecordOSFailure();
-        }
-    }
-
-    return ErrorCode::Success;
+    return WriteWhole(file_handle, static_cast<const u8*>(data), size);
 }
 #elif defined(OPAL_PLATFORM_POSIX)
 Opal::ErrorCode WriteToFileLinux(Opal::StringViewUtf8 path, const void* data, Opal::u64 size, const char* mode)
@@ -779,16 +830,7 @@ Opal::ErrorCode WriteToFileLinux(Opal::StringViewUtf8 path, const void* data, Op
     }
     OPAL_DEFER { fclose(file); };
 
-    if (size > 0)
-    {
-        const u64 write_count = fwrite(data, 1, size, file);
-        if (write_count != size)
-        {
-            return Impl::RecordOSFailure(ferror(file) != 0 ? errno : 0);
-        }
-    }
-
-    return ErrorCode::Success;
+    return WriteWhole(file, static_cast<const u8*>(data), size);
 }
 #endif
 

@@ -12,6 +12,8 @@
 
 #include "test-helpers.h"
 
+#include "../src/file-transfer.h"
+
 using namespace Opal;
 
 namespace
@@ -122,7 +124,121 @@ private:
     DynamicArray<StringUtf8> m_paths;
 };
 
+/** Lowers how many bytes a whole-file read or write hands the OS at once, for the length of a scope. */
+class ScopedTransferPieceSize
+{
+public:
+    explicit ScopedTransferPieceSize(u64 size) : m_previous(Impl::SetFileTransferPieceSize(size)) {}
+    ScopedTransferPieceSize(const ScopedTransferPieceSize&) = delete;
+    ScopedTransferPieceSize& operator=(const ScopedTransferPieceSize&) = delete;
+    ~ScopedTransferPieceSize() { (void)Impl::SetFileTransferPieceSize(m_previous); }
+
+private:
+    u64 m_previous;
+};
+
+DynamicArray<u8> MakePattern(u64 size, u8 seed)
+{
+    DynamicArray<u8> bytes;
+    REQUIRE(bytes.Resize(size, static_cast<u8>(0)) == ErrorCode::Success);
+    for (u64 i = 0; i < size; ++i)
+    {
+        bytes.GetUnchecked(i) = static_cast<u8>((i * 31 + seed) & 0xFF);
+    }
+    return bytes;
+}
+
+bool HoldsPattern(const DynamicArray<u8>& bytes, u64 offset, u64 size, u8 seed)
+{
+    for (u64 i = 0; i < size; ++i)
+    {
+        if (bytes.GetUnchecked(offset + i) != static_cast<u8>((i * 31 + seed) & 0xFF))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
+
+TEST_CASE("Whole-file reads and writes go in pieces", "[FileSystem]")
+{
+    ScopedTestPaths temp;
+    const StringUtf8 directory = CwdOrFail();
+    const u64 piece_size = GENERATE(as<u64>{}, 1, 7, 64);
+    const ScopedTransferPieceSize scoped_piece_size(piece_size);
+
+    SECTION("Bytes")
+    {
+        const StringUtf8 file_path = temp.Path(directory, "transfer-pieces.bin");
+        const DynamicArray<u8> first = MakePattern(100, 3);
+        const DynamicArray<u8> second = MakePattern(45, 9);
+        REQUIRE(WriteBytesToFile(file_path, ArrayView<const u8>(first.GetData(), first.GetSize())) == ErrorCode::Success);
+        REQUIRE(AppendBytesToFile(file_path, ArrayView<const u8>(second.GetData(), second.GetSize())) == ErrorCode::Success);
+
+        const DynamicArray<u8> read_back = ReadBytesOrFail(file_path);
+        REQUIRE(read_back.GetSize() == 145);
+        REQUIRE(HoldsPattern(read_back, 0, 100, 3));
+        REQUIRE(HoldsPattern(read_back, 100, 45, 9));
+    }
+    SECTION("Text")
+    {
+        const StringUtf8 file_path = temp.Path(directory, "transfer-pieces.txt");
+        const StringViewUtf8 text = "The quick brown fox jumps over the lazy dog, and then once more.";
+        REQUIRE(WriteStringToFile(file_path, text) == ErrorCode::Success);
+        REQUIRE(AppendStringToFile(file_path, text) == ErrorCode::Success);
+
+        const StringUtf8 read_back = ReadStringOrFail(file_path);
+        REQUIRE(read_back.GetSize() == 2 * text.GetSize());
+        REQUIRE(StringViewUtf8(read_back.GetData(), text.GetSize()) == text);
+        REQUIRE(StringViewUtf8(read_back.GetData() + text.GetSize(), text.GetSize()) == text);
+    }
+}
+
+// Writes a file of just over 4 GiB, so it takes 8 GiB of disk and 4 GiB of memory: run it by name or with [LargeFile].
+TEST_CASE("Whole-file reads and writes past 4 GiB", "[.][LargeFile]")
+{
+    ScopedTestPaths temp;
+    const StringUtf8 directory = CwdOrFail();
+    const StringUtf8 source_path = temp.Path(directory, "large-file-source.bin");
+    const StringUtf8 copy_path = temp.Path(directory, "large-file-copy.bin");
+    constexpr u64 k_size = (u64{4} << 30) + 4096;
+
+    // The OS fills the skipped range with zeros, so only the tail is written.
+    const DynamicArray<u8> tail = MakePattern(4096, 5);
+#if defined(OPAL_PLATFORM_WINDOWS)
+    FILE* file = nullptr;
+    fopen_s(&file, *source_path, "wb");
+    REQUIRE(file != nullptr);
+    REQUIRE(_fseeki64(file, static_cast<i64>(k_size - tail.GetSize()), SEEK_SET) == 0);
+#else
+    FILE* file = fopen(*source_path, "wb");
+    REQUIRE(file != nullptr);
+    REQUIRE(fseeko(file, static_cast<off_t>(k_size - tail.GetSize()), SEEK_SET) == 0);
+#endif
+    REQUIRE(fwrite(tail.GetData(), 1, tail.GetSize(), file) == tail.GetSize());
+    fclose(file);
+
+    {
+        const DynamicArray<u8> whole = ReadBytesOrFail(source_path);
+        REQUIRE(whole.GetSize() == k_size);
+        REQUIRE(HoldsPattern(whole, k_size - tail.GetSize(), tail.GetSize(), 5));
+        REQUIRE(WriteBytesToFile(copy_path, ArrayView<const u8>(whole.GetData(), whole.GetSize())) == ErrorCode::Success);
+    }
+
+    const u8 marker[] = {0xAB, 0xCD};
+    REQUIRE(AppendBytesToFile(copy_path, ArrayView<const u8>(marker)) == ErrorCode::Success);
+    Expected<FileStatus, ErrorCode> status = GetFileStatus(copy_path);
+    REQUIRE(status.HasValue());
+    REQUIRE(status.GetValue().size == k_size + sizeof(marker));
+
+    const DynamicArray<u8> copy = ReadBytesOrFail(copy_path);
+    REQUIRE(copy.GetSize() == k_size + sizeof(marker));
+    REQUIRE(HoldsPattern(copy, k_size - tail.GetSize(), tail.GetSize(), 5));
+    REQUIRE(copy.GetUnchecked(k_size) == 0xAB);
+    REQUIRE(copy.GetUnchecked(k_size + 1) == 0xCD);
+}
 
 TEST_CASE("Exists", "[FileSystem]")
 {
