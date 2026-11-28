@@ -1,5 +1,6 @@
 #include "opal/os-error.h"
 
+#include "opal/container/in-place-string.h"
 #include "opal/container/string-format.h"
 #include "opal/container/string-view.h"
 
@@ -70,26 +71,26 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::DescribeOSError(i32 code
         return StringViewUtf8("No error number was given").ToString(allocator);
     }
 #if defined(OPAL_PLATFORM_WINDOWS)
-    wchar_t buffer[512];
+    InPlaceStringWide<511> buffer;
     constexpr DWORD k_flags = FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS | FORMAT_MESSAGE_MAX_WIDTH_MASK;
-    constexpr DWORD k_capacity = sizeof(buffer) / sizeof(buffer[0]);
-    const DWORD written = FormatMessageW(k_flags, nullptr, static_cast<DWORD>(code), 0, buffer, k_capacity, nullptr);
-    const u64 size = TrimMessageEnd(buffer, written);
-    if (size == 0)
+    const DWORD room = static_cast<DWORD>(buffer.GetCapacity() + 1);
+    buffer.SetSize(FormatMessageW(k_flags, nullptr, static_cast<DWORD>(code), 0, buffer.GetData(), room, nullptr));
+    buffer.SetSize(TrimMessageEnd(buffer.GetData(), buffer.GetSize()));
+    if (buffer.IsEmpty())
     {
         return Format(allocator, "Unknown error {}", code);
     }
     using Result = Expected<StringUtf8, ErrorCode>;
     StringUtf8 message(allocator);
-    const ErrorCode error = Transcode(StringViewWide(buffer, size), message, InvalidSequencePolicy::Replace);
+    const ErrorCode error = Transcode(buffer, message, InvalidSequencePolicy::Replace);
     if (error != ErrorCode::Success)
     {
         return Result(error);
     }
     return Result(Move(message));
 #elif defined(OPAL_PLATFORM_POSIX)
-    char buffer[256] = {};
-    const char* message = PickMessage(strerror_r(code, buffer, sizeof(buffer)), buffer);
+    InPlaceStringUtf8<255> buffer;
+    const char* message = PickMessage(strerror_r(code, buffer.GetData(), buffer.GetCapacity() + 1), buffer.GetData());
     if (message == nullptr || message[0] == '\0')
     {
         return Format(allocator, "Unknown error {}", code);

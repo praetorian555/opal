@@ -111,6 +111,20 @@ public:
     void Clear();
 
     /**
+     * Take the first `size` code units of the storage as the text, after something has written them through GetData() - a C
+     * function that fills a buffer, say. The storage has room for N code units and a terminator, so tell such a function it has
+     * GetCapacity() + 1. A size above N is a contract violation.
+     * @param size How many code units of the storage are now the text. The terminator is written after them.
+     */
+    void SetSize(size_type size);
+
+    /**
+     * Take the storage up to its first null code unit as the text, for a C function that writes a null-terminated string into it.
+     * Storage with no null in its first N code units is taken whole.
+     */
+    void TruncateAtNull();
+
+    /**
      * Get the code unit at an index.
      * @return Reference to it, or ErrorCode::OutOfBounds when the index is not below GetSize().
      */
@@ -144,7 +158,7 @@ private:
     template <u64 M, typename... Args>
     friend ErrorCode AppendFormat(InPlaceString<char8, EncodingUtf8<char8>, M>& output, FormatString<Args...> fmt, const Args&... args);
 
-    void SetSize(size_type size)
+    void SetSizeUnchecked(size_type size)
     {
         m_size = static_cast<SizeStorage>(size);
         m_data[size] = 0;
@@ -266,7 +280,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(view_type text)
     {
         memmove(m_data, text.GetData(), text.GetSize() * sizeof(CodeUnitType));
     }
-    SetSize(text.GetSize());
+    SetSizeUnchecked(text.GetSize());
     return ErrorCode::Success;
 }
 
@@ -281,7 +295,7 @@ Opal::ErrorCode CLASS_HEADER::Append(view_type text)
     {
         memmove(m_data + m_size, text.GetData(), text.GetSize() * sizeof(CodeUnitType));
     }
-    SetSize(m_size + text.GetSize());
+    SetSizeUnchecked(m_size + text.GetSize());
     return ErrorCode::Success;
 }
 
@@ -293,14 +307,32 @@ Opal::ErrorCode CLASS_HEADER::Append(CodeUnitType code_unit)
         return ErrorCode::InsufficientSpace;
     }
     m_data[m_size] = code_unit;
-    SetSize(m_size + 1);
+    SetSizeUnchecked(m_size + 1);
     return ErrorCode::Success;
 }
 
 TEMPLATE_HEADER
 void CLASS_HEADER::Clear()
 {
-    SetSize(0);
+    SetSizeUnchecked(0);
+}
+
+TEMPLATE_HEADER
+void CLASS_HEADER::SetSize(size_type size)
+{
+    OPAL_VERIFY(size <= N, "An InPlaceString cannot hold more than its capacity");
+    SetSizeUnchecked(size);
+}
+
+TEMPLATE_HEADER
+void CLASS_HEADER::TruncateAtNull()
+{
+    size_type size = 0;
+    while (size < N && m_data[size] != 0)
+    {
+        ++size;
+    }
+    SetSizeUnchecked(size);
 }
 
 TEMPLATE_HEADER
@@ -372,15 +404,15 @@ Opal::ErrorCode Opal::AppendFormat(InPlaceString<char8, EncodingUtf8<char8>, N>&
     const ErrorCode error = Impl::FormatAll(sink, fmt, std::index_sequence_for<Args...>{}, args...);
     if (error == ErrorCode::Success)
     {
-        output.SetSize(old_size + sink.GetSize());
+        output.SetSizeUnchecked(old_size + sink.GetSize());
     }
     else if (error == ErrorCode::InsufficientSpace)
     {
-        output.SetSize(Impl::TrimIncompleteUtf8(output.m_data, old_size + sink.GetSize()));
+        output.SetSizeUnchecked(Impl::TrimIncompleteUtf8(output.m_data, old_size + sink.GetSize()));
     }
     else
     {
-        output.SetSize(old_size);
+        output.SetSizeUnchecked(old_size);
     }
     return error;
 }

@@ -241,19 +241,15 @@ Opal::ErrorCode Opal::SetThreadName(ThreadHandle handle, StringViewUtf8 name)
 #else
     constexpr size_t k_longest_name = 15;
 #endif
-    size_t size = valid_name.GetSize() < k_longest_name ? valid_name.GetSize() : k_longest_name;
-    while (size > 0 && size < valid_name.GetSize() && (static_cast<u8>(valid_name.GetUnchecked(size)) & 0xC0) == 0x80)
-    {
-        --size;
-    }
-    char buffer[k_longest_name + 1] = {};
-    memcpy(buffer, valid_name.GetData(), size);
+    // The OS takes a name of k_longest_name bytes at most; a longer one is cut after the last whole code point that fits.
+    InPlaceStringUtf8<k_longest_name> short_name;
+    (void)AppendFormat(short_name, "{}", valid_name);
 #if defined(OPAL_PLATFORM_MACOS)
-    const int error = pthread_setname_np(buffer);
+    const int error = pthread_setname_np(*short_name);
     return error == 0 ? ErrorCode::Success : RecordOSFailure(error);
 #else
     pthread_t native_handle = reinterpret_cast<pthread_t>(handle.native_handle);
-    const int error = pthread_setname_np(native_handle, buffer);
+    const int error = pthread_setname_np(native_handle, *short_name);
     return error == 0 ? ErrorCode::Success : RecordOSFailure(error);
 #endif
 #else
@@ -340,15 +336,22 @@ Opal::u64 ReadSysctl(const char* name)
 }
 #elif defined(OPAL_PLATFORM_LINUX)
 /** Read the first line of a sysfs file into buffer. @return False if the file could not be read. */
-bool ReadLine(const char* path, char* buffer, int buffer_size)
+template <Opal::u64 N>
+bool ReadLine(const char* path, Opal::InPlaceStringUtf8<N>& out_line)
 {
+    out_line.Clear();
     FILE* file = fopen(path, "r");
     if (file == nullptr)
     {
         return false;
     }
     OPAL_DEFER { fclose(file); };
-    return fgets(buffer, buffer_size, file) != nullptr;
+    if (fgets(out_line.GetData(), static_cast<int>(out_line.GetCapacity() + 1), file) == nullptr)
+    {
+        return false;
+    }
+    out_line.TruncateAtNull();
+    return true;
 }
 
 /** Parse a CPU list such as "0-7,16-23" into a mask. CPUs from 64 up are left out. */
@@ -535,53 +538,53 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
 
         const StringViewUtf8 cpu_name(entry->d_name);
         InPlaceStringUtf8<320> path;
-        char buf[32];
+        InPlaceStringUtf8<31> buf;
 
         // Extract physical core id inside the package
         if (AppendFormat(path, "/sys/devices/system/cpu/{}/topology/core_id", cpu_name) != ErrorCode::Success ||
-            !ReadLine(*path, buf, sizeof(buf)))
+            !ReadLine(*path, buf))
         {
             continue;
         }
-        u32 core_id = static_cast<u32>(atoi(buf));
+        u32 core_id = static_cast<u32>(atoi(*buf));
 
         // Extract package id
         path.Clear();
         if (AppendFormat(path, "/sys/devices/system/cpu/{}/topology/physical_package_id", cpu_name) != ErrorCode::Success ||
-            !ReadLine(*path, buf, sizeof(buf)))
+            !ReadLine(*path, buf))
         {
             continue;
         }
-        u32 package_id = static_cast<u32>(atoi(buf));
+        u32 package_id = static_cast<u32>(atoi(*buf));
 
         // The L3 this logical core uses, if sysfs reports one. The index directories are not numbered by level.
         for (u32 index = 0; index < 16; ++index)
         {
             path.Clear();
             if (AppendFormat(path, "/sys/devices/system/cpu/{}/cache/index{}/level", cpu_name, index) != ErrorCode::Success ||
-                !ReadLine(*path, buf, sizeof(buf)))
+                !ReadLine(*path, buf))
             {
                 break;
             }
-            if (atoi(buf) != 3)
+            if (atoi(*buf) != 3)
             {
                 continue;
             }
-            char list[512];
+            InPlaceStringUtf8<511> list;
             path.Clear();
             if (AppendFormat(path, "/sys/devices/system/cpu/{}/cache/index{}/shared_cpu_list", cpu_name, index) != ErrorCode::Success ||
-                !ReadLine(*path, list, sizeof(list)))
+                !ReadLine(*path, list))
             {
                 break;
             }
             u64 size_bytes = 0;
             path.Clear();
             if (AppendFormat(path, "/sys/devices/system/cpu/{}/cache/index{}/size", cpu_name, index) == ErrorCode::Success &&
-                ReadLine(*path, buf, sizeof(buf)))
+                ReadLine(*path, buf))
             {
-                size_bytes = ParseCacheSize(buf);
+                size_bytes = ParseCacheSize(*buf);
             }
-            if (AddL3Domain(l3_domains, ParseCpuList(list), size_bytes) != ErrorCode::Success) [[unlikely]]
+            if (AddL3Domain(l3_domains, ParseCpuList(*list), size_bytes) != ErrorCode::Success) [[unlikely]]
             {
                 return Result(ErrorCode::OutOfMemory);
             }

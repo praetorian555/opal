@@ -1165,11 +1165,15 @@ void ListProcesses(DynamicArray<pid_t>& pids, DynamicArray<pid_t>& parents)
         {
             continue;
         }
-        char stat[512] = {};
-        const ssize_t size = read(fd, stat, sizeof(stat) - 1);
+        InPlaceStringUtf8<511> stat;
+        const ssize_t size = read(fd, stat.GetData(), stat.GetCapacity());
         close(fd);
+        if (size > 0)
+        {
+            stat.SetSize(static_cast<u64>(size));
+        }
         // The command name is in parentheses and may hold spaces or parentheses itself, so the fields after it start at the last ')'.
-        const char* name_end = size > 0 ? strrchr(stat, ')') : nullptr;
+        const char* name_end = stat.IsEmpty() ? nullptr : strrchr(*stat, ')');
         char state = 0;
         int parent = 0;
         if (name_end == nullptr || sscanf(name_end + 1, " %c %d", &state, &parent) != 2)

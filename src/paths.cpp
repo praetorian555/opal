@@ -1,5 +1,6 @@
 #include "opal/paths.h"
 
+#include "opal/container/in-place-string.h"
 #include "opal/defines.h"
 #include "opal/try.h"
 #include "opal/os-error.h"
@@ -436,27 +437,30 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
         }
     }
 #elif defined(OPAL_PLATFORM_MACOS)
-    char path[PATH_MAX];
-    uint32_t size = sizeof(path);
-    if (_NSGetExecutablePath(path, &size) != 0)
+    InPlaceStringUtf8<PATH_MAX - 1> path;
+    uint32_t size = static_cast<uint32_t>(path.GetCapacity() + 1);
+    if (_NSGetExecutablePath(path.GetData(), &size) != 0)
     {
         return Result(RecordOSFailure(ENAMETOOLONG));
     }
-    // The path may go through symbolic links or hold "..", which /proc/self/exe on Linux never does.
-    char buffer[PATH_MAX];
-    if (realpath(path, buffer) == nullptr)
+    path.TruncateAtNull();
+    // The path may go through symbolic links or hold "..", which /proc/self/exe on Linux never does. realpath writes up to PATH_MAX.
+    InPlaceStringUtf8<PATH_MAX - 1> resolved;
+    if (realpath(*path, resolved.GetData()) == nullptr)
     {
         return Result(RecordOSFailure());
     }
-    return StringViewUtf8(buffer).ToString(allocator);
+    resolved.TruncateAtNull();
+    return resolved.GetView().ToString(allocator);
 #elif defined(OPAL_PLATFORM_LINUX)
-    char buffer[PATH_MAX];
-    const ssize_t written = readlink("/proc/self/exe", buffer, sizeof(buffer));
-    if (written <= 0 || written >= static_cast<ssize_t>(sizeof(buffer)))
+    InPlaceStringUtf8<PATH_MAX - 1> path;
+    const ssize_t written = readlink("/proc/self/exe", path.GetData(), path.GetCapacity() + 1);
+    if (written <= 0 || static_cast<u64>(written) > path.GetCapacity())
     {
         return Result(written < 0 ? RecordOSFailure() : RecordOSFailure(ENAMETOOLONG));
     }
-    return StringViewUtf8(buffer, static_cast<u64>(written)).ToString(allocator);
+    path.SetSize(static_cast<u64>(written));
+    return path.GetView().ToString(allocator);
 #elif defined(OPAL_PLATFORM_WEB)
     // A page has no executable on any file system it can see.
     (void)allocator;

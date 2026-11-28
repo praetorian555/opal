@@ -134,12 +134,14 @@ Opal::u64 Opal::DescribeStackFrame(const void* frame, char8* out_text, u64 text_
     }
 
     HMODULE module = nullptr;
-    char module_path[MAX_PATH] = {};
+    InPlaceStringUtf8<MAX_PATH - 1> module_path;
     const DWORD flags = GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
-    if (GetModuleHandleExA(flags, static_cast<LPCSTR>(frame), &module) != FALSE && GetModuleFileNameA(module, module_path, MAX_PATH) != 0)
+    if (GetModuleHandleExA(flags, static_cast<LPCSTR>(frame), &module) != FALSE &&
+        GetModuleFileNameA(module, module_path.GetData(), static_cast<DWORD>(module_path.GetCapacity() + 1)) != 0)
     {
+        module_path.TruncateAtNull();
         const u64 offset = address - reinterpret_cast<DWORD64>(module);
-        return WriteDescription(out_text, text_size, "{}+{:#x}", static_cast<const char8*>(module_path), offset);
+        return WriteDescription(out_text, text_size, "{}+{:#x}", module_path, offset);
     }
     const u64 printed_address = address;
     return WriteDescription(out_text, text_size, "{:#x}", printed_address);

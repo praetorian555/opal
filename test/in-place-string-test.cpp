@@ -1,5 +1,7 @@
 #include "test-helpers.h"
 
+#include <string.h>
+
 #include "opal/common.h"
 #include "opal/container/hash-map.h"
 #include "opal/container/in-place-string.h"
@@ -48,7 +50,7 @@ TEST_CASE("Construction", "[InPlaceString]")
         InPlaceStringUtf8<5> text = "hello";
         REQUIRE(text == "hello");
         REQUIRE(text.GetSize() == 5);
-        REQUIRE(text.GetData()[5] == '\0');
+        REQUIRE(text.GetData()[5] == 0);
     }
     SECTION("A literal ends at its first null")
     {
@@ -277,5 +279,46 @@ TEST_CASE("String helpers on an InPlaceString", "[InPlaceString]")
         Expected<StringUtf8, ErrorCode> joined = Join(parts, "-");
         REQUIRE(joined.HasValue());
         REQUIRE(joined.GetValue() == "ab-cd");
+    }
+}
+
+TEST_CASE("Filled by a C function", "[InPlaceString]")
+{
+    SECTION("SetSize takes what was written")
+    {
+        InPlaceStringUtf8<8> text;
+        memcpy(text.GetData(), "abcdefgh", 8);
+        text.SetSize(5);
+        REQUIRE(text == "abcde");
+        REQUIRE(text.GetData()[5] == 0);
+        memcpy(text.GetData(), "abcdefgh", 8);
+        text.SetSize(8);
+        REQUIRE(text == "abcdefgh");
+    }
+    SECTION("SetSize past the capacity is a contract violation")
+    {
+        InPlaceStringUtf8<4> text;
+        REQUIRE_CONTRACT_VIOLATION(text.SetSize(5));
+    }
+    SECTION("TruncateAtNull")
+    {
+        InPlaceStringUtf8<16> text = "stale text here";
+        memcpy(text.GetData(), "new", 4);
+        text.TruncateAtNull();
+        REQUIRE(text == "new");
+
+        InPlaceStringUtf8<4> full;
+        memcpy(full.GetData(), "wxyz", 4);
+        full.TruncateAtNull();
+        REQUIRE(full == "wxyz");
+    }
+    SECTION("Wide")
+    {
+        InPlaceStringWide<4> text;
+        text.GetData()[0] = 'h';
+        text.GetData()[1] = 'i';
+        text.GetData()[2] = 0;
+        text.TruncateAtNull();
+        REQUIRE(text.GetSize() == 2);
     }
 }

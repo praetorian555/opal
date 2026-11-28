@@ -260,6 +260,15 @@ Opal::InPlaceStringUtf8<32> label;
 (void)Opal::AppendFormat(label, "FPS: {}", fps);   // A cut label is still worth drawing
 ```
 
+A C function can write straight into it. Give it `GetData()` and `GetCapacity() + 1` code units of room, then say how much it
+wrote with `SetSize(count)`, or `TruncateAtNull()` when it wrote a null-terminated string:
+
+```cpp
+Opal::InPlaceStringUtf8<PATH_MAX - 1> path;
+const ssize_t written = readlink("/proc/self/exe", path.GetData(), path.GetCapacity() + 1);
+path.SetSize(static_cast<Opal::u64>(written));   // A count above the capacity is a contract violation
+```
+
 It converts to the `StringView` of its encoding, so it can be passed to anything that reads text, and the UTF-8 one is an argument
 to formatting. It is a `HashMap` or `HashSet` key, searchable with a view. `operator[]`, `Front` and `Back` return `Expected` like
 every container's. `StringViewUtf8(name)` is ambiguous, since the string is also a range of code units: write `name.GetView()`.

@@ -363,6 +363,9 @@ the number when the OS hands it back (`pthread_create`, a `GetLastError()` alrea
 failed call, before a cleanup can overwrite `errno` or `GetLastError()`; pass zero when there is no OS number. Never write
 `return ErrorCode::OSFailure` directly.
 
+A C function that fills a buffer writes into an `InPlaceString` through `GetData()`, given `GetCapacity() + 1` code units of
+room, and the string takes the result with `SetSize(count)` or `TruncateAtNull()`. Prefer that to a raw `char` array.
+
 `OPAL_VERIFY(condition, message)` checks in every build. `OPAL_ASSERT(condition, message)` is the same check in a debug build
 (`OPAL_DEBUG`) and nothing in a release one, where the condition is not evaluated either. A check that fails writes a report - the
 message, the condition, the file and line, the call stack - to the logger once one is in use and to stderr before that
