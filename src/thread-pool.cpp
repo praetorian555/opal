@@ -3,7 +3,9 @@
 #include <string_view>
 
 #include "opal/container/string-format.h"
+#include "opal/scope-guard.h"
 #include "opal/threading/cpu-pause.h"
+#include "opal/try.h"
 
 
 namespace
@@ -83,12 +85,9 @@ Opal::Expected<Opal::ScopePtr<Opal::ThreadPool>, Opal::ErrorCode> Opal::ThreadPo
     {
         return Result(ErrorCode::OutOfMemory);
     }
-    const ErrorCode started = pool->StartWorkers(desc);
-    if (started != ErrorCode::Success)
-    {
-        pool->Close();
-        return Result(started);
-    }
+    auto close_on_failure = MakeScopeGuard([&pool] { pool->Close(); });
+    OPAL_TRY(pool->StartWorkers(desc));
+    close_on_failure.Dismiss();
     return Result(std::move(pool));
 }
 

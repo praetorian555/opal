@@ -76,8 +76,7 @@ What is listed here is known and meant to change. It is not a reason to add more
   `Expected` has no way yet to build its value where it stands.
 - `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
   from the global allocator. `Logger` formats the same way. A formatter of Opal's own is planned.
-- `OPAL_TRY` and `OPAL_TRY_LET` pass a failure up in one line, but the library itself still spells nearly every one out as a
-  four-line `if`. There is no scope guard for undoing work when a function fails part of the way through.
+- `OPAL_TRY` and `OPAL_TRY_LET` pass a failure up in one line, but the library itself still spells many out as a four-line `if`.
 - Allocation failures are tested one at a time, by hand, with an allocator written again in each test file. Nothing runs a
   function with its first allocation failing, then its second, until it succeeds.
 
@@ -156,7 +155,35 @@ Opal::Expected<Config, Opal::ErrorCode> LoadConfig(Opal::StringViewUtf8 path)
 ```
 
 They hide a `return`, so nothing is undone on the way out except what destructors undo. Write the `if` where the error has to be
-turned into another one, or where something has to be put back first.
+turned into another one.
+
+Where something has to be put back when a later step fails, say so once, next to the work, with a guard from `opal/scope-guard.h`.
+`MakeScopeGuard` runs a function when it goes out of scope unless `Dismiss` was called first, so it is dismissed at the point the
+work is kept. `OPAL_DEFER` is the same for what is undone on every path, such as closing a file.
+
+```cpp
+Opal::ErrorCode AddAll(Opal::DynamicArray<Item>& items, const Batch& batch)
+{
+    const Opal::u64 old_size = items.GetSize();
+    auto remove_added = Opal::MakeScopeGuard(
+        [&]
+        {
+            while (items.GetSize() > old_size)
+            {
+                items.PopBack();
+            }
+        });
+    for (const Item& item : batch)
+    {
+        OPAL_TRY_LET(Item copy, item.Clone());
+        OPAL_TRY(items.PushBack(Opal::Move(copy)));
+    }
+    remove_added.Dismiss();
+    return Opal::ErrorCode::Success;
+}
+```
+
+A failed operation then leaves things as they were, or as the function says it leaves them, and not part done.
 
 **A failure that means the caller broke a contract is not reported back.** Taking the value out of an `Expected` that holds an
 error, iterating a JSON value that is not an array. `OPAL_VERIFY(condition, message)` checks such a contract in every build, and `OPAL_ASSERT`
@@ -449,6 +476,7 @@ enforced: Opal's own tests do that, so they are built with exceptions.
   gives it.
 - [ ] No constructor allocates. What needs memory to be built comes from a static `Create` returning `Expected<T, ErrorCode>`.
 - [ ] Operations that can run out of memory return `ErrorCode` or `Expected`. They do not throw.
+- [ ] A mutator that fails part way undoes what it did, with a scope guard, or says what it leaves.
 - [ ] A broken precondition goes through `OPAL_VERIFY` (every build) or `OPAL_ASSERT` (debug only), not an error code.
 - [ ] A type that cannot exist without a resource is built only through `Create`, with no `Init` method.
 - [ ] Read-only string parameters are `StringViewUtf8`.

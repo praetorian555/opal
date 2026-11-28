@@ -78,6 +78,7 @@ set(OPAL_FILES
         include/opal/assert.h
         include/opal/stack-trace.h
         include/opal/try.h
+        include/opal/scope-guard.h
         include/opal/type-traits.h
         include/opal/casts.h
         include/opal/allocator.h
@@ -221,6 +222,7 @@ if (OPAL_BUILD_TESTS)
             test/assert-test.cpp
             test/stack-trace-test.cpp
             test/try-test.cpp
+            test/scope-guard-test.cpp
             test/allocator-test.cpp
             test/small-block-allocator-test.cpp
             test/dynamic-array-test.cpp

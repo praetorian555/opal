@@ -3863,16 +3863,16 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     // Longer than a string stores inline, so every copy of it takes memory from the allocator the value is on.
     const char8* long_text = "a text too long to be stored inline in a string";
 
-    SECTION("Resize within the room it has keeps the copies made before the one that failed")
+    SECTION("Resize within the room it has removes the copies made before the one that failed")
     {
         BudgetedAllocator budget(3);
         const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
         DynamicArray<StringUtf8> array;
+        REQUIRE(array.PushBack(StringUtf8("old")) == ErrorCode::Success);
         REQUIRE(array.Reserve(8) == ErrorCode::Success);
         REQUIRE(array.Resize(5, value) == ErrorCode::OutOfMemory);
-        REQUIRE(array.GetSize() == 2);
-        REQUIRE(*array[0] == long_text);
-        REQUIRE(*array[1] == long_text);
+        REQUIRE(array.GetSize() == 1);
+        REQUIRE(*array[0] == "old");
     }
     SECTION("Resize that has to grow")
     {
@@ -3880,8 +3880,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
         DynamicArray<StringUtf8> array;
         REQUIRE(array.Resize(4, value) == ErrorCode::OutOfMemory);
-        REQUIRE(array.GetSize() == 1);
-        REQUIRE(*array[0] == long_text);
+        REQUIRE(array.IsEmpty());
     }
     SECTION("Resize can go on once there is memory again")
     {
@@ -3901,8 +3900,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         DynamicArray<StringUtf8> array;
         REQUIRE(array.PushBack(StringUtf8("old")) == ErrorCode::Success);
         REQUIRE(array.Assign(3, value) == ErrorCode::OutOfMemory);
-        REQUIRE(array.GetSize() == 1);
-        REQUIRE(*array[0] == long_text);
+        REQUIRE(array.IsEmpty());
     }
     SECTION("Assign with a list")
     {
@@ -3910,7 +3908,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         DynamicArray<StringUtf8> array;
         REQUIRE(array.Assign({StringUtf8::Create(long_text, &budget).GetValue(), StringUtf8::Create(long_text, &budget).GetValue()}) ==
                 ErrorCode::OutOfMemory);
-        REQUIRE(array.GetSize() == 1);
+        REQUIRE(array.IsEmpty());
     }
     SECTION("Create with a count and a value")
     {
@@ -3936,8 +3934,8 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         REQUIRE(source.PushBack(StringUtf8::Create(long_text, &budget).GetValue()) == ErrorCode::Success);
         DynamicArray<StringUtf8> array;
         REQUIRE(array.Append(source) == ErrorCode::OutOfMemory);
-        REQUIRE(array.GetSize() == 1);
-        REQUIRE(*array[0] == long_text);
+        REQUIRE(array.IsEmpty());
+        REQUIRE(source.GetSize() == 2);
     }
     SECTION("Clone")
     {

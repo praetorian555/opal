@@ -32,8 +32,10 @@
 #include "opal/container/dynamic-array.h"
 #include "opal/file-system.h"
 #include "opal/paths.h"
+#include "opal/scope-guard.h"
 #include "opal/threading/atomic.h"
 #include "opal/time.h"
+#include "opal/try.h"
 
 #if defined(OPAL_PLATFORM_POSIX)
 extern char** environ;
@@ -339,14 +341,19 @@ ErrorCode CreateCapturePipe(HANDLE& out_read, HANDLE& out_write)
     {
         return ErrorCode::OSFailure;
     }
+    auto close_read = MakeScopeGuard(
+        [&out_read]
+        {
+            CloseHandle(out_read);
+            out_read = INVALID_HANDLE_VALUE;
+        });
     SECURITY_ATTRIBUTES inheritable = {sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
     out_write = CreateFileW(name, GENERIC_WRITE, 0, &inheritable, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (out_write == INVALID_HANDLE_VALUE)
     {
-        CloseHandle(out_read);
-        out_read = INVALID_HANDLE_VALUE;
         return ErrorCode::OSFailure;
     }
+    close_read.Dismiss();
     return ErrorCode::Success;
 }
 
@@ -614,13 +621,14 @@ ErrorCode PumpPipe(u64& handle_value, void*& state_value, StringUtf8& sink, u64 
 {
     PipeState* state = static_cast<PipeState*>(state_value);
     const HANDLE handle = ToHandle(handle_value);
-    const auto close_pipe = [&]()
-    {
-        FreePipeState(state, handle);
-        CloseHandle(handle);
-        handle_value = no_handle;
-        state_value = nullptr;
-    };
+    auto close_pipe = MakeScopeGuard(
+        [&]
+        {
+            FreePipeState(state, handle);
+            CloseHandle(handle);
+            handle_value = no_handle;
+            state_value = nullptr;
+        });
 
     if (state->read_pending)
     {
@@ -630,18 +638,14 @@ ErrorCode PumpPipe(u64& handle_value, void*& state_value, StringUtf8& sink, u64 
             const DWORD error = GetLastError();
             if (error == ERROR_IO_INCOMPLETE)
             {
+                close_pipe.Dismiss();
                 return ErrorCode::Success;
             }
             state->read_pending = false;
-            close_pipe();
             return error == ERROR_BROKEN_PIPE ? ErrorCode::Success : ErrorCode::OSFailure;
         }
         state->read_pending = false;
-        if (const ErrorCode err = sink.Append(reinterpret_cast<const char8*>(state->buffer), transferred); err != ErrorCode::Success)
-        {
-            close_pipe();
-            return err;
-        }
+        OPAL_TRY(sink.Append(reinterpret_cast<const char8*>(state->buffer), transferred));
     }
 
     while (true)
@@ -653,22 +657,17 @@ ErrorCode PumpPipe(u64& handle_value, void*& state_value, StringUtf8& sink, u64 
             if (error == ERROR_IO_PENDING)
             {
                 state->read_pending = true;
+                close_pipe.Dismiss();
                 return ErrorCode::Success;
             }
-            close_pipe();
             return error == ERROR_BROKEN_PIPE ? ErrorCode::Success : ErrorCode::OSFailure;
         }
         DWORD transferred = 0;
         if (GetOverlappedResult(handle, &state->overlapped, &transferred, FALSE) == 0)
         {
-            close_pipe();
             return ErrorCode::OSFailure;
         }
-        if (const ErrorCode err = sink.Append(reinterpret_cast<const char8*>(state->buffer), transferred); err != ErrorCode::Success)
-        {
-            close_pipe();
-            return err;
-        }
+        OPAL_TRY(sink.Append(reinterpret_cast<const char8*>(state->buffer), transferred));
     }
 }
 
@@ -769,17 +768,18 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     ChildHandles child_handles;
     HANDLE stdout_read = INVALID_HANDLE_VALUE;
     HANDLE stderr_read = INVALID_HANDLE_VALUE;
-    const auto close_reads = [&]()
-    {
-        if (stdout_read != INVALID_HANDLE_VALUE)
+    auto close_reads = MakeScopeGuard(
+        [&]
         {
-            CloseHandle(stdout_read);
-        }
-        if (stderr_read != INVALID_HANDLE_VALUE)
-        {
-            CloseHandle(stderr_read);
-        }
-    };
+            if (stdout_read != INVALID_HANDLE_VALUE)
+            {
+                CloseHandle(stdout_read);
+            }
+            if (stderr_read != INVALID_HANDLE_VALUE)
+            {
+                CloseHandle(stderr_read);
+            }
+        });
 
     const HANDLE stdin_child = OpenNullDevice();
     if (stdin_child == INVALID_HANDLE_VALUE)
@@ -833,7 +833,6 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     }
     if (err != ErrorCode::Success)
     {
-        close_reads();
         return Result(err);
     }
 
@@ -845,20 +844,17 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     DynamicArray<u8> attribute_storage;
     if (attribute_storage.Resize(attribute_size) != ErrorCode::Success)
     {
-        close_reads();
         return Result(ErrorCode::OutOfMemory);
     }
     auto* attributes = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(attribute_storage.GetData());
     if (InitializeProcThreadAttributeList(attributes, 1, 0, &attribute_size) == 0)
     {
-        close_reads();
         return Result(ErrorCode::OSFailure);
     }
+    OPAL_DEFER { DeleteProcThreadAttributeList(attributes); };
     if (UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited, inherited_count * sizeof(HANDLE), nullptr,
                                   nullptr) == 0)
     {
-        DeleteProcThreadAttributeList(attributes);
-        close_reads();
         return Result(ErrorCode::OSFailure);
     }
 
@@ -877,13 +873,12 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
                                         working_directory_wide.IsEmpty() ? nullptr : working_directory_wide.GetData(),
                                         &startup_info.StartupInfo, &process_info);
     const DWORD create_error = GetLastError();
-    DeleteProcThreadAttributeList(attributes);
     if (created == 0)
     {
-        close_reads();
         const bool missing = create_error == ERROR_FILE_NOT_FOUND || create_error == ERROR_PATH_NOT_FOUND || create_error == ERROR_DIRECTORY;
         return Result(missing ? ErrorCode::PathNotFound : ErrorCode::OSFailure);
     }
+    close_reads.Dismiss();
 
     // The job holds every process the child starts, so Kill reaches descendants. A parent that cannot nest jobs gets a process
     // without one, and Kill then ends only the child.

@@ -12,6 +12,7 @@
 #include "opal/container/expected.h"
 #include "opal/container/iterator.h"
 #include "opal/error-codes.h"
+#include "opal/scope-guard.h"
 #include "opal/try.h"
 #include "opal/types.h"
 
@@ -272,7 +273,7 @@ public:
      * of this array.
      * @param count How many new elements to add.
      * @param value Value of the new elements.
-     * @return ErrorCode::Success if the operation was successful, ErrorCode::OutOfMemory if memory allocation failed.
+     * @return ErrorCode::Success, or ErrorCode::OutOfMemory, in which case the array is left empty.
      */
     ErrorCode Assign(size_type count, const T& value);
 
@@ -292,7 +293,7 @@ public:
     /**
      * Clears the array and adds the elements of the initializer list.
      * @param init_list Initializer list.
-     * @return ErrorCode::Success if the operation was successful, ErrorCode::OutOfMemory if memory allocation failed.
+     * @return ErrorCode::Success, or ErrorCode::OutOfMemory, in which case the array is left empty.
      */
     ErrorCode Assign(std::initializer_list<T> init_list);
 
@@ -391,7 +392,7 @@ public:
      * `default_value`, which may be an element of this array.
      * @param new_size New size of the array.
      * @param default_value Value to copy construct new elements from.
-     * @return ErrorCode::Success if the operation was successful, ErrorCode::OutOfMemory if memory allocation failed.
+     * @return ErrorCode::Success, or ErrorCode::OutOfMemory, in which case the array keeps its old elements and no new ones.
      */
     ErrorCode Resize(size_type new_size, const T& default_value);
 
@@ -426,7 +427,7 @@ public:
      * Add every element of `container` to the end of the array, in order. The container is left
      * unchanged; its elements are cloned.
      * @param container Source range.
-     * @return ErrorCode::Success if the operation was successful, ErrorCode::OutOfMemory if memory allocation failed.
+     * @return ErrorCode::Success, or ErrorCode::OutOfMemory, in which case the array is left as it was.
      */
     template <typename ContainerClass>
         requires Range<ContainerClass>
@@ -1018,11 +1019,13 @@ Opal::ErrorCode CLASS_HEADER::Assign(size_type count, const T& value)
         m_data = new_data;
         m_capacity = count;
     }
+    auto clear_on_failure = MakeScopeGuard([this] { Clear(); });
     for (size_type i = 0; i < count; i++)
     {
         OPAL_TRY(CloneAt(&m_data[i], value));
         m_size++;
     }
+    clear_on_failure.Dismiss();
     return ErrorCode::Success;
 }
 
@@ -1123,11 +1126,13 @@ Opal::ErrorCode CLASS_HEADER::Assign(std::initializer_list<T> init_list)
         m_data = new_data;
         m_capacity = count;
     }
+    auto clear_on_failure = MakeScopeGuard([this] { Clear(); });
     for (size_type i = 0; i < count; i++)
     {
         OPAL_TRY(CloneAt(&m_data[i], *(init_list.begin() + i)));
         m_size++;
     }
+    clear_on_failure.Dismiss();
     return ErrorCode::Success;
 }
 
@@ -1242,11 +1247,7 @@ Opal::ErrorCode CLASS_HEADER::Resize(DynamicArray::size_type new_size)
 TEMPLATE_HEADER
 Opal::ErrorCode CLASS_HEADER::Resize(DynamicArray::size_type new_size, const T& default_value)
 {
-    if (new_size == m_size)
-    {
-        return ErrorCode::Success;
-    }
-    if (new_size < m_size)
+    if (new_size <= m_size)
     {
         if constexpr (!IsPOD<T>)
         {
@@ -1256,8 +1257,9 @@ Opal::ErrorCode CLASS_HEADER::Resize(DynamicArray::size_type new_size, const T& 
             }
         }
         m_size = new_size;
+        return ErrorCode::Success;
     }
-    else if (new_size > m_capacity)
+    if (new_size > m_capacity)
     {
         if (ValueReadsOwnStorage(default_value))
         {
@@ -1266,25 +1268,23 @@ Opal::ErrorCode CLASS_HEADER::Resize(DynamicArray::size_type new_size, const T& 
             OPAL_TRY_LET(const T value_copy, Opal::Clone(default_value));
             return Resize(new_size, value_copy);
         }
-        const ErrorCode status = Reserve(new_size);
-        if (status != ErrorCode::Success)
-        {
-            return status;
-        }
-        while (m_size < new_size)
-        {
-            OPAL_TRY(CloneAt(&m_data[m_size], default_value));
-            m_size++;
-        }
+        OPAL_TRY(Reserve(new_size));
     }
-    else
+    const size_type old_size = m_size;
+    auto remove_added = MakeScopeGuard(
+        [this, old_size]
+        {
+            while (m_size > old_size)
+            {
+                PopBack();
+            }
+        });
+    while (m_size < new_size)
     {
-        while (m_size < new_size)
-        {
-            OPAL_TRY(CloneAt(&m_data[m_size], default_value));
-            m_size++;
-        }
+        OPAL_TRY(CloneAt(&m_data[m_size], default_value));
+        m_size++;
     }
+    remove_added.Dismiss();
     return ErrorCode::Success;
 }
 
@@ -1383,11 +1383,21 @@ Opal::ErrorCode CLASS_HEADER::Append(const ContainerClass& container)
     {
         return status;
     }
+    const size_type old_size = m_size;
+    auto remove_appended = MakeScopeGuard(
+        [this, old_size]
+        {
+            while (m_size > old_size)
+            {
+                PopBack();
+            }
+        });
     for (const auto& element : container)
     {
         OPAL_TRY_LET(auto copy, Opal::Clone(element));
         OPAL_TRY(PushBack(Move(copy)));
     }
+    remove_appended.Dismiss();
     return ErrorCode::Success;
 }
 

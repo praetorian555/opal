@@ -11,3 +11,5 @@ SortIncludes: 'CaseSensitive'
 BinPackParameters: true
 BinPackArguments: true
 ReflowComments: true
+Macros:
+  - OPAL_DEFER=auto guard = [&]() noexcept -> void

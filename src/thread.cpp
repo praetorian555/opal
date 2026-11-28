@@ -3,6 +3,7 @@
 #include "opal/container/scope-ptr.h"
 #include "opal/container/string.h"
 #include "opal/logging.h"
+#include "opal/scope-guard.h"
 #include "opal/threading/cpu-pause.h"
 
 #include <stdio.h>
@@ -76,15 +77,15 @@ void* ThreadFunction(void* param)
 Opal::Expected<Opal::ThreadHandle, Opal::ErrorCode> Opal::Impl::CreateThread(ThreadDataBase* data)
 {
     using Result = Expected<ThreadHandle, ErrorCode>;
+    auto free_data = MakeScopeGuard([data] { Delete(data->allocator, data); });
 #if defined(OPAL_PLATFORM_WINDOWS)
     DWORD thread_id = 0;
     HANDLE thread_handle = ::CreateThread(nullptr, 0, WindowsThread, data, 0, &thread_id);
     if (thread_handle == nullptr)
     {
-        // The thread that would have freed this never started.
-        Delete(data->allocator, data);
         return Result(ErrorCode::OSFailure);
     }
+    free_data.Dismiss();
     return Result(ThreadHandle{.native_handle = thread_handle, .id = static_cast<u64>(thread_id)});
 #elif defined(OPAL_PLATFORM_POSIX)
     ThreadLaunch launch;
@@ -92,9 +93,9 @@ Opal::Expected<Opal::ThreadHandle, Opal::ErrorCode> Opal::Impl::CreateThread(Thr
     pthread_t native_handle;
     if (pthread_create(&native_handle, nullptr, ThreadFunction, &launch) != 0)
     {
-        Delete(data->allocator, data);
         return Result(ErrorCode::OSFailure);
     }
+    free_data.Dismiss();
     // Spin until the thread has stored its kernel thread id, and keep what it stored. Reading it a second time afterwards is not an
     // option: the thread may have finished and freed its data by then, and `launch` is only alive for as long as this loop.
     u64 thread_id = 0;
@@ -342,9 +343,8 @@ bool ReadLine(const char* path, char* buffer, int buffer_size)
     {
         return false;
     }
-    const bool is_read = fgets(buffer, buffer_size, file) != nullptr;
-    fclose(file);
-    return is_read;
+    OPAL_DEFER { fclose(file); };
+    return fgets(buffer, buffer_size, file) != nullptr;
 }
 
 /** Parse a CPU list such as "0-7,16-23" into a mask. CPUs from 64 up are left out. */
@@ -403,9 +403,9 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
     {
         return Result(ErrorCode::OutOfMemory);
     }
+    OPAL_DEFER { GetDefaultAllocator()->Free(buffer); };
     if (GetLogicalProcessorInformationEx(RelationAll, buffer, &buffer_size) == FALSE)
     {
-        GetDefaultAllocator()->Free(buffer);
         return Result(ErrorCode::OSFailure);
     }
     BYTE* ptr = reinterpret_cast<BYTE*>(buffer);
@@ -426,7 +426,6 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
                 info.logical_cores_count += pp_info.logical_cores.GetSetBitCount();
                 if (info.physical_processors.PushBack(std::move(pp_info)) != ErrorCode::Success) [[unlikely]]
                 {
-                    GetDefaultAllocator()->Free(buffer);
                     return Result(ErrorCode::OutOfMemory);
                 }
                 break;
@@ -438,7 +437,6 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
                 if (cache.Level == 3 && cache.GroupMask.Group == 0 &&
                     AddL3Domain(l3_domains, cache.GroupMask.Mask, cache.CacheSize) != ErrorCode::Success) [[unlikely]]
                 {
-                    GetDefaultAllocator()->Free(buffer);
                     return Result(ErrorCode::OutOfMemory);
                 }
                 break;
@@ -452,7 +450,6 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
         ptr += lp_info->Size;
     }
 
-    GetDefaultAllocator()->Free(buffer);
     if (FinishL3Domains(info, l3_domains) != ErrorCode::Success) [[unlikely]]
     {
         return Result(ErrorCode::OutOfMemory);
@@ -505,6 +502,7 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
     {
         return Result(ErrorCode::OSFailure);
     }
+    OPAL_DEFER { closedir(cpu_dir); };
 
     struct CoreAccum
     {
@@ -536,32 +534,18 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
 
         // Extract physical core id inside the package
         snprintf(path, sizeof(path), "/sys/devices/system/cpu/%s/topology/core_id", entry->d_name);
-        FILE* f = fopen(path, "r");
-        if (f == nullptr)
+        if (!ReadLine(path, buf, sizeof(buf)))
         {
             continue;
         }
-        if (fgets(buf, sizeof(buf), f) == nullptr)
-        {
-            fclose(f);
-            continue;
-        }
-        fclose(f);
         u32 core_id = static_cast<u32>(atoi(buf));
 
         // Extract package id
         snprintf(path, sizeof(path), "/sys/devices/system/cpu/%s/topology/physical_package_id", entry->d_name);
-        f = fopen(path, "r");
-        if (f == nullptr)
+        if (!ReadLine(path, buf, sizeof(buf)))
         {
             continue;
         }
-        if (fgets(buf, sizeof(buf), f) == nullptr)
-        {
-            fclose(f);
-            continue;
-        }
-        fclose(f);
         u32 package_id = static_cast<u32>(atoi(buf));
 
         // The L3 this logical core uses, if sysfs reports one. The index directories are not numbered by level.
@@ -590,7 +574,6 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
             }
             if (AddL3Domain(l3_domains, ParseCpuList(list), size_bytes) != ErrorCode::Success) [[unlikely]]
             {
-                closedir(cpu_dir);
                 return Result(ErrorCode::OutOfMemory);
             }
             break;
@@ -610,12 +593,10 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
         {
             if (accums.PushBack({package_id, core_id, 1ULL << logical_id}) != ErrorCode::Success) [[unlikely]]
             {
-                closedir(cpu_dir);
                 return Result(ErrorCode::OutOfMemory);
             }
         }
     }
-    closedir(cpu_dir);
 
     for (u64 i = 0; i < accums.GetSize(); ++i)
     {

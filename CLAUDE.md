@@ -350,7 +350,12 @@ and describes the call stack.
 
 `OPAL_TRY(expression)` returns from the enclosing function with the error of an `ErrorCode` or `Expected` expression, and
 `OPAL_TRY_LET(declaration, expression)` does that or moves the value into what it declares or names. Both are in `opal/try.h`.
-Use them where a function only passes a failure on; write the `if` where the error is translated or something is undone first.
+Use them where a function only passes a failure on; write the `if` where the error is translated.
+
+Work that has to be undone when a later step fails gets a guard next to it, from `opal/scope-guard.h`:
+`auto undo = MakeScopeGuard([&] { ... });` and `undo.Dismiss();` once the work is kept. `OPAL_DEFER { ... };` runs on every path,
+for closing a handle or freeing a buffer. Do not repeat the cleanup before each `return`. A failed mutator leaves the object as it
+was, or as its documentation says (`Assign` leaves it empty), never part done.
 
 `Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all follow this. What has nowhere to put a code does not exist: no constructor allocates, and there is no `operator+`, `operator+=` or `operator=` from an initializer list. `Create`, `Append` and `Assign` do that work.
 
