@@ -685,7 +685,7 @@ map.IsEmpty();
 ### Copying
 
 ```cpp
-auto clone = map.Clone();          // Deep copy, same allocator; Expected<HashMap, ErrorCode>
+auto clone = map.Clone();          // Deep copy on the default allocator; Expected<HashMap, ErrorCode>
 auto clone = map.Clone(&alloc);    // Deep copy onto another allocator
 ```
 
@@ -763,7 +763,7 @@ set.IsEmpty();
 ### Copying
 
 ```cpp
-auto clone = set.Clone();          // Deep copy, same allocator; Expected<HashSet, ErrorCode>
+auto clone = set.Clone();          // Deep copy on the default allocator; Expected<HashSet, ErrorCode>
 auto clone = set.Clone(&alloc);    // Deep copy onto another allocator
 ```
 

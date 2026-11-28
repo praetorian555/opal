@@ -240,4 +240,4 @@ Both use `SingleThread` policy since JSON values are not designed for concurrent
 | A value read as the wrong type | `ErrorCode::TypeMismatch` from the `Get...` accessors, `operator[]` and `GetPath`; contract violation from `GetSize`, `begin` and `Items`. |
 | Array index out of range | `ErrorCode::OutOfBounds` from `operator[]` and `GetPath`. |
 | Object key not found | `ErrorCode::KeyNotFound` from `operator[]` and `GetPath`. |
-| Any of the above through an `Unchecked` accessor | Contract violation in a debug build; undefined in a release build. |
+| Any of the above through an `Unchecked` accessor | Contract violation in a debug build; undefined in a release build. `GetPathUnchecked` is a contract violation in every build. |

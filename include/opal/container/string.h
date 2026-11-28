@@ -1468,8 +1468,9 @@ template <Integral T>
  * @tparam T Floating point type to convert to.
  * @tparam StringClass String or view of 8-bit code units. It does not need to be null-terminated.
  * @param str Text to convert.
+ * @note Might take memory from the default allocator on some platforms, for a copy of text longer than a few hundred code units.
  * @return The number nearest to the text. ErrorCode::InvalidArgument if the text is not a number. ErrorCode::OutOfBounds if the
- * number is too large for T, or too small to tell from zero.
+ * number is too large for T, or too small to tell from zero. ErrorCode::OutOfMemory if that copy could not be made.
  */
 template <FloatingPoint T, StringLike StringClass>
 [[nodiscard]] Expected<T, ErrorCode> StringToNumber(const StringClass& str);

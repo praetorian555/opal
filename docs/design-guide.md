@@ -294,7 +294,7 @@ made by accident:
 
 ```cpp
 Opal::DynamicArray<Opal::i32> moved = Opal::Move(original);   // Transfers ownership, no allocation
-auto copy = moved.Clone();                                    // Deep copy, same allocator
+auto copy = moved.Clone();                                    // Deep copy, default allocator
 auto copy2 = moved.Clone(&allocator);                         // Deep copy, given allocator
 ```
 
@@ -367,7 +367,7 @@ A type that writes its own `Clone` returns an `Expected` from it and passes on w
 ```cpp
 Opal::Expected<Mesh, Opal::ErrorCode> Mesh::Clone(Opal::AllocatorBase* allocator) const
 {
-    Mesh copy(allocator != nullptr ? allocator : m_allocator);
+    Mesh copy(allocator);
     OPAL_TRY_LET(copy.m_vertices, m_vertices.Clone(allocator));
     OPAL_TRY_LET(copy.m_indices, m_indices.Clone(allocator));
     return copy;

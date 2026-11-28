@@ -261,7 +261,8 @@ public:
     [[nodiscard]] Expected<const JsonValue&, ErrorCode> GetPath(StringViewUtf8 path) const;
 
     /**
-     * Get the value at a dot separated path the caller knows is there. Checked in a debug build only.
+     * Get the value at a dot separated path the caller knows is there. Unlike the other Unchecked accessors, a path that is not
+     * there is a contract violation in every build: each step of the walk has to be looked up either way.
      * @return The value.
      */
     [[nodiscard]] const JsonValue& GetPathUnchecked(StringViewUtf8 path) const;
