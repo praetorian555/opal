@@ -807,6 +807,27 @@ TEST_CASE("A command stops the parse and leaves its arguments to its own parser"
     SetLogger(nullptr);
 }
 
+TEST_CASE("The help text lists required and optional arguments in whatever order they were added", "[ProgramArguments]")
+{
+    StringUtf8 name;
+    i32 jobs = 0;
+    for (const bool is_required_first : {true, false})
+    {
+        ProgramArgumentsBuilder builder;
+        if (is_required_first)
+        {
+            builder.AddArgument("name", "The name", Ref{name}, false).AddArgument("jobs", "How many jobs", Ref{jobs}, true);
+        }
+        else
+        {
+            builder.AddArgument("jobs", "How many jobs", Ref{jobs}, true).AddArgument("name", "The name", Ref{name}, false);
+        }
+        const StringUtf8 help = builder.GetHelpText().GetValue();
+        REQUIRE(Find(help, "Required arguments:").HasValue());
+        REQUIRE(Find(help, "Optional arguments:").HasValue());
+    }
+}
+
 TEST_CASE("Arguments that do not come from main parse the same way", "[ProgramArguments]")
 {
     Logger logger;

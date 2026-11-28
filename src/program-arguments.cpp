@@ -25,8 +25,8 @@ Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddDefinition(Scop
         m_out_of_memory = true;
         return *this;
     }
-    m_has_optional_argument = is_optional;
-    m_has_required_argument = !is_optional;
+    m_has_optional_argument = m_has_optional_argument || is_optional;
+    m_has_required_argument = m_has_required_argument || !is_optional;
     return *this;
 }
 
