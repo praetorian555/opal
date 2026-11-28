@@ -35,7 +35,7 @@ Levels are ordered by severity. A category's minimum level filters out anything 
 | `Info`    | General operational messages                 |
 | `Warning` | Unexpected situations that are recoverable   |
 | `Error`   | Failures that affect functionality            |
-| `Fatal`   | Unrecoverable errors, throws after logging   |
+| `Fatal`   | Unrecoverable errors, ends the program after |
 | `Off`     | Disables all logging for a category          |
 
 The logger also has a global log level (`SetLogLevel`) that acts as an additional filter on top of per-category levels. Only messages at or above both the global level and the category level are emitted. The default global level is `Info`.
@@ -207,21 +207,10 @@ When `Fatal` is called:
 
 1. The message is formatted and written to all sinks.
 2. All sinks are flushed.
-3. The fatal handler runs. The default one throws `FatalLogException`.
+3. The fatal handler runs. The default one ends the program through the contract violation handler, which writes a report with
+   the call stack first.
 
-```cpp
-try
-{
-    logger.Fatal("General", "Unrecoverable error: {}", details);
-}
-catch (const Opal::FatalLogException& e)
-{
-    // e.What() contains the exception message
-}
-```
-
-An exception is something a caller can swallow, which is the wrong shape for a message that says the program cannot continue. Install
-your own handler to end the process instead, or to write a crash report first. It is not expected to return.
+Install your own handler to write a crash report first, or to end the process another way. It is not expected to return.
 
 ```cpp
 Opal::SetFatalLogHandler(
@@ -231,7 +220,7 @@ Opal::SetFatalLogHandler(
         std::abort();
     });
 
-Opal::SetFatalLogHandler(nullptr);  // Back to throwing FatalLogException
+Opal::SetFatalLogHandler(nullptr);  // Back to the default
 ```
 
 The handler is process-wide, not per logger. It is not thread-safe to change, so install it before starting the threads that log.
@@ -311,6 +300,6 @@ struct LogSink
 |----------|-------------|
 | `GetLogger()` | Get the global logger. Creates a default logger with a ConsoleSink on first call |
 | `SetLogger(logger)` | Set the global logger (non-owning). Pass `nullptr` to restore the default logger |
-| `SetFatalLogHandler(handler)` | Set what runs after a fatal message. Pass `nullptr` to restore the throwing default |
+| `SetFatalLogHandler(handler)` | Set what runs after a fatal message. Pass `nullptr` to restore the default |
 | `GetFatalLogHandler()` | Get the installed fatal handler |
 | `LogLevelToString(level)` | Convert a LogLevel to its string representation |

@@ -16,12 +16,12 @@ namespace
 Opal::Logger* g_logger = nullptr;
 Opal::Logger* g_default_logger = nullptr;
 
-[[noreturn]] void ThrowFatalLog(Opal::StringViewUtf8, Opal::StringViewUtf8)
+[[noreturn]] void EndProgramAfterFatalLog(Opal::StringViewUtf8, Opal::StringViewUtf8)
 {
-    OPAL_RAISE(Opal::FatalLogException("Fatal log message encountered"));
+    Opal::HandleContractViolation("A fatal message was logged");
 }
 
-Opal::FatalLogHandler g_fatal_handler = &ThrowFatalLog;
+Opal::FatalLogHandler g_fatal_handler = &EndProgramAfterFatalLog;
 
 struct TimeParts
 {
@@ -248,7 +248,7 @@ void Opal::Logger::HandleFatal(StringViewUtf8 category, StringViewUtf8 message)
 
 void Opal::SetFatalLogHandler(FatalLogHandler handler)
 {
-    g_fatal_handler = (handler != nullptr) ? handler : &ThrowFatalLog;
+    g_fatal_handler = (handler != nullptr) ? handler : &EndProgramAfterFatalLog;
 }
 
 Opal::FatalLogHandler Opal::GetFatalLogHandler()

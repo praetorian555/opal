@@ -78,7 +78,7 @@ public:
      * If the object or the reference count cannot be allocated, the shared pointer is left invalid and owns nothing.
      * @param allocator Allocator used for the object and reference count. If nullptr, the default allocator is used.
      * @param args Arguments forwarded to the constructor of T.
-     * @throws InvalidArgumentException If Policy is ThreadSafe and the allocator is not thread-safe.
+     * A ThreadSafe policy with an allocator that is not thread-safe is a contract violation.
      */
     template <typename... Args>
     SharedPtr(AllocatorBase* allocator, Args&&... args)
@@ -98,7 +98,7 @@ public:
      * @param allocator Allocator used for the reference count and for destroying the object. If nullptr, the default
      *        allocator is used.
      * @param object Raw pointer to the object to manage. Must have been allocated with the same allocator.
-     * @throws InvalidArgumentException If Policy is ThreadSafe and the allocator is not thread-safe.
+     * A ThreadSafe policy with an allocator that is not thread-safe is a contract violation.
      */
     SharedPtr(AllocatorBase* allocator, T* object)
     {
@@ -236,10 +236,7 @@ private:
         }
         if constexpr (Policy == ThreadingPolicy::ThreadSafe)
         {
-            if (!allocator->IsThreadSafe())
-            {
-                OPAL_RAISE(InvalidArgumentException("SharedPtr", "Allocator should be thread-safe"));
-            }
+            OPAL_VERIFY(allocator->IsThreadSafe(), "A thread-safe SharedPtr needs a thread-safe allocator");
         }
         return allocator;
     }
@@ -273,7 +270,7 @@ private:
  * @param args Arguments forwarded to the constructor of Derived.
  * @return SharedPtr<Base, Policy> owning the newly constructed Derived object, or an invalid SharedPtr when the object or its
  *         reference count could not be allocated.
- * @throws InvalidArgumentException If Policy is ThreadSafe and the allocator is not thread-safe.
+ * A ThreadSafe policy with an allocator that is not thread-safe is a contract violation.
  */
 template <typename Base, typename Derived = Base, ThreadingPolicy Policy = ThreadingPolicy::ThreadSafe, typename... Args>
     requires Convertible<Derived*, Base*>

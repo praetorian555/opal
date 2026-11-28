@@ -45,14 +45,8 @@ Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::SetSilent(bool sil
 Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPositional(StringUtf8 name, StringUtf8 desc,
                                                                             Ref<DynamicArray<StringUtf8>> destination, bool is_optional)
 {
-    if (name.IsEmpty() || desc.IsEmpty())
-    {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "a positional argument needs a name and a description"));
-    }
-    if (!m_commands.IsEmpty())
-    {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "a program with commands can't have a positional argument"));
-    }
+    OPAL_VERIFY(!name.IsEmpty() && !desc.IsEmpty(), "A positional argument needs a name and a description");
+    OPAL_VERIFY(m_commands.IsEmpty(), "A program with commands can't have a positional argument");
     m_positional_name = std::move(name);
     m_positional_description = std::move(desc);
     m_positional_destination = destination.GetPtr();
@@ -64,10 +58,7 @@ Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPositional(Stri
 
 Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPassthrough(StringUtf8 desc, Ref<DynamicArray<StringUtf8>> destination)
 {
-    if (desc.IsEmpty())
-    {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "description of the argument can't be empty"));
-    }
+    OPAL_VERIFY(!desc.IsEmpty(), "Description of the argument can't be empty");
     m_passthrough_description = std::move(desc);
     m_passthrough_destination = destination.GetPtr();
     m_has_optional_argument = true;
@@ -77,10 +68,7 @@ Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPassthrough(Str
 Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPrefixArgument(StringUtf8 prefix, StringUtf8 desc,
                                                                                 Ref<DynamicArray<StringUtf8>> destination)
 {
-    if (prefix.IsEmpty() || desc.IsEmpty())
-    {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "a prefix argument needs a prefix and a description"));
-    }
+    OPAL_VERIFY(!prefix.IsEmpty() && !desc.IsEmpty(), "A prefix argument needs a prefix and a description");
     m_prefix_arguments.PushBack(PrefixArgument{std::move(prefix), std::move(desc), destination.GetPtr()});
     m_has_optional_argument = true;
     return *this;
@@ -88,14 +76,8 @@ Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPrefixArgument(
 
 Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddCommand(StringUtf8 name, StringUtf8 desc)
 {
-    if (name.IsEmpty() || desc.IsEmpty())
-    {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "a command needs a name and a description"));
-    }
-    if (m_positional_destination != nullptr)
-    {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "a program with commands can't have a positional argument"));
-    }
+    OPAL_VERIFY(!name.IsEmpty() && !desc.IsEmpty(), "A command needs a name and a description");
+    OPAL_VERIFY(m_positional_destination == nullptr, "A program with commands can't have a positional argument");
     m_commands.PushBack(Command{std::move(name), std::move(desc)});
     return *this;
 }

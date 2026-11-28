@@ -64,18 +64,6 @@ private:
 };
 
 // ------------------------------------------------------------------------------------------------
-// Exceptions.
-// ------------------------------------------------------------------------------------------------
-
-struct JsonTypeMismatchException : Exception
-{
-    JsonTypeMismatchException(const char* expected, const char* actual)
-        : Exception(StringEx("JSON type mismatch: expected ") + expected + ", got " + actual)
-    {
-    }
-};
-
-// ------------------------------------------------------------------------------------------------
 // Forward declarations and type aliases.
 // ------------------------------------------------------------------------------------------------
 
@@ -162,16 +150,10 @@ public:
 
     // -- Mutation --
 
-    /**
-     * Appends a value to the end of an array.
-     * @throws JsonTypeMismatchException if not an array.
-     */
+    /** Appends a value to the end of an array. A value that is not an array is a contract violation. */
     void PushBack(JsonValue&& value);
 
-    /**
-     * Inserts a key-value pair into an object.
-     * @throws JsonTypeMismatchException if not an object.
-     */
+    /** Inserts a key-value pair into an object. A value that is not an object is a contract violation. */
     void Insert(StringViewUtf8 key, JsonValue&& value);
 
     // -- Clone --
@@ -194,14 +176,14 @@ public:
     [[nodiscard]] bool IsArray() const;
     [[nodiscard]] bool IsObject() const;
 
-    // -- Value extraction (throw JsonTypeMismatchException on type mismatch) --
+    // -- Value extraction (a value of another type is a contract violation; check the type first or use TryGet) --
 
     [[nodiscard]] bool GetBool() const;
     [[nodiscard]] f64 GetNumber() const;
     [[nodiscard]] i64 GetIntegerNumber() const;
     [[nodiscard]] StringViewUtf8 GetString() const;
 
-    // -- Value extraction (report ErrorCode::TypeMismatch instead of throwing) --
+    // -- Value extraction (report ErrorCode::TypeMismatch) --
 
     /**
      * The same values as the Get accessors above, for callers that did not check the type first.
@@ -223,14 +205,14 @@ public:
         return Narrow<T>(GetNumber());
     }
 
-    // -- Element access (throw on type mismatch or missing key/index) --
+    // -- Element access (a type mismatch or a missing key or index is a contract violation) --
 
     [[nodiscard]] const JsonValue& operator[](u64 index) const;
     [[nodiscard]] const JsonValue& operator[](StringViewUtf8 key) const;
 
     [[nodiscard]] const JsonValue& GetPath(StringViewUtf8 path) const;
 
-    // -- Element access (report a code instead of throwing) --
+    // -- Element access (report a code) --
 
     /**
      * Element at @p index of an array.
@@ -249,12 +231,6 @@ public:
      * @return The value, or whatever the first failing step of the walk reported.
      */
     [[nodiscard]] Expected<const JsonValue&, ErrorCode> TryGetPath(StringViewUtf8 path) const;
-
-private:
-    // Repeats the walk through the throwing accessors, so GetPath keeps reporting which step failed and why.
-    [[nodiscard]] const JsonValue& GetPathThrowing(StringViewUtf8 path) const;
-
-public:
 
     // -- Container queries --
 
@@ -280,7 +256,7 @@ public:
     /**
      * Range-for support for arrays.
      * Usage: for (const JsonValue& elem : json_array) { ... }
-     * @throws JsonTypeMismatchException if not an array.
+     * A value that is not an array is a contract violation.
      */
     [[nodiscard]] ArrayIterator begin() const;
     [[nodiscard]] ArrayIterator end() const;
@@ -325,7 +301,7 @@ public:
     /**
      * Returns an iterable range over the key-value pairs of an object.
      * Usage: for (auto [key, val] : json_object.Items()) { ... }
-     * @throws JsonTypeMismatchException if not an object.
+     * A value that is not an object is a contract violation.
      */
     [[nodiscard]] ObjectRange Items() const;
 

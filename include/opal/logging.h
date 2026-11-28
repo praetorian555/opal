@@ -48,14 +48,9 @@ private:
     Mutex<FILE*> m_stdout;
 };
 
-struct FatalLogException : Exception
-{
-    FatalLogException(const char* message) : Exception(StringEx("Fatal log: ") + message) {}
-};
-
 /**
  * Called once the sinks have been flushed for a message logged at LogLevel::Fatal. It is not expected to return; the default one
- * throws FatalLogException.
+ * ends the program through the contract violation handler.
  */
 using FatalLogHandler = void (*)(StringViewUtf8 category, StringViewUtf8 message);
 

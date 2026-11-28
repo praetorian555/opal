@@ -49,14 +49,8 @@ struct ProgramArgumentDefinition
     ProgramArgumentDefinition(StringUtf8 in_name, StringUtf8 in_desc, bool in_is_optional)
         : m_name(std::move(in_name)), m_description(std::move(in_desc)), m_is_optional(in_is_optional)
     {
-        if (m_name.IsEmpty())
-        {
-            OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "name of the argument can't be empty"));
-        }
-        if (m_description.IsEmpty())
-        {
-            OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "description of the argument can't be empty"));
-        }
+        OPAL_VERIFY(!m_name.IsEmpty(), "Name of the argument can't be empty");
+        OPAL_VERIFY(!m_description.IsEmpty(), "Description of the argument can't be empty");
     }
 
     virtual ~ProgramArgumentDefinition() = default;
@@ -173,7 +167,7 @@ struct TypedProgramArgumentDefinitionBase : ProgramArgumentDefinition
 };
 
 /**
- * @brief Primary template for typed program argument definitions. This is a fallback that throws on SetValue,
+ * @brief Primary template for typed program argument definitions. This is a fallback that reports NotImplemented on SetValue,
  *        meaning the type is not directly supported. Specializations below handle bool, integral types, enums,
  *        strings, and dynamic arrays.
  * @tparam T Type of the argument value.
@@ -221,15 +215,10 @@ struct TypedProgramArgumentDefinition<T> final : TypedProgramArgumentDefinitionB
         : TypedProgramArgumentDefinitionBase<T>(std::move(name), std::move(desc), is_optional, std::move(possible_values),
                                                 std::move(possible_value_mappings), std::move(dest))
     {
-        if (TypedProgramArgumentDefinitionBase<T>::HasPossibleValues())
-        {
-            OPAL_RAISE(InvalidArgumentException(__FUNCTION__,
-                                           "Enum program argument needs to have populated possible_values_mapping, not possible_values"));
-        }
-        if (!TypedProgramArgumentDefinitionBase<T>::HasPossibleValueMappings())
-        {
-            OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "Enum program argument needs to have populated possible_values_mapping"));
-        }
+        OPAL_VERIFY(!TypedProgramArgumentDefinitionBase<T>::HasPossibleValues(),
+                    "Enum program argument needs to have populated possible_values_mapping, not possible_values");
+        OPAL_VERIFY(TypedProgramArgumentDefinitionBase<T>::HasPossibleValueMappings(),
+                    "Enum program argument needs to have populated possible_values_mapping");
     }
 
     ErrorCode SetValue(const StringUtf8& str) override
@@ -300,11 +289,8 @@ struct TypedProgramArgumentDefinition<T> final : TypedProgramArgumentDefinitionB
         : Super(std::move(name), std::move(desc), is_optional, std::move(possible_values), std::move(possible_value_mappings),
                 std::move(dest))
     {
-        if (Super::HasPossibleValues() && Super::HasPossibleValueMappings())
-        {
-            OPAL_RAISE(InvalidArgumentException(__FUNCTION__,
-                                                "Integer program argument can't have both possible values and possible value mappings"));
-        }
+        OPAL_VERIFY(!Super::HasPossibleValues() || !Super::HasPossibleValueMappings(),
+                    "Integer program argument can't have both possible values and possible value mappings");
     }
 
     ErrorCode SetValue(const StringUtf8& str) override
@@ -371,11 +357,8 @@ struct TypedProgramArgumentDefinition<StringUtf8> final : TypedProgramArgumentDe
         : TypedProgramArgumentDefinitionBase(std::move(name), std::move(desc), is_optional, std::move(possible_values),
                                              std::move(possible_value_mappings), std::move(dest))
     {
-        if (HasPossibleValues() && HasPossibleValueMappings())
-        {
-            OPAL_RAISE(InvalidArgumentException(
-                __FUNCTION__, "String program argument has both possible values and possible value mappings, please use only one of these"));
-        }
+        OPAL_VERIFY(!HasPossibleValues() || !HasPossibleValueMappings(),
+                    "String program argument has both possible values and possible value mappings, please use only one of these");
     }
 
     ErrorCode SetValue(const StringUtf8& str) override
@@ -432,23 +415,15 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
     {
         if constexpr (IsEnum<E>)
         {
-            if (!m_possible_values.IsEmpty())
-            {
-                OPAL_RAISE(InvalidArgumentException(
-                    __FUNCTION__, "Enum array program argument needs to have populated possible_values_mapping, not possible_values"));
-            }
-            if (m_possible_value_mappings.GetSize() == 0)
-            {
-                OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "Enum array program argument needs to have populated possible_values_mapping"));
-            }
+            OPAL_VERIFY(m_possible_values.IsEmpty(),
+                        "Enum array program argument needs to have populated possible_values_mapping, not possible_values");
+            OPAL_VERIFY(m_possible_value_mappings.GetSize() != 0,
+                        "Enum array program argument needs to have populated possible_values_mapping");
         }
         else
         {
-            if (!m_possible_values.IsEmpty() && m_possible_value_mappings.GetSize() != 0)
-            {
-                OPAL_RAISE(InvalidArgumentException(__FUNCTION__,
-                                               "Array program argument can't have both possible values and possible value mappings"));
-            }
+            OPAL_VERIFY(m_possible_values.IsEmpty() || m_possible_value_mappings.GetSize() == 0,
+                        "Array program argument can't have both possible values and possible value mappings");
         }
     }
 
@@ -583,7 +558,7 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
  *  With a positional argument defined, only the "--" forms are reserved. With commands, only the ones before the
  *  command are the program's.
  *
- * Defining an argument badly - an empty name, an enum without a mapping - is a programmer error and still throws.
+ * Defining an argument badly - an empty name, an enum without a mapping - is a programmer error and a contract violation.
  * Anything the user can type is reported through ProgramArgumentsResult.
  *
  * Usage:

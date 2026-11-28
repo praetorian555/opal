@@ -10,40 +10,6 @@ namespace Opal
 {
 
 // ------------------------------------------------------------------------------------------------
-// Helper.
-// ------------------------------------------------------------------------------------------------
-
-namespace
-{
-[[maybe_unused]] const char* JsonTypeToString(JsonType type)
-{
-    switch (type)
-    {
-        case JsonType::Null:
-            return "null";
-        case JsonType::Bool:
-            return "bool";
-        case JsonType::Number:
-            return "number";
-        case JsonType::String:
-            return "string";
-        case JsonType::Array:
-            return "array";
-        case JsonType::Object:
-            return "object";
-    }
-    return "unknown";
-}
-
-// Both parameters go into the exception's message, and a build without exceptions has no message to build: OPAL_RAISE hands the
-// contract violation handler a fixed string instead.
-[[noreturn]] void ThrowTypeMismatch([[maybe_unused]] const char* expected, [[maybe_unused]] JsonType actual)
-{
-    OPAL_RAISE(JsonTypeMismatchException(expected, JsonTypeToString(actual)));
-}
-}  // namespace
-
-// ------------------------------------------------------------------------------------------------
 // JsonValue constructors.
 // ------------------------------------------------------------------------------------------------
 
@@ -110,19 +76,13 @@ JsonValue JsonValue::MakeObject(AllocatorBase* allocator)
 
 void JsonValue::PushBack(JsonValue&& value)
 {
-    if (!IsArray())
-    {
-        ThrowTypeMismatch("array", GetType());
-    }
+    OPAL_VERIFY(IsArray(), "JsonValue does not hold an array");
     m_data.Get<JsonArray>()->PushBack(std::move(value));
 }
 
 void JsonValue::Insert(StringViewUtf8 key, JsonValue&& value)
 {
-    if (!IsObject())
-    {
-        ThrowTypeMismatch("object", GetType());
-    }
+    OPAL_VERIFY(IsObject(), "JsonValue does not hold an object");
     m_data.Get<JsonObject>()->Insert(key, std::move(value));
 }
 
@@ -235,40 +195,28 @@ Expected<StringViewUtf8, ErrorCode> JsonValue::TryGetString() const
 bool JsonValue::GetBool() const
 {
     const Expected<bool, ErrorCode> value = TryGetBool();
-    if (!value.HasValue())
-    {
-        ThrowTypeMismatch("bool", GetType());
-    }
+    OPAL_VERIFY(value.HasValue(), "JsonValue does not hold a bool");
     return value.GetValue();
 }
 
 f64 JsonValue::GetNumber() const
 {
     const Expected<f64, ErrorCode> value = TryGetNumber();
-    if (!value.HasValue())
-    {
-        ThrowTypeMismatch("number", GetType());
-    }
+    OPAL_VERIFY(value.HasValue(), "JsonValue does not hold a number");
     return value.GetValue();
 }
 
 i64 JsonValue::GetIntegerNumber() const
 {
     const Expected<i64, ErrorCode> value = TryGetIntegerNumber();
-    if (!value.HasValue())
-    {
-        ThrowTypeMismatch("integer number", GetType());
-    }
+    OPAL_VERIFY(value.HasValue(), "JsonValue does not hold an integer number");
     return value.GetValue();
 }
 
 StringViewUtf8 JsonValue::GetString() const
 {
     const Expected<StringViewUtf8, ErrorCode> value = TryGetString();
-    if (!value.HasValue())
-    {
-        ThrowTypeMismatch("string", GetType());
-    }
+    OPAL_VERIFY(value.HasValue(), "JsonValue does not hold a string");
     return value.GetValue();
 }
 
@@ -309,40 +257,24 @@ Expected<const JsonValue&, ErrorCode> JsonValue::TryFind(StringViewUtf8 key) con
 
 const JsonValue& JsonValue::operator[](u64 index) const
 {
-    if (!IsArray())
-    {
-        ThrowTypeMismatch("array", GetType());
-    }
+    OPAL_VERIFY(IsArray(), "JsonValue does not hold an array");
     const Expected<const JsonValue&, ErrorCode> value = TryAt(index);
-    if (!value.HasValue())
-    {
-        OPAL_RAISE(OutOfBoundsException(index, 0, m_data.Get<JsonArray>()->GetSize() - 1));
-    }
+    OPAL_VERIFY(value.HasValue(), "Index is past the end of the JsonValue array");
     return value.GetValue();
 }
 
 const JsonValue& JsonValue::operator[](StringViewUtf8 key) const
 {
-    if (!IsObject())
-    {
-        ThrowTypeMismatch("object", GetType());
-    }
+    OPAL_VERIFY(IsObject(), "JsonValue does not hold an object");
     const Expected<const JsonValue&, ErrorCode> value = TryFind(key);
-    if (!value.HasValue())
-    {
-        OPAL_RAISE(InvalidArgumentException("JsonValue::operator[]", "Key not found"));
-    }
+    OPAL_VERIFY(value.HasValue(), "JsonValue object has no such key");
     return value.GetValue();
 }
 
 const JsonValue& JsonValue::GetPath(StringViewUtf8 path) const
 {
     const Expected<const JsonValue&, ErrorCode> value = TryGetPath(path);
-    if (!value.HasValue())
-    {
-        // Walk it again through the throwing accessors so the failing step reports itself the way it always has.
-        return GetPathThrowing(path);
-    }
+    OPAL_VERIFY(value.HasValue(), "JsonValue has nothing at that path");
     return value.GetValue();
 }
 
@@ -394,54 +326,6 @@ Expected<const JsonValue&, ErrorCode> JsonValue::TryGetPath(StringViewUtf8 path)
     return Result(*current);
 }
 
-const JsonValue& JsonValue::GetPathThrowing(StringViewUtf8 path) const
-{
-    const JsonValue* current = this;
-    const char8* data = path.GetData();
-    const u64 size = path.GetSize();
-    u64 start = 0;
-
-    for (u64 i = 0; i <= size; ++i)
-    {
-        if (i == size || data[i] == '.')
-        {
-            const StringViewUtf8 segment(data + start, i - start);
-            if (segment.GetSize() == 0)
-            {
-                start = i + 1;
-                continue;
-            }
-
-            // Try to parse as an integer index.
-            bool is_index = true;
-            u64 index = 0;
-            for (u64 j = 0; j < segment.GetSize(); ++j)
-            {
-                const char8 c = segment.GetData()[j];
-                if (c < '0' || c > '9')
-                {
-                    is_index = false;
-                    break;
-                }
-                index = (index * 10) + static_cast<u64>(c - '0');
-            }
-
-            if (is_index && current->IsArray())
-            {
-                current = &(*current)[index];
-            }
-            else
-            {
-                current = &(*current)[segment];
-            }
-
-            start = i + 1;
-        }
-    }
-
-    return *current;
-}
-
 // ------------------------------------------------------------------------------------------------
 // JsonValue container queries.
 // ------------------------------------------------------------------------------------------------
@@ -452,11 +336,8 @@ u64 JsonValue::GetSize() const
     {
         return m_data.Get<JsonArray>()->GetSize();
     }
-    if (IsObject())
-    {
-        return m_data.Get<JsonObject>()->GetSize();
-    }
-    ThrowTypeMismatch("array or object", GetType());
+    OPAL_VERIFY(IsObject(), "JsonValue holds neither an array nor an object");
+    return m_data.Get<JsonObject>()->GetSize();
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -488,20 +369,14 @@ bool JsonValue::ArrayIterator::operator!=(const ArrayIterator& other) const
 
 JsonValue::ArrayIterator JsonValue::begin() const
 {
-    if (!IsArray())
-    {
-        ThrowTypeMismatch("array", GetType());
-    }
+    OPAL_VERIFY(IsArray(), "JsonValue does not hold an array");
     const auto& arr = m_data.Get<JsonArray>();
     return {arr->GetData(), 0};
 }
 
 JsonValue::ArrayIterator JsonValue::end() const
 {
-    if (!IsArray())
-    {
-        ThrowTypeMismatch("array", GetType());
-    }
+    OPAL_VERIFY(IsArray(), "JsonValue does not hold an array");
     const auto& arr = m_data.Get<JsonArray>();
     return {arr->GetData(), arr->GetSize()};
 }
@@ -551,10 +426,7 @@ JsonValue::ObjectIterator JsonValue::ObjectRange::end() const
 
 JsonValue::ObjectRange JsonValue::Items() const
 {
-    if (!IsObject())
-    {
-        ThrowTypeMismatch("object", GetType());
-    }
+    OPAL_VERIFY(IsObject(), "JsonValue does not hold an object");
     const auto& obj = m_data.Get<JsonObject>();
     return {ObjectIterator(obj->begin()), ObjectIterator(obj->end())};
 }

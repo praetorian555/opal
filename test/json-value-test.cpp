@@ -115,10 +115,10 @@ TEST_CASE("PushBack adds elements to array", "[JsonValue]")
     REQUIRE(arr[2].GetNumberAs<i32>() == 3);
 }
 
-TEST_CASE("PushBack on non-array throws", "[JsonValue]")
+TEST_CASE("PushBack on non-array is a contract violation", "[JsonValue]")
 {
     JsonValue value = JsonValue::MakeNumber(42);
-    REQUIRE_THROWS_AS(value.PushBack(JsonValue::MakeNull()), JsonTypeMismatchException);
+    REQUIRE_CONTRACT_VIOLATION(value.PushBack(JsonValue::MakeNull()));
 }
 
 TEST_CASE("Insert adds key-value pairs to object", "[JsonValue]")
@@ -136,10 +136,10 @@ TEST_CASE("Insert adds key-value pairs to object", "[JsonValue]")
     REQUIRE(obj[StringViewUtf8("score")].GetNumberAs<i32>() == 100);
 }
 
-TEST_CASE("Insert on non-object throws", "[JsonValue]")
+TEST_CASE("Insert on non-object is a contract violation", "[JsonValue]")
 {
     JsonValue value = JsonValue::MakeArray();
-    REQUIRE_THROWS_AS(value.Insert(StringViewUtf8("key"), JsonValue::MakeNull()), JsonTypeMismatchException);
+    REQUIRE_CONTRACT_VIOLATION(value.Insert(StringViewUtf8("key"), JsonValue::MakeNull()));
 }
 
 // ------------------------------------------------------------------------------------------------

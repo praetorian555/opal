@@ -261,51 +261,52 @@ TEST_CASE("Message formatting", "[Logging]")
 
 TEST_CASE("Fatal behavior", "[Logging]")
 {
+    const ScopedContractViolationsThrow violations_throw;
     Logger logger;
     auto sink = MakeShared<LogSink, TestSink>(nullptr);
     auto* test_sink = static_cast<TestSink*>(sink.Get());
     logger.AddSink(sink);
 
-    SECTION("Fatal throws exception")
+    SECTION("Fatal ends the program through the contract violation handler")
     {
         bool caught = false;
         try
         {
             logger.Fatal("General", "Fatal error!");
         }
-        catch (const FatalLogException&)
+        catch (const ContractViolated&)
         {
             caught = true;
         }
         REQUIRE(caught);
     }
 
-    SECTION("Fatal flushes sinks before throwing")
+    SECTION("Fatal flushes sinks before ending the program")
     {
         try
         {
             logger.Fatal("General", "Fatal error!");
         }
-        catch (const FatalLogException&)
+        catch (const ContractViolated&)
         {
         }
         REQUIRE(test_sink->m_flush_count >= 1);
     }
 
-    SECTION("Fatal message is written to sinks before throwing")
+    SECTION("Fatal message is written to sinks before ending the program")
     {
         try
         {
             logger.Fatal("General", "Critical failure");
         }
-        catch (const FatalLogException&)
+        catch (const ContractViolated&)
         {
         }
         REQUIRE(test_sink->m_entries.GetSize() == 1);
         REQUIRE(test_sink->m_entries[0].level == LogLevel::Fatal);
     }
 
-    SECTION("An installed handler runs instead of the throw")
+    SECTION("An installed handler runs instead of the default")
     {
         g_fatal_handler_called = false;
         const ScopedFatalHandler scoped(&RecordFatal);
@@ -327,12 +328,12 @@ TEST_CASE("Fatal behavior", "[Logging]")
         CHECK(g_fatal_handler_message == "code 42");
     }
 
-    SECTION("Passing nullptr restores the throwing default")
+    SECTION("Passing nullptr restores the default")
     {
         {
             const ScopedFatalHandler scoped(&RecordFatal);
         }
-        REQUIRE_THROWS_AS(logger.Fatal("General", "Fatal error!"), FatalLogException);
+        REQUIRE_CONTRACT_VIOLATION(logger.Fatal("General", "Fatal error!"));
     }
 }
 

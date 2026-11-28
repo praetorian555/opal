@@ -124,17 +124,17 @@ TEST_CASE("AddArgument validation", "[ProgramArguments]")
     Logger logger;
     SetLogger(&logger);
 
-    SECTION("Empty name throws")
+    SECTION("Empty name is a contract violation")
     {
         bool value = false;
         ProgramArgumentsBuilder builder;
-        REQUIRE_THROWS_AS(builder.AddArgument("", "Valid description", Ref{value}, false), InvalidArgumentException);
+        REQUIRE_CONTRACT_VIOLATION(builder.AddArgument("", "Valid description", Ref{value}, false));
     }
-    SECTION("Empty description throws")
+    SECTION("Empty description is a contract violation")
     {
         bool value = false;
         ProgramArgumentsBuilder builder;
-        REQUIRE_THROWS_AS(builder.AddArgument("name", "", Ref{value}, false), InvalidArgumentException);
+        REQUIRE_CONTRACT_VIOLATION(builder.AddArgument("name", "", Ref{value}, false));
     }
 
     SetLogger(nullptr);
@@ -158,7 +158,7 @@ TEST_CASE("String argument with possible values", "[ProgramArguments]")
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
         REQUIRE(mode == "release");
     }
-    SECTION("Invalid value throws")
+    SECTION("Invalid value is reported")
     {
         StringUtf8 mode;
         ProgramArgumentsBuilder builder;
@@ -190,7 +190,7 @@ TEST_CASE("String argument with possible value mappings", "[ProgramArguments]")
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
         REQUIRE(output_path == "/home/user");
     }
-    SECTION("Invalid mapping key throws")
+    SECTION("Invalid mapping key is reported")
     {
         StringUtf8 output_path;
         ProgramArgumentsBuilder builder;
@@ -204,7 +204,7 @@ TEST_CASE("String argument with possible value mappings", "[ProgramArguments]")
     SetLogger(nullptr);
 }
 
-TEST_CASE("String argument with both possible values and mappings throws", "[ProgramArguments]")
+TEST_CASE("String argument with both possible values and mappings is a contract violation", "[ProgramArguments]")
 {
     Logger logger;
     SetLogger(&logger);
@@ -214,11 +214,10 @@ TEST_CASE("String argument with both possible values and mappings throws", "[Pro
     DynamicArray<StringUtf8> possible_values;
     possible_values.PushBack("a");
     HashMap<StringUtf8, StringUtf8> mappings({{"b", "c"}});
-    REQUIRE_THROWS_AS(
+    REQUIRE_CONTRACT_VIOLATION(
         (MakeScoped<Impl::TypedProgramArgumentDefinition<StringUtf8>>(GetDefaultAllocator(), Ref{value}, StringUtf8("name"),
                                                                       StringUtf8("desc"), false, std::move(possible_values),
-                                                                      std::move(mappings))),
-        InvalidArgumentException);
+                                                                      std::move(mappings))));
 
     SetLogger(nullptr);
 }
@@ -292,7 +291,7 @@ TEST_CASE("Integer argument types", "[ProgramArguments]")
     SetLogger(nullptr);
 }
 
-TEST_CASE("Integer argument with both possible values and mappings throws", "[ProgramArguments]")
+TEST_CASE("Integer argument with both possible values and mappings is a contract violation", "[ProgramArguments]")
 {
     Logger logger;
     SetLogger(&logger);
@@ -301,10 +300,9 @@ TEST_CASE("Integer argument with both possible values and mappings throws", "[Pr
     DynamicArray<i32> possible_values;
     possible_values.PushBack(1);
     HashMap<StringUtf8, i32> mappings({{"one", 1}});
-    REQUIRE_THROWS_AS(
+    REQUIRE_CONTRACT_VIOLATION(
         (MakeScoped<Impl::TypedProgramArgumentDefinition<i32>>(GetDefaultAllocator(), Ref{value}, StringUtf8("val"), StringUtf8("desc"),
-                                                               false, std::move(possible_values), std::move(mappings))),
-        InvalidArgumentException);
+                                                               false, std::move(possible_values), std::move(mappings))));
 
     SetLogger(nullptr);
 }
@@ -321,7 +319,7 @@ TEST_CASE("Enum argument validation", "[ProgramArguments]")
         Blue
     };
 
-    SECTION("Enum with invalid mapping key throws")
+    SECTION("Enum with invalid mapping key is reported")
     {
         Color color = Color::Red;
         ProgramArgumentsBuilder builder;
@@ -331,14 +329,13 @@ TEST_CASE("Enum argument validation", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "color=yellow"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::InvalidArgument);
     }
-    SECTION("Enum without mappings throws")
+    SECTION("Enum without mappings is a contract violation")
     {
         Color color = Color::Red;
-        REQUIRE_THROWS_AS(
+        REQUIRE_CONTRACT_VIOLATION(
             (MakeScoped<Impl::TypedProgramArgumentDefinition<Color>>(GetDefaultAllocator(), Ref{color}, StringUtf8("color"),
                                                                      StringUtf8("A color"), false, DynamicArray<Color>{},
-                                                                     HashMap<StringUtf8, Color>({}))),
-            InvalidArgumentException);
+                                                                     HashMap<StringUtf8, Color>({}))));
     }
 
     SetLogger(nullptr);
@@ -577,7 +574,7 @@ TEST_CASE("DynamicArray<Enum> argument", "[ProgramArguments]")
     SetLogger(nullptr);
 }
 
-TEST_CASE("DynamicArray argument with both possible values and mappings throws", "[ProgramArguments]")
+TEST_CASE("DynamicArray argument with both possible values and mappings is a contract violation", "[ProgramArguments]")
 {
     Logger logger;
     SetLogger(&logger);
@@ -586,11 +583,10 @@ TEST_CASE("DynamicArray argument with both possible values and mappings throws",
     DynamicArray<StringUtf8> possible_values;
     possible_values.PushBack("a");
     HashMap<StringUtf8, StringUtf8> mappings({{"b", "c"}});
-    REQUIRE_THROWS_AS(
+    REQUIRE_CONTRACT_VIOLATION(
         (MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<StringUtf8>>>(
             GetDefaultAllocator(), Ref{values}, StringUtf8("name"), StringUtf8("desc"), false, std::move(possible_values),
-            std::move(mappings))),
-        InvalidArgumentException);
+            std::move(mappings))));
 
     SetLogger(nullptr);
 }

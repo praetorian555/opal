@@ -3,6 +3,7 @@
 #include <ostream>
 #include <string>
 
+#include "opal/assert.h"
 #include "opal/math/dual-quaternion.h"
 #include "opal/math/fixed-point.h"
 #include "opal/math/point2.h"
@@ -84,6 +85,43 @@ OPAL_DISABLE_WARNING("-Wnon-virtual-dtor")
 #include "catch2/catch2.hpp"
 OPAL_END_DISABLE_WARNINGS
 // clang-format on
+
+/** What a failed contract check throws while a ScopedContractViolationsThrow is alive. */
+struct ContractViolated
+{
+};
+
+/**
+ * While one is alive, a failed contract check throws ContractViolated instead of ending the program and writes no report, so a
+ * test can check that a contract is enforced. A check inside a noexcept function still ends the program.
+ */
+struct ScopedContractViolationsThrow
+{
+    ScopedContractViolationsThrow()
+    {
+        Opal::SetContractViolationHandler(&Throw);
+        Opal::SetContractReportWriter(&IgnoreLine);
+    }
+    ~ScopedContractViolationsThrow()
+    {
+        Opal::SetContractViolationHandler(nullptr);
+        Opal::SetContractReportWriter(nullptr);
+    }
+    ScopedContractViolationsThrow(const ScopedContractViolationsThrow&) = delete;
+    ScopedContractViolationsThrow& operator=(const ScopedContractViolationsThrow&) = delete;
+
+private:
+    static void Throw(const char*) { throw ContractViolated{}; }
+    static void IgnoreLine(const char*) {}
+};
+
+// Requires that evaluating the expression breaks a contract.
+#define REQUIRE_CONTRACT_VIOLATION(expression)                         \
+    do                                                                 \
+    {                                                                  \
+        const ScopedContractViolationsThrow opal_violations_throw;     \
+        REQUIRE_THROWS_AS(expression, ContractViolated);               \
+    } while (false)
 
 template <typename T>
 struct CompareQuaternion : Catch::Matchers::MatcherBase<Opal::Quaternion<T>>

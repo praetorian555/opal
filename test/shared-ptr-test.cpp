@@ -422,23 +422,23 @@ TEMPLATE_TEST_CASE("SharedPtr clone prevents premature destruction", "[SharedPtr
     REQUIRE(s_destructor_count == 1);
 }
 
-TEST_CASE("SharedPtr ThreadSafe policy throws when allocator is not thread-safe", "[SharedPtr]")
+TEST_CASE("SharedPtr ThreadSafe policy with an allocator that is not thread-safe is a contract violation", "[SharedPtr]")
 {
     LinearAllocator allocator("NonThreadSafe");
 
     SECTION("Construction with args")
     {
-        REQUIRE_THROWS_AS((SharedPtr<i32, ThreadingPolicy::ThreadSafe>(&allocator, 42)), InvalidArgumentException);
+        REQUIRE_CONTRACT_VIOLATION((SharedPtr<i32, ThreadingPolicy::ThreadSafe>(&allocator, 42)));
     }
     SECTION("Construction with raw pointer")
     {
         i32* raw = New<i32>(GetDefaultAllocator(), 10);
-        REQUIRE_THROWS_AS((SharedPtr<i32, ThreadingPolicy::ThreadSafe>(&allocator, raw)), InvalidArgumentException);
+        REQUIRE_CONTRACT_VIOLATION((SharedPtr<i32, ThreadingPolicy::ThreadSafe>(&allocator, raw)));
         Delete(GetDefaultAllocator(), raw);
     }
 }
 
-TEST_CASE("SharedPtr SingleThread policy does not throw when allocator is not thread-safe", "[SharedPtr]")
+TEST_CASE("SharedPtr SingleThread policy accepts an allocator that is not thread-safe", "[SharedPtr]")
 {
     LinearAllocator allocator("NonThreadSafe");
 

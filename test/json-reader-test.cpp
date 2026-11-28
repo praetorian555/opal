@@ -199,26 +199,26 @@ TEST_CASE("JsonReader GetType", "[JsonReader]")
 // Type mismatch errors.
 // ------------------------------------------------------------------------------------------------
 
-TEST_CASE("JsonReader type mismatch throws", "[JsonReader]")
+TEST_CASE("JsonReader type mismatch is a contract violation", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("42");
-    REQUIRE_THROWS_AS(reader.GetRoot().GetBool(), JsonTypeMismatchException);
-    REQUIRE_THROWS_AS(reader.GetRoot().GetString(), JsonTypeMismatchException);
-    REQUIRE_THROWS_AS(reader.GetRoot()[0], JsonTypeMismatchException);
-    REQUIRE_THROWS_AS(reader.GetRoot()["key"], JsonTypeMismatchException);
-    REQUIRE_THROWS_AS(reader.GetRoot().GetSize(), JsonTypeMismatchException);
+    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot().GetBool());
+    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot().GetString());
+    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot()[0]);
+    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot()["key"]);
+    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot().GetSize());
 }
 
-TEST_CASE("JsonReader array out of bounds throws", "[JsonReader]")
+TEST_CASE("JsonReader array out of bounds is a contract violation", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("[1]");
-    REQUIRE_THROWS_AS(reader.GetRoot()[1], OutOfBoundsException);
+    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot()[1]);
 }
 
-TEST_CASE("JsonReader object missing key throws", "[JsonReader]")
+TEST_CASE("JsonReader object missing key is a contract violation", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail(R"({"a": 1})");
-    REQUIRE_THROWS_AS(reader.GetRoot()["b"], InvalidArgumentException);
+    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot()["b"]);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -306,10 +306,10 @@ TEST_CASE("JsonReader array range-for", "[JsonReader]")
     REQUIRE(sum == 60.0);
 }
 
-TEST_CASE("JsonReader array iteration on non-array throws", "[JsonReader]")
+TEST_CASE("JsonReader array iteration on non-array is a contract violation", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("42");
-    REQUIRE_THROWS_AS(reader.GetRoot().begin(), JsonTypeMismatchException);
+    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot().begin());
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -328,10 +328,10 @@ TEST_CASE("JsonReader object Items iteration", "[JsonReader]")
     REQUIRE(count == 2);
 }
 
-TEST_CASE("JsonReader Items on non-object throws", "[JsonReader]")
+TEST_CASE("JsonReader Items on non-object is a contract violation", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("[1]");
-    REQUIRE_THROWS_AS(reader.GetRoot().Items(), JsonTypeMismatchException);
+    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot().Items());
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -493,10 +493,10 @@ TEST_CASE("JsonReader integer overflow falls back to f64", "[JsonReader]")
     REQUIRE_FALSE(reader.GetRoot().IsIntegerNumber());
 }
 
-TEST_CASE("JsonReader GetIntegerNumber on f64 throws", "[JsonReader]")
+TEST_CASE("JsonReader GetIntegerNumber on f64 is a contract violation", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("3.14");
-    REQUIRE_THROWS_AS(reader.GetRoot().GetIntegerNumber(), JsonTypeMismatchException);
+    REQUIRE_CONTRACT_VIOLATION(reader.GetRoot().GetIntegerNumber());
 }
 TEST_CASE("JsonValue Try accessors", "[JsonReader]")
 {
@@ -511,17 +511,17 @@ TEST_CASE("JsonValue Try accessors", "[JsonReader]")
         REQUIRE(root["ratio"].TryGetNumber().GetValue() == 1.5);
         REQUIRE(root["name"].TryGetString().GetValue() == "opal");
     }
-    SECTION("Report TypeMismatch instead of throwing")
+    SECTION("Report TypeMismatch")
     {
         REQUIRE(root["name"].TryGetBool().GetError() == ErrorCode::TypeMismatch);
         REQUIRE(root["flag"].TryGetNumber().GetError() == ErrorCode::TypeMismatch);
         REQUIRE(root["ratio"].TryGetIntegerNumber().GetError() == ErrorCode::TypeMismatch);
         REQUIRE(root["count"].TryGetString().GetError() == ErrorCode::TypeMismatch);
     }
-    SECTION("The throwing accessors still throw for the same input")
+    SECTION("The Get accessors treat the same input as a contract violation")
     {
-        REQUIRE_THROWS_AS(root["name"].GetBool(), JsonTypeMismatchException);
-        REQUIRE_THROWS_AS(root["flag"].GetNumber(), JsonTypeMismatchException);
+        REQUIRE_CONTRACT_VIOLATION(root["name"].GetBool());
+        REQUIRE_CONTRACT_VIOLATION(root["flag"].GetNumber());
     }
     SECTION("TryAt")
     {
@@ -541,9 +541,9 @@ TEST_CASE("JsonValue Try accessors", "[JsonReader]")
         REQUIRE(root.TryGetPath("missing.0").GetError() == ErrorCode::KeyNotFound);
         REQUIRE(root.TryGetPath("items.9").GetError() == ErrorCode::OutOfBounds);
     }
-    SECTION("GetPath still throws for the same input")
+    SECTION("GetPath treats the same input as a contract violation")
     {
-        REQUIRE_THROWS_AS(root.GetPath("missing.0"), InvalidArgumentException);
-        REQUIRE_THROWS_AS(root.GetPath("items.9"), OutOfBoundsException);
+        REQUIRE_CONTRACT_VIOLATION(root.GetPath("missing.0"));
+        REQUIRE_CONTRACT_VIOLATION(root.GetPath("items.9"));
     }
 }
