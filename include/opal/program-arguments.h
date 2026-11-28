@@ -371,7 +371,7 @@ struct TypedProgramArgumentDefinition<StringUtf8> final : TypedProgramArgumentDe
         OPAL_TRY_LET(StringUtf8 trimmed, str.Clone());
         if (!str.IsEmpty() && str.GetUnchecked(0) == '\"')
         {
-            trimmed = std::move(GetSubString(str, 1, str.GetSize() - 2).GetValue());
+            OPAL_TRY_LET(trimmed, GetSubString(str, 1, str.GetSize() - 2));
         }
         if (HasPossibleValues())
         {

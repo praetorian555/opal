@@ -494,16 +494,19 @@ TEST_CASE("ProgramArgumentsBuilder recovers from every failed allocation", "[All
         [](AllocatorBase&)
         {
             StringUtf8 name;
+            StringUtf8 quoted;
             i32 count = 0;
             DynamicArray<StringUtf8> rest;
             ProgramArgumentsBuilder builder;
             builder.SetSilent(true)
                 .AddProgramDescription("A program with a description long enough to take memory")
                 .AddArgument("name", "The name, with a description long enough to take memory", Ref(name), false)
+                .AddArgument("quoted", "A value in quotes, with a description long enough to take memory", Ref(quoted), true)
                 .AddArgument("count", "How many, with a description long enough to take memory", Ref(count), true)
                 .AddPositional("rest", "Everything else, described at enough length to take memory", Ref(rest), true);
-            const StringViewUtf8 arguments[] = {"name=a value long enough to take memory", "count=12", "one positional argument",
-                                                "another positional argument"};
+            const StringViewUtf8 arguments[] = {"name=a value long enough to take memory",
+                                                "quoted=\"a quoted value long enough to take memory\"", "count=12",
+                                                "one positional argument", "another positional argument"};
             const ProgramArgumentsResult result = builder.Build("program", ArrayView<const StringViewUtf8>(arguments));
             if (result != ProgramArgumentsResult::Success)
             {
@@ -511,7 +514,7 @@ TEST_CASE("ProgramArgumentsBuilder recovers from every failed allocation", "[All
                 CHECK(result == ProgramArgumentsResult::OutOfMemory);
                 return false;
             }
-            return count == 12 && rest.GetSize() == 2;
+            return count == 12 && rest.GetSize() == 2 && quoted == "a quoted value long enough to take memory";
         });
 }
 
