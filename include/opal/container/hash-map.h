@@ -306,6 +306,22 @@ public:
         requires IsPOD<value_type>;
 
     /**
+     * Get the value stored under a key, storing a new one first when the map does not hold the key. One lookup does both, so counting
+     * or grouping needs neither a Find before an Insert nor a second error path.
+     * @param key Key to look for and, when the map does not hold it, to store under. Used only then: a key passed as an rvalue is
+     * left as it was when the map already holds an equal one. A key that is not plain data is passed as an rvalue.
+     * @param args Arguments for the new value's constructor, used only when the key is stored. With none, the value is value
+     * initialized: zero for a number, empty for a container.
+     * @return The value stored under the key, or ErrorCode::OutOfMemory when the map had to grow and could not, in which case it is
+     * as it was.
+     */
+    template <typename... Args>
+    [[nodiscard]] Expected<value_type&, ErrorCode> GetOrInsert(const key_type& key, Args&&... args)
+        requires IsPOD<key_type>;
+    template <typename... Args>
+    [[nodiscard]] Expected<value_type&, ErrorCode> GetOrInsert(key_type&& key, Args&&... args);
+
+    /**
      * Removes the pair stored under a key.
      * @param key Key to remove.
      * @return ErrorCode::Success if the pair was removed, ErrorCode::InvalidArgument if the map does not hold the key.
@@ -394,6 +410,8 @@ private:
         requires IsPOD<key_type>;
     void OccupySlot(key_type&& key, const value_type& value, u64 hash, u64 index)
         requires IsPOD<value_type>;
+    template <typename KeyArgType, typename... Args>
+    Expected<value_type&, ErrorCode> GetOrInsertImpl(KeyArgType&& key, Args&&... args);
     void DeleteSlot(u64 index);
     void DestroyAllPairs();
     ErrorCode Grow();
@@ -1009,6 +1027,53 @@ Opal::ErrorCode Opal::HashMap<KeyType, ValueType>::Insert(key_type&& key, const 
 
     OccupySlot(Move(key), value, hash, index);
     return ErrorCode::Success;
+}
+
+template <typename KeyType, typename ValueType>
+template <typename... Args>
+Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetOrInsert(
+    const key_type& key, Args&&... args)
+    requires IsPOD<key_type>
+{
+    return GetOrInsertImpl(key, Forward<Args>(args)...);
+}
+
+template <typename KeyType, typename ValueType>
+template <typename... Args>
+Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetOrInsert(
+    key_type&& key, Args&&... args)
+{
+    return GetOrInsertImpl(Move(key), Forward<Args>(args)...);
+}
+
+template <typename KeyType, typename ValueType>
+template <typename KeyArgType, typename... Args>
+Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetOrInsertImpl(
+    KeyArgType&& key, Args&&... args)
+{
+    using Result = Expected<value_type&, ErrorCode>;
+    const u64 hash = CalculateHash(key);
+    u64 index = 0;
+    if (FindIndex(key, hash, index))
+    {
+        return Result(m_slots[index].value);
+    }
+
+    if (m_capacity - m_growth_left >= Impl::GetGrowthThreshold(m_capacity))
+    {
+        if (const ErrorCode error = Grow(); error != ErrorCode::Success)
+        {
+            return Result(Unexpected(error));
+        }
+        FindIndex(key, hash, index);
+    }
+
+    Impl::SetControlByte(index, Impl::GetHash2(hash), m_control_bytes, m_capacity);
+    new (&m_slots[index].key) KeyType(Forward<KeyArgType>(key));
+    new (&m_slots[index].value) ValueType(Forward<Args>(args)...);
+    m_size++;
+    m_growth_left--;
+    return Result(m_slots[index].value);
 }
 
 template <typename KeyType, typename ValueType>

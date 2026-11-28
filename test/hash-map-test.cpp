@@ -962,3 +962,65 @@ TEST_CASE("Hash map lookup without building a key", "[HashMap]")
         REQUIRE(*numbers.GetValue(5) == 50);
     }
 }
+
+TEST_CASE("Get or insert a value", "[HashMap]")
+{
+    SECTION("Counts with one lookup per word")
+    {
+        HashMap<i32, i32> counts;
+        for (const i32 word : {3, 1, 3, 3, 2, 1})
+        {
+            Expected<i32&, ErrorCode> count = counts.GetOrInsert(word);
+            REQUIRE(count.HasValue());
+            ++count.GetValue();
+        }
+        REQUIRE(counts.GetSize() == 3);
+        REQUIRE(*counts.GetValue(1) == 2);
+        REQUIRE(*counts.GetValue(2) == 1);
+        REQUIRE(*counts.GetValue(3) == 3);
+    }
+    SECTION("Builds the value from the arguments only when the key is new")
+    {
+        HashMap<i32, i32> map;
+        REQUIRE(*map.GetOrInsert(7, 70) == 70);
+        REQUIRE(*map.GetOrInsert(7, 99) == 70);
+        REQUIRE(map.GetSize() == 1);
+    }
+    SECTION("Keys that are not plain data")
+    {
+        HashMap<StringUtf8, DynamicArray<i32>> groups;
+        StringUtf8 key = StringUtf8::Create("a key long enough to be on the heap").GetValue();
+        Expected<DynamicArray<i32>&, ErrorCode> group = groups.GetOrInsert(Move(key));
+        REQUIRE(group.HasValue());
+        REQUIRE(group.GetValue().PushBack(1) == ErrorCode::Success);
+        REQUIRE(key.IsEmpty());
+
+        StringUtf8 same = StringUtf8::Create("a key long enough to be on the heap").GetValue();
+        Expected<DynamicArray<i32>&, ErrorCode> found = groups.GetOrInsert(Move(same));
+        REQUIRE(found.HasValue());
+        REQUIRE(found.GetValue().GetSize() == 1);
+        REQUIRE(same == "a key long enough to be on the heap");
+        REQUIRE(groups.GetSize() == 1);
+    }
+    SECTION("Keeps working as the map grows")
+    {
+        HashMap<i32, i32> map;
+        for (i32 i = 0; i < 1000; ++i)
+        {
+            REQUIRE(map.GetOrInsert(i, i * 2).HasValue());
+        }
+        REQUIRE(map.GetSize() == 1000);
+        for (i32 i = 0; i < 1000; ++i)
+        {
+            REQUIRE(*map.GetValue(i) == i * 2);
+        }
+    }
+    SECTION("A map that cannot grow is left as it was")
+    {
+        NullAllocator allocator;
+        HashMap<i32, i32> map(&allocator);
+        Expected<i32&, ErrorCode> value = map.GetOrInsert(1);
+        REQUIRE(value.GetError() == ErrorCode::OutOfMemory);
+        REQUIRE(map.IsEmpty());
+    }
+}

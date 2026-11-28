@@ -707,6 +707,8 @@ same value as the key it stands for and compare equal to it.
 
 ```cpp
 map.Insert(key, value);            // Insert or update, returns ErrorCode
+map.GetOrInsert(key);              // Expected<V&, ErrorCode>: the value, value-initialized first when the key is new
+map.GetOrInsert(key, args...);     // The same, building a new value from args
 map.Erase(key);                    // Remove by key, returns ErrorCode
 map.Erase(it);                     // Remove by iterator, returns ErrorCode
 map.Erase(first, last);            // Remove range, returns ErrorCode

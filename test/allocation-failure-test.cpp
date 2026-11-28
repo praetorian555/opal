@@ -305,6 +305,36 @@ TEST_CASE("HashMap and HashSet recover from every failed allocation", "[Allocati
                 return map.GetSize() == k_element_count;
             });
     }
+    SECTION("HashMap GetOrInsert")
+    {
+        CheckEachAllocationFailing(
+            [](AllocatorBase& allocator)
+            {
+                Expected<StringUtf8, ErrorCode> probe = MakeText(0, &allocator);
+                if (!probe.HasValue())
+                {
+                    return false;
+                }
+                HashMap<StringUtf8, i32> map(&allocator);
+                for (i32 i = 0; i < 2 * k_element_count; ++i)
+                {
+                    Expected<StringUtf8, ErrorCode> key = MakeText(i % k_element_count, &allocator);
+                    if (!key.HasValue())
+                    {
+                        return false;
+                    }
+                    const u64 size_before = map.GetSize();
+                    Expected<i32&, ErrorCode> count = map.GetOrInsert(Move(key.GetValue()));
+                    if (!count.HasValue())
+                    {
+                        CHECK(map.GetSize() == size_before);
+                        return false;
+                    }
+                    ++count.GetValue();
+                }
+                return map.GetSize() == k_element_count && *map.GetValue(probe.GetValue()) == 2;
+            });
+    }
     SECTION("HashMap Clone and ToArrayOfKeys")
     {
         CheckEachAllocationFailing(
