@@ -2,7 +2,6 @@
 
 #include "opal/container/string-format.h"
 #include "opal/container/string-view.h"
-#include "os-failure.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
 #include <Windows.h>
@@ -42,13 +41,13 @@ Opal::u64 TrimMessageEnd(const CodeUnit* text, Opal::u64 size)
 
 }  // namespace
 
-Opal::ErrorCode Opal::Impl::RecordOSFailure(i32 code)
+Opal::ErrorCode Opal::RecordOSFailure(i32 code)
 {
     t_last_os_error = code;
     return ErrorCode::OSFailure;
 }
 
-Opal::ErrorCode Opal::Impl::RecordOSFailure()
+Opal::ErrorCode Opal::RecordOSFailure()
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
     return RecordOSFailure(static_cast<i32>(GetLastError()));

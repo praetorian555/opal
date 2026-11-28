@@ -14,7 +14,7 @@
 #include <time.h>
 
 #include "opal/types.h"
-#include "os-failure.h"
+#include "opal/os-error.h"
 #include "platform-path.h"
 
 namespace
@@ -210,12 +210,12 @@ Expected<CalendarDate, ErrorCode> ToLocal(DateTime date_time)
 #if defined(OPAL_PLATFORM_WINDOWS)
     if (localtime_s(&fields, &as_time_t) != 0)
     {
-        return Result(Impl::RecordOSFailure(0));
+        return Result(RecordOSFailure(0));
     }
 #elif defined(OPAL_PLATFORM_POSIX)
     if (localtime_r(&as_time_t, &fields) == nullptr)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
 #endif
 
@@ -273,9 +273,9 @@ Expected<DateTime, ErrorCode> FromLocal(const CalendarDate& date)
     {
         // The Windows CRT reports through errno, which is not the error number GetLastOSError gives there.
 #if defined(OPAL_PLATFORM_WINDOWS)
-        return Result(Impl::RecordOSFailure(0));
+        return Result(RecordOSFailure(0));
 #else
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
 #endif
     }
 
@@ -322,7 +322,7 @@ Expected<DateTime, ErrorCode> GetLastFileModifiedTime(StringViewUtf8 file_path)
     {
         const DWORD error = GetLastError();
         const bool missing = error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
-        return Result(missing ? ErrorCode::PathNotFound : Impl::RecordOSFailure(static_cast<i32>(error)));
+        return Result(missing ? ErrorCode::PathNotFound : RecordOSFailure(static_cast<i32>(error)));
     }
 
     ULARGE_INTEGER ticks;
@@ -338,7 +338,7 @@ Expected<DateTime, ErrorCode> GetLastFileModifiedTime(StringViewUtf8 file_path)
     struct stat info = {};
     if (stat(native_path.data, &info) != 0)
     {
-        return Result(errno == ENOENT || errno == ENOTDIR ? ErrorCode::PathNotFound : Impl::RecordOSFailure());
+        return Result(errno == ENOENT || errno == ENOTDIR ? ErrorCode::PathNotFound : RecordOSFailure());
     }
 #if defined(OPAL_PLATFORM_MACOS)
     const struct timespec& modified = info.st_mtimespec;

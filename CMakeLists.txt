@@ -75,7 +75,6 @@ set(OPAL_FILES
         src/socket.cpp
         src/process.cpp
         src/platform-path.h
-        src/os-failure.h
         src/file-transfer.h
         src/os-error.cpp
         include/opal/defines.h

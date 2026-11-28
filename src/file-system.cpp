@@ -25,7 +25,7 @@
 #include "opal/container/in-place-string.h"
 #include "opal/threading/atomic.h"
 #include "file-transfer.h"
-#include "os-failure.h"
+#include "opal/os-error.h"
 #include "platform-path.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -88,11 +88,11 @@ Opal::ErrorCode ReadWhole(HANDLE file, Opal::u8* data, Opal::u64 size)
         DWORD read_count = 0;
         if (ReadFile(file, data + done, static_cast<DWORD>(GetTransferPiece(size - done)), &read_count, nullptr) == 0)
         {
-            return Opal::Impl::RecordOSFailure();
+            return Opal::RecordOSFailure();
         }
         if (read_count == 0)
         {
-            return Opal::Impl::RecordOSFailure(ERROR_HANDLE_EOF);
+            return Opal::RecordOSFailure(ERROR_HANDLE_EOF);
         }
         done += read_count;
     }
@@ -107,11 +107,11 @@ Opal::ErrorCode WriteWhole(HANDLE file, const Opal::u8* data, Opal::u64 size)
         DWORD written_count = 0;
         if (WriteFile(file, data + done, static_cast<DWORD>(GetTransferPiece(size - done)), &written_count, nullptr) == 0)
         {
-            return Opal::Impl::RecordOSFailure();
+            return Opal::RecordOSFailure();
         }
         if (written_count == 0)
         {
-            return Opal::Impl::RecordOSFailure(ERROR_WRITE_FAULT);
+            return Opal::RecordOSFailure(ERROR_WRITE_FAULT);
         }
         done += written_count;
     }
@@ -126,7 +126,7 @@ Opal::ErrorCode ReadWhole(FILE* file, Opal::u8* data, Opal::u64 size)
         const Opal::u64 read_count = fread(data + done, 1, GetTransferPiece(size - done), file);
         if (read_count == 0)
         {
-            return Opal::Impl::RecordOSFailure(ferror(file) != 0 ? errno : 0);
+            return Opal::RecordOSFailure(ferror(file) != 0 ? errno : 0);
         }
         done += read_count;
     }
@@ -141,7 +141,7 @@ Opal::ErrorCode WriteWhole(FILE* file, const Opal::u8* data, Opal::u64 size)
         const Opal::u64 written_count = fwrite(data + done, 1, GetTransferPiece(size - done), file);
         if (written_count == 0)
         {
-            return Opal::Impl::RecordOSFailure(ferror(file) != 0 ? errno : 0);
+            return Opal::RecordOSFailure(ferror(file) != 0 ? errno : 0);
         }
         done += written_count;
     }
@@ -182,7 +182,7 @@ Opal::ErrorCode Opal::CreateFile(StringViewUtf8 path, bool fail_if_already_exist
     {
         return fail_if_already_exists ? ErrorCode::AlreadyExists : ErrorCode::Success;
     }
-    return Impl::RecordOSFailure(static_cast<i32>(win32_err));
+    return RecordOSFailure(static_cast<i32>(win32_err));
 #elif defined(OPAL_PLATFORM_POSIX)
     NativePath native_path;
     if (const ErrorCode error = ToNativePath(path, native_path); error != ErrorCode::Success)
@@ -204,7 +204,7 @@ Opal::ErrorCode Opal::CreateFile(StringViewUtf8 path, bool fail_if_already_exist
     {
         return ErrorCode::PathNotFound;
     }
-    return Impl::RecordOSFailure();
+    return RecordOSFailure();
 #else
 #error "Platform not supported"
 #endif
@@ -224,7 +224,7 @@ Opal::ErrorCode Opal::DeleteFile(StringViewUtf8 path)
     {
         return ErrorCode::PathNotFound;
     }
-    return Impl::RecordOSFailure(static_cast<i32>(win32_error));
+    return RecordOSFailure(static_cast<i32>(win32_error));
 #elif defined(OPAL_PLATFORM_POSIX)
     NativePath native_path;
     if (const ErrorCode error = ToNativePath(path, native_path); error != ErrorCode::Success)
@@ -240,7 +240,7 @@ Opal::ErrorCode Opal::DeleteFile(StringViewUtf8 path)
     {
         return ErrorCode::PathNotFound;
     }
-    return Impl::RecordOSFailure();
+    return RecordOSFailure();
 #else
 #error "Platform not supported"
 #endif
@@ -265,7 +265,7 @@ Opal::ErrorCode Opal::CreateDirectory(StringViewUtf8 path, bool fail_if_already_
     {
         return ErrorCode::PathNotFound;
     }
-    return Impl::RecordOSFailure(static_cast<i32>(error));
+    return RecordOSFailure(static_cast<i32>(error));
 #elif defined(OPAL_PLATFORM_POSIX)
     NativePath native_path;
     if (const ErrorCode error = ToNativePath(path, native_path); error != ErrorCode::Success)
@@ -284,7 +284,7 @@ Opal::ErrorCode Opal::CreateDirectory(StringViewUtf8 path, bool fail_if_already_
     {
         return ErrorCode::PathNotFound;
     }
-    return Impl::RecordOSFailure();
+    return RecordOSFailure();
 #else
 #error "Platform not supported"
 #endif
@@ -309,7 +309,7 @@ Opal::ErrorCode Opal::DeleteDirectory(StringViewUtf8 path)
     {
         return ErrorCode::NotEmpty;
     }
-    return Impl::RecordOSFailure(static_cast<i32>(win32_err));
+    return RecordOSFailure(static_cast<i32>(win32_err));
 #elif defined(OPAL_PLATFORM_POSIX)
     NativePath native_path;
     if (const ErrorCode error = ToNativePath(path, native_path); error != ErrorCode::Success)
@@ -328,7 +328,7 @@ Opal::ErrorCode Opal::DeleteDirectory(StringViewUtf8 path)
     {
         return ErrorCode::NotEmpty;
     }
-    return Impl::RecordOSFailure();
+    return RecordOSFailure();
 #else
 #error "Platform not supported"
 #endif
@@ -571,7 +571,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
             {
                 return Result(ErrorCode::NotDirectory);
             }
-            return Result(Impl::RecordOSFailure());
+            return Result(RecordOSFailure());
         }
 
         ErrorCode walk_err = ErrorCode::Success;
@@ -656,14 +656,14 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringV
         {
             return Result(ErrorCode::PathNotFound);
         }
-        return Result(Impl::RecordOSFailure(static_cast<i32>(win32_err)));
+        return Result(RecordOSFailure(static_cast<i32>(win32_err)));
     }
     OPAL_DEFER { CloseHandle(file_handle); };
 
     LARGE_INTEGER file_size;
     if (GetFileSizeEx(file_handle, &file_size) == 0)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
 
     StringUtf8 result(allocator);
@@ -684,7 +684,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringV
         {
             return Result(ErrorCode::PathNotFound);
         }
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
     OPAL_DEFER { fclose(file); };
 
@@ -693,7 +693,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringV
     fseek(file, 0, SEEK_SET);
     if (file_size < 0)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
 
     StringUtf8 result(allocator);
@@ -723,14 +723,14 @@ Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBy
         {
             return Result(ErrorCode::PathNotFound);
         }
-        return Result(Impl::RecordOSFailure(static_cast<i32>(win32_err)));
+        return Result(RecordOSFailure(static_cast<i32>(win32_err)));
     }
     OPAL_DEFER { CloseHandle(file_handle); };
 
     LARGE_INTEGER file_size;
     if (GetFileSizeEx(file_handle, &file_size) == 0)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
 
     DynamicArray<u8> result(allocator);
@@ -751,7 +751,7 @@ Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBy
         {
             return Result(ErrorCode::PathNotFound);
         }
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
     OPAL_DEFER { fclose(file); };
 
@@ -760,7 +760,7 @@ Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBy
     fseek(file, 0, SEEK_SET);
     if (file_size < 0)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
 
     DynamicArray<u8> result(allocator);
@@ -794,7 +794,7 @@ Opal::ErrorCode WriteToFileWin32(Opal::StringViewUtf8 path, const void* data, Op
         {
             return ErrorCode::PathNotFound;
         }
-        return Impl::RecordOSFailure(static_cast<i32>(win32_err));
+        return RecordOSFailure(static_cast<i32>(win32_err));
     }
     OPAL_DEFER { CloseHandle(file_handle); };
 
@@ -803,7 +803,7 @@ Opal::ErrorCode WriteToFileWin32(Opal::StringViewUtf8 path, const void* data, Op
         const LARGE_INTEGER no_move = {};
         if (SetFilePointerEx(file_handle, no_move, nullptr, FILE_END) == 0)
         {
-            return Impl::RecordOSFailure();
+            return RecordOSFailure();
         }
     }
 
@@ -826,7 +826,7 @@ Opal::ErrorCode WriteToFileLinux(Opal::StringViewUtf8 path, const void* data, Op
         {
             return ErrorCode::PathNotFound;
         }
-        return Impl::RecordOSFailure();
+        return RecordOSFailure();
     }
     OPAL_DEFER { fclose(file); };
 
@@ -895,7 +895,7 @@ Opal::Expected<Opal::FileStatus, Opal::ErrorCode> Opal::GetFileStatus(StringView
     {
         const DWORD win32_err = GetLastError();
         const bool missing = win32_err == ERROR_FILE_NOT_FOUND || win32_err == ERROR_PATH_NOT_FOUND;
-        return Result(missing ? ErrorCode::PathNotFound : Impl::RecordOSFailure(static_cast<i32>(win32_err)));
+        return Result(missing ? ErrorCode::PathNotFound : RecordOSFailure(static_cast<i32>(win32_err)));
     }
     return Result(ToFileStatus(attributes.ftLastWriteTime, attributes.nFileSizeHigh, attributes.nFileSizeLow, attributes.dwFileAttributes));
 #elif defined(OPAL_PLATFORM_POSIX)
@@ -907,7 +907,7 @@ Opal::Expected<Opal::FileStatus, Opal::ErrorCode> Opal::GetFileStatus(StringView
     struct stat info = {};
     if (stat(native_path.data, &info) != 0)
     {
-        return Result(errno == ENOENT || errno == ENOTDIR ? ErrorCode::PathNotFound : Impl::RecordOSFailure());
+        return Result(errno == ENOENT || errno == ENOTDIR ? ErrorCode::PathNotFound : RecordOSFailure());
     }
     return Result(ToFileStatus(info));
 #else
@@ -975,7 +975,7 @@ Opal::ErrorCode Opal::RenameFile(StringViewUtf8 from, StringViewUtf8 to)
     {
         return ErrorCode::PathNotFound;
     }
-    return Impl::RecordOSFailure(static_cast<i32>(win32_err));
+    return RecordOSFailure(static_cast<i32>(win32_err));
 #elif defined(OPAL_PLATFORM_POSIX)
     NativePath from_native;
     NativePath to_native;
@@ -992,7 +992,7 @@ Opal::ErrorCode Opal::RenameFile(StringViewUtf8 from, StringViewUtf8 to)
     {
         return ErrorCode::Success;
     }
-    return errno == ENOENT ? ErrorCode::PathNotFound : Impl::RecordOSFailure();
+    return errno == ENOENT ? ErrorCode::PathNotFound : RecordOSFailure();
 #else
 #error "Platform not supported"
 #endif

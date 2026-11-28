@@ -24,4 +24,20 @@ namespace Opal
  */
 [[nodiscard]] Expected<StringUtf8, ErrorCode> DescribeOSError(i32 code, AllocatorBase* allocator = nullptr);
 
+/**
+ * @brief Record an error number as the calling thread's last OS error, for GetLastOSError to report. Every ErrorCode::OSFailure the
+ * library returns goes through this, and code built on Opal that reports OSFailure from its own OS calls should too.
+ * @param code GetLastError() or WSAGetLastError() value on Windows, errno value elsewhere, or zero for a failure the OS gave no
+ *        number for.
+ * @return ErrorCode::OSFailure, so that a failure can be recorded and returned in one: `return RecordOSFailure(error);`.
+ */
+ErrorCode RecordOSFailure(i32 code);
+
+/**
+ * @brief Record the error the OS holds for the calling thread right now: GetLastError() on Windows, errno elsewhere. Call it right
+ * after the failed call, before anything else - a cleanup such as closing a handle - can overwrite that.
+ * @return ErrorCode::OSFailure.
+ */
+ErrorCode RecordOSFailure();
+
 }  // namespace Opal

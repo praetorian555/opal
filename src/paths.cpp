@@ -2,7 +2,7 @@
 
 #include "opal/defines.h"
 #include "opal/try.h"
-#include "os-failure.h"
+#include "opal/os-error.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
 #include <Windows.h>
@@ -55,7 +55,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
     const DWORD size_needed = GetCurrentDirectoryW(0, nullptr);
     if (size_needed == 0)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
     StringWide buffer;
     ErrorCode err = buffer.Resize(static_cast<StringWide::size_type>(size_needed - 1), L'\0');
@@ -66,7 +66,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
     const DWORD written_size = GetCurrentDirectoryW(size_needed, buffer.GetData());
     if (written_size == 0)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
     StringUtf8 out_path(allocator);
     err = out_path.Resize(MAX_PATH, '\0');
@@ -85,7 +85,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
     OPAL_TRY(out_path.Resize(PATH_MAX, '\0'));
     if (getcwd(out_path.GetData(), out_path.GetSize()) == nullptr)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
     out_path.TruncateAtNull();
     return Result(Move(out_path));
@@ -117,13 +117,13 @@ Opal::ErrorCode Opal::Paths::SetCurrentWorkingDirectory(StringViewUtf8 path)
     const BOOL result = SetCurrentDirectoryW(*path_wide);
     if (result == 0)
     {
-        return Impl::RecordOSFailure();
+        return RecordOSFailure();
     }
     return ErrorCode::Success;
 #elif defined(OPAL_PLATFORM_POSIX)
     if (chdir(*normalized_path.GetValue()) == -1)
     {
-        return Impl::RecordOSFailure();
+        return RecordOSFailure();
     }
     return ErrorCode::Success;
 #else
@@ -414,7 +414,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
         const DWORD written = GetModuleFileNameW(nullptr, buffer.GetData(), capacity);
         if (written == 0)
         {
-            return Result(Impl::RecordOSFailure());
+            return Result(RecordOSFailure());
         }
         if (written < capacity)
         {
@@ -426,13 +426,13 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
             }
             if (err != ErrorCode::Success)
             {
-                return Result(err == ErrorCode::OutOfMemory ? ErrorCode::OutOfMemory : Impl::RecordOSFailure(0));
+                return Result(err == ErrorCode::OutOfMemory ? ErrorCode::OutOfMemory : RecordOSFailure(0));
             }
             return Result(Move(out_path));
         }
         if (capacity >= 32768)
         {
-            return Result(Impl::RecordOSFailure());
+            return Result(RecordOSFailure());
         }
     }
 #elif defined(OPAL_PLATFORM_MACOS)
@@ -440,13 +440,13 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
     uint32_t size = sizeof(path);
     if (_NSGetExecutablePath(path, &size) != 0)
     {
-        return Result(Impl::RecordOSFailure(ENAMETOOLONG));
+        return Result(RecordOSFailure(ENAMETOOLONG));
     }
     // The path may go through symbolic links or hold "..", which /proc/self/exe on Linux never does.
     char buffer[PATH_MAX];
     if (realpath(path, buffer) == nullptr)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
     return StringViewUtf8(buffer).ToString(allocator);
 #elif defined(OPAL_PLATFORM_LINUX)
@@ -454,7 +454,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
     const ssize_t written = readlink("/proc/self/exe", buffer, sizeof(buffer));
     if (written <= 0 || written >= static_cast<ssize_t>(sizeof(buffer)))
     {
-        return Result(written < 0 ? Impl::RecordOSFailure() : Impl::RecordOSFailure(ENAMETOOLONG));
+        return Result(written < 0 ? RecordOSFailure() : RecordOSFailure(ENAMETOOLONG));
     }
     return StringViewUtf8(buffer, static_cast<u64>(written)).ToString(allocator);
 #elif defined(OPAL_PLATFORM_WEB)

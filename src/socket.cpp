@@ -3,7 +3,7 @@
 #include <limits.h>
 #include <string.h>
 
-#include "os-failure.h"
+#include "opal/os-error.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
 #include <WinSock2.h>
@@ -72,7 +72,7 @@ Opal::ErrorCode MapLastError([[maybe_unused]] bool is_non_blocking)
         case WSAEADDRINUSE:
             return Opal::ErrorCode::AddressInUse;
         default:
-            return Opal::Impl::RecordOSFailure(error);
+            return Opal::RecordOSFailure(error);
     }
 #elif defined(OPAL_PLATFORM_POSIX)
     const int error = errno;
@@ -96,7 +96,7 @@ Opal::ErrorCode MapLastError([[maybe_unused]] bool is_non_blocking)
         case EADDRINUSE:
             return Opal::ErrorCode::AddressInUse;
         default:
-            return Opal::Impl::RecordOSFailure(error);
+            return Opal::RecordOSFailure(error);
     }
 #endif
 }
@@ -177,7 +177,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::IpAddress::ToString(Allo
     const int os_family = family == IpFamily::IpV4 ? AF_INET : AF_INET6;
     if (inet_ntop(os_family, bytes, buffer, sizeof(buffer)) == nullptr)
     {
-        return Impl::RecordOSFailure();
+        return RecordOSFailure();
     }
     return StringUtf8::Create(buffer, allocator);
 }
@@ -225,7 +225,7 @@ Opal::ErrorCode Opal::InitializeNetworking()
 #if defined(OPAL_PLATFORM_WINDOWS)
     WSADATA wsa_data;
     const int error = WSAStartup(MAKEWORD(2, 2), &wsa_data);
-    return error == 0 ? ErrorCode::Success : Impl::RecordOSFailure(error);
+    return error == 0 ? ErrorCode::Success : RecordOSFailure(error);
 #elif defined(OPAL_PLATFORM_POSIX)
     return ErrorCode::Success;
 #endif

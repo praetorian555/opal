@@ -101,3 +101,17 @@ TEST_CASE("Describe an OS error", "[OSError]")
         REQUIRE(description.GetError() == ErrorCode::OutOfMemory);
     }
 }
+
+TEST_CASE("Code built on Opal records its own OS errors", "[OSError]")
+{
+    REQUIRE(RecordOSFailure(1234) == ErrorCode::OSFailure);
+    REQUIRE(GetLastOSError() == 1234);
+
+    errno = ENOENT;
+#if defined(OPAL_PLATFORM_WINDOWS)
+    REQUIRE(RecordOSFailure(0) == ErrorCode::OSFailure);
+#else
+    REQUIRE(RecordOSFailure() == ErrorCode::OSFailure);
+    REQUIRE(GetLastOSError() == ENOENT);
+#endif
+}

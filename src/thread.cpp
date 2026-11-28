@@ -7,7 +7,7 @@
 #include "opal/scope-guard.h"
 #include "opal/threading/cpu-pause.h"
 #include "opal/try.h"
-#include "os-failure.h"
+#include "opal/os-error.h"
 
 #include <stdio.h>
 
@@ -84,7 +84,7 @@ Opal::Expected<Opal::ThreadHandle, Opal::ErrorCode> Opal::Impl::CreateThread(Thr
     HANDLE thread_handle = ::CreateThread(nullptr, 0, WindowsThread, data, 0, &thread_id);
     if (thread_handle == nullptr)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
     free_data.Dismiss();
     return Result(ThreadHandle{.native_handle = thread_handle, .id = static_cast<u64>(thread_id)});
@@ -94,7 +94,7 @@ Opal::Expected<Opal::ThreadHandle, Opal::ErrorCode> Opal::Impl::CreateThread(Thr
     pthread_t native_handle;
     if (const int error = pthread_create(&native_handle, nullptr, ThreadFunction, &launch); error != 0)
     {
-        return Result(Impl::RecordOSFailure(error));
+        return Result(RecordOSFailure(error));
     }
     free_data.Dismiss();
     // Spin until the thread has stored its kernel thread id, and keep what it stored. Reading it a second time afterwards is not an
@@ -208,7 +208,7 @@ Opal::ErrorCode Opal::SetThreadName(ThreadHandle handle, StringViewUtf8 name)
 {
     if (handle.native_handle == nullptr)
     {
-        return Impl::RecordOSFailure(0);
+        return RecordOSFailure(0);
     }
 #if defined(OPAL_PLATFORM_WINDOWS)
     StringWide wide_name;
@@ -222,7 +222,7 @@ Opal::ErrorCode Opal::SetThreadName(ThreadHandle handle, StringViewUtf8 name)
     {
         return ErrorCode::Success;
     }
-    return Impl::RecordOSFailure(HRESULT_FACILITY(result) == FACILITY_WIN32 ? HRESULT_CODE(result) : static_cast<i32>(result));
+    return RecordOSFailure(HRESULT_FACILITY(result) == FACILITY_WIN32 ? HRESULT_CODE(result) : static_cast<i32>(result));
 #elif defined(OPAL_PLATFORM_WEB)
     // Nothing on the web shows a thread's name, or has a call to set one.
     (void)name;
@@ -235,7 +235,7 @@ Opal::ErrorCode Opal::SetThreadName(ThreadHandle handle, StringViewUtf8 name)
     pthread_t native_handle = reinterpret_cast<pthread_t>(handle.native_handle);
     if (pthread_equal(native_handle, pthread_self()) == 0)
     {
-        return Impl::RecordOSFailure(0);
+        return RecordOSFailure(0);
     }
     constexpr size_t k_longest_name = 63;
 #else
@@ -250,11 +250,11 @@ Opal::ErrorCode Opal::SetThreadName(ThreadHandle handle, StringViewUtf8 name)
     memcpy(buffer, valid_name.GetData(), size);
 #if defined(OPAL_PLATFORM_MACOS)
     const int error = pthread_setname_np(buffer);
-    return error == 0 ? ErrorCode::Success : Impl::RecordOSFailure(error);
+    return error == 0 ? ErrorCode::Success : RecordOSFailure(error);
 #else
     pthread_t native_handle = reinterpret_cast<pthread_t>(handle.native_handle);
     const int error = pthread_setname_np(native_handle, buffer);
-    return error == 0 ? ErrorCode::Success : Impl::RecordOSFailure(error);
+    return error == 0 ? ErrorCode::Success : RecordOSFailure(error);
 #endif
 #else
 #error "Platform not supported"
@@ -410,7 +410,7 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
     OPAL_DEFER { GetDefaultAllocator()->Free(buffer); };
     if (GetLogicalProcessorInformationEx(RelationAll, buffer, &buffer_size) == FALSE)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
     BYTE* ptr = reinterpret_cast<BYTE*>(buffer);
     const BYTE* end = ptr + buffer_size;
@@ -467,7 +467,7 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
     const u64 physical_count = ReadSysctl("hw.physicalcpu");
     if (logical_count == 0 || physical_count == 0)
     {
-        return Result(Impl::RecordOSFailure(0));
+        return Result(RecordOSFailure(0));
     }
     logical_count = logical_count < 64 ? logical_count : 64;
     const u64 per_core = logical_count / physical_count > 0 ? logical_count / physical_count : 1;
@@ -504,7 +504,7 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
     DIR* cpu_dir = opendir("/sys/devices/system/cpu");
     if (cpu_dir == nullptr)
     {
-        return Result(Impl::RecordOSFailure());
+        return Result(RecordOSFailure());
     }
     OPAL_DEFER { closedir(cpu_dir); };
 

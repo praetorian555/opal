@@ -126,6 +126,18 @@ if (Opal::Paths::SetCurrentWorkingDirectory(path) == Opal::ErrorCode::OSFailure)
 }
 ```
 
+A library that calls the OS itself reports its own failures the same way, so its callers can ask the same question.
+`RecordOSFailure(code)` keeps the number and returns `ErrorCode::OSFailure`; `RecordOSFailure()` takes the number the OS holds
+right now, `errno` or `GetLastError()`, so call it before any cleanup that could overwrite it:
+
+```cpp
+const int fd = open(path, O_RDONLY);
+if (fd < 0)
+{
+    return Opal::RecordOSFailure();
+}
+```
+
 Where something has to be put back when a later step fails, say so once, next to the work, with a guard from `opal/scope-guard.h`.
 `MakeScopeGuard` runs a function when it goes out of scope unless `Dismiss` was called first, so it is dismissed at the point the
 work is kept. `OPAL_DEFER` is the same for what is undone on every path, such as closing a file.
