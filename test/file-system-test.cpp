@@ -727,9 +727,11 @@ TEST_CASE("File system reports a failed allocation", "[FileSystem]")
     }
     SECTION("Collecting directory contents reports the failure")
     {
+        // Copied before memory runs out: a working directory too long for a string's inline storage needs some.
+        StringUtf8 directory = cwd.Clone().GetValue();
         NullAllocator allocator;
         ScopedDefaultAllocator pd(&allocator);
-        REQUIRE(CollectDirectoryContents(cwd.Clone().GetValue()).GetError() == ErrorCode::OutOfMemory);
+        REQUIRE(CollectDirectoryContents(Move(directory)).GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Exists reports false rather than failing")
     {
