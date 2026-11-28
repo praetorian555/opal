@@ -47,8 +47,19 @@ struct SystemMemoryAllocatorDesc
  */
 struct SystemMemoryAllocator : public AllocatorBase
 {
+    /**
+     * Reserves address space and commits the first part of it. When the system refuses the reservation the allocator is left
+     * invalid and holds no memory: every Alloc returns nullptr and every Commit ErrorCode::OutOfMemory. When it refuses only the
+     * first commit, the allocator is valid with nothing committed, and commits again on the first Alloc.
+     * @param debug_name Name reported by GetName. Not copied.
+     * @param desc Sizes to reserve and commit. Reserving nothing, or committing more up front than is reserved, is a contract
+     * violation.
+     */
     SystemMemoryAllocator(const char* debug_name, const SystemMemoryAllocatorDesc& desc = {});
     ~SystemMemoryAllocator() override;
+
+    /** @return False when the address space could not be reserved, in which case the allocator never has memory to give. */
+    [[nodiscard]] bool IsValid() const { return m_memory != nullptr; }
 
     void* Alloc(u64 size, u64 alignment) override;
     void Free(void* ptr) override;
@@ -125,6 +136,13 @@ struct NullAllocator final : public AllocatorBase
 
 struct LinearAllocator final : public AllocatorBase
 {
+    /**
+     * Reserves the memory the allocator hands out. When the system refuses it the allocator is left invalid: every Alloc returns
+     * nullptr.
+     * @param debug_name Name reported by GetName. Not copied.
+     * @param desc Sizes to reserve and commit. Reserving nothing, or committing more up front than is reserved, is a contract
+     * violation.
+     */
     explicit LinearAllocator(const char* debug_name, const SystemMemoryAllocatorDesc& desc = {});
     LinearAllocator(const LinearAllocator& other) = delete;
     LinearAllocator(LinearAllocator&& other) = delete;
@@ -138,6 +156,9 @@ struct LinearAllocator final : public AllocatorBase
 
     void* Alloc(u64 size, u64 alignment) override;
     void Free(void* ptr) override;
+
+    /** @return False when the memory could not be reserved, in which case the allocator never has memory to give. */
+    [[nodiscard]] bool IsValid() const { return m_system_allocator.IsValid(); }
 
     u64 Mark() const { return m_offset; }
     void Reset();

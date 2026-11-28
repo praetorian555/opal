@@ -31,14 +31,8 @@ Opal::u64 AlignForward(Opal::u64 address, Opal::u64 alignment)
 Opal::SystemMemoryAllocator::SystemMemoryAllocator(const char* debug_name, const SystemMemoryAllocatorDesc& desc)
     : AllocatorBase(debug_name)
 {
-    if (desc.bytes_to_reserve == 0)
-    {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "bytes_to_reserve", desc.bytes_to_reserve));
-    }
-    if (desc.bytes_to_initially_alloc > desc.bytes_to_reserve)
-    {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "bytes_to_initially_alloc", desc.bytes_to_initially_alloc));
-    }
+    OPAL_VERIFY(desc.bytes_to_reserve != 0, "A system memory allocator has to reserve some memory");
+    OPAL_VERIFY(desc.bytes_to_initially_alloc <= desc.bytes_to_reserve, "More memory is to be committed up front than is reserved");
     m_reserved_size = desc.bytes_to_reserve;
     m_commit_step_size = desc.commit_step_size;
 
@@ -55,7 +49,8 @@ Opal::SystemMemoryAllocator::SystemMemoryAllocator(const char* debug_name, const
     m_memory = VirtualAlloc(nullptr, m_reserved_size, MEM_RESERVE, PAGE_NOACCESS);
     if (m_memory == nullptr)
     {
-        OPAL_RAISE(OutOfMemoryException("Failed to reserve memory for the page allocator in the OS!"));
+        m_reserved_size = 0;
+        return;
     }
 #elif defined(OPAL_PLATFORM_POSIX)
     const i64 page_size = sysconf(_SC_PAGESIZE);
@@ -68,23 +63,25 @@ Opal::SystemMemoryAllocator::SystemMemoryAllocator(const char* debug_name, const
     m_memory = mmap(nullptr, m_reserved_size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     if (m_memory == MAP_FAILED)
     {
-        OPAL_RAISE(OutOfMemoryException("Failed to reserve memory for the page allocator in the OS!"));
+        m_memory = nullptr;
+        m_reserved_size = 0;
+        return;
     }
 #else
 #error "Platform not supported"
 #endif
     if (desc.bytes_to_initially_alloc > 0)
     {
-        // A constructor has nowhere to put a code, so a failed initial commit stays an exception here.
-        if (Commit(desc.bytes_to_initially_alloc) != ErrorCode::Success)
-        {
-            OPAL_RAISE(OutOfMemoryException(debug_name, desc.bytes_to_initially_alloc));
-        }
+        (void)Commit(desc.bytes_to_initially_alloc);
     }
 }
 
 Opal::SystemMemoryAllocator::~SystemMemoryAllocator()
 {
+    if (m_memory == nullptr)
+    {
+        return;
+    }
 #if defined(OPAL_PLATFORM_WINDOWS)
     VirtualFree(m_memory, 0, MEM_RELEASE);
 #elif defined(OPAL_PLATFORM_POSIX)

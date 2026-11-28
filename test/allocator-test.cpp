@@ -80,7 +80,7 @@ TEST_CASE("System memory allocator", "[Allocator]")
         Opal::SystemMemoryAllocatorDesc desc{
             .bytes_to_reserve = 0, .bytes_to_initially_alloc = OPAL_MB(100), .commit_step_size = OPAL_MB(100)};
         Opal::SystemMemoryAllocator* allocator = nullptr;
-        REQUIRE_THROWS_AS(allocator = new Opal::SystemMemoryAllocator("System Memory Allocator", desc), Opal::InvalidArgumentException);
+        REQUIRE_CONTRACT_VIOLATION(allocator = new Opal::SystemMemoryAllocator("System Memory Allocator", desc));
         delete allocator;
     }
     SECTION("Initial commit size larger than reserved size")
@@ -88,7 +88,7 @@ TEST_CASE("System memory allocator", "[Allocator]")
         Opal::SystemMemoryAllocatorDesc desc{
             .bytes_to_reserve = OPAL_MB(100), .bytes_to_initially_alloc = OPAL_MB(150), .commit_step_size = OPAL_MB(100)};
         Opal::SystemMemoryAllocator* allocator = nullptr;
-        REQUIRE_THROWS_AS(allocator = new Opal::SystemMemoryAllocator("System Memory Allocator", desc), Opal::InvalidArgumentException);
+        REQUIRE_CONTRACT_VIOLATION(allocator = new Opal::SystemMemoryAllocator("System Memory Allocator", desc));
         delete allocator;
     }
     SECTION("Growing beyond initial commit")
@@ -139,9 +139,24 @@ TEST_CASE("System memory allocator", "[Allocator]")
         constexpr Opal::u64 k_too_much = Opal::u64{1} << 62;
 #endif
         Opal::SystemMemoryAllocatorDesc desc{.bytes_to_reserve = k_too_much, .bytes_to_initially_alloc = 0, .commit_step_size = OPAL_MB(1)};
-        Opal::SystemMemoryAllocator* allocator = nullptr;
-        REQUIRE_THROWS_AS(allocator = new Opal::SystemMemoryAllocator("System Memory Allocator", desc), Opal::OutOfMemoryException);
-        REQUIRE(allocator == nullptr);
+        Opal::SystemMemoryAllocator allocator("System Memory Allocator", desc);
+        REQUIRE_FALSE(allocator.IsValid());
+        REQUIRE(allocator.GetMemory() == nullptr);
+        REQUIRE(allocator.Alloc(64, 16) == nullptr);
+        REQUIRE(allocator.Commit(OPAL_KB(4)) == Opal::ErrorCode::OutOfMemory);
+        REQUIRE(allocator.GetCommitedSize() == 0);
+    }
+    SECTION("Failed reservation in a linear allocator")
+    {
+#if defined(OPAL_PLATFORM_WEB)
+        constexpr Opal::u64 k_too_much = Opal::u64{1} << 40;
+#else
+        constexpr Opal::u64 k_too_much = Opal::u64{1} << 62;
+#endif
+        Opal::SystemMemoryAllocatorDesc desc{.bytes_to_reserve = k_too_much, .bytes_to_initially_alloc = 0, .commit_step_size = OPAL_MB(1)};
+        Opal::LinearAllocator allocator("Linear Allocator", desc);
+        REQUIRE_FALSE(allocator.IsValid());
+        REQUIRE(allocator.Alloc(64, 16) == nullptr);
     }
 }
 
