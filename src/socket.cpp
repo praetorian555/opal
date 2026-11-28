@@ -3,6 +3,8 @@
 #include <limits.h>
 #include <string.h>
 
+#include "os-failure.h"
+
 #if defined(OPAL_PLATFORM_WINDOWS)
 #include <WinSock2.h>
 #include <WS2tcpip.h>
@@ -55,7 +57,8 @@ void SuppressSigPipe(OsSocket handle)
 Opal::ErrorCode MapLastError([[maybe_unused]] bool is_non_blocking)
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    switch (WSAGetLastError())
+    const int error = WSAGetLastError();
+    switch (error)
     {
         case WSAEWOULDBLOCK:
             return Opal::ErrorCode::WouldBlock;
@@ -69,7 +72,7 @@ Opal::ErrorCode MapLastError([[maybe_unused]] bool is_non_blocking)
         case WSAEADDRINUSE:
             return Opal::ErrorCode::AddressInUse;
         default:
-            return Opal::ErrorCode::OSFailure;
+            return Opal::Impl::RecordOSFailure(error);
     }
 #elif defined(OPAL_PLATFORM_POSIX)
     const int error = errno;
@@ -93,7 +96,7 @@ Opal::ErrorCode MapLastError([[maybe_unused]] bool is_non_blocking)
         case EADDRINUSE:
             return Opal::ErrorCode::AddressInUse;
         default:
-            return Opal::ErrorCode::OSFailure;
+            return Opal::Impl::RecordOSFailure(error);
     }
 #endif
 }
@@ -174,7 +177,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::IpAddress::ToString(Allo
     const int os_family = family == IpFamily::IpV4 ? AF_INET : AF_INET6;
     if (inet_ntop(os_family, bytes, buffer, sizeof(buffer)) == nullptr)
     {
-        return ErrorCode::OSFailure;
+        return Impl::RecordOSFailure();
     }
     return StringUtf8::Create(buffer, allocator);
 }
@@ -221,7 +224,8 @@ Opal::ErrorCode Opal::InitializeNetworking()
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
     WSADATA wsa_data;
-    return WSAStartup(MAKEWORD(2, 2), &wsa_data) == 0 ? ErrorCode::Success : ErrorCode::OSFailure;
+    const int error = WSAStartup(MAKEWORD(2, 2), &wsa_data);
+    return error == 0 ? ErrorCode::Success : Impl::RecordOSFailure(error);
 #elif defined(OPAL_PLATFORM_POSIX)
     return ErrorCode::Success;
 #endif

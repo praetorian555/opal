@@ -12,6 +12,7 @@
 #include "opal/container/string.h"
 #include "opal/file-system.h"
 #include "opal/logging.h"
+#include "opal/os-error.h"
 #include "opal/paths.h"
 #if !defined(OPAL_PLATFORM_WEB)
 #include "opal/process.h"
@@ -486,6 +487,14 @@ TEST_CASE("Paths recover from every failed allocation", "[AllocationFailure]")
                 Paths::Combine(&allocator, "a directory with a long name", "another one", "file.txt");
             return normalized.HasValue() && combined.HasValue();
         });
+}
+
+TEST_CASE("DescribeOSError recovers from every failed allocation", "[AllocationFailure]")
+{
+    for (const i32 code : {0, 2, 0x7654321})
+    {
+        CheckEachAllocationFailing([code](AllocatorBase& allocator) { return DescribeOSError(code, &allocator).HasValue(); });
+    }
 }
 
 TEST_CASE("Logger recovers from every failed allocation", "[AllocationFailure]")

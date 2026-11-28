@@ -36,6 +36,7 @@
 #include "opal/threading/atomic.h"
 #include "opal/time.h"
 #include "opal/try.h"
+#include "os-failure.h"
 
 #if defined(OPAL_PLATFORM_POSIX)
 extern char** environ;
@@ -180,7 +181,7 @@ ErrorCode BuildEnvironment(const ProcessDesc& desc, DynamicArray<StringUtf8>& ou
         wchar_t* block = GetEnvironmentStringsW();
         if (block == nullptr)
         {
-            return ErrorCode::OSFailure;
+            return Impl::RecordOSFailure();
         }
         ErrorCode err = ErrorCode::Success;
         for (const wchar_t* cursor = block; *cursor != L'\0' && err == ErrorCode::Success; cursor += wcslen(cursor) + 1)
@@ -339,7 +340,7 @@ ErrorCode CreateCapturePipe(HANDLE& out_read, HANDLE& out_write)
                                 PipeState::k_buffer_size, 0, nullptr);
     if (out_read == INVALID_HANDLE_VALUE)
     {
-        return ErrorCode::OSFailure;
+        return Impl::RecordOSFailure();
     }
     auto close_read = MakeScopeGuard(
         [&out_read]
@@ -351,7 +352,7 @@ ErrorCode CreateCapturePipe(HANDLE& out_read, HANDLE& out_write)
     out_write = CreateFileW(name, GENERIC_WRITE, 0, &inheritable, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (out_write == INVALID_HANDLE_VALUE)
     {
-        return ErrorCode::OSFailure;
+        return Impl::RecordOSFailure();
     }
     close_read.Dismiss();
     return ErrorCode::Success;
@@ -434,7 +435,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
     }
     if (written >= size_needed)
     {
-        return Result(ErrorCode::OSFailure);
+        return Result(Impl::RecordOSFailure(0));
     }
     if (const ErrorCode err = value_wide.Resize(written); err != ErrorCode::Success)
     {
@@ -443,7 +444,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
     StringUtf8 value(allocator);
     if (const ErrorCode err = Transcode(value_wide, value); err != ErrorCode::Success)
     {
-        return Result(err == ErrorCode::OutOfMemory ? ErrorCode::OutOfMemory : ErrorCode::OSFailure);
+        return Result(err == ErrorCode::OutOfMemory ? ErrorCode::OutOfMemory : Impl::RecordOSFailure(0));
     }
     return Result(Move(value));
 #elif defined(OPAL_PLATFORM_POSIX)
@@ -643,7 +644,7 @@ ErrorCode PumpPipe(u64& handle_value, void*& state_value, StringUtf8& sink, u64 
                 return ErrorCode::Success;
             }
             state->read_pending = false;
-            return error == ERROR_BROKEN_PIPE ? ErrorCode::Success : ErrorCode::OSFailure;
+            return error == ERROR_BROKEN_PIPE ? ErrorCode::Success : Impl::RecordOSFailure(static_cast<i32>(error));
         }
         state->read_pending = false;
         OPAL_TRY(sink.Append(reinterpret_cast<const char8*>(state->buffer), transferred));
@@ -661,12 +662,12 @@ ErrorCode PumpPipe(u64& handle_value, void*& state_value, StringUtf8& sink, u64 
                 close_pipe.Dismiss();
                 return ErrorCode::Success;
             }
-            return error == ERROR_BROKEN_PIPE ? ErrorCode::Success : ErrorCode::OSFailure;
+            return error == ERROR_BROKEN_PIPE ? ErrorCode::Success : Impl::RecordOSFailure(static_cast<i32>(error));
         }
         DWORD transferred = 0;
         if (GetOverlappedResult(handle, &state->overlapped, &transferred, FALSE) == 0)
         {
-            return ErrorCode::OSFailure;
+            return Impl::RecordOSFailure();
         }
         OPAL_TRY(sink.Append(reinterpret_cast<const char8*>(state->buffer), transferred));
     }
@@ -785,7 +786,7 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     const HANDLE stdin_child = OpenNullDevice();
     if (stdin_child == INVALID_HANDLE_VALUE)
     {
-        return Result(ErrorCode::OSFailure);
+        return Result(Impl::RecordOSFailure());
     }
     child_handles.Add(stdin_child);
 
@@ -812,7 +813,7 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
         }
         if (out_child == INVALID_HANDLE_VALUE)
         {
-            return ErrorCode::OSFailure;
+            return Impl::RecordOSFailure();
         }
         child_handles.Add(out_child);
         return ErrorCode::Success;
@@ -850,13 +851,13 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     auto* attributes = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(attribute_storage.GetData());
     if (InitializeProcThreadAttributeList(attributes, 1, 0, &attribute_size) == 0)
     {
-        return Result(ErrorCode::OSFailure);
+        return Result(Impl::RecordOSFailure());
     }
     OPAL_DEFER { DeleteProcThreadAttributeList(attributes); };
     if (UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited, inherited_count * sizeof(HANDLE), nullptr,
                                   nullptr) == 0)
     {
-        return Result(ErrorCode::OSFailure);
+        return Result(Impl::RecordOSFailure());
     }
 
     STARTUPINFOEXW startup_info = {};
@@ -877,7 +878,7 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     if (created == 0)
     {
         const bool missing = create_error == ERROR_FILE_NOT_FOUND || create_error == ERROR_PATH_NOT_FOUND || create_error == ERROR_DIRECTORY;
-        return Result(missing ? ErrorCode::PathNotFound : ErrorCode::OSFailure);
+        return Result(missing ? ErrorCode::PathNotFound : Impl::RecordOSFailure(static_cast<i32>(create_error)));
     }
     close_reads.Dismiss();
 
@@ -916,7 +917,7 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
         pipe.state = state;
         if (state->overlapped.hEvent == nullptr)
         {
-            return ErrorCode::OSFailure;
+            return Impl::RecordOSFailure();
         }
         return PumpPipe(pipe.handle, pipe.state, sink, k_no_handle);
     };
@@ -948,7 +949,7 @@ Opal::ErrorCode Opal::Process::Kill()
     const BOOL killed = m_job != k_no_handle ? TerminateJobObject(ToHandle(m_job), 1) : TerminateProcess(ToHandle(m_process), 1);
     if (killed == 0)
     {
-        return ErrorCode::OSFailure;
+        return Impl::RecordOSFailure();
     }
     m_was_killed = true;
     return ErrorCode::Success;
@@ -1000,7 +1001,7 @@ Opal::Expected<Opal::ProcessResult, Opal::ErrorCode> Opal::Process::WaitImpl(boo
         }
         if (signaled >= WAIT_OBJECT_0 + count)
         {
-            return Result(ErrorCode::OSFailure);
+            return Result(Impl::RecordOSFailure());
         }
         const u32 kind = kinds[signaled - WAIT_OBJECT_0];
         deadline_passed = has_timeout && GetTickCount64() >= deadline;
@@ -1009,7 +1010,7 @@ Opal::Expected<Opal::ProcessResult, Opal::ErrorCode> Opal::Process::WaitImpl(boo
             DWORD exit_code = 0;
             if (GetExitCodeProcess(ToHandle(m_process), &exit_code) == 0)
             {
-                return Result(ErrorCode::OSFailure);
+                return Result(Impl::RecordOSFailure());
             }
             m_exit_code = static_cast<i32>(exit_code);
             m_exited = true;
@@ -1251,9 +1252,10 @@ ErrorCode DrainPipe(u64& handle, StringUtf8& sink, u64 no_handle)
         {
             return ErrorCode::Success;
         }
+        const ErrorCode result = count == 0 ? ErrorCode::Success : Impl::RecordOSFailure();
         close(ToFd(handle));
         handle = no_handle;
-        return count == 0 ? ErrorCode::Success : ErrorCode::OSFailure;
+        return result;
     }
 }
 
@@ -1499,7 +1501,7 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     i32 null_fd = open("/dev/null", O_RDWR | O_CLOEXEC);
     if (null_fd < 0)
     {
-        return Result(ErrorCode::OSFailure);
+        return Result(Impl::RecordOSFailure());
     }
     i32 stdout_pipe[2] = {-1, -1};
     i32 stderr_pipe[2] = {-1, -1};
@@ -1516,8 +1518,9 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     if ((desc.stdout_mode == ProcessOutput::Capture && OpenPipe(stdout_pipe) != 0) ||
         (desc.stderr_mode == ProcessOutput::Capture && OpenPipe(stderr_pipe) != 0))
     {
+        const ErrorCode failure = Impl::RecordOSFailure();
         close_all();
-        return Result(ErrorCode::OSFailure);
+        return Result(failure);
     }
 
     ChildSetup setup;
@@ -1558,7 +1561,7 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     if (spawn_error != 0)
     {
         close_all();
-        return Result(spawn_error == ENOENT || spawn_error == ENOTDIR ? ErrorCode::PathNotFound : ErrorCode::OSFailure);
+        return Result(spawn_error == ENOENT || spawn_error == ENOTDIR ? ErrorCode::PathNotFound : Impl::RecordOSFailure(spawn_error));
     }
 
     close(null_fd);
@@ -1642,7 +1645,7 @@ Opal::Expected<Opal::ProcessResult, Opal::ErrorCode> Opal::Process::WaitImpl(boo
             }
             else if (reaped < 0 && errno != EINTR)
             {
-                return Result(ErrorCode::OSFailure);
+                return Result(Impl::RecordOSFailure());
             }
         }
         if (m_exited && m_stdout.handle == k_no_handle && m_stderr.handle == k_no_handle)
@@ -1688,7 +1691,7 @@ Opal::Expected<Opal::ProcessResult, Opal::ErrorCode> Opal::Process::WaitImpl(boo
             {
                 continue;
             }
-            return Result(ErrorCode::OSFailure);
+            return Result(Impl::RecordOSFailure());
         }
         for (nfds_t i = 0; i < count; ++i)
         {

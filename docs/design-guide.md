@@ -114,6 +114,18 @@ Opal::Expected<Config, Opal::ErrorCode> LoadConfig(Opal::StringViewUtf8 path)
 They hide a `return`, so nothing is undone on the way out except what destructors undo. Write the `if` where the error has to be
 turned into another one.
 
+`ErrorCode::OSFailure` says only that the operating system refused. What it said is kept for the thread that called: after a call
+returns `OSFailure`, `GetLastOSError()` from `opal/os-error.h` gives the OS's own error number, and `DescribeOSError` gives its text,
+for a log line or a message to the user. It stays until the next `OSFailure` on that thread, so read it before anything else can fail.
+
+```cpp
+if (Opal::Paths::SetCurrentWorkingDirectory(path) == Opal::ErrorCode::OSFailure)
+{
+    Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> reason = Opal::DescribeOSError(Opal::GetLastOSError());
+    // "No such file or directory", "Access is denied", ...
+}
+```
+
 Where something has to be put back when a later step fails, say so once, next to the work, with a guard from `opal/scope-guard.h`.
 `MakeScopeGuard` runs a function when it goes out of scope unless `Dismiss` was called first, so it is dismissed at the point the
 work is kept. `OPAL_DEFER` is the same for what is undone on every path, such as closing a file.

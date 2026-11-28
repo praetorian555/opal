@@ -75,6 +75,8 @@ set(OPAL_FILES
         src/socket.cpp
         src/process.cpp
         src/platform-path.h
+        src/os-failure.h
+        src/os-error.cpp
         include/opal/defines.h
         include/opal/assert.h
         include/opal/stack-trace.h
@@ -86,6 +88,7 @@ set(OPAL_FILES
         include/opal/small-block-allocator.h
         include/opal/types.h
         include/opal/error-codes.h
+        include/opal/os-error.h
         include/opal/time.h
         include/opal/paths.h
         include/opal/file-system.h
@@ -239,6 +242,7 @@ if (OPAL_BUILD_TESTS)
             test/time-test.cpp
             test/sort-test.cpp
             test/paths-test.cpp
+            test/os-error-test.cpp
             test/scope-ptr-test.cpp
             test/in-place-array-test.cpp
             test/common-test.cpp

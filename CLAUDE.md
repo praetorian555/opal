@@ -351,6 +351,11 @@ Allocation failure is recoverable, not exceptional. Allocators are pluggable and
 
 `ErrorCode` enum in `error-codes.h`. There are no exception types.
 
+Every `ErrorCode::OSFailure` the library returns comes from `Impl::RecordOSFailure` in `src/os-failure.h`, which keeps the OS's
+error number per thread for `GetLastOSError()` and `DescribeOSError()` in `opal/os-error.h`. Pass the number when the OS hands it
+back (`pthread_create`, a `GetLastError()` already read) or call it with none right after the failed call, before a cleanup can
+overwrite `errno` or `GetLastError()`; pass zero when there is no OS number. Never write `return ErrorCode::OSFailure` directly.
+
 `OPAL_VERIFY(condition, message)` checks in every build. `OPAL_ASSERT(condition, message)` is the same check in a debug build
 (`OPAL_DEBUG`) and nothing in a release one, where the condition is not evaluated either. A check that fails writes a report - the
 message, the condition, the file and line, the call stack - to the logger once one is in use and to stderr before that
