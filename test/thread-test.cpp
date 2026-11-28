@@ -184,7 +184,7 @@ TEST_CASE("Create a thread", "[Thread]")
 TEST_CASE("Create a thread out of memory", "[Thread]")
 {
     ThreadSafeNullAllocator allocator;
-    const PushDefault pd(&allocator);
+    const ScopedDefaultAllocator pd(&allocator);
 
     const Expected<ThreadHandle, ErrorCode> handle = CreateThread([]() {});
     REQUIRE_FALSE(handle.HasValue());
@@ -1988,7 +1988,7 @@ TEST_CASE("Signal WaitFor returns true when state changes", "[Thread]")
 TEST_CASE("Mutex and condition variable construct without allocating", "[Thread]")
 {
     ThreadSafeNullAllocator null_allocator;
-    PushDefault guard(&null_allocator);
+    ScopedDefaultAllocator guard(&null_allocator);
 
     Mutex<bool> mutex(false);
     ConditionVariable condition_variable;

@@ -151,17 +151,20 @@ private:
 /**
  * @brief Read an environment variable of the current process.
  * @param name Name of the variable.
+ * @param allocator Allocator for the result. If nullptr, the default allocator is used.
  * @return The value, ErrorCode::KeyNotFound when the variable is not set, ErrorCode::OutOfMemory, or ErrorCode::OSFailure.
  */
-[[nodiscard]] Expected<StringUtf8, ErrorCode> GetEnvironmentVariable(StringViewUtf8 name);
+[[nodiscard]] Expected<StringUtf8, ErrorCode> GetEnvironmentVariable(StringViewUtf8 name, AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Find an executable the way Process::Spawn does.
  * @param name A path, returned as is when a file is there, or a bare name to look up. On Windows a name without an extension gets
  *        ".exe".
  * @param search_path Directories to look in, separated by ';' on Windows and ':' on Linux. Empty uses the PATH of the current process.
+ * @param allocator Allocator for the result. If nullptr, the default allocator is used.
  * @return Path of the executable, ErrorCode::PathNotFound when none is found, ErrorCode::OutOfMemory, or ErrorCode::OSFailure.
  */
-[[nodiscard]] Expected<StringUtf8, ErrorCode> LocateExecutable(StringViewUtf8 name, StringViewUtf8 search_path = {});
+[[nodiscard]] Expected<StringUtf8, ErrorCode> LocateExecutable(StringViewUtf8 name, StringViewUtf8 search_path = {},
+                                                               AllocatorBase* allocator = nullptr);
 
 }  // namespace Opal

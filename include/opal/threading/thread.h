@@ -75,7 +75,7 @@ Expected<ThreadHandle, ErrorCode> CreateThread(ThreadDataBase* data);
  * @tparam Args Variable list of types of the function arguments.
  * @param function Function used for the thread body.
  * @param args Arguments passed to the function.
- * @note The default allocator of the calling thread must be thread-safe, and becomes the default allocator of the new thread.
+ * @note The state the thread needs to start is taken from the default allocator.
  * @return Handle of the started thread, ErrorCode::OutOfMemory when the thread state could not be allocated, or ErrorCode::OSFailure
  *         when the OS refused to start the thread.
  */
@@ -83,7 +83,6 @@ template <typename Function, typename... Args>
 [[nodiscard]] Expected<ThreadHandle, ErrorCode> CreateThread(Function&& function, Args&&... args)
 {
     AllocatorBase* allocator = GetDefaultAllocator();
-    OPAL_ASSERT(allocator->IsThreadSafe(), "Allocator must be thread safe!");
 
     Impl::ThreadDataBase* data =
         Opal::New<Impl::ThreadData<Function, Args...>>(allocator, allocator, std::forward<Function>(function), std::forward<Args>(args)...);

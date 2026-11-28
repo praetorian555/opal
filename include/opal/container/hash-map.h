@@ -174,11 +174,14 @@ public:
     /** Smallest number of pairs a map makes room for. */
     constexpr static u64 k_default_capacity = Impl::k_default_capacity;
 
+    /** Creates an empty map on the default allocator, with no room reserved. Does not allocate, so it cannot fail. */
+    HashMap() noexcept : HashMap(nullptr) {}
+
     /**
      * Creates an empty map with no room reserved. Does not allocate, so it cannot fail. The first insertion makes room.
      * @param allocator Allocator to use, or nullptr to use the default one.
      */
-    HashMap(AllocatorBase* allocator = nullptr) noexcept;
+    explicit HashMap(AllocatorBase* allocator) noexcept;
 
     /**
      * Build a map with room made up front.
@@ -205,7 +208,7 @@ public:
     /**
      * Creates a map holding a copy of every pair in this one. Keys and values are copied with Opal::Clone, so one that fails to copy
      * is reported too.
-     * @param allocator Allocator the copy should use, or nullptr to use the same one as this map. Copied keys and values are given the
+     * @param allocator Allocator the copy should use, or nullptr to use the default allocator. Copied keys and values are given the
      * same allocator.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
@@ -334,14 +337,18 @@ public:
     /** Removes every pair. Keeps the room the map has already made. */
     void Clear();
 
+    /** @return The allocator the map takes its memory from. A map always has one. */
+    [[nodiscard]] AllocatorBase& GetAllocator() const { return *m_allocator; }
+
     /**
      * Copies the contents into an array. The order is unspecified, and is the same for all three.
+     * @param allocator Allocator for the array and the copies in it. If nullptr, the default allocator is used.
      * @return Array holding a copy of every pair, key or value, or ErrorCode::OutOfMemory when the array or a copy could not be
      * allocated.
      */
-    [[nodiscard]] Expected<DynamicArray<pair_type>, ErrorCode> ToArray() const;
-    [[nodiscard]] Expected<DynamicArray<key_type>, ErrorCode> ToArrayOfKeys() const;
-    [[nodiscard]] Expected<DynamicArray<value_type>, ErrorCode> ToArrayOfValues() const;
+    [[nodiscard]] Expected<DynamicArray<pair_type>, ErrorCode> ToArray(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<DynamicArray<key_type>, ErrorCode> ToArrayOfKeys(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<DynamicArray<value_type>, ErrorCode> ToArrayOfValues(AllocatorBase* allocator = nullptr) const;
 
     iterator begin() { return FindFirstIterator(); }
     const_iterator begin() const { return FindFirstIterator(); }
@@ -526,7 +533,7 @@ template <typename KeyType, typename ValueType>
 Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::Clone(AllocatorBase* allocator) const
 {
     using Result = Expected<HashMap, ErrorCode>;
-    allocator = allocator == nullptr ? m_allocator : allocator;
+    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
     HashMap clone(allocator);
     if (m_control_bytes == nullptr)
     {
@@ -1107,39 +1114,42 @@ void Opal::HashMap<KeyType, ValueType>::Clear()
 }
 
 template <typename KeyType, typename ValueType>
-Opal::Expected<Opal::DynamicArray<Opal::Pair<KeyType, ValueType>>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::ToArray() const
+Opal::Expected<Opal::DynamicArray<Opal::Pair<KeyType, ValueType>>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::ToArray(
+    AllocatorBase* allocator) const
 {
-    DynamicArray<pair_type> result;
+    DynamicArray<pair_type> result(allocator);
     OPAL_TRY(result.Reserve(m_size));
     for (const auto& pair : *this)
     {
-        OPAL_TRY_LET(pair_type copy, Opal::Clone(pair, m_allocator));
+        OPAL_TRY_LET(pair_type copy, Opal::Clone(pair, &result.GetAllocator()));
         OPAL_TRY(result.PushBack(Move(copy)));
     }
     return result;
 }
 
 template <typename KeyType, typename ValueType>
-Opal::Expected<Opal::DynamicArray<KeyType>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::ToArrayOfKeys() const
+Opal::Expected<Opal::DynamicArray<KeyType>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::ToArrayOfKeys(
+    AllocatorBase* allocator) const
 {
-    DynamicArray<key_type> result;
+    DynamicArray<key_type> result(allocator);
     OPAL_TRY(result.Reserve(m_size));
     for (const auto& pair : *this)
     {
-        OPAL_TRY_LET(key_type copy, Opal::Clone(pair.key, m_allocator));
+        OPAL_TRY_LET(key_type copy, Opal::Clone(pair.key, &result.GetAllocator()));
         OPAL_TRY(result.PushBack(Move(copy)));
     }
     return result;
 }
 
 template <typename KeyType, typename ValueType>
-Opal::Expected<Opal::DynamicArray<ValueType>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::ToArrayOfValues() const
+Opal::Expected<Opal::DynamicArray<ValueType>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::ToArrayOfValues(
+    AllocatorBase* allocator) const
 {
-    DynamicArray<value_type> result;
+    DynamicArray<value_type> result(allocator);
     OPAL_TRY(result.Reserve(m_size));
     for (const auto& pair : *this)
     {
-        OPAL_TRY_LET(value_type copy, Opal::Clone(pair.value, m_allocator));
+        OPAL_TRY_LET(value_type copy, Opal::Clone(pair.value, &result.GetAllocator()));
         OPAL_TRY(result.PushBack(Move(copy)));
     }
     return result;

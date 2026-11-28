@@ -2,7 +2,8 @@
 
 Header: `opal/allocator.h`
 
-Opal uses a pluggable allocator architecture where every container accepts an optional `AllocatorBase*`. Two thread-local allocator stacks (default and scratch) provide implicit allocator propagation via RAII guards.
+Opal uses a pluggable allocator architecture where every container, and every function that returns memory, accepts an optional
+`AllocatorBase*`. Null means the default allocator, which is one setting for the whole process.
 
 ## AllocatorBase
 
@@ -103,84 +104,35 @@ until the allocator is destroyed rather than handed back as soon as it is free, 
 blocks. When a thread exits, its cache passes to the next thread that starts allocating. Every block must be freed before the
 allocator is destroyed, and no thread may use it during destruction. A thread that used an allocator may outlive it.
 
-## Allocator Stacks
+## The Default Allocator
 
-Two thread-local stacks manage the "current" allocator context. Each thread has its own independent stack, so Push/Pop/Get are thread-safe without synchronization:
+Wherever an allocator can be given and null is, the default allocator is used. There is one for the whole process, the same on
+every thread, and it starts as a `MallocAllocator`.
 
-| Stack     | Getter                    | Type               | For                              |
-|-----------|---------------------------|--------------------|----------------------------------|
-| Default   | `GetDefaultAllocator()`   | `AllocatorBase*`   | Long-lived data                  |
-| Scratch   | `GetScratchAllocator()`   | `LinearAllocator*` | Short-lived / per-frame data     |
-
-Note that the scratch stack is typed to `LinearAllocator*`, not `AllocatorBase*`, since scratch allocators need `Mark()`/`Reset()` support.
-
-### Free Functions
-
-| Function                                      | Description                                                      |
-|-----------------------------------------------|------------------------------------------------------------------|
-| `PushDefaultAllocator(AllocatorBase*)`         | Push allocator onto default stack. `nullptr` re-pushes root.     |
-| `PopDefaultAllocator()`                        | Pop top of default stack. Will not pop the root.                 |
-| `GetDefaultAllocator()`                        | Return top of default stack. Never nullptr.                      |
-| `PushScratchAllocator(LinearAllocator*)`       | Push allocator onto scratch stack. `nullptr` re-pushes root.     |
-| `PopScratchAllocator()`                        | Pop top of scratch stack. Will not pop the root.                 |
-| `GetScratchAllocator()`                        | Return top of scratch stack. One must have been pushed.          |
-| `ResetScratchAllocator()`                      | Call `Reset()` on the current scratch allocator. Same contract.  |
-
-### Explicit Initialization
-
-Default allocator stack will implicitly be populated by MallocAllocator. Scratch allocator will not be initialized by default and it is user's responsibility to set it up.
+| Function                                 | Description                                                                          |
+|------------------------------------------|--------------------------------------------------------------------------------------|
+| `GetDefaultAllocator()`                  | The default allocator. Never null.                                                   |
+| `SetDefaultAllocator(AllocatorBase*)`    | Make an allocator the default and return the one before it. Null goes back to the one the process started with. |
 
 ```cpp
-// This will implicitly initalize MallocAllocator so user doesn't have to do anything.
-AllocatorBase* allocator = GetDefaultAllocator();
-
-// This will trigger assert in debug builds and undefined behavior in optimized builds.
-LinearAllocator* scratch_allocator = GetScratchAllocator(); 
-
-// Initialize the scratch allocator stack
-Opal::LinearAllocator scratch("Scratch", {.bytes_to_reserve = OPAL_GB(4),
-                                           .bytes_to_initially_alloc = OPAL_MB(1),
-                                           .commit_step_size = OPAL_MB(2)});
-Opal::PushScratchAllocator(&scratch);
+Opal::SmallBlockAllocator heap;
+Opal::SetDefaultAllocator(&heap);                // every thread now allocates from heap by default
+Opal::DynamicArray<int> numbers;                 // on heap
+Opal::DynamicArray<int> frame_data(&frame_arena);// on frame_arena, named at the call
 ```
 
-The bottom (root) element can never be popped. The maximum stack depth is 32.
+The default is used from every thread, so it has to be thread safe: setting one that is not is a contract violation. Set it at
+start-up, before other threads run, and keep it alive for as long as anything may use it. What was allocated before a change
+keeps the allocator it came from.
 
-### RAII Guards
-
-**`PushDefault`** - Pushes an allocator onto the default stack on construction, pops on destruction.
-
-**`PushScratch`** - Pushes a `LinearAllocator*` onto the scratch stack on construction, pops on destruction.
-
-**`ScratchAsDefault`** - Pushes the current scratch allocator onto the default stack and saves a `Mark()`. On destruction, resets the scratch allocator to the saved mark (if `should_reset_on_destroy` is `true`, which is the default) and pops the default stack.
+There is no stack of defaults and no scratch allocator behind the scenes. Short-lived or per-frame data goes on an allocator the
+code names, usually a `LinearAllocator` that is reset with `Mark()` and `Reset()`:
 
 ```cpp
-// Temporarily switch the default allocator
-{
-    Opal::PushDefault pd(&my_allocator);
-    // All containers created here without an explicit allocator use my_allocator
-    Opal::DynamicArray<int> arr;  // uses my_allocator
-}
-// Original default restored
-
-// Use scratch as default (with automatic mark/reset)
-{
-    Opal::ScratchAsDefault sd;
-    // All containers created here use the scratch allocator
-    // On scope exit, scratch is reset to the mark saved at construction
-}
-
-// Use scratch as default without automatic reset
-{
-    Opal::ScratchAsDefault sd(false);
-    // Scratch allocations persist after scope exit
-}
-
-// Override the scratch allocator
-{
-    Opal::PushScratch ps(&my_linear_allocator);
-    // GetScratchAllocator() now returns my_linear_allocator
-}
+const Opal::u64 mark = frame_arena.Mark();
+Opal::StringUtf8 label = Opal::Format(&frame_arena, "Frame {}", frame_index).GetValue();
+// ...
+frame_arena.Reset(mark);
 ```
 
 ## Container Integration
@@ -188,21 +140,25 @@ The bottom (root) element can never be popped. The maximum stack depth is 32.
 Every container (`DynamicArray`, `String`, `HashMap`, etc.) stores an `AllocatorBase*` member:
 
 ```cpp
-// Explicit allocator
+// Explicit allocator. The constructor is explicit, so an allocator never turns into a container by itself.
 DynamicArray<int> arr(&my_allocator);
 
-// Implicit - uses GetDefaultAllocator()
+// The default allocator
 DynamicArray<int> arr;
 
 // Change allocator at runtime (copies data to new allocator's memory)
 arr.SetAllocator(&other_allocator);
 ```
 
-**Clone** copies onto the source's allocator unless it is given another:
+**Clone** copies onto the allocator it is given, and null means the default, as everywhere else:
 ```cpp
-auto copy = original.Clone();            // copy uses the allocator of original
-auto copy = original.Clone(&my_alloc);   // copy uses my_alloc
+auto copy = original.Clone();                            // copy uses the default allocator
+auto copy = original.Clone(&my_alloc);                   // copy uses my_alloc
+auto copy = original.Clone(&original.GetAllocator());    // copy uses the allocator of original
 ```
+
+A container copies elements it is given - `PushBack` of a copy, `Resize` and `Assign` with a value, `Append` - onto its own
+allocator.
 
 **Move constructors** transfer the source's allocator (zero-copy ownership transfer).
 
@@ -226,7 +182,8 @@ A `nullptr` allocator passed to `New` is a contract violation. `New` returns `nu
 
 ### What works well
 
-**1. Implicit propagation via stacks.** The `PushDefault` RAII pattern avoids threading an allocator pointer through every call. A subsystem can set up its allocator once at the top of a scope and all containers created inside inherit it automatically. This is particularly good for game engine / real-time patterns where you want per-frame or per-system arenas.
+**1. One default, named allocators everywhere else.** A process sets its default once. Code that wants another allocator - a
+per-frame or per-system arena - names it at the call, so a line of code shows where its memory comes from.
 
 **2. Non-null guarantee.** Every container's `m_allocator` is guaranteed non-null after construction. The fallback to `GetDefaultAllocator()` eliminates null-checks in the hot path (Alloc/Free).
 
@@ -239,9 +196,7 @@ u64 mark = arena.Mark();
 arena.Reset(mark);
 ```
 
-**5. Explicit initialization.** The user creates and owns the allocators, and the first `PushDefaultAllocator` / `PushScratchAllocator` call initializes the system. This avoids hidden global state and makes allocator lifetimes clear.
-
-**6. ScratchAsDefault auto-reset.** The mark/reset built into `ScratchAsDefault` makes scratch-as-temporary-default a one-liner with correct cleanup.
+**5. Explicit ownership.** The user creates and owns the allocators, and sets the default once. Allocator lifetimes are clear.
 
 ### Areas for improvement
 

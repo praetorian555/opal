@@ -212,7 +212,7 @@ TEST_CASE("Construction with POD data", "[Array]")
         REQUIRE(int_arr.GetCapacity() == 0);
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetData() == nullptr);
-        REQUIRE(int_arr.GetAllocator() == Opal::GetDefaultAllocator());
+        REQUIRE(&int_arr.GetAllocator() == Opal::GetDefaultAllocator());
     }
     SECTION("Default constructor with allocator")
     {
@@ -221,7 +221,7 @@ TEST_CASE("Construction with POD data", "[Array]")
         REQUIRE(int_arr.GetCapacity() == 0);
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetData() == nullptr);
-        REQUIRE(int_arr.GetAllocator() == &allocator);
+        REQUIRE(&int_arr.GetAllocator() == &allocator);
     }
     SECTION("Size constructor")
     {
@@ -234,7 +234,7 @@ TEST_CASE("Construction with POD data", "[Array]")
         REQUIRE(int_arr.GetData()[2] == 0);
         REQUIRE(int_arr.GetData()[3] == 0);
         REQUIRE(int_arr.GetData()[4] == 0);
-        REQUIRE(int_arr.GetAllocator() == Opal::GetDefaultAllocator());
+        REQUIRE(&int_arr.GetAllocator() == Opal::GetDefaultAllocator());
     }
     SECTION("Size constructor with allocator")
     {
@@ -248,7 +248,7 @@ TEST_CASE("Construction with POD data", "[Array]")
         REQUIRE(int_arr.GetData()[2] == 0);
         REQUIRE(int_arr.GetData()[3] == 0);
         REQUIRE(int_arr.GetData()[4] == 0);
-        REQUIRE(int_arr.GetAllocator() == &allocator);
+        REQUIRE(&int_arr.GetAllocator() == &allocator);
     }
     SECTION("Size and default value constructor")
     {
@@ -259,7 +259,7 @@ TEST_CASE("Construction with POD data", "[Array]")
         REQUIRE(int_arr.GetData()[0] == 42);
         REQUIRE(int_arr.GetData()[1] == 42);
         REQUIRE(int_arr.GetData()[2] == 42);
-        REQUIRE(int_arr.GetAllocator() == Opal::GetDefaultAllocator());
+        REQUIRE(&int_arr.GetAllocator() == Opal::GetDefaultAllocator());
     }
     SECTION("Size and default value constructor with allocator")
     {
@@ -271,7 +271,7 @@ TEST_CASE("Construction with POD data", "[Array]")
         REQUIRE(int_arr.GetData()[0] == 42);
         REQUIRE(int_arr.GetData()[1] == 42);
         REQUIRE(int_arr.GetData()[2] == 42);
-        REQUIRE(int_arr.GetAllocator() == &allocator);
+        REQUIRE(&int_arr.GetAllocator() == &allocator);
     }
     SECTION("Pointer and size")
     {
@@ -283,7 +283,7 @@ TEST_CASE("Construction with POD data", "[Array]")
         REQUIRE(int_arr.GetData()[0] == 42);
         REQUIRE(int_arr.GetData()[1] == 43);
         REQUIRE(int_arr.GetData()[2] == 44);
-        REQUIRE(int_arr.GetAllocator() == Opal::GetDefaultAllocator());
+        REQUIRE(&int_arr.GetAllocator() == Opal::GetDefaultAllocator());
     }
     SECTION("Pointer, size and allocator constructor")
     {
@@ -296,7 +296,7 @@ TEST_CASE("Construction with POD data", "[Array]")
         REQUIRE(int_arr.GetData()[0] == 42);
         REQUIRE(int_arr.GetData()[1] == 43);
         REQUIRE(int_arr.GetData()[2] == 44);
-        REQUIRE(int_arr.GetAllocator() == &allocator);
+        REQUIRE(&int_arr.GetAllocator() == &allocator);
     }
     SECTION("Move constructor")
     {
@@ -312,7 +312,7 @@ TEST_CASE("Construction with POD data", "[Array]")
         REQUIRE(int_arr_copy.GetData()[0] == 42);
         REQUIRE(int_arr_copy.GetData()[1] == 42);
         REQUIRE(int_arr_copy.GetData()[2] == 42);
-        REQUIRE(int_arr_copy.GetAllocator() == &allocator);
+        REQUIRE(&int_arr_copy.GetAllocator() == &allocator);
     }
     SECTION("Initializer list")
     {
@@ -340,7 +340,7 @@ TEST_CASE("Construction with POD data", "[Array]")
         REQUIRE(int_arr.GetSize() == 1);
         REQUIRE(int_arr.GetData() != nullptr);
         REQUIRE(int_arr.GetData()[0] == 42);
-        REQUIRE(int_arr.GetAllocator() == &allocator);
+        REQUIRE(&int_arr.GetAllocator() == &allocator);
     }
     SECTION("Empty initializer list")
     {
@@ -1339,11 +1339,11 @@ TEST_CASE("Swap two arrays", "[Array]")
         REQUIRE(left.GetSize() == 2);
         REQUIRE(*left[0] == 2);
         REQUIRE(*left[1] == 3);
-        REQUIRE(left.GetAllocator() == GetDefaultAllocator());
+        REQUIRE(&left.GetAllocator() == GetDefaultAllocator());
         REQUIRE(right.GetSize() == 1);
         REQUIRE(*right[0] == 1);
         REQUIRE(right.GetCapacity() == 8);
-        REQUIRE(right.GetAllocator() == &allocator);
+        REQUIRE(&right.GetAllocator() == &allocator);
     }
     SECTION("Does not touch the elements themselves")
     {
@@ -1368,8 +1368,7 @@ TEST_CASE("Set allocator", "[Array]")
     SECTION("An array always has an allocator")
     {
         DynamicArray<i32> int_arr;
-        REQUIRE(int_arr.GetAllocator() != nullptr);
-        REQUIRE(int_arr.GetAllocator() == GetDefaultAllocator());
+        REQUIRE(&int_arr.GetAllocator() == GetDefaultAllocator());
     }
     SECTION("Moving to another allocator gives up the spare room")
     {
@@ -1380,7 +1379,7 @@ TEST_CASE("Set allocator", "[Array]")
         REQUIRE(int_arr.PushBack(2) == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 16);
         REQUIRE(int_arr.SetAllocator(&allocator) == ErrorCode::Success);
-        REQUIRE(int_arr.GetAllocator() == &allocator);
+        REQUIRE(&int_arr.GetAllocator() == &allocator);
         REQUIRE(int_arr.GetCapacity() == 2);
         REQUIRE(int_arr.GetSize() == 2);
         REQUIRE(*int_arr[0] == 1);
@@ -1392,7 +1391,7 @@ TEST_CASE("Set allocator", "[Array]")
         DynamicArray<i32> int_arr(&allocator);
         REQUIRE(int_arr.PushBack(1) == ErrorCode::Success);
         REQUIRE(int_arr.SetAllocator(nullptr) == ErrorCode::Success);
-        REQUIRE(int_arr.GetAllocator() == GetDefaultAllocator());
+        REQUIRE(&int_arr.GetAllocator() == GetDefaultAllocator());
         REQUIRE(int_arr.GetSize() == 1);
         REQUIRE(*int_arr[0] == 1);
     }
@@ -1414,7 +1413,7 @@ TEST_CASE("Set allocator", "[Array]")
         BudgetedAllocator allocator(0);
         DynamicArray<i32> int_arr;
         REQUIRE_NOTHROW(int_arr.SetAllocator(&allocator));
-        REQUIRE(int_arr.GetAllocator() == &allocator);
+        REQUIRE(&int_arr.GetAllocator() == &allocator);
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetCapacity() == 0);
     }
@@ -1586,7 +1585,7 @@ TEST_CASE("Moving to a new buffer destroys the elements it moved from", "[Array]
             REQUIRE(g_live_count == 2);
             REQUIRE(arr.SetAllocator(&allocator) == ErrorCode::Success);
             REQUIRE(g_live_count == 2);
-            REQUIRE(arr.GetAllocator() == &allocator);
+            REQUIRE(&arr.GetAllocator() == &allocator);
             REQUIRE(arr[0]->value == 1);
             REQUIRE(arr[1]->value == 2);
         }
@@ -3594,7 +3593,7 @@ TEST_CASE("Clone", "[Array]")
         DynamicArray<i32> src;
         DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
         REQUIRE(clone.GetSize() == 0);
-        REQUIRE(clone.GetAllocator() == src.GetAllocator());
+        REQUIRE(&clone.GetAllocator() == &src.GetAllocator());
     }
     SECTION("Clone POD array with nullptr allocator")
     {
@@ -3605,7 +3604,7 @@ TEST_CASE("Clone", "[Array]")
         REQUIRE(*clone[1] == 2);
         REQUIRE(*clone[2] == 3);
         REQUIRE(clone.GetCapacity() == src.GetCapacity());
-        REQUIRE(clone.GetAllocator() == src.GetAllocator());
+        REQUIRE(&clone.GetAllocator() == &src.GetAllocator());
         REQUIRE(clone.GetData() != src.GetData());
     }
     SECTION("Clone POD array with different allocator")
@@ -3618,8 +3617,8 @@ TEST_CASE("Clone", "[Array]")
         REQUIRE(*clone[1] == 20);
         REQUIRE(*clone[2] == 30);
         REQUIRE(clone.GetCapacity() == src.GetCapacity());
-        REQUIRE(clone.GetAllocator() == &allocator);
-        REQUIRE(clone.GetAllocator() != src.GetAllocator());
+        REQUIRE(&clone.GetAllocator() == &allocator);
+        REQUIRE(&clone.GetAllocator() != &src.GetAllocator());
     }
     SECTION("Clone non-POD array with nullptr allocator")
     {
@@ -3631,7 +3630,7 @@ TEST_CASE("Clone", "[Array]")
         REQUIRE(*clone[0]->ptr == 1);
         REQUIRE(*clone[1]->ptr == 2);
         REQUIRE(clone.GetCapacity() == src.GetCapacity());
-        REQUIRE(clone.GetAllocator() == src.GetAllocator());
+        REQUIRE(&clone.GetAllocator() == &src.GetAllocator());
         REQUIRE(clone.GetData() != src.GetData());
     }
     SECTION("Clone non-POD array with different allocator")
@@ -3644,7 +3643,7 @@ TEST_CASE("Clone", "[Array]")
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(*clone[0]->ptr == 3);
         REQUIRE(*clone[1]->ptr == 4);
-        REQUIRE(clone.GetAllocator() == &allocator);
+        REQUIRE(&clone.GetAllocator() == &allocator);
     }
     SECTION("The clone takes its memory from the allocator it was given")
     {
@@ -3860,14 +3859,14 @@ TEST_CASE("Clone a dynamic array on a budgeted allocator", "[DynamicArray]")
 
 TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicArray]")
 {
-    // Longer than a string stores inline, so every copy of it takes memory from the allocator the value is on.
+    // Longer than a string stores inline, so every copy of it takes memory, from the allocator of the array it is copied into.
     const char8* long_text = "a text too long to be stored inline in a string";
+    const StringUtf8 value = StringUtf8::Create(long_text).GetValue();
 
     SECTION("Resize within the room it has removes the copies made before the one that failed")
     {
         BudgetedAllocator budget(3);
-        const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
-        DynamicArray<StringUtf8> array;
+        DynamicArray<StringUtf8> array(&budget);
         REQUIRE(array.PushBack(StringUtf8("old")) == ErrorCode::Success);
         REQUIRE(array.Reserve(8) == ErrorCode::Success);
         REQUIRE(array.Resize(5, value) == ErrorCode::OutOfMemory);
@@ -3877,62 +3876,59 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     SECTION("Resize that has to grow")
     {
         BudgetedAllocator budget(2);
-        const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
-        DynamicArray<StringUtf8> array;
+        DynamicArray<StringUtf8> array(&budget);
         REQUIRE(array.Resize(4, value) == ErrorCode::OutOfMemory);
         REQUIRE(array.IsEmpty());
     }
     SECTION("Resize can go on once there is memory again")
     {
         BudgetedAllocator budget(2);
-        const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
-        DynamicArray<StringUtf8> array;
+        DynamicArray<StringUtf8> array(&budget);
         REQUIRE(array.Resize(3, value) == ErrorCode::OutOfMemory);
         budget.allowed = 8;
         REQUIRE(array.Resize(3, value) == ErrorCode::Success);
         REQUIRE(array.GetSize() == 3);
         REQUIRE(*array[2] == long_text);
+        REQUIRE(&array[2]->GetAllocator() == &budget);
     }
     SECTION("Assign with a count and a value")
     {
         BudgetedAllocator budget(2);
-        const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
-        DynamicArray<StringUtf8> array;
+        DynamicArray<StringUtf8> array(&budget);
         REQUIRE(array.PushBack(StringUtf8("old")) == ErrorCode::Success);
         REQUIRE(array.Assign(3, value) == ErrorCode::OutOfMemory);
         REQUIRE(array.IsEmpty());
     }
     SECTION("Assign with a list")
     {
-        BudgetedAllocator budget(3);
-        DynamicArray<StringUtf8> array;
-        REQUIRE(array.Assign({StringUtf8::Create(long_text, &budget).GetValue(), StringUtf8::Create(long_text, &budget).GetValue()}) ==
+        BudgetedAllocator budget(2);
+        DynamicArray<StringUtf8> array(&budget);
+        REQUIRE(array.Assign({StringUtf8::Create(long_text).GetValue(), StringUtf8::Create(long_text).GetValue()}) ==
                 ErrorCode::OutOfMemory);
         REQUIRE(array.IsEmpty());
     }
     SECTION("Create with a count and a value")
     {
         BudgetedAllocator budget(2);
-        const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
-        Expected<DynamicArray<StringUtf8>, ErrorCode> array = DynamicArray<StringUtf8>::Create(3, value);
+        Expected<DynamicArray<StringUtf8>, ErrorCode> array = DynamicArray<StringUtf8>::Create(3, value, &budget);
         REQUIRE_FALSE(array.HasValue());
         REQUIRE(array.GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Create with a list")
     {
-        BudgetedAllocator budget(3);
-        Expected<DynamicArray<StringUtf8>, ErrorCode> array = DynamicArray<StringUtf8>::Create(
-            {StringUtf8::Create(long_text, &budget).GetValue(), StringUtf8::Create(long_text, &budget).GetValue()});
+        BudgetedAllocator budget(2);
+        Expected<DynamicArray<StringUtf8>, ErrorCode> array =
+            DynamicArray<StringUtf8>::Create({StringUtf8::Create(long_text).GetValue(), StringUtf8::Create(long_text).GetValue()}, &budget);
         REQUIRE_FALSE(array.HasValue());
         REQUIRE(array.GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Append of another array")
     {
-        BudgetedAllocator budget(3);
+        BudgetedAllocator budget(2);
         DynamicArray<StringUtf8> source;
-        REQUIRE(source.PushBack(StringUtf8::Create(long_text, &budget).GetValue()) == ErrorCode::Success);
-        REQUIRE(source.PushBack(StringUtf8::Create(long_text, &budget).GetValue()) == ErrorCode::Success);
-        DynamicArray<StringUtf8> array;
+        REQUIRE(source.PushBack(StringUtf8::Create(long_text).GetValue()) == ErrorCode::Success);
+        REQUIRE(source.PushBack(StringUtf8::Create(long_text).GetValue()) == ErrorCode::Success);
+        DynamicArray<StringUtf8> array(&budget);
         REQUIRE(array.Append(source) == ErrorCode::OutOfMemory);
         REQUIRE(array.IsEmpty());
         REQUIRE(source.GetSize() == 2);

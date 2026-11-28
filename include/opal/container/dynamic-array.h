@@ -208,11 +208,14 @@ public:
     static_assert(!k_is_reference_value<value_type>, "Value type must not be a reference");
     static_assert(!k_is_const_value<value_type>, "Value type must not be const");
 
+    /** Creates an empty array on the default allocator. Does not allocate, so it cannot fail. */
+    DynamicArray() noexcept : DynamicArray(nullptr) {}
+
     /**
-     * Default constructor.
+     * Creates an empty array. Does not allocate, so it cannot fail.
      * @param allocator Allocator to be used for memory allocation. If nullptr, the default allocator will be used.
      */
-    DynamicArray(allocator_type* allocator = nullptr) noexcept;
+    explicit DynamicArray(allocator_type* allocator) noexcept;
 
     /**
      * The array does not copy. Use @ref Clone for a deep copy, or move it.
@@ -245,8 +248,7 @@ public:
     /**
      * Create a deep copy of this array, with the same capacity and elements. Elements are copied with Opal::Clone, so an
      * element that fails to copy is reported too.
-     * @param allocator Allocator to be used for the cloned array and its cloned elements. If nullptr, the source array's allocator
-     * will be used.
+     * @param allocator Allocator to be used for the cloned array and its cloned elements. If nullptr, the default allocator is used.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
     [[nodiscard]] Expected<DynamicArray, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
@@ -343,11 +345,8 @@ public:
      */
     [[nodiscard]] size_type GetSize() const;
 
-    /**
-     * Get the allocator the array takes its memory from. Never null.
-     * @return The allocator in use.
-     */
-    allocator_type* GetAllocator() const { return m_allocator; }
+    /** @return The allocator the array takes its memory from. An array always has one. */
+    [[nodiscard]] allocator_type& GetAllocator() const { return *m_allocator; }
 
     /**
      * Move the elements to memory from `allocator` and use it from then on. Does nothing when the
@@ -746,7 +745,7 @@ Opal::ErrorCode CLASS_HEADER::Construct(size_type count, const T& default_value)
     m_size = 0;
     while (m_size < count)
     {
-        OPAL_TRY(CloneAt(&m_data[m_size], default_value));
+        OPAL_TRY(CloneAt(&m_data[m_size], default_value, m_allocator));
         m_size++;
     }
     return ErrorCode::Success;
@@ -804,7 +803,7 @@ Opal::ErrorCode CLASS_HEADER::Construct(std::initializer_list<T> init_list)
         m_size = 0;
         while (m_size < count)
         {
-            OPAL_TRY(CloneAt(&m_data[m_size], *(init_list.begin() + m_size)));
+            OPAL_TRY(CloneAt(&m_data[m_size], *(init_list.begin() + m_size), m_allocator));
             m_size++;
         }
     }
@@ -859,7 +858,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(std::initiali
 template <typename T>
 Opal::Expected<Opal::DynamicArray<T>, Opal::ErrorCode> Opal::DynamicArray<T>::Clone(AllocatorBase* allocator) const
 {
-    allocator = allocator == nullptr ? m_allocator : allocator;
+    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
     DynamicArray clone(allocator);
     OPAL_TRY(clone.Reserve(m_capacity));
     for (size_type i = 0; i < m_size; ++i)
@@ -977,7 +976,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(size_type count, const T& value)
     {
         // `value` is one of the elements about to be destroyed. Re-enter with a copy of it that
         // lives on the stack, which the check above then passes over.
-        OPAL_TRY_LET(const T value_copy, Opal::Clone(value));
+        OPAL_TRY_LET(const T value_copy, Opal::Clone(value, m_allocator));
         return Assign(count, value_copy);
     }
     if constexpr (!IsPOD<T>)
@@ -1006,7 +1005,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(size_type count, const T& value)
     auto clear_on_failure = MakeScopeGuard([this] { Clear(); });
     for (size_type i = 0; i < count; i++)
     {
-        OPAL_TRY(CloneAt(&m_data[i], value));
+        OPAL_TRY(CloneAt(&m_data[i], value, m_allocator));
         m_size++;
     }
     clear_on_failure.Dismiss();
@@ -1113,7 +1112,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(std::initializer_list<T> init_list)
     auto clear_on_failure = MakeScopeGuard([this] { Clear(); });
     for (size_type i = 0; i < count; i++)
     {
-        OPAL_TRY(CloneAt(&m_data[i], *(init_list.begin() + i)));
+        OPAL_TRY(CloneAt(&m_data[i], *(init_list.begin() + i), m_allocator));
         m_size++;
     }
     clear_on_failure.Dismiss();
@@ -1249,7 +1248,7 @@ Opal::ErrorCode CLASS_HEADER::Resize(DynamicArray::size_type new_size, const T& 
         {
             // Growing frees the storage `default_value` lives in. Re-enter with a copy of it that
             // lives on the stack, which the check then passes over.
-            OPAL_TRY_LET(const T value_copy, Opal::Clone(default_value));
+            OPAL_TRY_LET(const T value_copy, Opal::Clone(default_value, m_allocator));
             return Resize(new_size, value_copy);
         }
         OPAL_TRY(Reserve(new_size));
@@ -1265,7 +1264,7 @@ Opal::ErrorCode CLASS_HEADER::Resize(DynamicArray::size_type new_size, const T& 
         });
     while (m_size < new_size)
     {
-        OPAL_TRY(CloneAt(&m_data[m_size], default_value));
+        OPAL_TRY(CloneAt(&m_data[m_size], default_value, m_allocator));
         m_size++;
     }
     remove_added.Dismiss();
@@ -1362,7 +1361,7 @@ Opal::ErrorCode CLASS_HEADER::Append(const ContainerClass& container)
         });
     for (const auto& element : container)
     {
-        OPAL_TRY_LET(auto copy, Opal::Clone(element));
+        OPAL_TRY_LET(auto copy, Opal::Clone(element, m_allocator));
         OPAL_TRY(PushBack(Move(copy)));
     }
     remove_appended.Dismiss();

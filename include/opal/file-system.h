@@ -16,7 +16,7 @@ namespace Opal
  * @brief Creates a file.
  * @param path Path to file to create.
  * @param fail_if_already_exists If false, a path that is already taken is reported as success. Default value is false.
- * @note Might use current scratch allocator on some platforms.
+ * @note Might take memory from the default allocator on some platforms, for a copy of the path.
  * @return ErrorCode::Success, ErrorCode::PathNotFound when the parent directory does not exist,
  *         ErrorCode::AlreadyExists when something is already on the path and fail_if_already_exists is set, or
  *         ErrorCode::OSFailure for any other failure.
@@ -26,7 +26,7 @@ namespace Opal
 /**
  * @brief Deletes a file.
  * @param path Path to the file to delete.
- * @note Might use current scratch allocator on some platforms.
+ * @note Might take memory from the default allocator on some platforms, for a copy of the path.
  * @return ErrorCode::Success, ErrorCode::PathNotFound when the path does not exist, or ErrorCode::OSFailure for any
  *         other failure.
  */
@@ -36,7 +36,7 @@ namespace Opal
  * @brief Creates a directory at a specified path.
  * @param path Path on which to create a directory.
  * @param fail_if_already_exists If false, a path that is already taken is reported as success. Default value is false.
- * @note Might use current scratch allocator on some platforms.
+ * @note Might take memory from the default allocator on some platforms, for a copy of the path.
  * @return ErrorCode::Success, ErrorCode::PathNotFound when the parent directory does not exist,
  *         ErrorCode::AlreadyExists when something is already on the path and fail_if_already_exists is set, or
  *         ErrorCode::OSFailure for any other failure.
@@ -46,7 +46,7 @@ namespace Opal
 /**
  * @brief Deletes a directory.
  * @param path Path to the directory.
- * @note Might use current scratch allocator on some platforms.
+ * @note Might take memory from the default allocator on some platforms, for a copy of the path.
  * @return ErrorCode::Success, ErrorCode::PathNotFound when the path does not exist, ErrorCode::NotEmpty when the
  *         directory still has contents, or ErrorCode::OSFailure for any other failure.
  */
@@ -55,7 +55,7 @@ namespace Opal
 /**
  * @brief Creates a directory and every missing directory above it.
  * @param path Path of the directory to create.
- * @note Might use current scratch allocator on some platforms.
+ * @note Might take memory from the default allocator on some platforms, for a copy of the path.
  * @return ErrorCode::Success, also when the directory already exists, ErrorCode::AlreadyExists when a file is on the path,
  *         ErrorCode::PathNotFound when a directory above it cannot be created, ErrorCode::OutOfMemory, or
  *         ErrorCode::OSFailure for any other failure.
@@ -67,7 +67,7 @@ namespace Opal
  * one, never a partial file, when both paths are on the same volume.
  * @param from Path of the file to rename.
  * @param to New path of the file.
- * @note Might use current scratch allocator on some platforms.
+ * @note Might take memory from the default allocator on some platforms, for a copy of the path.
  * @return ErrorCode::Success, ErrorCode::PathNotFound when the source or the destination's directory does not exist, or
  *         ErrorCode::OSFailure for any other failure, including a destination another process holds open without allowing
  *         deletion (Windows).
@@ -77,7 +77,7 @@ namespace Opal
 /**
  * @brief Check if the path exists.
  * @param path Path to check.
- * @note Might use current scratch allocator on some platforms.
+ * @note Might take memory from the default allocator on some platforms, for a copy of the path.
  * @return True if the path exists, otherwise false, including the errors.
  */
 bool Exists(StringViewUtf8 path);
@@ -85,7 +85,7 @@ bool Exists(StringViewUtf8 path);
 /**
  * @brief Check if specified path is a directory.
  * @param path Path to check.
- * @note Might use current scratch allocator on some platforms.
+ * @note Might take memory from the default allocator on some platforms, for a copy of the path.
  * @return Returns true if path is a directory, false if path does not exist or its not a directory.
  */
 bool IsDirectory(StringViewUtf8 path);
@@ -93,7 +93,7 @@ bool IsDirectory(StringViewUtf8 path);
 /**
  * @brief Check if specified path is a file.
  * @param path Path to check.
- * @note Might use current scratch allocator on some platforms.
+ * @note Might take memory from the default allocator on some platforms, for a copy of the path.
  * @return Returns true if path is a file, false if path does not exist or it's not a directory.
  */
 bool IsFile(StringViewUtf8 path);
@@ -134,30 +134,32 @@ struct DirectoryEntry
  * @brief Collect paths to directories or files that are inside the specified directory.
  * @param path Path to the directory.
  * @param desc Descriptor used to configure the search.
- * @note Will use current default allocator for allocation of the output entries.
- * @note Will use current scratch allocator for internal allocations.
+ * @param allocator Allocator for the result and the paths in it. If nullptr, the default allocator is used.
  * @return Array of DirectoryEntry objects, ErrorCode::PathNotFound when the path does not exist,
  *         ErrorCode::NotDirectory when the path is not a directory, ErrorCode::OutOfMemory when the result could not
  *         be grown, or ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] Expected<DynamicArray<DirectoryEntry>, ErrorCode> CollectDirectoryContents(
-    StringUtf8 path, const DirectoryContentsDesc& desc = {});
+[[nodiscard]] Expected<DynamicArray<DirectoryEntry>, ErrorCode> CollectDirectoryContents(StringUtf8 path,
+                                                                                         const DirectoryContentsDesc& desc = {},
+                                                                                         AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Read the entire contents of a file as a UTF-8 string.
  * @param path Path to the file to read.
+ * @param allocator Allocator for the result. If nullptr, the default allocator is used.
  * @return String containing the file contents, ErrorCode::PathNotFound when the file does not exist, or
  *         ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] Expected<StringUtf8, ErrorCode> ReadFileAsString(StringViewUtf8 path);
+[[nodiscard]] Expected<StringUtf8, ErrorCode> ReadFileAsString(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Read the entire contents of a file as a byte array.
  * @param path Path to the file to read.
+ * @param allocator Allocator for the result. If nullptr, the default allocator is used.
  * @return Array of bytes containing the file contents, ErrorCode::PathNotFound when the file does not exist, or
  *         ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] Expected<DynamicArray<u8>, ErrorCode> ReadFileAsBytes(StringViewUtf8 path);
+[[nodiscard]] Expected<DynamicArray<u8>, ErrorCode> ReadFileAsBytes(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Write a string to a file, replacing any existing content. Creates the file if it does not exist.

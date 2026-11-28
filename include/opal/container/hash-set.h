@@ -144,11 +144,14 @@ public:
     /** Smallest number of keys a set makes room for. */
     constexpr static u64 k_default_capacity = Impl::k_default_capacity;
 
+    /** Creates an empty set on the default allocator, with no room reserved. Does not allocate, so it cannot fail. */
+    HashSet() noexcept : HashSet(nullptr) {}
+
     /**
      * Creates an empty set with no room reserved. Does not allocate, so it cannot fail. The first insertion makes room.
      * @param allocator Allocator to use, or nullptr to use the default one.
      */
-    HashSet(AllocatorBase* allocator = nullptr) noexcept;
+    explicit HashSet(AllocatorBase* allocator) noexcept;
 
     /**
      * Build an empty set able to hold at least `capacity` keys before it has to grow.
@@ -176,7 +179,7 @@ public:
     /**
      * Creates a set holding a copy of every key in this one. Keys are copied with Opal::Clone, so one that fails to copy is reported
      * too.
-     * @param allocator Allocator the copy should use, or nullptr to use the same one as this set. Copied keys are given the same allocator.
+     * @param allocator Allocator the copy should use, or nullptr to use the default allocator. Copied keys are given the same allocator.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
     [[nodiscard]] Expected<HashSet, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
@@ -262,11 +265,15 @@ public:
     /** Removes every key. Keeps the room the set has already made. */
     void Clear();
 
+    /** @return The allocator the set takes its memory from. A set always has one. */
+    [[nodiscard]] AllocatorBase& GetAllocator() const { return *m_allocator; }
+
     /**
      * Copies every key into an array. The order is unspecified.
+     * @param allocator Allocator for the array and the copies in it. If nullptr, the default allocator is used.
      * @return Array holding a copy of every key, or ErrorCode::OutOfMemory when the array or a copy could not be allocated.
      */
-    [[nodiscard]] Expected<DynamicArray<key_type>, ErrorCode> ToArray() const;
+    [[nodiscard]] Expected<DynamicArray<key_type>, ErrorCode> ToArray(AllocatorBase* allocator = nullptr) const;
 
     iterator begin() { return FindFirstIterator(); }
     const_iterator begin() const { return FindFirstIterator(); }
@@ -488,7 +495,7 @@ template <typename KeyType>
 Opal::Expected<Opal::HashSet<KeyType>, Opal::ErrorCode> Opal::HashSet<KeyType>::Clone(AllocatorBase* allocator) const
 {
     using Result = Expected<HashSet, ErrorCode>;
-    allocator = allocator == nullptr ? m_allocator : allocator;
+    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
     HashSet clone(allocator);
     if (m_control_bytes == nullptr)
     {
@@ -865,13 +872,13 @@ const typename Opal::HashSet<KeyType>::key_type& Opal::HashSet<KeyType>::GetKey(
 }
 
 template <typename KeyType>
-Opal::Expected<Opal::DynamicArray<KeyType>, Opal::ErrorCode> Opal::HashSet<KeyType>::ToArray() const
+Opal::Expected<Opal::DynamicArray<KeyType>, Opal::ErrorCode> Opal::HashSet<KeyType>::ToArray(AllocatorBase* allocator) const
 {
-    DynamicArray<key_type> result;
+    DynamicArray<key_type> result(allocator);
     OPAL_TRY(result.Reserve(m_size));
     for (const key_type& key : *this)
     {
-        OPAL_TRY_LET(key_type copy, Opal::Clone(key, m_allocator));
+        OPAL_TRY_LET(key_type copy, Opal::Clone(key, &result.GetAllocator()));
         OPAL_TRY(result.PushBack(Move(copy)));
     }
     return result;

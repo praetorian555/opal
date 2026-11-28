@@ -63,7 +63,8 @@ Opal::JoinThread(t.GetValue());
 // result == 42
 ```
 
-The default allocator must be thread-safe when creating threads. The library asserts this at thread creation time and pushes the caller's default allocator onto the new thread's allocator stack.
+The state a new thread needs to start comes from the default allocator, which is one for the whole process and always thread
+safe, so a new thread sees the same default as the thread that started it.
 
 ### Detaching Threads
 

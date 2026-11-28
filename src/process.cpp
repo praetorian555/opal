@@ -403,7 +403,7 @@ void FreePipeState(PipeState* state, HANDLE handle)
 /** Free functions *******************************************************************************/
 /*************************************************************************************************/
 
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(StringViewUtf8 name)
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(StringViewUtf8 name, AllocatorBase* allocator)
 {
     using Result = Expected<StringUtf8, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -420,7 +420,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
         {
             return Result(ErrorCode::KeyNotFound);
         }
-        return Result(StringUtf8());
+        return Result(StringUtf8(allocator));
     }
     StringWide value_wide;
     if (const ErrorCode err = value_wide.Resize(size_needed, L'\0'); err != ErrorCode::Success)
@@ -440,7 +440,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
     {
         return Result(err);
     }
-    StringUtf8 value;
+    StringUtf8 value(allocator);
     if (const ErrorCode err = Transcode(value_wide, value); err != ErrorCode::Success)
     {
         return Result(err == ErrorCode::OutOfMemory ? ErrorCode::OutOfMemory : ErrorCode::OSFailure);
@@ -457,16 +457,17 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
     {
         return Result(ErrorCode::KeyNotFound);
     }
-    return StringViewUtf8(value).ToString();
+    return StringViewUtf8(value).ToString(allocator);
 #else
 #error "Platform not supported"
 #endif
 }
 
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::LocateExecutable(StringViewUtf8 name, StringViewUtf8 search_path)
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::LocateExecutable(StringViewUtf8 name, StringViewUtf8 search_path,
+                                                                         AllocatorBase* allocator)
 {
     using Result = Expected<StringUtf8, ErrorCode>;
-    StringUtf8 file_name;
+    StringUtf8 file_name(allocator);
     ErrorCode err = file_name.Append(name);
 #if defined(OPAL_PLATFORM_WINDOWS)
     if (err == ErrorCode::Success && !HasExtension(name))
@@ -510,7 +511,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::LocateExecutable(StringV
         const StringViewUtf8 directory(search_path.GetData() + start, end - start);
         if (directory.GetSize() > 0)
         {
-            Expected<StringUtf8, ErrorCode> candidate = Paths::Combine(directory, file_name);
+            Expected<StringUtf8, ErrorCode> candidate = Paths::Combine(allocator, directory, file_name);
             if (!candidate.HasValue())
             {
                 return Result(candidate.GetError());

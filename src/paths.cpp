@@ -35,7 +35,7 @@ Opal::StringViewUtf8::size_type FindLastSeparator(Opal::StringViewUtf8 path)
 
 }  // namespace
 
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorkingDirectory()
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorkingDirectory(AllocatorBase* allocator)
 {
     using Result = Expected<StringUtf8, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -55,7 +55,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
     {
         return Result(ErrorCode::OSFailure);
     }
-    StringUtf8 out_path;
+    StringUtf8 out_path(allocator);
     err = out_path.Resize(MAX_PATH, '\0');
     if (err != ErrorCode::Success)
     {
@@ -68,7 +68,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
     }
     return Result(Move(out_path));
 #elif defined(OPAL_PLATFORM_POSIX)
-    StringUtf8 out_path(GetDefaultAllocator());
+    StringUtf8 out_path(allocator);
     OPAL_TRY(out_path.Resize(PATH_MAX, '\0'));
     if (getcwd(out_path.GetData(), out_path.GetSize()) == nullptr)
     {
@@ -118,7 +118,7 @@ Opal::ErrorCode Opal::Paths::SetCurrentWorkingDirectory(StringViewUtf8 path)
 #endif
 }
 
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(StringViewUtf8 path)
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(StringViewUtf8 path, AllocatorBase* allocator)
 {
     using Result = Expected<StringUtf8, ErrorCode>;
     // Records the first failed append; every later one is skipped and the code is returned at the next checkpoint.
@@ -138,7 +138,6 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
         }
     };
 
-    Opal::AllocatorBase* default_allocator = GetDefaultAllocator();
 #if defined(OPAL_PLATFORM_WINDOWS)
     constexpr StringUtf8::value_type k_preferred_separator = '\\';
 #elif defined(OPAL_PLATFORM_POSIX)
@@ -149,7 +148,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
 
     if (path.IsEmpty())
     {
-        return Result(StringUtf8());
+        return Result(StringUtf8(allocator));
     }
 
     StringUtf8 original_path;
@@ -180,7 +179,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
 
     bool prev_is_separator = false;
     StringUtf8::size_type start = 0;
-    StringUtf8 root(default_allocator);
+    StringUtf8 root(allocator);
 
 #if defined(OPAL_PLATFORM_WINDOWS)
     // Figure out what is the root of the path and where does the relative part starts if the path starts with disk name and colon
@@ -438,7 +437,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetParentPath(Str
     return Expected<StringUtf8, ErrorCode>(std::move(result));
 }
 
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath()
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath(AllocatorBase* allocator)
 {
     using Result = Expected<StringUtf8, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -458,7 +457,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
         if (written < capacity)
         {
             err = buffer.Resize(written);
-            StringUtf8 out_path;
+            StringUtf8 out_path(allocator);
             if (err == ErrorCode::Success)
             {
                 err = Transcode(buffer, out_path);
@@ -487,7 +486,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
     {
         return Result(ErrorCode::OSFailure);
     }
-    return StringViewUtf8(buffer).ToString();
+    return StringViewUtf8(buffer).ToString(allocator);
 #elif defined(OPAL_PLATFORM_LINUX)
     char buffer[PATH_MAX];
     const ssize_t written = readlink("/proc/self/exe", buffer, sizeof(buffer));
@@ -495,9 +494,10 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
     {
         return Result(ErrorCode::OSFailure);
     }
-    return StringViewUtf8(buffer, static_cast<u64>(written)).ToString();
+    return StringViewUtf8(buffer, static_cast<u64>(written)).ToString(allocator);
 #elif defined(OPAL_PLATFORM_WEB)
     // A page has no executable on any file system it can see.
+    (void)allocator;
     return Result(ErrorCode::NotImplemented);
 #else
 #error "Platform not supported"

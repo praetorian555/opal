@@ -302,17 +302,26 @@ For user types, inherit `ClonableBase<Derived>` and use `OPAL_CLONE_FIELDS(field
 
 ### Allocator Pattern
 
-Every container takes an optional `AllocatorBase*`. If `nullptr`, uses `GetDefaultAllocator()`:
+Every container, and every function that returns memory, takes an optional `AllocatorBase*`. `nullptr` means
+`GetDefaultAllocator()` everywhere, `Clone` included. A constructor that takes only an allocator is `explicit`, beside a plain
+`noexcept` default constructor, so an allocator pointer never converts into an object:
 
 ```cpp
-DynamicArray(allocator_type* allocator = nullptr);
+DynamicArray() noexcept : DynamicArray(nullptr) {}
+explicit DynamicArray(allocator_type* allocator) noexcept;
 // In constructor body:
 m_allocator = (allocator == nullptr) ? GetDefaultAllocator() : allocator;
 ```
 
+A container copies the elements it is given onto its own allocator. A function that returns memory takes the allocator last
+and defaulted; one whose last parameter is variadic (`Format`, `Paths::Combine`) has an overload taking it first.
+
 Allocator hierarchy: `AllocatorBase` (abstract) -> `MallocAllocator`, `LinearAllocator`, `NullAllocator`, `SystemMemoryAllocator`.
 
-Thread-local allocator stacks with RAII guards: `PushDefault`, `PushScratch`, `ScratchAsDefault`.
+The default allocator is one for the whole process: `SetDefaultAllocator(allocator)` replaces it and returns the previous one,
+and null goes back to the `MallocAllocator` it starts as. It has to be thread safe. There is no stack of defaults and no scratch
+allocator; code that wants another allocator names it. Tests change the default for a scope with `ScopedDefaultAllocator` from
+`test/test-helpers.h`.
 
 `Opal::New<T>(allocator, args...)` and `Opal::Delete<T>(allocator, ptr)` for allocator-aware heap objects.
 

@@ -388,7 +388,7 @@ TEST_CASE("Serialize reports a failed allocation", "[JsonWriter]")
     SECTION("Container stack cannot be grown")
     {
         NullAllocator allocator;
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         // The output has its own allocator, so the only thing left to fail is the serializer's own stack.
         MallocAllocator output_allocator;
         REQUIRE(JsonWriter::Serialize(reader.GetRoot(), &output_allocator).GetError() == ErrorCode::OutOfMemory);

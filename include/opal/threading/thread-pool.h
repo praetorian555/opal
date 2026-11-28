@@ -63,7 +63,6 @@ public:
      * @return The pool, ErrorCode::InvalidArgument if the allocator is not thread safe or worker_cores does not hold one core below
      *         64 for every worker, ErrorCode::OutOfMemory if the pool or its channel could not be allocated, or what CreateThread
      *         reported for a worker that did not start. Workers that did start are shut down before an error is returned.
-     * @note Each worker takes the calling thread's default allocator as its own, which must be thread safe.
      */
     [[nodiscard]] static Expected<ScopePtr<ThreadPool>, ErrorCode> Create(const ThreadPoolDesc& desc);
 

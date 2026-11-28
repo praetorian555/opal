@@ -82,7 +82,7 @@ void CheckEachAllocationFailingOnce(Operation& operation, AllocationFailure fail
         FailingAllocator allocator(fail_at, failure);
         bool succeeded = false;
         {
-            Opal::PushDefault default_allocator(&allocator);
+            ScopedDefaultAllocator default_allocator(&allocator);
             succeeded = operation(allocator);
         }
         INFO("Run with allocation " << fail_at << (failure == AllocationFailure::FromIndex ? " and every one after it" : " alone")

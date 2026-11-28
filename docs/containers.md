@@ -98,7 +98,7 @@ arr.ShrinkToFit();                 // Give up spare capacity, returns ErrorCode
 ### Allocator
 
 ```cpp
-arr.GetAllocator();                // Get current allocator
+arr.GetAllocator();                // The allocator in use, as a reference: a container always has one
 arr.SetAllocator(&new_alloc);      // Change allocator (moves data), returns ErrorCode
 ```
 

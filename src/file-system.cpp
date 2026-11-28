@@ -343,7 +343,8 @@ bool Opal::IsFile(StringViewUtf8 path)
 }
 
 Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::CollectDirectoryContents(StringUtf8 path,
-                                                                                                        const DirectoryContentsDesc& desc)
+                                                                                                         const DirectoryContentsDesc& desc,
+                                                                                                         AllocatorBase* allocator)
 {
     using Result = Expected<DynamicArray<DirectoryEntry>, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -369,7 +370,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
         return Result(ErrorCode::OutOfMemory);
     }
 
-    DynamicArray<DirectoryEntry> out_contents;
+    DynamicArray<DirectoryEntry> out_contents(allocator);
     while (!directories.IsEmpty())
     {
         const StringWide dir_wide = Move(*directories.Back());
@@ -409,7 +410,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
                 walk_err = err;
                 break;
             }
-            StringUtf8 child_path;
+            StringUtf8 child_path(allocator);
             err = child_path.Resize(child_path_wide.GetSize(), '\0');
             if (err == ErrorCode::Success)
             {
@@ -464,7 +465,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
         return Result(ErrorCode::OutOfMemory);
     }
 
-    DynamicArray<DirectoryEntry> out_contents;
+    DynamicArray<DirectoryEntry> out_contents(allocator);
 
     while (!directories.IsEmpty())
     {
@@ -494,7 +495,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
                 continue;
             }
 
-            Expected<StringUtf8, ErrorCode> combined = Paths::Combine(dir_path, entry_name);
+            Expected<StringUtf8, ErrorCode> combined = Paths::Combine(allocator, dir_path, entry_name);
             if (!combined.HasValue()) [[unlikely]]
             {
                 walk_err = combined.GetError();
@@ -517,7 +518,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
                 {
                     if (desc.include_directories)
                     {
-                        Expected<StringUtf8, ErrorCode> path_copy = entry_path.Clone();
+                        Expected<StringUtf8, ErrorCode> path_copy = entry_path.Clone(allocator);
                         if (!path_copy.HasValue() ||
                             out_contents.PushBack(
                                 {.path = Move(path_copy).GetValue(), .is_directory = true, .status = ToFileStatus(statbuf)}) !=
@@ -550,7 +551,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
 #endif
 }
 
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringViewUtf8 path)
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringViewUtf8 path, AllocatorBase* allocator)
 {
     using Result = Expected<StringUtf8, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -576,7 +577,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringV
         return Result(ErrorCode::OSFailure);
     }
 
-    StringUtf8 result;
+    StringUtf8 result(allocator);
     OPAL_TRY(result.Resize(static_cast<u64>(file_size.QuadPart), '\0'));
     if (file_size.QuadPart > 0)
     {
@@ -613,7 +614,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringV
         return Result(ErrorCode::OSFailure);
     }
 
-    StringUtf8 result;
+    StringUtf8 result(allocator);
     OPAL_TRY(result.Resize(static_cast<u64>(file_size), '\0'));
     if (file_size > 0)
     {
@@ -630,7 +631,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringV
 #endif
 }
 
-Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBytes(StringViewUtf8 path)
+Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBytes(StringViewUtf8 path, AllocatorBase* allocator)
 {
     using Result = Expected<DynamicArray<u8>, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -657,7 +658,7 @@ Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBy
         return Result(ErrorCode::OSFailure);
     }
 
-    DynamicArray<u8> result;
+    DynamicArray<u8> result(allocator);
     OPAL_TRY(result.Resize(static_cast<u64>(file_size.QuadPart), static_cast<u8>(0)));
     if (file_size.QuadPart > 0)
     {
@@ -694,7 +695,7 @@ Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBy
         return Result(ErrorCode::OSFailure);
     }
 
-    DynamicArray<u8> result;
+    DynamicArray<u8> result(allocator);
     OPAL_TRY(result.Resize(static_cast<u64>(file_size), static_cast<u8>(0)));
     if (file_size > 0)
     {

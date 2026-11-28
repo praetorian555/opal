@@ -29,11 +29,8 @@ void RunTask(Opal::SharedPtr<Opal::Runnable>& task, Opal::Atomic<Opal::u64>* com
     completed_count->NotifyAll();
 }
 
-void ThreadFunction(ReceiverType receiver, const Opal::ThreadPool* pool, Opal::Ref<Opal::AllocatorBase> default_allocator,
-                    Opal::Atomic<Opal::u64>* completed_count)
+void ThreadFunction(ReceiverType receiver, const Opal::ThreadPool* pool, Opal::Atomic<Opal::u64>* completed_count)
 {
-    OPAL_ASSERT(default_allocator->IsThreadSafe(), "Allocator must be thread safe");
-    Opal::PushDefaultAllocator(default_allocator.GetPtr());
     t_worker_pool = pool;
     while (true)
     {
@@ -109,8 +106,7 @@ Opal::ErrorCode Opal::ThreadPool::StartWorkers(const ThreadPoolDesc& desc)
     for (size_t i = 0; i < thread_count; ++i)
     {
         Expected<ThreadHandle, ErrorCode> thread_handle =
-            CreateThread(ThreadFunction, m_communicator.receiver.Clone(), static_cast<const ThreadPool*>(this), Opal::GetDefaultAllocator(),
-                         &m_completed_count);
+            CreateThread(ThreadFunction, m_communicator.receiver.Clone(), static_cast<const ThreadPool*>(this), &m_completed_count);
         if (!thread_handle.HasValue())
         {
             return thread_handle.GetError();

@@ -357,7 +357,7 @@ private:
     OPAL_END_DISABLE_WARNINGS
 
     size_t m_capacity = 0;
-    DynamicArray<T> m_data = nullptr;
+    DynamicArray<T> m_data;
     Atomic<bool> m_is_closed = false;
 };
 }  // namespace Impl

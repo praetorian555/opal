@@ -13,6 +13,9 @@
 #include "opal/file-system.h"
 #include "opal/logging.h"
 #include "opal/paths.h"
+#if !defined(OPAL_PLATFORM_WEB)
+#include "opal/process.h"
+#endif
 #include "opal/program-arguments.h"
 
 using namespace Opal;
@@ -53,7 +56,7 @@ ErrorCode FillWithTexts(DynamicArray<StringUtf8>& array, i32 count)
 {
     for (i32 i = 0; i < count; ++i)
     {
-        OPAL_TRY_LET(StringUtf8 text, MakeText(i, array.GetAllocator()));
+        OPAL_TRY_LET(StringUtf8 text, MakeText(i, &array.GetAllocator()));
         OPAL_TRY(array.PushBack(Move(text)));
     }
     return ErrorCode::Success;
@@ -655,4 +658,32 @@ TEST_CASE("InPlaceArray Clone recovers from every failed allocation", "[Allocati
             Expected<InPlaceArray<StringUtf8, 4>, ErrorCode> clone = array.Clone(&allocator);
             return clone.HasValue() && clone->GetUnchecked(3) == *array[3];
         });
+}
+
+TEST_CASE("Functions that return memory take it from the allocator they are given", "[AllocationFailure]")
+{
+    NullAllocator none;
+    REQUIRE_FALSE(Paths::GetCurrentWorkingDirectory(&none).HasValue());
+    REQUIRE_FALSE(Paths::NormalizePath("some/relative/path/that/is/long/enough", &none).HasValue());
+    REQUIRE_FALSE(Paths::Combine(&none, "a directory with a long name", "file.txt").HasValue());
+#if !defined(OPAL_PLATFORM_WEB)
+    REQUIRE_FALSE(GetEnvironmentVariable("PATH", &none).HasValue());
+#endif
+
+    const char8* path = "allocation-failure-allocator-file.txt";
+    REQUIRE(WriteStringToFile(path, "contents long enough that reading them takes memory of their own") == ErrorCode::Success);
+    REQUIRE_FALSE(ReadFileAsString(path, &none).HasValue());
+    REQUIRE_FALSE(ReadFileAsBytes(path, &none).HasValue());
+    REQUIRE(DeleteFile(path) == ErrorCode::Success);
+
+    HashSet<i32> set;
+    REQUIRE(set.Insert(1) == ErrorCode::Success);
+    REQUIRE_FALSE(set.ToArray(&none).HasValue());
+    HashMap<i32, i32> map;
+    REQUIRE(map.Insert(1, 2) == ErrorCode::Success);
+    REQUIRE_FALSE(map.ToArrayOfKeys(&none).HasValue());
+
+    ProgramArgumentsBuilder builder;
+    builder.AddProgramDescription("A program with a description long enough to need memory");
+    REQUIRE_FALSE(builder.GetHelpText(&none).HasValue());
 }

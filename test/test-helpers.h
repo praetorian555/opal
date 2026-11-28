@@ -3,6 +3,7 @@
 #include <ostream>
 #include <string>
 
+#include "opal/allocator.h"
 #include "opal/assert.h"
 #include "opal/math/dual-quaternion.h"
 #include "opal/math/fixed-point.h"
@@ -243,3 +244,16 @@ struct CompareDualQuaternion : Catch::Matchers::MatcherBase<Opal::DualQuaternion
 };
 
 #define CHECK_DUAL_QUATERNION(actual, expected, epsilon) CHECK_THAT(actual, CompareDualQuaternion(expected, epsilon))
+
+/** Makes an allocator the default for the length of a scope, and puts back the one that was the default before. */
+struct ScopedDefaultAllocator
+{
+    explicit ScopedDefaultAllocator(Opal::AllocatorBase* allocator) : m_previous(Opal::SetDefaultAllocator(allocator)) {}
+    ~ScopedDefaultAllocator() { Opal::SetDefaultAllocator(m_previous); }
+
+    ScopedDefaultAllocator(const ScopedDefaultAllocator&) = delete;
+    ScopedDefaultAllocator& operator=(const ScopedDefaultAllocator&) = delete;
+
+private:
+    Opal::AllocatorBase* m_previous;
+};

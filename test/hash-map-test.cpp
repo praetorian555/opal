@@ -947,7 +947,7 @@ TEST_CASE("Hash map lookup without building a key", "[HashMap]")
     SECTION("Does not allocate")
     {
         NullAllocator null_allocator;
-        PushDefault no_allocations(&null_allocator);
+        ScopedDefaultAllocator no_allocations(&null_allocator);
         REQUIRE(map.Contains(k_key));
         REQUIRE(*map.GetValue(k_key) == 1);
         REQUIRE(map.Erase(k_key) == ErrorCode::Success);

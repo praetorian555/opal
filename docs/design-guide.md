@@ -92,14 +92,6 @@ What is listed here is known and meant to change. It is not a reason to add more
 
 **Memory is asked for by name**
 
-- A null allocator means three things. A constructor takes it as the default allocator. `Clone` takes it as the allocator of the
-  object being copied. Move assignment keeps neither: the destination takes the allocator of the source.
-- The default allocator is the top of a thread-local stack, so which allocator a line of code uses depends on what an earlier
-  line pushed. What null should mean instead is not decided.
-- Several functions return a string and take no allocator: `ReadFileAsString`, `GetCurrentWorkingDirectory`, `GetExecutablePath`,
-  `NormalizePath`, `Combine`, `GetEnvironmentVariable`, `LocateExecutable`, `ProgramArgumentsBuilder::GetHelpText`.
-- `String` converts from a null-terminated string and from an allocator pointer without being asked, as do the other containers
-  from an allocator pointer. A literal passed where a `const StringUtf8&` is taken allocates, and nothing at the call shows it.
 - `SharedPtr::Clone` and `JsonValue::Clone` share what they point to. They are named like a deep copy and are not one.
 
 **Text says what it is**
@@ -407,8 +399,11 @@ Opal::Expected<Mesh, Opal::ErrorCode> Mesh::Clone(Opal::AllocatorBase* allocator
 
 ## Allocators
 
-Every container takes an optional `AllocatorBase*`. `nullptr` means the current default allocator, the top of a thread-local
-stack. A type in your library should take one the same way and pass it on to the containers it owns.
+Every container, and every function that returns memory, takes an optional `AllocatorBase*`, and `nullptr` means the default
+allocator everywhere, `Clone` included. A container copies the elements it is given onto its own allocator. Moving hands the
+allocator over with the memory: the destination of a move takes the allocator of the source. A type in your library should take an
+allocator the same way and pass it on to the containers it owns. Take it through an `explicit` constructor, so that an allocator
+pointer never turns into one of your objects by itself.
 
 ```cpp
 class Inventory
@@ -422,38 +417,34 @@ private:
 };
 ```
 
-### Scoping an allocator
+### The default allocator
 
-`PushDefault` makes an allocator the default for everything created in a scope, without threading a pointer through every call.
-`ScratchAsDefault` does the same with the scratch allocator and rewinds it when the scope ends. See [memory.md](memory.md).
+There is one default allocator for the whole process, the same on every thread. `SetDefaultAllocator` replaces it and returns
+the one before it; set it once at start-up, before other threads run. It is used from every thread, so it has to be thread safe.
+There is no stack of defaults to push a scope's allocator onto: code that wants its memory from somewhere else names the
+allocator at the call. See [memory.md](memory.md).
 
 ```cpp
-{
-    Opal::ScratchAsDefault scratch;
-    Opal::DynamicArray<Opal::u32> visible = CollectVisible(scene);  // Allocates from scratch
-    Submit(visible);
-}  // Scratch memory reclaimed
+const Opal::u64 mark = frame_arena.Mark();
+OPAL_TRY_LET(Opal::DynamicArray<Opal::u32> visible, CollectVisible(scene, &frame_arena));  // Allocates from frame_arena
+Submit(visible);
+frame_arena.Reset(mark);
 ```
 
 ### Catching allocations that should not happen
 
-To prove a hot path does not allocate, make a `NullAllocator` the default around it. Anything that allocates through the
-default allocator then fails, and since everything that allocates returns a code or an `Expected`, the failure comes back as
+To prove a hot path does not allocate, give the containers and calls on it a `NullAllocator`. Anything that tries to allocate
+from it fails, and since everything that allocates returns a code or an `Expected`, the failure comes back as
 `ErrorCode::OutOfMemory` from the call that tried.
 
 ```cpp
-void UpdateParticles(ParticleSystem& system)
-{
-#if defined(MY_DEBUG)
-    Opal::NullAllocator no_allocations;
-    Opal::PushDefault guard(&no_allocations);
-#endif
-    // ...
-}
+Opal::NullAllocator no_allocations;
+Opal::DynamicArray<Particle> particles(&no_allocations);
+OPAL_TRY(particles.Reserve(k_max_particles));   // fails: reserve up front with a real allocator instead
 ```
 
-This finds allocations the type system cannot show, such as an array growing on `PushBack`. It only covers the default
-allocator: a container created earlier keeps the allocator it was given.
+A test can also make a `NullAllocator` the default for its length, to catch what allocates through the default. That affects
+every thread, so do it only where no other thread runs.
 
 ## Exceptions Off
 

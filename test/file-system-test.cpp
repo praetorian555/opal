@@ -721,20 +721,20 @@ TEST_CASE("File system reports a failed allocation", "[FileSystem]")
     SECTION("Reading reports the failure")
     {
         NullAllocator allocator;
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         REQUIRE(ReadFileAsString(file_path).GetError() == ErrorCode::OutOfMemory);
         REQUIRE(ReadFileAsBytes(file_path).GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Collecting directory contents reports the failure")
     {
         NullAllocator allocator;
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         REQUIRE(CollectDirectoryContents(cwd.Clone().GetValue()).GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Exists reports false rather than failing")
     {
         NullAllocator allocator;
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         REQUIRE(!Exists(file_path));
     }
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -743,7 +743,7 @@ TEST_CASE("File system reports a failed allocation", "[FileSystem]")
     SECTION("Create and delete report the failure")
     {
         NullAllocator allocator;
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         REQUIRE(CreateFile(file_path) == ErrorCode::OutOfMemory);
         REQUIRE(DeleteFile(file_path) == ErrorCode::OutOfMemory);
         REQUIRE(CreateDirectory(file_path) == ErrorCode::OutOfMemory);
@@ -752,7 +752,7 @@ TEST_CASE("File system reports a failed allocation", "[FileSystem]")
     SECTION("Writing reports the failure")
     {
         NullAllocator allocator;
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         const u8 data[] = {0x01, 0x02};
         REQUIRE(WriteStringToFile(file_path, StringUtf8("x")) == ErrorCode::OutOfMemory);
         REQUIRE(WriteBytesToFile(file_path, ArrayView<const u8>(data)) == ErrorCode::OutOfMemory);
@@ -762,7 +762,7 @@ TEST_CASE("File system reports a failed allocation", "[FileSystem]")
     SECTION("Type queries report false rather than failing")
     {
         NullAllocator allocator;
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         REQUIRE(!IsDirectory(file_path));
         REQUIRE(!IsFile(file_path));
     }

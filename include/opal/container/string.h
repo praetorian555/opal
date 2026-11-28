@@ -211,11 +211,14 @@ public:
     static constexpr size_type k_sso_buf_size = 24;
     static constexpr size_type k_sso_capacity = k_sso_buf_size / sizeof(value_type);
 
+    /** Creates an empty string on the default allocator. Does not allocate, so it cannot fail. */
+    String() noexcept : String(nullptr) {}
+
     /**
-     * @brief Default constructor.
+     * Creates an empty string. Does not allocate, so it cannot fail.
      * @param allocator Allocator to use for memory management. If nullptr, the default allocator will be used.
      */
-    String(allocator_type* allocator = nullptr) noexcept;
+    explicit String(allocator_type* allocator) noexcept;
 
     /**
      * Construct a string from a literal, or any array of code units, short enough to be kept inside the string itself. It takes
@@ -271,7 +274,7 @@ public:
 
     /**
      * Create a deep copy of this string.
-     * @param allocator Allocator to be used for the copy. If nullptr, the source string's allocator will be used.
+     * @param allocator Allocator to be used for the copy. If nullptr, the default allocator is used.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
     [[nodiscard]] Expected<String, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
@@ -313,6 +316,7 @@ public:
      */
     std::strong_ordering operator<=>(const CodeUnitType* other) const;
 
+    /** @return The allocator the string takes its memory from. A string always has one. */
     [[nodiscard]] allocator_type& GetAllocator() const { return *GetAllocatorPtr(); }
 
     value_type* GetData() { return IsSmall() ? GetSmallData() : m_storage.large.data; }
@@ -1477,7 +1481,7 @@ Opal::ErrorCode CLASS_HEADER::ConstructFromRange(allocator_type* alloc, InputIt 
 TEMPLATE_HEADER
 Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Clone(AllocatorBase* allocator) const
 {
-    return Create(GetData(), GetSize(), allocator == nullptr ? GetAllocatorPtr() : allocator);
+    return Create(GetData(), GetSize(), allocator);
 }
 
 TEMPLATE_HEADER

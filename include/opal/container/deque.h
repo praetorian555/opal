@@ -124,11 +124,14 @@ public:
     static_assert(!k_is_reference_value<ValueType>, "Value type must not be a reference");
     static_assert(!k_is_const_value<ValueType>, "Value type must not be const");
 
+    /** Creates an empty deque on the default allocator, with no room reserved. Does not allocate, so it cannot fail. */
+    Deque() noexcept : Deque(nullptr) {}
+
     /**
      * Creates an empty deque with no room reserved. Does not allocate, so it cannot fail.
      * @param allocator Allocator to use, or nullptr to use the default one.
      */
-    Deque(AllocatorType* allocator = nullptr) noexcept;
+    explicit Deque(AllocatorType* allocator) noexcept;
 
     /**
      * Build a deque: an empty one, one holding count default constructed elements, or one holding count copies of value.
@@ -141,7 +144,7 @@ public:
 
     /**
      * Create a deep copy of this deque. Elements are copied with Opal::Clone, so an element that fails to copy is reported too.
-     * @param allocator Allocator to be used for the copy. If nullptr, the source deque's allocator will be used.
+     * @param allocator Allocator to be used for the copy. If nullptr, the default allocator is used.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
     [[nodiscard]] Expected<Deque, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
@@ -338,7 +341,8 @@ public:
     ConstIteratorType begin() const { return ConstIteratorType(m_data, m_capacity, m_first, 0); }
     ConstIteratorType end() const { return ConstIteratorType(m_data, m_capacity, m_first, m_size); }
 
-    AllocatorType* GetAllocator() const { return m_allocator; }
+    /** @return The allocator the deque takes its memory from. A deque always has one. */
+    [[nodiscard]] AllocatorType& GetAllocator() const { return *m_allocator; }
 
 private:
     // Builds a deque that owns nothing and has not touched an allocator, for the factories to fill in.
@@ -426,7 +430,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(SizeType coun
 TEMPLATE_HEADER
 Opal::Expected<CLASS_HEADER, Opal::ErrorCode> Opal::Deque<T>::Clone(AllocatorBase* allocator) const
 {
-    allocator = allocator == nullptr ? m_allocator : allocator;
+    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
     Deque out(allocator);
     if (m_size == 0)
     {

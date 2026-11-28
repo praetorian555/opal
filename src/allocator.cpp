@@ -4,6 +4,7 @@
 
 #include "opal/casts.h"
 #include "opal/math-base.h"
+#include "opal/threading/atomic.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
 #include <Windows.h>
@@ -229,114 +230,31 @@ void Opal::LinearAllocator::Reset(u64 position)
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-/// Default and Scratch Allocator
+/// Default Allocator
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 namespace
 {
-constexpr Opal::i32 k_max_stack_depth = 32;
+// Null stands for the system allocator, so that the pointer is constant initialized and code that runs before main can use it.
+Opal::Atomic<Opal::AllocatorBase*> g_default_allocator{nullptr};
 
-// NOLINTBEGIN(modernize-avoid-c-arrays)
-thread_local Opal::AllocatorBase* g_default_stack[k_max_stack_depth] = {};
-thread_local Opal::i32 g_default_stack_size = 0;
-
-thread_local Opal::LinearAllocator* g_scratch_stack[k_max_stack_depth] = {};
-thread_local Opal::i32 g_scratch_stack_size = 0;
-// NOLINTEND(modernize-avoid-c-arrays)
-
-// The system allocator has to sit at the bottom of every thread's stack before anything else goes on top of it,
-// otherwise the first push owns index 0 and the matching pop underflows.
-void SeedDefaultStack()
+Opal::AllocatorBase* GetSystemAllocator()
 {
-    static Opal::MallocAllocator s_default_allocator;
-    g_default_stack[g_default_stack_size++] = &s_default_allocator;
+    static Opal::MallocAllocator s_system_allocator;
+    return &s_system_allocator;
 }
 }  // namespace
 
 Opal::AllocatorBase* Opal::GetDefaultAllocator()
 {
-    if (g_default_stack_size == 0) [[unlikely]]
-    {
-        SeedDefaultStack();
-    }
-    return g_default_stack[g_default_stack_size - 1];
+    AllocatorBase* const allocator = g_default_allocator.Load<MemoryOrder::Acquire>();
+    return allocator != nullptr ? allocator : GetSystemAllocator();
 }
 
-void Opal::PushDefaultAllocator(AllocatorBase* allocator)
+Opal::AllocatorBase* Opal::SetDefaultAllocator(AllocatorBase* allocator)
 {
-    OPAL_ASSERT(allocator != nullptr, "Allocator is not valid");
-    if (g_default_stack_size == 0) [[unlikely]]
-    {
-        SeedDefaultStack();
-    }
-    OPAL_ASSERT(g_default_stack_size < k_max_stack_depth, "Default allocator stack overflow!");
-    g_default_stack[g_default_stack_size++] = allocator;
-}
-
-void Opal::PopDefaultAllocator()
-{
-    OPAL_ASSERT(g_default_stack_size > 1, "System provided default allocator can't be popped");
-    --g_default_stack_size;
-}
-
-Opal::LinearAllocator* Opal::GetScratchAllocator()
-{
-    OPAL_ASSERT(g_scratch_stack_size != 0, "Now stack allocator provided!");
-    return g_scratch_stack[g_scratch_stack_size - 1];
-}
-
-void Opal::PushScratchAllocator(LinearAllocator* allocator)
-{
-    OPAL_ASSERT(allocator != nullptr, "Invalid linear allocator!");
-    OPAL_ASSERT(g_scratch_stack_size < k_max_stack_depth, "Scratch allocator stack overflow!");
-    g_scratch_stack[g_scratch_stack_size++] = allocator;
-}
-
-void Opal::PopScratchAllocator()
-{
-    OPAL_ASSERT(g_scratch_stack_size != 0, "No more scratch allocators!");
-     --g_scratch_stack_size;
-}
-
-void Opal::ResetScratchAllocator()
-{
-    OPAL_ASSERT(g_scratch_stack_size != 0, "No scratch allocators!");
-    g_scratch_stack[g_scratch_stack_size - 1]->Reset();
-}
-
-Opal::ScratchAsDefault::ScratchAsDefault(bool should_reset_on_destroy) : m_should_reset_on_destroy(should_reset_on_destroy)
-{
-    m_allocator = GetScratchAllocator();
-    m_mark = m_allocator->Mark();
-    PushDefaultAllocator(m_allocator);
-}
-
-Opal::ScratchAsDefault::~ScratchAsDefault()
-{
-    OPAL_ASSERT(static_cast<AllocatorBase*>(m_allocator) == GetDefaultAllocator(), "Current default allocator is not the one we are trying to pop!");
-    if (m_should_reset_on_destroy)
-    {
-        m_allocator->Reset(m_mark);
-    }
-    PopDefaultAllocator();
-}
-
-Opal::PushDefault::PushDefault(AllocatorBase* allocator)
-{
-    PushDefaultAllocator(allocator);
-}
-
-Opal::PushDefault::~PushDefault()
-{
-    PopDefaultAllocator();
-}
-
-Opal::PushScratch::PushScratch(LinearAllocator* allocator)
-{
-    PushScratchAllocator(allocator);
-}
-
-Opal::PushScratch::~PushScratch()
-{
-    PopScratchAllocator();
+    OPAL_VERIFY(allocator == nullptr || allocator->IsThreadSafe(),
+                "The default allocator is used from every thread, so it has to be thread safe");
+    AllocatorBase* const previous = g_default_allocator.Exchange<MemoryOrder::AcqRel>(allocator);
+    return previous != nullptr ? previous : GetSystemAllocator();
 }

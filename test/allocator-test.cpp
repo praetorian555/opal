@@ -186,32 +186,34 @@ TEST_CASE("Null allocator", "[Allocator]")
 
 TEST_CASE("Default allocator", "[Allocator]")
 {
-    // MallocAllocator is pushed in main-test.cpp before tests run.
-    Opal::AllocatorBase* allocator = Opal::GetDefaultAllocator();
-    REQUIRE(strcmp(allocator->GetName(), "MallocAllocator") == 0);
-    void* memory = allocator->Alloc(16, 16);
+    Opal::AllocatorBase* system = Opal::GetDefaultAllocator();
+    REQUIRE(system != nullptr);
+    REQUIRE(strcmp(system->GetName(), "MallocAllocator") == 0);
+    void* memory = system->Alloc(16, 16);
     REQUIRE(memory != nullptr);
-    allocator->Free(memory);
+    system->Free(memory);
 
-    const Opal::SystemMemoryAllocatorDesc desc{
-        .bytes_to_reserve = OPAL_GB(1), .bytes_to_initially_alloc = OPAL_MB(100), .commit_step_size = OPAL_MB(100)};
-    Opal::LinearAllocator* linear_allocator = nullptr;
-    REQUIRE_NOTHROW(linear_allocator = new Opal::LinearAllocator("Linear Allocator", desc));
-    Opal::PushDefault pd(linear_allocator);
-    allocator = Opal::GetDefaultAllocator();
-    REQUIRE(strcmp(allocator->GetName(), "Linear Allocator") == 0);
-    void* memory2 = allocator->Alloc(16, 16);
-    REQUIRE(memory2 != nullptr);
-    REQUIRE(memory != memory2);
-
-    Opal::MallocAllocator malloc_allocator;
-    Opal::PushDefault pd2(&malloc_allocator);
-    allocator = Opal::GetDefaultAllocator();
-    REQUIRE(strcmp(allocator->GetName(), "MallocAllocator") == 0);
-    void* memory3 = allocator->Alloc(16, 16);
-    REQUIRE(memory3 != nullptr);
-    allocator->Free(memory3);
-    delete linear_allocator;
+    SECTION("Setting one returns the one before it")
+    {
+        Opal::MallocAllocator replacement;
+        REQUIRE(Opal::SetDefaultAllocator(&replacement) == system);
+        REQUIRE(Opal::GetDefaultAllocator() == &replacement);
+        REQUIRE(Opal::SetDefaultAllocator(system) == &replacement);
+        REQUIRE(Opal::GetDefaultAllocator() == system);
+    }
+    SECTION("Null goes back to the one the process started with")
+    {
+        Opal::MallocAllocator replacement;
+        Opal::SetDefaultAllocator(&replacement);
+        REQUIRE(Opal::SetDefaultAllocator(nullptr) == &replacement);
+        REQUIRE(Opal::GetDefaultAllocator() == system);
+    }
+    SECTION("An allocator that is not thread safe cannot be the default")
+    {
+        Opal::LinearAllocator linear("Linear Allocator");
+        REQUIRE_CONTRACT_VIOLATION(Opal::SetDefaultAllocator(&linear));
+        REQUIRE(Opal::GetDefaultAllocator() == system);
+    }
 }
 
 TEST_CASE("New and delete", "[Allocator]")
@@ -220,17 +222,16 @@ TEST_CASE("New and delete", "[Allocator]")
     const Opal::SystemMemoryAllocatorDesc desc{
         .bytes_to_reserve = OPAL_GB(1), .bytes_to_initially_alloc = OPAL_MB(100), .commit_step_size = OPAL_MB(100)};
     REQUIRE_NOTHROW(allocator = new Opal::SystemMemoryAllocator("System Memory Allocator", desc));
-    Opal::PushDefault pd(allocator);
-    int* a = Opal::New<int>(Opal::GetDefaultAllocator(), 5);
+    int* a = Opal::New<int>(allocator, 5);
     REQUIRE(a != nullptr);
     REQUIRE(*a == 5);
-    Opal::Delete(Opal::GetDefaultAllocator(), a);
+    Opal::Delete(allocator, a);
 
-    int* b = Opal::New<int, 32>(Opal::GetDefaultAllocator(), 10);
+    int* b = Opal::New<int, 32>(allocator, 10);
     REQUIRE(b != nullptr);
     REQUIRE(*b == 10);
     REQUIRE(reinterpret_cast<Opal::u64>(b) % 32 == 0);
-    Opal::Delete(Opal::GetDefaultAllocator(), b);
+    Opal::Delete(allocator, b);
     delete allocator;
 }
 
@@ -250,67 +251,6 @@ TEST_CASE("Delete of nullptr does nothing", "[Allocator]")
     REQUIRE(Tracked::s_destroyed == 0);
 }
 
-TEST_CASE("ScratchAsDefault", "[Allocator]")
-{
-    Opal::LinearAllocator linear_allocator("Linear Allocator");
-    Opal::PushScratchAllocator(&linear_allocator);
-    Opal::LinearAllocator* scratch = Opal::GetScratchAllocator();
-
-    SECTION("Pushes scratch as default and pops on destroy")
-    {
-        Opal::AllocatorBase* original_default = Opal::GetDefaultAllocator();
-        {
-            Opal::ScratchAsDefault sd;
-            REQUIRE(Opal::GetDefaultAllocator() == static_cast<Opal::AllocatorBase*>(scratch));
-        }
-        REQUIRE(Opal::GetDefaultAllocator() == original_default);
-    }
-    SECTION("Resets to mark on destroy by default")
-    {
-        Opal::u64 mark_before = scratch->Mark();
-        {
-            Opal::ScratchAsDefault sd;
-            Opal::GetDefaultAllocator()->Alloc(256, 8);
-            REQUIRE(scratch->Mark() > mark_before);
-        }
-        REQUIRE(scratch->Mark() == mark_before);
-    }
-    SECTION("Does not reset when should_reset_on_destroy is false")
-    {
-        Opal::u64 mark_before = scratch->Mark();
-        {
-            Opal::ScratchAsDefault sd(false);
-            Opal::GetDefaultAllocator()->Alloc(256, 8);
-            REQUIRE(scratch->Mark() > mark_before);
-        }
-        REQUIRE(scratch->Mark() > mark_before);
-        // Clean up by resetting manually
-        scratch->Reset(mark_before);
-    }
-    SECTION("Nested scopes restore correctly")
-    {
-        Opal::u64 mark_outer = scratch->Mark();
-        {
-            Opal::ScratchAsDefault sd_outer;
-            Opal::GetDefaultAllocator()->Alloc(128, 8);
-            Opal::u64 mark_inner = scratch->Mark();
-            {
-                Opal::ScratchAsDefault sd_inner;
-                Opal::GetDefaultAllocator()->Alloc(256, 8);
-                REQUIRE(scratch->Mark() > mark_inner);
-            }
-            REQUIRE(scratch->Mark() == mark_inner);
-        }
-        REQUIRE(scratch->Mark() == mark_outer);
-    }
-}
-
-struct ThreadAllocatorResult
-{
-    bool threw = false;
-    Opal::AllocatorBase* allocator = nullptr;
-};
-
 namespace
 {
 // These tests are about which allocator the thread sees, not about the start failing, so they unwrap here.
@@ -325,106 +265,36 @@ Opal::ThreadHandle CreateThreadOrFail(Function&& function, Args&&... args)
 }
 }  // namespace
 
-TEST_CASE("Thread-local allocator stacks", "[Allocator]")
+TEST_CASE("The default allocator is one for every thread", "[Allocator]")
 {
-    SECTION("New thread has same allocator as default as the current thread default")
+    SECTION("A new thread sees the default the process has")
     {
-        ThreadAllocatorResult result;
-        Opal::AllocatorBase* new_allocator = nullptr;
-        Opal::ThreadHandle handle = CreateThreadOrFail(
-            [&new_allocator](ThreadAllocatorResult&) { new_allocator = Opal::GetDefaultAllocator(); }, Opal::Ref(result));
+        Opal::AllocatorBase* seen = nullptr;
+        const Opal::ThreadHandle handle = CreateThreadOrFail([&seen]() { seen = Opal::GetDefaultAllocator(); });
         Opal::JoinThread(handle);
-        REQUIRE(new_allocator == Opal::GetDefaultAllocator());
+        REQUIRE(seen == Opal::GetDefaultAllocator());
     }
-    SECTION("Push on child thread does not affect main thread")
+    SECTION("A default set on one thread is the default on the others")
     {
-        Opal::AllocatorBase* main_allocator = Opal::GetDefaultAllocator();
-
-        Opal::MallocAllocator child_allocator;
-        ThreadAllocatorResult result;
-        Opal::ThreadHandle handle = CreateThreadOrFail(
-            [](Opal::MallocAllocator& alloc, ThreadAllocatorResult& out)
-            {
-                Opal::PushDefaultAllocator(&alloc);
-                out.allocator = Opal::GetDefaultAllocator();
-                Opal::PopDefaultAllocator();
-            },
-            Opal::Ref(child_allocator), Opal::Ref(result));
-        Opal::JoinThread(handle);
-
-        REQUIRE(result.allocator != nullptr);
-        REQUIRE(strcmp(result.allocator->GetName(), "MallocAllocator") == 0);
-        REQUIRE(Opal::GetDefaultAllocator() == main_allocator);
+        Opal::MallocAllocator replacement;
+        Opal::AllocatorBase* seen = nullptr;
+        {
+            const ScopedDefaultAllocator scope(&replacement);
+            const Opal::ThreadHandle handle = CreateThreadOrFail([&seen]() { seen = Opal::GetDefaultAllocator(); });
+            Opal::JoinThread(handle);
+        }
+        REQUIRE(seen == &replacement);
+        REQUIRE(Opal::GetDefaultAllocator() != &replacement);
     }
-    SECTION("Push on main thread does not affect child thread")
-    {
-        // Create thread before pushing LinearAllocator, since CreateThread requires a thread-safe default allocator.
-        const Opal::ThreadHandle handle = CreateThreadOrFail([]() {});
-        Opal::JoinThread(handle);
-
-        // Verify that main thread's stack is unaffected.
-        const Opal::SystemMemoryAllocatorDesc desc{
-            .bytes_to_reserve = OPAL_GB(1), .bytes_to_initially_alloc = OPAL_MB(1), .commit_step_size = OPAL_MB(1)};
-        Opal::LinearAllocator linear("Thread Test Allocator", desc);
-        const Opal::PushDefault pd(&linear);
-        REQUIRE(strcmp(Opal::GetDefaultAllocator()->GetName(), "Thread Test Allocator") == 0);
-    }
-    SECTION("Each child thread has independent stack")
-    {
-        Opal::MallocAllocator alloc1;
-        const Opal::SystemMemoryAllocatorDesc desc{
-            .bytes_to_reserve = OPAL_GB(1), .bytes_to_initially_alloc = OPAL_MB(1), .commit_step_size = OPAL_MB(1)};
-        Opal::LinearAllocator alloc2("Child Linear Allocator", desc);
-
-        ThreadAllocatorResult result1;
-        ThreadAllocatorResult result2;
-
-        Opal::ThreadHandle handle1 = CreateThreadOrFail(
-            [](Opal::MallocAllocator& alloc, ThreadAllocatorResult& out)
-            {
-                Opal::PushDefaultAllocator(&alloc);
-                out.allocator = Opal::GetDefaultAllocator();
-                Opal::PopDefaultAllocator();
-            },
-            Opal::Ref(alloc1), Opal::Ref(result1));
-
-        Opal::ThreadHandle handle2 = CreateThreadOrFail(
-            [](Opal::LinearAllocator& alloc, ThreadAllocatorResult& out)
-            {
-                Opal::PushDefaultAllocator(&alloc);
-                out.allocator = Opal::GetDefaultAllocator();
-                Opal::PopDefaultAllocator();
-            },
-            Opal::Ref(alloc2), Opal::Ref(result2));
-
-        Opal::JoinThread(handle1);
-        Opal::JoinThread(handle2);
-
-        REQUIRE(result1.allocator == &alloc1);
-        REQUIRE(result2.allocator == &alloc2);
-    }
-    SECTION("Push is allowed to be the first stack touch on a thread")
+    SECTION("A default set on another thread is the default here")
     {
         OPAL_SKIP_WITHOUT_THREADS();
-        // std::thread on purpose: Opal::CreateThread reads the default allocator while starting the thread, which hides
-        // the case where a push is the very first thing that touches the stack.
-        Opal::MallocAllocator child_allocator;
-        Opal::AllocatorBase* pushed = nullptr;
-        Opal::AllocatorBase* after_pop = nullptr;
-        std::thread worker(
-            [&child_allocator, &pushed, &after_pop]()
-            {
-                {
-                    const Opal::PushDefault pd(&child_allocator);
-                    pushed = Opal::GetDefaultAllocator();
-                }
-                after_pop = Opal::GetDefaultAllocator();
-            });
+        Opal::MallocAllocator replacement;
+        Opal::AllocatorBase* previous = nullptr;
+        std::thread worker([&replacement, &previous]() { previous = Opal::SetDefaultAllocator(&replacement); });
         worker.join();
-
-        REQUIRE(pushed == &child_allocator);
-        REQUIRE(after_pop != nullptr);
-        REQUIRE(after_pop != &child_allocator);
+        REQUIRE(Opal::GetDefaultAllocator() == &replacement);
+        Opal::SetDefaultAllocator(previous);
     }
 }
 

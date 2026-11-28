@@ -73,7 +73,7 @@ TEST_CASE("Format reports a failed allocation", "[StringFormat]")
 
     SECTION("With arguments")
     {
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         // Long enough that the result cannot live in the string's inline storage.
         Expected<StringUtf8, ErrorCode> result = Format("{} and {}", "aaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb");
         REQUIRE(!result.HasValue());
@@ -81,7 +81,7 @@ TEST_CASE("Format reports a failed allocation", "[StringFormat]")
     }
     SECTION("Without arguments")
     {
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         Expected<StringUtf8, ErrorCode> result = Format("a literal long enough to need the heap");
         REQUIRE(!result.HasValue());
         REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
@@ -115,7 +115,7 @@ TEST_CASE("Format on a given allocator", "[StringFormat]")
     SECTION("Takes nothing from the default allocator")
     {
         NullAllocator null_allocator;
-        PushDefault push_default(&null_allocator);
+        ScopedDefaultAllocator push_default(&null_allocator);
         Expected<StringUtf8, ErrorCode> result = Format(&allocator, "{} and {}", "aaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbb");
         REQUIRE(result.HasValue());
     }

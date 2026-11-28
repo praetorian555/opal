@@ -161,27 +161,25 @@ Player p4 = std::move(p);       // Move, p is now in a moved-from state
 
 ### Memory Management
 
-Pluggable allocator architecture with thread-local allocator stacks and RAII guards.
+Pluggable allocator architecture: every container and every function that returns memory takes an allocator, and null means a
+default you can change for the whole process.
 
 | Allocator | Description |
 |-----------|-------------|
 | `MallocAllocator` | General-purpose heap allocator, thread-safe |
 | `LinearAllocator` | Bump/arena allocator with mark/reset, not thread-safe |
 | `SystemMemoryAllocator` | Virtual memory allocator (VirtualAlloc/mmap), not thread-safe |
-| `NullAllocator` | Always fails to allocate, used for moved-from state |
+| `NullAllocator` | Always fails to allocate, used for moved-from state, thread-safe |
 
 ```cpp
 #include "opal/allocator.h"
 
-// Default allocator is implicitly set to MallocAllocator
+// The default allocator starts as a MallocAllocator
 Opal::DynamicArray<int> arr;
 
-// Use a linear allocator for temporary work
+// Use a linear allocator for temporary work, named where it is used
 Opal::LinearAllocator arena("Temp", {.bytes_to_reserve = OPAL_MB(64)});
-{
-    Opal::PushDefault guard(&arena);
-    // All containers created here use the arena
-}
+Opal::DynamicArray<int> scratch(&arena);
 ```
 
 See [docs/memory.md](docs/memory.md) for the full guide.

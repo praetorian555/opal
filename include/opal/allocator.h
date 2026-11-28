@@ -128,7 +128,7 @@ struct NullAllocator final : public AllocatorBase
     void* Alloc(u64, u64) override { return nullptr; }
     void Free(void*) override {}
 
-    [[nodiscard]] bool IsThreadSafe() const override { return false; }
+    [[nodiscard]] bool IsThreadSafe() const override { return true; }
 
     [[nodiscard]] const char* GetName() const override { return "NullAllocator"; }
 };
@@ -174,70 +174,20 @@ private:
 };
 
 /**
- * Get the pointer to the default allocator. This allocator should be used for long lived data.
- * @note The stack is per thread. A thread that has pushed nothing gets a system provided allocator.
- * @return Pointer to the default allocator. Never nullptr.
+ * Get the default allocator: the one used wherever an allocator can be given and null was. There is one for the whole process,
+ * and it starts as one that takes memory from the system heap.
+ * @return The default allocator. Never null.
  */
 AllocatorBase* GetDefaultAllocator();
 
 /**
- * Push desired allocator to be new default allocator on the calling thread.
- * @param allocator Pointer to the allocator. Must not be nullptr.
+ * Make an allocator the default for the whole process, from every thread. What was allocated before keeps the allocator it came
+ * from; only what is allocated from now on uses the new one.
+ * @param allocator Allocator to use from now on, or null to go back to the one the process started with. Must be thread safe, and
+ * must outlive every use of it as the default.
+ * @return The default before this call.
  */
-void PushDefaultAllocator(AllocatorBase* allocator);
-
-/**
- * Remove allocator from the top of the stack. Must be matched with a PushDefaultAllocator on the same thread; the system provided
- * allocator at the bottom cannot be popped.
- */
-void PopDefaultAllocator();
-
-/**
- * Get default scratch allocator. This allocator should be used for short-lived allocations, usually inside a function span. Deallocation
- * is not possible, and it can only be reset.
- * @note Unlike the default allocator, there is no system provided scratch allocator. The calling thread must have pushed one.
- * @return Pointer to a scratch allocator.
- */
-LinearAllocator* GetScratchAllocator();
-
-/**
- * Push desired allocator to be new scratch allocator on the calling thread.
- * @param allocator New allocator. Must not be nullptr.
- */
-void PushScratchAllocator(LinearAllocator* allocator);
-
-/**
- * Remove allocator from top of the scratch allocator stack. Must be matched with a PushScratchAllocator on the same thread.
- */
-void PopScratchAllocator();
-
-/**
- * Reset current scratch allocator. The calling thread must have pushed one.
- */
-void ResetScratchAllocator();
-
-struct ScratchAsDefault
-{
-    ScratchAsDefault(bool should_reset_on_destroy = true);
-    ~ScratchAsDefault();
-
-private:
-    bool m_should_reset_on_destroy = true;
-    u64 m_mark = 0;
-    LinearAllocator* m_allocator = nullptr;
-};
-
-struct PushDefault
-{
-    PushDefault(AllocatorBase* allocator);
-    ~PushDefault();
-};
-
-struct PushScratch
-{
-    PushScratch(LinearAllocator* allocator);
-    ~PushScratch();
-};
+AllocatorBase* SetDefaultAllocator(AllocatorBase* allocator);
 
 namespace Impl
 {

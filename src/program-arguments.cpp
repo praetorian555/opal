@@ -437,13 +437,13 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
     return ProgramArgumentsResult::Success;
 }
 
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ProgramArgumentsBuilder::GetHelpText() const
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ProgramArgumentsBuilder::GetHelpText(AllocatorBase* allocator) const
 {
     if (m_out_of_memory) [[unlikely]]
     {
         return ErrorCode::OutOfMemory;
     }
-    StringUtf8 text;
+    StringUtf8 text(allocator);
     OPAL_TRY(AppendFormat(text, "{}\n", SafeCStr(m_program_description)));
     if (!m_usage_examples.IsEmpty())
     {

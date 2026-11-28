@@ -33,7 +33,6 @@
 DWORD WINAPI WindowsThread(LPVOID param)
 {
     Opal::Impl::ThreadDataBase* data = static_cast<Opal::Impl::ThreadDataBase*>(param);
-    Opal::PushDefaultAllocator(data->allocator);
     data->Invoke();
     Delete(data->allocator, data);
     return 0;
@@ -68,7 +67,6 @@ void* ThreadFunction(void* param)
     // Everything needed from `launch` is read above, because publishing the id releases the launcher, and its frame goes with it.
     launch->thread_id.Store<Opal::MemoryOrder::Release>(GetCurrentOsThreadId());
     launch = nullptr;
-    Opal::PushDefaultAllocator(data->allocator);
     data->Invoke();
     Delete(data->allocator, data);
     return nullptr;

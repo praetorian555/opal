@@ -81,7 +81,7 @@ public:
      * A ThreadSafe policy with an allocator that is not thread-safe is a contract violation.
      */
     template <typename... Args>
-    SharedPtr(AllocatorBase* allocator, Args&&... args)
+    explicit SharedPtr(AllocatorBase* allocator, Args&&... args)
     {
         allocator = ResolveAllocator(allocator);
         T* object = New<T>(allocator, std::forward<Args>(args)...);

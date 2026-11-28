@@ -54,7 +54,7 @@ TEST_CASE("Get current working directory", "[Paths]")
     SECTION("No memory")
     {
         NullAllocator allocator;
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         REQUIRE(Paths::GetCurrentWorkingDirectory().GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("All good")
@@ -78,7 +78,7 @@ TEST_CASE("Set current working directory", "[Paths]")
     SECTION("No memory")
     {
         NullAllocator allocator;
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         REQUIRE(Paths::SetCurrentWorkingDirectory("a/b/c/d") == ErrorCode::OutOfMemory);
     }
     SECTION("All good")
@@ -106,7 +106,7 @@ TEST_CASE("Normalize path", "[Paths]")
     SECTION("No memory")
     {
         NullAllocator allocator;
-        PushDefault pd(&allocator);
+        ScopedDefaultAllocator pd(&allocator);
         REQUIRE(Paths::NormalizePath("a/b/c/d").GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Empty path")
@@ -518,7 +518,7 @@ TEST_CASE("Combining paths", "[Paths]")
     REQUIRE(result.GetValue() == "a/");
 
     NullAllocator allocator;
-    PushDefault pd(&allocator);
+    ScopedDefaultAllocator pd(&allocator);
     result = Paths::Combine("aaaaaaaaaa", "bbbbbbbbbb", "cccccccccc");
     REQUIRE(!result.HasValue());
     REQUIRE(result.GetError() == ErrorCode::OutOfMemory);

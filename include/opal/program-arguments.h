@@ -697,10 +697,11 @@ struct ProgramArgumentsBuilder
     [[nodiscard]] u32 GetCommandIndex() const;
 
     /**
+     * @param allocator Allocator for the result. If nullptr, the default allocator is used.
      * @return The help text "--help" prints: the description, usage examples, every command and every argument. Or
      *         ErrorCode::OutOfMemory, also when one of the calls that built this ran out of memory.
      */
-    [[nodiscard]] Expected<StringUtf8, ErrorCode> GetHelpText() const;
+    [[nodiscard]] Expected<StringUtf8, ErrorCode> GetHelpText(AllocatorBase* allocator = nullptr) const;
 
     /**
      * @brief Add a scalar argument with no value constraints.

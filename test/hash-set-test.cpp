@@ -960,7 +960,7 @@ TEST_CASE("HashSet lookup without building a key", "[hash-set]")
     SECTION("Does not allocate")
     {
         NullAllocator null_allocator;
-        PushDefault no_allocations(&null_allocator);
+        ScopedDefaultAllocator no_allocations(&null_allocator);
         REQUIRE(set.Contains(k_key));
         REQUIRE(set.Erase(k_key) == ErrorCode::Success);
     }

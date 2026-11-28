@@ -6437,7 +6437,7 @@ TEST_CASE("String free functions build on the allocator they are given", "[Strin
     SECTION("NumberToString takes nothing from the default allocator")
     {
         NullAllocator null_allocator;
-        PushDefault push_default(&null_allocator);
+        ScopedDefaultAllocator push_default(&null_allocator);
         REQUIRE(NumberToString(static_cast<u64>(1), NumberSystemBase::Binary, true, &allocator).GetValue().GetSize() == 64);
         REQUIRE(NumberToString(0.5, 500, &allocator).GetValue().GetSize() == 502);
     }
@@ -6491,7 +6491,7 @@ TEST_CASE("String free functions build on the allocator they are given", "[Strin
         const DynamicArray<StringUtf8> parts = SplitToArray(str, StringUtf8(","), &allocator).GetValue();
         REQUIRE(parts.GetSize() == 3);
         REQUIRE(*parts[2] == "three");
-        REQUIRE(parts.GetAllocator() == given);
+        REQUIRE(&parts.GetAllocator() == given);
         for (const StringUtf8& part : parts)
         {
             REQUIRE(&part.GetAllocator() == given);
