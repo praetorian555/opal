@@ -34,9 +34,10 @@ struct IpAddress
 
     /**
      * @brief Format the address in its canonical string form.
-     * @return The address as text, or an empty string when the OS refuses to format it.
+     * @param allocator Allocator for the text. If nullptr, the default allocator is used.
+     * @return The address as text, ErrorCode::OSFailure when the OS refuses to format it, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] StringUtf8 ToString() const;
+    [[nodiscard]] Expected<StringUtf8, ErrorCode> ToString(AllocatorBase* allocator = nullptr) const;
 
     /** @brief The IPv4 wildcard address 0.0.0.0, which binds to every local interface. */
     [[nodiscard]] static IpAddress AnyV4();

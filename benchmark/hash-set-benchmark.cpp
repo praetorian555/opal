@@ -39,7 +39,7 @@ struct SetOps<Opal::HashSet<K>>
     static void Insert(Set& set, const K& key) { set.Insert(key); }
     static void Erase(Set& set, const K& key) { set.Erase(key); }
     static bool Contains(const Set& set, const K& key) { return set.Contains(key); }
-    static Set Copy(const Set& set) { return set.Clone(); }
+    static Set Copy(const Set& set) { return set.Clone().GetValue(); }
     static size_t Size(const Set& set) { return set.GetSize(); }
 };
 

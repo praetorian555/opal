@@ -214,29 +214,6 @@ public:
     DynamicArray(allocator_type* allocator = nullptr) noexcept;
 
     /**
-     * Construct an array with `count` default constructed elements.
-     * @param count Number of elements to construct.
-     * @param allocator Allocator to be used for memory allocation. If nullptr, the default allocator will be used.
-     */
-    explicit DynamicArray(size_type count, allocator_type* allocator = nullptr);
-
-    /**
-     * Construct an array with `count` elements with value `default_value`.
-     * @param count Number of elements to construct.
-     * @param default_value Value of the elements.
-     * @param allocator Allocator to be used for memory allocation. If nullptr, the default allocator will be used.
-     */
-    DynamicArray(size_type count, const T& default_value, allocator_type* allocator = nullptr);
-
-    /**
-     * Construct an array with `count` elements copied from `data`.
-     * @param data Source data.
-     * @param count Number of elements to copy.
-     * @param allocator Allocator to be used for memory allocation. If nullptr, the default allocator will be used.
-     */
-    DynamicArray(const T* data, size_type count, allocator_type* allocator = nullptr);
-
-    /**
      * The array does not copy. Use @ref Clone for a deep copy, or move it.
      */
     DynamicArray(const DynamicArray& other) = delete;
@@ -249,16 +226,13 @@ public:
     DynamicArray(DynamicArray&& other) noexcept;
 
     /**
-     * Construct an array with elements from the initializer list.
-     * @param init_list Initializer list.
+     * Build an array that holds elements from the start.
+     * - count: count default constructed elements.
+     * - count and default_value: count copies of default_value.
+     * - data and count: copies of the count elements data points to.
+     * - init_list: copies of the listed elements.
      * @param allocator Allocator to be used for memory allocation. If nullptr, the default allocator will be used.
-     */
-    DynamicArray(std::initializer_list<T> init_list, allocator_type* allocator = nullptr);
-
-    /**
-     * Build an array the way the matching constructor does, reporting a failed allocation instead of throwing it. Use these when
-     * the allocator is budgeted and running out is an outcome to branch on.
-     * @return The array, or ErrorCode::OutOfMemory.
+     * @return The array, or ErrorCode::OutOfMemory. An element that fails to copy is reported with its own error.
      */
     [[nodiscard]] static Expected<DynamicArray, ErrorCode> Create(size_type count, allocator_type* allocator = nullptr);
     [[nodiscard]] static Expected<DynamicArray, ErrorCode> Create(size_type count, const T& default_value,
@@ -684,8 +658,7 @@ public:
     const_reverse_iterator crend() const { return const_reverse_iterator(cbegin()); }
 
 private:
-    // The allocating half of each constructor, returning a code instead of throwing. The constructors throw over these, and the
-    // Create factories branch on them, so the two never drift apart. Each expects a freshly constructed, empty array.
+    // What each Create factory fills the array with. Each expects a freshly constructed, empty array.
     ErrorCode Construct(size_type count);
     ErrorCode Construct(size_type count, const T& default_value);
     ErrorCode Construct(const T* data, size_type count);
@@ -864,56 +837,12 @@ Opal::ErrorCode CLASS_HEADER::Construct(std::initializer_list<T> init_list)
 }
 
 TEMPLATE_HEADER
-CLASS_HEADER::DynamicArray(size_type count, allocator_type* allocator)
-    : m_allocator(allocator == nullptr ? GetDefaultAllocator() : allocator)
-{
-    if (Construct(count) != ErrorCode::Success) [[unlikely]]
-    {
-        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), count * sizeof(T)));
-    }
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER::DynamicArray(size_type count, const T& default_value, allocator_type* allocator)
-    : m_allocator(allocator == nullptr ? GetDefaultAllocator() : allocator)
-{
-    if (Construct(count, default_value) != ErrorCode::Success) [[unlikely]]
-    {
-        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), count * sizeof(T)));
-    }
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER::DynamicArray(const T* data, size_type count, allocator_type* allocator)
-    : m_allocator(allocator == nullptr ? GetDefaultAllocator() : allocator)
-{
-    if (Construct(data, count) != ErrorCode::Success) [[unlikely]]
-    {
-        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), count * sizeof(T)));
-    }
-}
-
-TEMPLATE_HEADER
 CLASS_HEADER::DynamicArray(DynamicArray&& other) noexcept
     : m_allocator(Move(other.m_allocator)), m_capacity(other.m_capacity), m_size(other.m_size), m_data(other.m_data)
 {
     other.m_capacity = 0;
     other.m_size = 0;
     other.m_data = nullptr;
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER::DynamicArray(std::initializer_list<T> init_list, allocator_type* allocator)
-    : m_allocator(allocator == nullptr ? GetDefaultAllocator() : allocator)
-{
-    if (Construct(init_list) != ErrorCode::Success) [[unlikely]]
-    {
-        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), init_list.size() * sizeof(T)));
-    }
 }
 
 TEMPLATE_HEADER
@@ -1100,7 +1029,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(size_type count, const T& value)
         }
     }
     // The old elements are gone. Nothing below may leave them looking alive, since anything below
-    // can throw and the destructor would then run over them a second time.
+    // can fail and the destructor would then run over them a second time.
     m_size = 0;
     if (count > m_capacity)
     {
@@ -1167,7 +1096,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(InputIt start, InputIt end)
         }
     }
     // The old elements are gone. Nothing below may leave them looking alive, since anything below
-    // can throw and the destructor would then run over them a second time.
+    // can fail and the destructor would then run over them a second time.
     m_size = 0;
     if (count == 0)
     {
@@ -2099,7 +2028,7 @@ T* CLASS_HEADER::Allocate(size_type count)
     OPAL_ASSERT(m_allocator, "Allocator should never be null!");
     constexpr u64 k_alignment = alignof(T);
     const size_type bytes_to_allocate = count * sizeof(T);
-    // Returns null on failure. Callers that can report an error turn it into ErrorCode::OutOfMemory; constructors, which cannot, throw.
+    // Returns null on failure, which callers turn into ErrorCode::OutOfMemory.
     return static_cast<T*>(m_allocator->Alloc(bytes_to_allocate, k_alignment));
 }
 

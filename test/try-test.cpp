@@ -41,7 +41,7 @@ Expected<StringUtf8, ErrorCode> Text(const char8* text, ErrorCode error = ErrorC
     {
         return error;
     }
-    return StringUtf8(text);
+    return StringUtf8::Create(text).GetValue();
 }
 
 Expected<i32, bool> Flag(bool is_set)

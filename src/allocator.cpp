@@ -13,7 +13,7 @@
 #include <unistd.h>
 #endif
 
-#include "opal/exceptions.h"
+#include "opal/assert.h"
 
 namespace
 {

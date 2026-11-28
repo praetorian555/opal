@@ -33,7 +33,7 @@ void SkipOnWindowsHost([[maybe_unused]] const StringUtf8& cwd)
 #endif
 }
 
-StringUtf8 NormalizeOrFail(const StringUtf8& path)
+StringUtf8 NormalizeOrFail(StringViewUtf8 path)
 {
     Expected<StringUtf8, ErrorCode> result = Paths::NormalizePath(path);
     REQUIRE(result.HasValue());
@@ -65,8 +65,8 @@ TEST_CASE("Get current working directory", "[Paths]")
 
         auto ref_path = std::filesystem::current_path();
         auto ref_path_str = ref_path.string();
-        const StringLocale ref_path_locale(ref_path_str.c_str(), ref_path_str.size());
-        StringUtf8 ref_path_utf8(ref_path_locale.GetSize(), 0);
+        const StringLocale ref_path_locale = StringLocale::Create(ref_path_str.c_str(), ref_path_str.size()).GetValue();
+        StringUtf8 ref_path_utf8 = StringUtf8::Create(ref_path_locale.GetSize(), 0).GetValue();
         ErrorCode err = Transcode(ref_path_locale, ref_path_utf8);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(cwd == ref_path_utf8);

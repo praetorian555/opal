@@ -4,7 +4,6 @@
 #include <type_traits>
 
 #include "opal/container/scope-ptr.h"
-#include "opal/exceptions.h"
 #include "opal/container/shared-ptr.h"
 #include "opal/container/string.h"
 #include "opal/rng.h"
@@ -1168,7 +1167,7 @@ void TransferThroughMPMC(size_t capacity)
 
     ChannelMPMC<i32, UseSignaling> channel(capacity);
     std::atomic<i32> producers_left{k_producer_count};
-    DynamicArray<DynamicArray<i32>> received(k_receiver_count);
+    DynamicArray<DynamicArray<i32>> received = DynamicArray<DynamicArray<i32>>::Create(k_receiver_count).GetValue();
     DynamicArray<ThreadHandle> threads;
     for (i32 p = 0; p < k_producer_count; ++p)
     {
@@ -1224,7 +1223,7 @@ void TransferThroughMPMC(size_t capacity)
         JoinThread(t);
     }
 
-    DynamicArray<i32> seen(k_item_count, 0);
+    DynamicArray<i32> seen = DynamicArray<i32>::Create(k_item_count, 0).GetValue();
     i32 out_of_range = 0;
     for (const DynamicArray<i32>& list : received)
     {
@@ -1404,7 +1403,7 @@ void TransferThroughMPSC(size_t capacity)
             channel.transmitter.Clone(), p * k_items_per_producer, Ref(producers_left)));
     }
 
-    DynamicArray<i32> next(k_producer_count, 0);
+    DynamicArray<i32> next = DynamicArray<i32>::Create(k_producer_count, 0).GetValue();
     i32 out_of_order = 0;
     bool use_try = false;
     while (true)
@@ -2285,7 +2284,7 @@ StringUtf8 ReadCurrentThreadName()
     PWSTR description = nullptr;
     if (SUCCEEDED(GetThreadDescription(GetCurrentThread(), &description)))
     {
-        StringWide wide(description);
+        StringWide wide = StringWide::Create(description).GetValue();
         if (Transcode(wide, read_back) != ErrorCode::Success)
         {
             read_back = StringUtf8();
@@ -2296,7 +2295,7 @@ StringUtf8 ReadCurrentThreadName()
     char buffer[64] = {};
     if (pthread_getname_np(pthread_self(), buffer, sizeof(buffer)) == 0)
     {
-        read_back = buffer;
+        read_back = StringUtf8::Create(buffer).GetValue();
     }
 #endif
     return read_back;
@@ -2422,7 +2421,7 @@ namespace
 void CheckParallelForVisitsEachIndexOnce(ThreadPool& pool, u64 begin, u64 end, u64 grain_size)
 {
     const u64 count = end > begin ? end - begin : 0;
-    DynamicArray<std::atomic<i32>> visits(count);
+    DynamicArray<std::atomic<i32>> visits = DynamicArray<std::atomic<i32>>::Create(count).GetValue();
     ParallelFor(pool, begin, end, grain_size, [&visits, begin](u64 index) { visits[index - begin].fetch_add(1); });
     for (u64 i = 0; i < count; ++i)
     {

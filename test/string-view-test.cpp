@@ -125,7 +125,7 @@ TEST_CASE("Access", "[StringView]")
         REQUIRE(view[4] == 'o');
     }
 
-    SECTION("operator[] out of bounds throws")
+    SECTION("TryAt out of bounds is reported")
     {
         REQUIRE(view.TryAt(5).GetError() == ErrorCode::OutOfBounds);
     }
@@ -491,24 +491,24 @@ TEST_CASE("Free function compatibility", "[StringView]")
 TEST_CASE("ToString", "[StringView]")
 {
     StringViewUtf8 view("Hello World");
-    StringUtf8 str = view.ToString();
+    StringUtf8 str = view.ToString().GetValue();
     REQUIRE(str == "Hello World");
 
     SECTION("With an explicit allocator")
     {
         MallocAllocator allocator;
-        StringUtf8 with_allocator = view.ToString(&allocator);
+        StringUtf8 with_allocator = view.ToString(&allocator).GetValue();
         REQUIRE(with_allocator == "Hello World");
     }
 }
 
-TEST_CASE("TryToString", "[StringView]")
+TEST_CASE("ToString reports what the allocator answers", "[StringView]")
 {
     StringViewUtf8 view("Hello World");
 
     SECTION("Succeeds on an allocator that can supply the storage")
     {
-        auto str = view.TryToString();
+        auto str = view.ToString();
         REQUIRE(str.HasValue());
         REQUIRE(str.GetValue() == "Hello World");
     }
@@ -519,7 +519,7 @@ TEST_CASE("TryToString", "[StringView]")
         REQUIRE(long_view.GetSize() > StringUtf8::k_sso_capacity);
 
         NullAllocator allocator;
-        auto str = long_view.TryToString(&allocator);
+        auto str = long_view.ToString(&allocator);
         REQUIRE_FALSE(str.HasValue());
         REQUIRE(str.GetError() == ErrorCode::OutOfMemory);
     }

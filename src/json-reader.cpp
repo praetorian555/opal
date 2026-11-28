@@ -447,8 +447,7 @@ struct ParseFrame
 };
 
 // The parser fails from twenty-odd places, so rather than return a code from each one it records the first failure on itself and
-// lets every step above it unwind by returning a default value. A caller asks HasFailed once the parse is over. Nothing here
-// needs exceptions, so the reader parses the same way in a build that has them and a build that does not.
+// lets every step above it unwind by returning a default value. A caller asks HasFailed once the parse is over.
 class JsonParser
 {
 public:

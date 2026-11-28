@@ -7,7 +7,6 @@
 #include "opal/common.h"
 #include "opal/container/expected.h"
 #include "opal/error-codes.h"
-#include "opal/exceptions.h"
 #include "opal/types.h"
 
 namespace Opal
@@ -237,7 +236,7 @@ public:
     const T& At(size_type index) const;
 
     /**
-     * Access an element of the array without throwing.
+     * Access an element of the array.
      * @param index The index of the element.
      * @return A reference to the element if the index is in bounds, an ErrorCode::OutOfBounds otherwise.
      */

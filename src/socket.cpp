@@ -168,15 +168,15 @@ Opal::Expected<Opal::IpAddress, Opal::ErrorCode> Opal::IpAddress::Parse(StringVi
     return Result(ErrorCode::InvalidArgument);
 }
 
-Opal::StringUtf8 Opal::IpAddress::ToString() const
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::IpAddress::ToString(AllocatorBase* allocator) const
 {
     char8 buffer[INET6_ADDRSTRLEN] = {};
     const int os_family = family == IpFamily::IpV4 ? AF_INET : AF_INET6;
     if (inet_ntop(os_family, bytes, buffer, sizeof(buffer)) == nullptr)
     {
-        return StringUtf8();
+        return ErrorCode::OSFailure;
     }
-    return StringUtf8(buffer);
+    return StringUtf8::Create(buffer, allocator);
 }
 
 Opal::IpAddress Opal::IpAddress::AnyV4()

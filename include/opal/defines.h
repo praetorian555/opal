@@ -79,9 +79,10 @@
 #define OPAL_DEBUG
 #endif
 
-// Whether the library may throw. Off when the compiler was told there are no exceptions, so that a build with -fno-exceptions or
-// /EHsc- gets the same answer without having to be told twice. Define OPAL_NO_EXCEPTIONS to turn them off while the compiler still
-// allows them.
+// Whether the code is compiled with exceptions. The library throws none itself; New uses this to give the storage back when the
+// constructor of a caller's type throws. Off when the compiler was told there are no exceptions, so that a build with
+// -fno-exceptions or /EHsc- gets the same answer without having to be told twice. Define OPAL_NO_EXCEPTIONS to turn them off while the
+// compiler still allows them.
 #if !defined(OPAL_NO_EXCEPTIONS)
 #if defined(__cpp_exceptions) || defined(__EXCEPTIONS) || defined(_CPPUNWIND)
 #define OPAL_EXCEPTIONS

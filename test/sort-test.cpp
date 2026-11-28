@@ -36,7 +36,7 @@ bool IsSortedAscending(const DynamicArray<i32>& values)
 DynamicArray<i32> MakeRandom(u64 count, u64 seed)
 {
     RNG rng(seed);
-    DynamicArray<i32> values(count);
+    DynamicArray<i32> values = DynamicArray<i32>::Create(count).GetValue();
     for (u64 i = 0; i < count; ++i)
     {
         values.At(i) = rng.RandomI32(-1000, 1000);
@@ -54,34 +54,34 @@ void CheckSortsIntegers(SortFunction sort)
         CHECK(values.GetSize() == 0);
     }
     {
-        DynamicArray<i32> values = {7};
+        DynamicArray<i32> values = DynamicArray<i32>::Create({7}).GetValue();
         ArrayView<i32> view(values);
         sort(view);
-        CHECK(values == DynamicArray<i32>({7}));
+        CHECK(values == DynamicArray<i32>::Create({7}).GetValue());
     }
     {
-        DynamicArray<i32> values = {1, 2, 3, 4, 5, 6, 7, 8};
+        DynamicArray<i32> values = DynamicArray<i32>::Create({1, 2, 3, 4, 5, 6, 7, 8}).GetValue();
         ArrayView<i32> view(values);
         sort(view);
-        CHECK(values == DynamicArray<i32>({1, 2, 3, 4, 5, 6, 7, 8}));
+        CHECK(values == DynamicArray<i32>::Create({1, 2, 3, 4, 5, 6, 7, 8}).GetValue());
     }
     {
-        DynamicArray<i32> values = {8, 7, 6, 5, 4, 3, 2, 1};
+        DynamicArray<i32> values = DynamicArray<i32>::Create({8, 7, 6, 5, 4, 3, 2, 1}).GetValue();
         ArrayView<i32> view(values);
         sort(view);
-        CHECK(values == DynamicArray<i32>({1, 2, 3, 4, 5, 6, 7, 8}));
+        CHECK(values == DynamicArray<i32>::Create({1, 2, 3, 4, 5, 6, 7, 8}).GetValue());
     }
     {
-        DynamicArray<i32> values = {4, 4, 4, 4, 4, 4};
+        DynamicArray<i32> values = DynamicArray<i32>::Create({4, 4, 4, 4, 4, 4}).GetValue();
         ArrayView<i32> view(values);
         sort(view);
-        CHECK(values == DynamicArray<i32>({4, 4, 4, 4, 4, 4}));
+        CHECK(values == DynamicArray<i32>::Create({4, 4, 4, 4, 4, 4}).GetValue());
     }
     {
-        DynamicArray<i32> values = {3, 1, 2, 3, 1, 2, 3, 1, 2};
+        DynamicArray<i32> values = DynamicArray<i32>::Create({3, 1, 2, 3, 1, 2, 3, 1, 2}).GetValue();
         ArrayView<i32> view(values);
         sort(view);
-        CHECK(values == DynamicArray<i32>({1, 1, 1, 2, 2, 2, 3, 3, 3}));
+        CHECK(values == DynamicArray<i32>::Create({1, 1, 1, 2, 2, 2, 3, 3, 3}).GetValue());
     }
     // Larger than the small range cutoffs of the improved variants, so the recursive path is exercised.
     for (const u64 count : {17u, 33u, 64u, 500u})
@@ -101,7 +101,8 @@ void CheckSortsIntegers(SortFunction sort)
 template <typename SortFunction>
 void CheckSortIsStable(SortFunction sort)
 {
-    DynamicArray<Record> values = {{2, 0}, {1, 1}, {2, 2}, {1, 3}, {3, 4}, {2, 5}, {1, 6}, {3, 7}, {2, 8}};
+    DynamicArray<Record> values =
+        DynamicArray<Record>::Create({{2, 0}, {1, 1}, {2, 2}, {1, 3}, {3, 4}, {2, 5}, {1, 6}, {3, 7}, {2, 8}}).GetValue();
     ArrayView<Record> view(values);
     sort(view);
 
@@ -123,14 +124,14 @@ TEST_CASE("KeyIndexedCounting", "[sort]")
 {
     SECTION("Non-empty array")
     {
-        DynamicArray<u64> keys = {2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3};
-        DynamicArray<u64> values = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+        DynamicArray<u64> keys = DynamicArray<u64>::Create({2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3}).GetValue();
+        DynamicArray<u64> values = DynamicArray<u64>::Create({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}).GetValue();
         ArrayView<u64> keys_span(keys);
         ArrayView<u64> values_span(values);
 
         ErrorCode err = KeyIndexedCounting<4>(keys_span, values_span);
         REQUIRE(err == ErrorCode::Success);
-        REQUIRE(values == DynamicArray<u64>({2, 5, 8, 0, 3, 6, 9, 1, 4, 7, 10}));
+        REQUIRE(values == DynamicArray<u64>::Create({2, 5, 8, 0, 3, 6, 9, 1, 4, 7, 10}).GetValue());
     }
     SECTION("Empty array")
     {
@@ -145,8 +146,8 @@ TEST_CASE("KeyIndexedCounting", "[sort]")
     }
     SECTION("Bad input")
     {
-        DynamicArray<u64> keys = {2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3};
-        DynamicArray<u64> values = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+        DynamicArray<u64> keys = DynamicArray<u64>::Create({2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3}).GetValue();
+        DynamicArray<u64> values = DynamicArray<u64>::Create({0, 1, 2, 3, 4, 5, 6, 7, 8, 9}).GetValue();
         ArrayView<u64> keys_span(keys);
         ArrayView<u64> values_span(values);
 
@@ -207,7 +208,7 @@ TEST_CASE("MergeSort", "[sort]")
     SECTION("Reports a failed allocation")
     {
         NullAllocator allocator;
-        DynamicArray<i32> values = {5, 4, 3, 2, 1};
+        DynamicArray<i32> values = DynamicArray<i32>::Create({5, 4, 3, 2, 1}).GetValue();
         ArrayView<i32> view(values);
         CHECK(MergeSort(view, &allocator) == ErrorCode::OutOfMemory);
         CHECK(MergeSortBottomUp(view, &allocator) == ErrorCode::OutOfMemory);

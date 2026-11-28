@@ -84,7 +84,9 @@ TEST_CASE("Program arguments", "[ProgramArguments]")
         CppStandard standard = CppStandard::Cpp11;
         ProgramArgumentsBuilder builder;
         builder.AddArgument("standard", "Standard argument", Ref{standard}, false,
-                            {{"c++11", CppStandard::Cpp11}, {"c++14", CppStandard::Cpp14}, {"c++17", CppStandard::Cpp17}});
+                            HashMap<StringUtf8, CppStandard>::Create(
+                                {{"c++11", CppStandard::Cpp11}, {"c++14", CppStandard::Cpp14}, {"c++17", CppStandard::Cpp17}})
+                                .GetValue());
         const char* arguments[] = {"program-name", "standard=c++14"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
         REQUIRE(standard == CppStandard::Cpp14);
@@ -183,7 +185,8 @@ TEST_CASE("String argument with possible value mappings", "[ProgramArguments]")
     {
         StringUtf8 output_path;
         ProgramArgumentsBuilder builder;
-        HashMap<StringUtf8, StringUtf8> mappings({{"home", "/home/user"}, {"tmp", "/tmp"}});
+        HashMap<StringUtf8, StringUtf8> mappings =
+            HashMap<StringUtf8, StringUtf8>::Create({{"home", "/home/user"}, {"tmp", "/tmp"}}).GetValue();
         builder.AddArgument("output", "Output path", Ref{output_path}, false, std::move(mappings));
 
         const char* arguments[] = {"program-name", "output=home"};
@@ -194,7 +197,8 @@ TEST_CASE("String argument with possible value mappings", "[ProgramArguments]")
     {
         StringUtf8 output_path;
         ProgramArgumentsBuilder builder;
-        HashMap<StringUtf8, StringUtf8> mappings({{"home", "/home/user"}, {"tmp", "/tmp"}});
+        HashMap<StringUtf8, StringUtf8> mappings =
+            HashMap<StringUtf8, StringUtf8>::Create({{"home", "/home/user"}, {"tmp", "/tmp"}}).GetValue();
         builder.AddArgument("output", "Output path", Ref{output_path}, false, std::move(mappings));
 
         const char* arguments[] = {"program-name", "output=invalid"};
@@ -213,7 +217,7 @@ TEST_CASE("String argument with both possible values and mappings is a contract 
     ProgramArgumentsBuilder builder;
     DynamicArray<StringUtf8> possible_values;
     possible_values.PushBack("a");
-    HashMap<StringUtf8, StringUtf8> mappings({{"b", "c"}});
+    HashMap<StringUtf8, StringUtf8> mappings = HashMap<StringUtf8, StringUtf8>::Create({{"b", "c"}}).GetValue();
     REQUIRE_CONTRACT_VIOLATION(
         (MakeScoped<Impl::TypedProgramArgumentDefinition<StringUtf8>>(GetDefaultAllocator(), Ref{value}, StringUtf8("name"),
                                                                       StringUtf8("desc"), false, std::move(possible_values),
@@ -279,7 +283,7 @@ TEST_CASE("Integer argument types", "[ProgramArguments]")
         // The builder's mapping overload is constrained to enums and strings, so an integral definition carrying a mapping can
         // only be built directly. Its constructor already rejects having both a mapping and a list, so it clearly expects one.
         i32 value = 0;
-        HashMap<StringUtf8, i32> mappings({{"low", 1}, {"high", 9}});
+        HashMap<StringUtf8, i32> mappings = HashMap<StringUtf8, i32>::Create({{"low", 1}, {"high", 9}}).GetValue();
         auto definition = MakeScoped<Impl::TypedProgramArgumentDefinition<i32>>(GetDefaultAllocator(), Ref{value}, StringUtf8("val"),
                                                                                 StringUtf8("desc"), false, DynamicArray<i32>(),
                                                                                 std::move(mappings));
@@ -299,7 +303,7 @@ TEST_CASE("Integer argument with both possible values and mappings is a contract
     i32 value = 0;
     DynamicArray<i32> possible_values;
     possible_values.PushBack(1);
-    HashMap<StringUtf8, i32> mappings({{"one", 1}});
+    HashMap<StringUtf8, i32> mappings = HashMap<StringUtf8, i32>::Create({{"one", 1}}).GetValue();
     REQUIRE_CONTRACT_VIOLATION(
         (MakeScoped<Impl::TypedProgramArgumentDefinition<i32>>(GetDefaultAllocator(), Ref{value}, StringUtf8("val"), StringUtf8("desc"),
                                                                false, std::move(possible_values), std::move(mappings))));
@@ -323,8 +327,9 @@ TEST_CASE("Enum argument validation", "[ProgramArguments]")
     {
         Color color = Color::Red;
         ProgramArgumentsBuilder builder;
-        builder.AddArgument("color", "A color", Ref{color}, false,
-                            HashMap<StringUtf8, Color>({{"red", Color::Red}, {"green", Color::Green}, {"blue", Color::Blue}}));
+        builder.AddArgument(
+            "color", "A color", Ref{color}, false,
+            HashMap<StringUtf8, Color>::Create({{"red", Color::Red}, {"green", Color::Green}, {"blue", Color::Blue}}).GetValue());
 
         const char* arguments[] = {"program-name", "color=yellow"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::InvalidArgument);
@@ -512,7 +517,8 @@ TEST_CASE("DynamicArray<StringUtf8> argument", "[ProgramArguments]")
     {
         DynamicArray<StringUtf8> values;
         ProgramArgumentsBuilder builder;
-        HashMap<StringUtf8, StringUtf8> mappings({{"home", "/home/user"}, {"tmp", "/tmp"}});
+        HashMap<StringUtf8, StringUtf8> mappings =
+            HashMap<StringUtf8, StringUtf8>::Create({{"home", "/home/user"}, {"tmp", "/tmp"}}).GetValue();
         builder.AddArgument("paths", "Path values", Ref{values}, false, std::move(mappings));
 
         const char* arguments[] = {"program-name", "paths=home,tmp"};
@@ -525,7 +531,8 @@ TEST_CASE("DynamicArray<StringUtf8> argument", "[ProgramArguments]")
     {
         DynamicArray<StringUtf8> values;
         ProgramArgumentsBuilder builder;
-        HashMap<StringUtf8, StringUtf8> mappings({{"home", "/home/user"}, {"tmp", "/tmp"}});
+        HashMap<StringUtf8, StringUtf8> mappings =
+            HashMap<StringUtf8, StringUtf8>::Create({{"home", "/home/user"}, {"tmp", "/tmp"}}).GetValue();
         builder.AddArgument("paths", "Path values", Ref{values}, false, std::move(mappings));
 
         const char* arguments[] = {"program-name", "paths=home,invalid"};
@@ -551,7 +558,8 @@ TEST_CASE("DynamicArray<Enum> argument", "[ProgramArguments]")
     {
         DynamicArray<Color> values;
         ProgramArgumentsBuilder builder;
-        HashMap<StringUtf8, Color> mappings({{"red", Color::Red}, {"green", Color::Green}, {"blue", Color::Blue}});
+        HashMap<StringUtf8, Color> mappings =
+            HashMap<StringUtf8, Color>::Create({{"red", Color::Red}, {"green", Color::Green}, {"blue", Color::Blue}}).GetValue();
         builder.AddArgument("colors", "Color values", Ref{values}, false, std::move(mappings));
 
         const char* arguments[] = {"program-name", "colors=red,blue"};
@@ -564,7 +572,8 @@ TEST_CASE("DynamicArray<Enum> argument", "[ProgramArguments]")
     {
         DynamicArray<Color> values;
         ProgramArgumentsBuilder builder;
-        HashMap<StringUtf8, Color> mappings({{"red", Color::Red}, {"green", Color::Green}, {"blue", Color::Blue}});
+        HashMap<StringUtf8, Color> mappings =
+            HashMap<StringUtf8, Color>::Create({{"red", Color::Red}, {"green", Color::Green}, {"blue", Color::Blue}}).GetValue();
         builder.AddArgument("colors", "Color values", Ref{values}, false, std::move(mappings));
 
         const char* arguments[] = {"program-name", "colors=red,yellow"};
@@ -582,7 +591,7 @@ TEST_CASE("DynamicArray argument with both possible values and mappings is a con
     DynamicArray<StringUtf8> values;
     DynamicArray<StringUtf8> possible_values;
     possible_values.PushBack("a");
-    HashMap<StringUtf8, StringUtf8> mappings({{"b", "c"}});
+    HashMap<StringUtf8, StringUtf8> mappings = HashMap<StringUtf8, StringUtf8>::Create({{"b", "c"}}).GetValue();
     REQUIRE_CONTRACT_VIOLATION(
         (MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<StringUtf8>>>(
             GetDefaultAllocator(), Ref{values}, StringUtf8("name"), StringUtf8("desc"), false, std::move(possible_values),
@@ -832,7 +841,7 @@ TEST_CASE("Flags take true or false, and a value error names the allowed values"
     ProgramArgumentsBuilder builder;
     builder.SetSilent(true)
         .AddArgument("--clean", "Clean first", Ref{clean}, true)
-        .AddArgument("--config", "Build type", Ref{config}, true, DynamicArray<StringUtf8>{"Debug", "Release"});
+        .AddArgument("--config", "Build type", Ref{config}, true, DynamicArray<StringUtf8>::Create({"Debug", "Release"}).GetValue());
 
     const char* off[] = {"program-name", "--clean=false"};
     REQUIRE(builder.Build(off, 2) == ProgramArgumentsResult::Success);

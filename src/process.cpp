@@ -97,7 +97,7 @@ bool IsExecutableFile(StringViewUtf8 path)
         return false;
     }
 #if defined(OPAL_PLATFORM_POSIX)
-    Expected<StringUtf8, ErrorCode> terminated = path.TryToString();
+    Expected<StringUtf8, ErrorCode> terminated = path.ToString();
     return terminated.HasValue() && access(terminated.GetValue().GetData(), X_OK) == 0;
 #else
     return true;
@@ -198,7 +198,7 @@ ErrorCode BuildEnvironment(const ProcessDesc& desc, DynamicArray<StringUtf8>& ou
 #else
         for (char** cursor = environ; *cursor != nullptr; ++cursor)
         {
-            Expected<StringUtf8, ErrorCode> entry = StringViewUtf8(*cursor).TryToString();
+            Expected<StringUtf8, ErrorCode> entry = StringViewUtf8(*cursor).ToString();
             if (!entry.HasValue())
             {
                 return entry.GetError();
@@ -213,7 +213,7 @@ ErrorCode BuildEnvironment(const ProcessDesc& desc, DynamicArray<StringUtf8>& ou
     for (const StringViewUtf8& entry : desc.environment)
     {
         const StringViewUtf8 name = EntryName(entry);
-        Expected<StringUtf8, ErrorCode> copy = entry.TryToString();
+        Expected<StringUtf8, ErrorCode> copy = entry.ToString();
         if (!copy.HasValue())
         {
             return copy.GetError();
@@ -440,7 +440,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
     }
     return Result(Move(value));
 #elif defined(OPAL_PLATFORM_POSIX)
-    Expected<StringUtf8, ErrorCode> name_terminated = name.TryToString();
+    Expected<StringUtf8, ErrorCode> name_terminated = name.ToString();
     if (!name_terminated.HasValue())
     {
         return Result(name_terminated.GetError());
@@ -450,7 +450,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
     {
         return Result(ErrorCode::KeyNotFound);
     }
-    return StringViewUtf8(value).TryToString();
+    return StringViewUtf8(value).ToString();
 #else
 #error "Platform not supported"
 #endif
@@ -1281,7 +1281,7 @@ struct CStringArray
 
     ErrorCode Add(StringViewUtf8 value)
     {
-        Expected<StringUtf8, ErrorCode> copy = value.TryToString();
+        Expected<StringUtf8, ErrorCode> copy = value.ToString();
         if (!copy.HasValue())
         {
             return copy.GetError();

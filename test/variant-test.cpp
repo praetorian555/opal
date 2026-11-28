@@ -550,7 +550,7 @@ TEST_CASE("Variant TryGet", "[Variant]")
     {
         REQUIRE(value.TryGet<i32>().GetValue() == 42);
     }
-    SECTION("Reports TypeMismatch instead of throwing")
+    SECTION("Reports TypeMismatch")
     {
         REQUIRE(value.TryGet<f32>().GetError() == ErrorCode::TypeMismatch);
     }

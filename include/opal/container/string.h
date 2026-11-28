@@ -204,75 +204,56 @@ public:
     static constexpr size_type k_max_size = (k_npos / sizeof(CodeUnitType)) - 1;
 
     /**
+     * @brief Maximum number of code units (including null terminator) that fit in the SSO buffer.
+     */
+    static constexpr size_type k_sso_buf_size = 24;
+    static constexpr size_type k_sso_capacity = k_sso_buf_size / sizeof(value_type);
+
+    /**
      * @brief Default constructor.
      * @param allocator Allocator to use for memory management. If nullptr, the default allocator will be used.
      */
     String(allocator_type* allocator = nullptr) noexcept;
 
     /**
-     * @brief Construct a string with a specific size and value.
-     * @param count Number of code units to initialize the string with.
-     * @param value Value of the code unit to initialize the string with.
-     * @param allocator Allocator to use for memory management. If nullptr, the default allocator will be used.
-     * @throw OutOfMemoryException if count is larger than k_max_size or the allocator runs out of memory.
+     * Construct a string from a literal, or any array of code units, short enough to be kept inside the string itself. It takes
+     * no memory from the allocator, so it cannot fail. An array of more than k_sso_capacity code units does not compile: build
+     * that string with Create.
+     * @param literal Text to copy. The string ends at its first null, or at the end of the array when it holds none. An array of
+     * k_sso_capacity code units with no null among them leaves no room for the terminator, which is a contract violation.
+     * @param allocator Allocator the string uses once it grows. If nullptr, the default allocator will be used.
      */
-    String(size_type count, CodeUnitType value, allocator_type* allocator = nullptr);
+    template <size_type N>
+        requires(N <= k_sso_capacity)
+    String(const CodeUnitType (&literal)[N], allocator_type* allocator = nullptr) noexcept
+    {
+        size_type size = 0;
+        while (size < N && literal[size] != 0)
+        {
+            ++size;
+        }
+        OPAL_VERIFY(size < k_sso_capacity, "Text without a terminator does not fit inside the string");
+        value_type* data = GetSmallData();
+        for (size_type i = 0; i < size; ++i)
+        {
+            data[i] = literal[i];
+        }
+        data[size] = 0;
+        InitSmall(allocator == nullptr ? GetDefaultAllocator() : allocator, size);
+    }
 
-    /**
-     * @brief Construct a string using 'count' code units read from str. str does not need to be null-terminated.
-     * @param count Number of code units to initialize the string with.
-     * @param str Pointer to the code units to initialize the string with. May be nullptr only when count is 0.
-     * @param allocator Allocator to use for memory management. If nullptr, the default allocator will be used.
-     * @throw InvalidArgumentException if str is nullptr and count is not 0.
-     * @throw OutOfMemoryException if count is larger than k_max_size or the allocator runs out of memory.
-     */
-    String(const CodeUnitType* str, size_type count, allocator_type* allocator = nullptr);
-
-    /**
-     * @brief Construct a string using a null-terminated string.
-     * @param str Pointer to the null-terminated string to initialize the string with.
-     * @param allocator Allocator to use for memory management. If nullptr, the default allocator will be used.
-     * @throw OutOfMemoryException if allocator runs out of memory.
-     */
-    String(const CodeUnitType* str, allocator_type* allocator = nullptr);
-
-    /**
-     * @brief Construct a string using a substring of another string.
-     * @param other String to copy from.
-     * @param pos Position in the other string to start copying from. May be equal to the size of other, which yields an empty string.
-     * @param allocator Allocator to use for memory management. If nullptr, the default allocator will be used.
-     * @throw OutOfBoundsException if pos is greater than the size of other.
-     * @throw OutOfMemoryException if allocator runs out of memory.
-     */
-    String(const String& other, size_type pos, allocator_type* allocator = nullptr);
     String(String&& other) noexcept;
 
     /**
-     * Construct a string using a range specified using random access iterators. The range does not need to be contiguous in
-     * memory: the code units are read through the iterators, in their order.
-     * @tparam InputIt Type of the input iterator.
-     * @param start Start of the range.
-     * @param end End of the range.
+     * Build a string from what it is given, taking memory from the allocator when the text does not fit inside the string itself.
+     * - count and value: count code units, each equal to value.
+     * - str and count: count code units read from str, which does not need to be null-terminated.
+     * - str: a null-terminated string.
+     * - other and pos: the part of other from pos to its end. pos may be the size of other, which gives an empty string.
+     * - init_list: the listed code units.
+     * - start and end: a range of random access iterators, read in their order. It does not need to be contiguous in memory.
      * @param allocator Allocator to use for memory management. If nullptr, the default allocator will be used.
-     * @throw InvalidArgumentException if end comes before start.
-     * @throw OutOfMemoryException if allocator runs out of memory.
-     */
-    template <typename InputIt>
-        requires RandomAccessIterator<InputIt>
-    String(InputIt start, InputIt end, allocator_type* allocator = nullptr);
-
-    /**
-     * Construct a string from a list of code units.
-     * @param init_list Code units to initialize the string with.
-     * @param allocator Allocator to use for memory management. If nullptr, the default allocator will be used.
-     * @throw OutOfMemoryException if allocator runs out of memory.
-     */
-    String(std::initializer_list<CodeUnitType> init_list, allocator_type* allocator = nullptr);
-
-    /**
-     * Build a string the way the matching constructor does, reporting a failed allocation instead of throwing it. Use these when
-     * the allocator is budgeted and running out is an outcome to branch on.
-     * @return The string, or ErrorCode::OutOfMemory. What the matching constructor raises for its arguments is reported as well:
+     * @return The string, or ErrorCode::OutOfMemory when the allocator runs out or count is larger than k_max_size,
      *         ErrorCode::InvalidArgument for a null str with a non-zero count or an end iterator that comes before the start one,
      *         ErrorCode::OutOfBounds for a pos greater than the size of other.
      */
@@ -768,12 +749,6 @@ public:
     [[nodiscard]] const_reverse_iterator rend() const { return const_reverse_iterator(cbegin()); }
     [[nodiscard]] const_reverse_iterator crend() const { return const_reverse_iterator(cbegin()); }
 
-    /**
-     * @brief Maximum number of code units (including null terminator) that fit in the SSO buffer.
-     */
-    static constexpr size_type k_sso_buf_size = 24;
-    static constexpr size_type k_sso_capacity = k_sso_buf_size / sizeof(value_type);
-
 private:
     static_assert(sizeof(void*) == 8, "SSO pointer tagging requires a 64-bit platform");
 
@@ -854,8 +829,7 @@ private:
         return Grow(current_size + added + 1);
     }
 
-    // The allocating half of each constructor, returning a code instead of throwing. The constructors throw over these, and the
-    // Create factories branch on them, so the two never drift apart. Each expects an empty, freshly built string.
+    // What each Create factory fills the string with. Each expects an empty, freshly built string.
     ErrorCode Construct(allocator_type* alloc, size_type count, CodeUnitType value);
     ErrorCode Construct(allocator_type* alloc, const CodeUnitType* str, size_type count);
     ErrorCode Construct(allocator_type* alloc, std::initializer_list<CodeUnitType> init_list);
@@ -1474,78 +1448,6 @@ Opal::ErrorCode CLASS_HEADER::Construct(allocator_type* alloc, std::initializer_
     return ErrorCode::Success;
 }
 
-TEMPLATE_HEADER
-CLASS_HEADER::String(size_type count, CodeUnitType value, allocator_type* allocator)
-{
-    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
-    if (Construct(allocator, count, value) != ErrorCode::Success) [[unlikely]]
-    {
-        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
-        OPAL_RAISE(OutOfMemoryException(allocator->GetName(), count));
-    }
-}
-
-TEMPLATE_HEADER CLASS_HEADER::String(const String& other, size_type pos, allocator_type* allocator)
-{
-    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
-    const size_type other_size = other.GetSize();
-    if (pos > other_size)
-    {
-        OPAL_RAISE(OutOfBoundsException(pos, 0, other_size));
-    }
-    const size_type count = other_size - pos;
-    const value_type* other_data = other.GetData();
-    if (InitStorage(allocator, count) != ErrorCode::Success) [[unlikely]]
-    {
-        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
-        OPAL_RAISE(OutOfMemoryException(allocator->GetName(), count));
-    }
-    value_type* buf = GetData();
-    for (size_type i = 0; i < count; i++)
-    {
-        buf[i] = other_data[pos + i];
-    }
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER::String(const CodeUnitType* str, size_type count, allocator_type* allocator)
-{
-    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
-    const ErrorCode error = Construct(allocator, str, count);
-    if (error == ErrorCode::InvalidArgument)
-    {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "str", count));
-    }
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
-        OPAL_RAISE(OutOfMemoryException(allocator->GetName(), count));
-    }
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER::String(std::initializer_list<CodeUnitType> init_list, allocator_type* allocator)
-{
-    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
-    if (Construct(allocator, init_list) != ErrorCode::Success) [[unlikely]]
-    {
-        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
-        OPAL_RAISE(OutOfMemoryException(allocator->GetName(), init_list.size()));
-    }
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER::String(const CodeUnitType* str, allocator_type* allocator)
-{
-    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
-    const size_type count = GetStringLength(str);
-    if (Construct(allocator, str, count) != ErrorCode::Success) [[unlikely]]
-    {
-        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
-        OPAL_RAISE(OutOfMemoryException(allocator->GetName(), count));
-    }
-}
-
 // TEMPLATE_HEADER
 // CLASS_HEADER::String(const String& other, allocator_type* allocator)
 //     : m_allocator(allocator == nullptr ? other.m_allocator : allocator), m_size(other.m_size), m_capacity(other.m_capacity)
@@ -1595,26 +1497,6 @@ Opal::ErrorCode CLASS_HEADER::ConstructFromRange(allocator_type* alloc, InputIt 
         ++start;
     }
     return ErrorCode::Success;
-}
-
-TEMPLATE_HEADER
-template <typename InputIt>
-    requires Opal::RandomAccessIterator<InputIt>
-CLASS_HEADER::String(InputIt start, InputIt end, allocator_type* allocator)
-{
-    allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
-    InitSmall(allocator, 0);
-    m_storage.raw[0] = 0;
-    const ErrorCode error = ConstructFromRange(allocator, start, end);
-    if (error == ErrorCode::InvalidArgument)
-    {
-        OPAL_RAISE(InvalidArgumentException(__FUNCTION__, "end comes before start"));
-    }
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        // A constructor has no way to hand back a code, so allocation failure stays an exception here.
-        OPAL_RAISE(OutOfMemoryException(allocator->GetName(), static_cast<size_type>(end - start)));
-    }
 }
 
 TEMPLATE_HEADER
@@ -2833,10 +2715,7 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::E
     }
     count = Min(sz - start_pos, count);
     value_type* data = GetData();
-    for (size_type i = start_pos; i < sz - count; i++)
-    {
-        data[i] = data[i + count];
-    }
+    memmove(data + start_pos, data + start_pos + count, (sz - start_pos - count) * sizeof(value_type));
     sz -= count;
     data[sz] = 0;
     SetSize(sz);
@@ -3004,7 +2883,7 @@ TEMPLATE_HEADER
 void CLASS_HEADER::Deallocate(value_type* data)
 {
     // Every constructor stores an allocator, so a null one cannot happen. The destructor reaches this,
-    // and throwing from there terminates, so the impossible case is a no-op rather than an exception.
+    // so the impossible case is a no-op.
     allocator_type* alloc = GetAllocatorPtr();
     if (alloc == nullptr)
     {

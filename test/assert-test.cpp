@@ -69,7 +69,7 @@ bool g_was_condition_evaluated = false;
 
 void RecordReportLine(const char* line)
 {
-    REQUIRE(g_report_lines.PushBack(StringUtf8(line)) == ErrorCode::Success);
+    REQUIRE(g_report_lines.PushBack(StringUtf8::Create(line).GetValue()) == ErrorCode::Success);
 }
 
 void RecordLineCountThenThrow(const char*)

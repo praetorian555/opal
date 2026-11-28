@@ -103,7 +103,7 @@ TEST_CASE("Delegate binds a const member function", "[Delegate]")
 
 TEST_CASE("Delegate holds a move only callable", "[Delegate]")
 {
-    DynamicArray<i32> owned = {1, 2, 3, 4};
+    DynamicArray<i32> owned = DynamicArray<i32>::Create({1, 2, 3, 4}).GetValue();
     Delegate<i32()> delegate;
     delegate.Bind([captured = Move(owned)]() { return static_cast<i32>(captured.GetSize()); });
 
@@ -232,7 +232,7 @@ TEST_CASE("MultiDelegate executes in bind order", "[MultiDelegate]")
     }
     delegate.Execute();
 
-    REQUIRE(order == DynamicArray<i32>({0, 1, 2, 3, 4, 5, 6, 7}));
+    REQUIRE(order == DynamicArray<i32>::Create({0, 1, 2, 3, 4, 5, 6, 7}).GetValue());
 }
 
 TEST_CASE("MultiDelegate unbind preserves the order of the rest", "[MultiDelegate]")
@@ -246,7 +246,7 @@ TEST_CASE("MultiDelegate unbind preserves the order of the rest", "[MultiDelegat
     delegate.Unbind(h1);
     delegate.Execute();
 
-    REQUIRE(order == DynamicArray<i32>({0, 2}));
+    REQUIRE(order == DynamicArray<i32>::Create({0, 2}).GetValue());
     REQUIRE(delegate.IsBound(h0));
     REQUIRE_FALSE(delegate.IsBound(h1));
     REQUIRE(delegate.IsBound(h2));

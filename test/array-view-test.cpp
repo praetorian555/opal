@@ -45,14 +45,14 @@ TEST_CASE("Construction", "[Span]")
     {
         SECTION("iterator and count")
         {
-            DynamicArray<i32> array(5);
+            DynamicArray<i32> array = DynamicArray<i32>::Create(5).GetValue();
             ArrayView<int> span(array.begin(), 5);
             REQUIRE(span.GetData() == array.GetData());
             REQUIRE(span.GetSize() == 5);
         }
         SECTION("iterator and iterator")
         {
-            DynamicArray<i32> array(5);
+            DynamicArray<i32> array = DynamicArray<i32>::Create(5).GetValue();
             ArrayView<int> span(array.begin(), array.end());
             REQUIRE(span.GetData() == array.GetData());
             REQUIRE(span.GetSize() == 5);
@@ -60,7 +60,7 @@ TEST_CASE("Construction", "[Span]")
     }
     SECTION("From Array as range")
     {
-        DynamicArray<i32> array(5);
+        DynamicArray<i32> array = DynamicArray<i32>::Create(5).GetValue();
         ArrayView<int> span(array);
         REQUIRE(span.GetData() == array.GetData());
         REQUIRE(span.GetSize() == 5);
@@ -228,7 +228,7 @@ TEST_CASE("As bytes", "[Span]")
     }
     SECTION("From Array")
     {
-        DynamicArray<i32> array(5);
+        DynamicArray<i32> array = DynamicArray<i32>::Create(5).GetValue();
         ArrayView<const u8> bytes = AsBytes(array);
         REQUIRE(bytes.GetSize() == 5 * sizeof(i32));
         REQUIRE(bytes.GetData() == reinterpret_cast<const u8*>(array.GetData()));
@@ -275,7 +275,7 @@ TEST_CASE("As writable bytes", "[Span]")
     }
     SECTION("From Array")
     {
-        DynamicArray<i32> array(5);
+        DynamicArray<i32> array = DynamicArray<i32>::Create(5).GetValue();
         ArrayView<u8> bytes = AsWritableBytes(array);
         REQUIRE(bytes.GetSize() == 5 * sizeof(i32));
         REQUIRE(bytes.GetData() == reinterpret_cast<u8*>(array.GetData()));

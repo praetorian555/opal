@@ -10,7 +10,6 @@
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
-#include "opal/exceptions.h"
 #include "opal/variant.h"
 
 namespace Opal

@@ -8,7 +8,6 @@
 #include "opal/container/dynamic-array.h"
 #include "opal/container/hash-table-base.h"
 #include "opal/error-codes.h"
-#include "opal/exceptions.h"
 #include "opal/hash.h"
 #include "opal/common.h"
 
@@ -151,16 +150,9 @@ public:
     HashSet(AllocatorBase* allocator = nullptr) noexcept;
 
     /**
-     * Creates a set able to hold at least `capacity` keys before it has to grow.
+     * Build an empty set able to hold at least `capacity` keys before it has to grow.
      * @param capacity How many keys the set should make room for. Smaller requests are raised to a usable minimum.
      * @param allocator Allocator to use, or nullptr to use the default one.
-     * @throw OutOfMemoryException when the allocator runs out of memory.
-     */
-    explicit HashSet(size_type capacity, AllocatorBase* allocator = nullptr);
-
-    /**
-     * Build a set the way the matching constructor does, reporting a failed allocation instead of throwing it. Use this when the
-     * allocator is budgeted and running out is an outcome to branch on.
      * @return The set, or ErrorCode::OutOfMemory.
      */
     [[nodiscard]] static Expected<HashSet, ErrorCode> Create(size_type capacity, AllocatorBase* allocator = nullptr);
@@ -326,16 +318,6 @@ private:
 template <typename KeyType>
 Opal::HashSet<KeyType>::HashSet(AllocatorBase* allocator) noexcept : m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
 {
-}
-
-template <typename KeyType>
-Opal::HashSet<KeyType>::HashSet(size_type capacity, AllocatorBase* allocator)
-    : m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
-{
-    if (Reserve(capacity) != ErrorCode::Success)
-    {
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), capacity * sizeof(key_type)));
-    }
 }
 
 template <typename KeyType>

@@ -6,7 +6,6 @@
 #include "opal/container/expected.h"
 #include "opal/assert.h"
 #include "opal/error-codes.h"
-#include "opal/exceptions.h"
 #include "opal/types.h"
 
 namespace Opal
@@ -129,12 +128,10 @@ public:
      * @param allocator Allocator to use, or nullptr to use the default one.
      */
     Deque(AllocatorType* allocator = nullptr) noexcept;
-    explicit Deque(SizeType count, AllocatorType* allocator = nullptr);
-    Deque(SizeType count, const T& value, AllocatorType* allocator = nullptr);
 
     /**
-     * Build a deque the way the matching constructor does, reporting a failed allocation instead of throwing it. Use these when
-     * the allocator is budgeted and running out is an outcome to branch on.
+     * Build a deque: an empty one, one holding count default constructed elements, or one holding count copies of value.
+     * @param allocator Allocator to use, or nullptr to use the default one.
      * @return The deque, or ErrorCode::OutOfMemory.
      */
     [[nodiscard]] static Expected<Deque, ErrorCode> Create(AllocatorType* allocator = nullptr);
@@ -193,7 +190,7 @@ public:
     const T& At(SizeType index) const;
 
     /**
-     * Accesses the element at the specified index without throwing.
+     * Accesses the element at the specified index.
      * @param index Index of the element to access.
      * @return Expected containing a reference to the element if the index is valid, ErrorCode::OutOfBounds otherwise.
      */
@@ -409,30 +406,6 @@ private:
 
 TEMPLATE_HEADER
 CLASS_HEADER::Deque(AllocatorType* allocator) noexcept : m_allocator(allocator == nullptr ? GetDefaultAllocator() : allocator) {}
-
-TEMPLATE_HEADER
-CLASS_HEADER::Deque(SizeType count, AllocatorType* allocator)
-    : m_allocator(allocator == nullptr ? GetDefaultAllocator() : allocator)
-    , m_capacity(Max(k_default_capacity, NextPowerOf2(count)))
-    , m_size(count)
-{
-    if (Initialize(T()) != ErrorCode::Success) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), count * sizeof(T)));
-    }
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER::Deque(SizeType count, const T& value, AllocatorType* allocator)
-    : m_allocator(allocator == nullptr ? GetDefaultAllocator() : allocator)
-    , m_capacity(Max(k_default_capacity, NextPowerOf2(count)))
-    , m_size(count)
-{
-    if (Initialize(value) != ErrorCode::Success) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), count * sizeof(T)));
-    }
-}
 
 TEMPLATE_HEADER
 Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(AllocatorType* allocator)

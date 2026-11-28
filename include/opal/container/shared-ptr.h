@@ -1,9 +1,9 @@
 #pragma once
 
 #include "opal/allocator.h"
+#include "opal/assert.h"
 #include "opal/container/expected.h"
 #include "opal/error-codes.h"
-#include "opal/exceptions.h"
 #include "opal/threading/atomic.h"
 
 namespace Opal

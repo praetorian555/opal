@@ -5,7 +5,6 @@
 
 #include "assert.h"
 #include "container/ref.h"
-#include "exceptions.h"
 #include "opal/error-codes.h"
 #include "opal/types.h"
 
@@ -22,7 +21,7 @@ struct AllocatorBase
      * @param size Number of bytes to allocate.
      * @param alignment Required alignment of the returned address.
      * @return Address of the block, or nullptr when the allocation could not be satisfied. Running out of memory is an ordinary
-     *         outcome for a budgeted allocator and is never reported as an exception.
+     *         outcome for a budgeted allocator.
      */
     virtual void* Alloc(u64 size, u64 alignment) = 0;
     virtual void Free(void* ptr) = 0;

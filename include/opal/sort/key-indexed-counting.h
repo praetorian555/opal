@@ -7,7 +7,8 @@ namespace Opal
 {
 
 /**
- * Sort the input values based on the keys using key-indexed counting. This sort is stable. The keys are assumed to be in the range [0, k_number_of_unique_keys).
+ * Sort the input values based on the keys using key-indexed counting. This sort is stable. The keys are assumed to be in the range [0,
+ * k_number_of_unique_keys).
  * @tparam k_number_of_unique_keys The number of unique keys in the input keys.
  * @tparam Key The type of the keys.
  * @tparam Value The type of the values.
@@ -15,7 +16,8 @@ namespace Opal
  * @param in_keys The input keys. Should be the same size as in_out_value.
  * @param in_out_value The input values to sort. Should be the same size as in_keys.
  * @param scratch_allocator The allocator to use for temporary storage. If nullptr, the default allocator is used.
- * @return ErrorCode::Success if the sort was successful, ErrorCode::InvalidArgument if the input keys and values are not the same size.
+ * @return ErrorCode::Success if the sort was successful, ErrorCode::InvalidArgument if the input keys and values are not the same size,
+ * ErrorCode::OutOfMemory if the temporary storage could not be allocated.
  */
 template <u64 k_number_of_unique_keys, typename Key, typename Value, typename Allocator = AllocatorBase>
 ErrorCode KeyIndexedCounting(const ArrayView<Key>& in_keys, ArrayView<Value>& in_out_value, Allocator* scratch_allocator = nullptr)
@@ -29,8 +31,8 @@ ErrorCode KeyIndexedCounting(const ArrayView<Key>& in_keys, ArrayView<Value>& in
         return ErrorCode::Success;
     }
 
-    DynamicArray<u64> count(k_number_of_unique_keys + 1, scratch_allocator);
-    DynamicArray<Value> aux(in_out_value.GetSize(), scratch_allocator);
+    OPAL_TRY_LET(DynamicArray<u64> count, DynamicArray<u64>::Create(k_number_of_unique_keys + 1, scratch_allocator));
+    OPAL_TRY_LET(DynamicArray<Value> aux, DynamicArray<Value>::Create(in_out_value.GetSize(), scratch_allocator));
 
     // Calculate frequency of each key
     for (u64 i = 0; i < in_keys.GetSize(); ++i)

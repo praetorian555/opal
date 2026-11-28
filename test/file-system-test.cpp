@@ -6,7 +6,6 @@
 #include <limits.h>
 #endif
 
-#include "opal/exceptions.h"
 #include "opal/paths.h"
 #include "opal/container/hash-set.h"
 #include "opal/container/hash-map.h"
@@ -124,11 +123,6 @@ private:
 };
 
 }  // namespace
-
-CATCH_TRANSLATE_EXCEPTION(const Opal::Exception& ex)
-{
-    return *ex.What();
-}
 
 TEST_CASE("Exists", "[FileSystem]")
 {
@@ -522,7 +516,7 @@ TEST_CASE("WriteStringToFile", "[FileSystem]")
 #if defined(OPAL_PLATFORM_POSIX)
     SECTION("Path longer than the platform accepts")
     {
-        const StringUtf8 too_long(PATH_MAX, 'a');
+        const StringUtf8 too_long = StringUtf8::Create(PATH_MAX, 'a').GetValue();
         REQUIRE(WriteStringToFile(too_long, StringViewUtf8("data")) == ErrorCode::InvalidArgument);
         REQUIRE_FALSE(IsFile(too_long));
     }
@@ -724,14 +718,14 @@ TEST_CASE("File system reports a failed allocation", "[FileSystem]")
     REQUIRE(contents.Resize(256, 'x') == ErrorCode::Success);
     REQUIRE(WriteStringToFile(file_path, contents) == ErrorCode::Success);
 
-    SECTION("Reading reports the failure instead of throwing")
+    SECTION("Reading reports the failure")
     {
         NullAllocator allocator;
         PushDefault pd(&allocator);
         REQUIRE(ReadFileAsString(file_path).GetError() == ErrorCode::OutOfMemory);
         REQUIRE(ReadFileAsBytes(file_path).GetError() == ErrorCode::OutOfMemory);
     }
-    SECTION("Collecting directory contents reports the failure instead of throwing")
+    SECTION("Collecting directory contents reports the failure")
     {
         NullAllocator allocator;
         PushDefault pd(&allocator);
@@ -746,7 +740,7 @@ TEST_CASE("File system reports a failed allocation", "[FileSystem]")
 #if defined(OPAL_PLATFORM_WINDOWS)
     // These only allocate on Windows, where the path has to be widened first. The Linux implementations hand the
     // path straight to the syscall and have nothing that can fail.
-    SECTION("Create and delete report the failure instead of throwing")
+    SECTION("Create and delete report the failure")
     {
         NullAllocator allocator;
         PushDefault pd(&allocator);
@@ -755,7 +749,7 @@ TEST_CASE("File system reports a failed allocation", "[FileSystem]")
         REQUIRE(CreateDirectory(file_path) == ErrorCode::OutOfMemory);
         REQUIRE(DeleteDirectory(file_path) == ErrorCode::OutOfMemory);
     }
-    SECTION("Writing reports the failure instead of throwing")
+    SECTION("Writing reports the failure")
     {
         NullAllocator allocator;
         PushDefault pd(&allocator);

@@ -5,7 +5,7 @@
 #include "common.h"
 #include "container/expected.h"
 #include "error-codes.h"
-#include "exceptions.h"
+#include "opal/assert.h"
 #include "type-traits.h"
 
 namespace Opal
@@ -97,8 +97,8 @@ Overloaded(Visitors...) -> Overloaded<Visitors...>;
  * A type-safe tagged union that holds exactly one value from the alternative types Ts.
  *
  * The default constructor initializes the first alternative. Copy is deleted, use Clone for that;
- * only move semantics are supported. Throws InvalidArgumentException on
- * type-mismatched access.
+ * only move semantics are supported. Access of an alternative that is not the active one is a
+ * contract violation.
  *
  * @tparam Ts The alternative types this variant can hold.
  */

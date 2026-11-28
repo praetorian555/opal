@@ -13,6 +13,8 @@
 namespace
 {
 
+constexpr const Opal::char8* k_default_pattern = "[<date> <time>][<thread>][<level>][<category>] <message>\n";
+
 Opal::Logger* g_logger = nullptr;
 Opal::Logger* g_default_logger = nullptr;
 
@@ -92,46 +94,81 @@ void Opal::ConsoleSink::Flush()
 /** Logger ***************************************************************************************/
 /*************************************************************************************************/
 
-Opal::Logger::Logger() : m_log_level(LogLevel::Info), m_pattern("[<date> <time>][<thread>][<level>][<category>] <message>\n")
+Opal::Logger::Logger() : m_log_level(LogLevel::Info)
 {
-    RegisterCategory("General", LogLevel::Info);
+    (void)RegisterCategory("General", LogLevel::Info);
 }
 
 Opal::Logger::~Logger() = default;
 
-void Opal::Logger::SetPattern(StringViewUtf8 pattern)
+Opal::ErrorCode Opal::Logger::SetPattern(StringViewUtf8 pattern)
 {
-    m_pattern = StringUtf8(pattern.GetData(), pattern.GetSize());
+    OPAL_TRY_LET(m_pattern, pattern.ToString());
+    m_has_pattern = true;
+    return ErrorCode::Success;
 }
 
 Opal::StringViewUtf8 Opal::Logger::GetPattern() const
 {
+    if (!m_has_pattern)
+    {
+        return StringViewUtf8(k_default_pattern);
+    }
     return StringViewUtf8(m_pattern.GetData(), m_pattern.GetSize());
 }
 
-void Opal::Logger::RegisterCategory(StringViewUtf8 category, LogLevel level)
+Opal::Logger::Category* Opal::Logger::FindCategory(StringViewUtf8 category)
 {
-    StringUtf8 key(category.GetData(), category.GetSize());
-    m_categories.Insert(std::move(key), level);
+    for (Category& candidate : m_categories)
+    {
+        if (StringViewUtf8(candidate.name.GetData(), candidate.name.GetSize()) == category)
+        {
+            return &candidate;
+        }
+    }
+    return nullptr;
+}
+
+const Opal::Logger::Category* Opal::Logger::FindCategory(StringViewUtf8 category) const
+{
+    for (const Category& candidate : m_categories)
+    {
+        if (StringViewUtf8(candidate.name.GetData(), candidate.name.GetSize()) == category)
+        {
+            return &candidate;
+        }
+    }
+    return nullptr;
+}
+
+Opal::ErrorCode Opal::Logger::RegisterCategory(StringViewUtf8 category, LogLevel level)
+{
+    if (Category* registered = FindCategory(category))
+    {
+        registered->level = level;
+        return ErrorCode::Success;
+    }
+    OPAL_TRY_LET(StringUtf8 name, category.ToString());
+    return m_categories.PushBack(Category{Move(name), level});
 }
 
 bool Opal::Logger::IsCategoryRegistered(StringViewUtf8 category) const
 {
-    StringUtf8 key(category.GetData(), category.GetSize());
-    return m_categories.Contains(key);
+    return FindCategory(category) != nullptr;
 }
 
 void Opal::Logger::SetCategoryLevel(StringViewUtf8 category, LogLevel level)
 {
-    StringUtf8 key(category.GetData(), category.GetSize());
-    OPAL_ASSERT(m_categories.Contains(key), "Category not registered");
-    m_categories.GetValue(key) = level;
+    Category* registered = FindCategory(category);
+    OPAL_VERIFY(registered != nullptr, "Category not registered");
+    registered->level = level;
 }
 
 Opal::LogLevel Opal::Logger::GetCategoryLevel(StringViewUtf8 category) const
 {
-    StringUtf8 key(category.GetData(), category.GetSize());
-    return m_categories.GetValue(key);
+    const Category* registered = FindCategory(category);
+    OPAL_VERIFY(registered != nullptr, "Category not registered");
+    return registered->level;
 }
 
 void Opal::Logger::AddSink(const SharedPtr<LogSink>& sink)
@@ -198,8 +235,9 @@ void Opal::Logger::Emit(LogLevel level, StringViewUtf8 category, StringViewUtf8 
     };
     constexpr u64 k_specifier_count = 6;
 
-    const char* pat = m_pattern.GetData();
-    const char* pat_end = pat + m_pattern.GetSize();
+    const StringViewUtf8 pattern = GetPattern();
+    const char* pat = pattern.GetData();
+    const char* pat_end = pat + pattern.GetSize();
 
     while (pat < pat_end && out < out_end)
     {

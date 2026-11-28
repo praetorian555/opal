@@ -251,7 +251,7 @@ TEST_CASE("Pretty print nested", "[JsonWriter]")
     options.pretty = true;
     options.indent_width = 2;
     StringUtf8 result = SerializeOrFail(reader.GetRoot(), options);
-    StringUtf8 expected("{\n  \"a\": [\n    1,\n    2\n  ]\n}");
+    StringUtf8 expected = StringUtf8::Create("{\n  \"a\": [\n    1,\n    2\n  ]\n}").GetValue();
     REQUIRE(StringViewUtf8(result) == StringViewUtf8(expected));
 }
 
@@ -330,7 +330,7 @@ TEST_CASE("Serialize without sorted keys writes every key", "[JsonWriter]")
 
 TEST_CASE("Round-trip simple object", "[JsonWriter]")
 {
-    StringUtf8 input(R"({"name":"Alice","score":100})");
+    StringUtf8 input = StringUtf8::Create(R"({"name":"Alice","score":100})").GetValue();
     JsonReader reader1 = ParseOrFail(input);
     StringUtf8 serialized = SerializeOrFail(reader1.GetRoot());
     JsonReader reader2 = ParseOrFail(serialized);
@@ -341,7 +341,7 @@ TEST_CASE("Round-trip simple object", "[JsonWriter]")
 
 TEST_CASE("Round-trip array of mixed types", "[JsonWriter]")
 {
-    StringUtf8 input(R"([null,true,false,42,"hello"])");
+    StringUtf8 input = StringUtf8::Create(R"([null,true,false,42,"hello"])").GetValue();
     JsonReader reader1 = ParseOrFail(input);
     StringUtf8 serialized = SerializeOrFail(reader1.GetRoot());
     JsonReader reader2 = ParseOrFail(serialized);

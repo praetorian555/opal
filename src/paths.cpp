@@ -43,7 +43,6 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
     {
         return Result(ErrorCode::OSFailure);
     }
-    // The sized String constructors throw on a failed allocation, so the buffers are grown through Resize instead.
     StringWide buffer;
     ErrorCode err = buffer.Resize(static_cast<StringWide::size_type>(size_needed - 1), L'\0');
     if (err != ErrorCode::Success)
@@ -156,7 +155,6 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
         return Result(StringUtf8());
     }
 
-    // Clone throws on a failed allocation, so the copy is made through Append instead.
     StringUtf8 original_path;
     Append(original_path, path);
     if (append_error != ErrorCode::Success) [[unlikely]]
@@ -360,7 +358,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetFileName(Strin
     const StringViewUtf8::size_type last_separator = FindLastSeparator(path);
     if (last_separator == StringViewUtf8::k_npos)
     {
-        return path.TryToString(allocator);
+        return path.ToString(allocator);
     }
     if (last_separator == path.GetSize() - 1)
     {
@@ -428,11 +426,11 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetParentPath(Str
     }
     if (last_separator == 0)
     {
-        return path.TryToString(allocator);
+        return path.ToString(allocator);
     }
     if (last_separator == 2 && path[1] == ':')
     {
-        return path.TryToString(allocator);
+        return path.ToString(allocator);
     }
     StringUtf8 result(allocator);
     const ErrorCode err = result.Append(path.GetData(), last_separator);
@@ -492,7 +490,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
     {
         return Result(ErrorCode::OSFailure);
     }
-    return StringViewUtf8(buffer).TryToString();
+    return StringViewUtf8(buffer).ToString();
 #elif defined(OPAL_PLATFORM_LINUX)
     char buffer[PATH_MAX];
     const ssize_t written = readlink("/proc/self/exe", buffer, sizeof(buffer));
@@ -500,7 +498,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
     {
         return Result(ErrorCode::OSFailure);
     }
-    return StringViewUtf8(buffer, static_cast<u64>(written)).TryToString();
+    return StringViewUtf8(buffer, static_cast<u64>(written)).ToString();
 #elif defined(OPAL_PLATFORM_WEB)
     // A page has no executable on any file system it can see.
     return Result(ErrorCode::NotImplemented);

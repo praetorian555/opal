@@ -236,7 +236,7 @@ TEST_CASE("Future Then", "[Future]")
                                               {
                                                   return Expected<StringUtf8, ErrorCode>(value.GetError());
                                               }
-                                              return Expected<StringUtf8, ErrorCode>(value.GetValue() == 70 ? "seventy" : "other");
+                                              return StringUtf8::Create(value.GetValue() == 70 ? "seventy" : "other");
                                           });
         promise.SetValue(7);
         REQUIRE(text.Get().GetValue() == "seventy");

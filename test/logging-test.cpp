@@ -25,8 +25,8 @@ struct TestSink : public LogSink
     {
         Entry entry;
         entry.level = level;
-        entry.category = StringUtf8(category.GetData(), category.GetSize());
-        entry.message = StringUtf8(formatted_message.GetData(), formatted_message.GetSize());
+        entry.category = StringUtf8::Create(category.GetData(), category.GetSize()).GetValue();
+        entry.message = StringUtf8::Create(formatted_message.GetData(), formatted_message.GetSize()).GetValue();
         m_entries.PushBack(Move(entry));
     }
 
@@ -35,7 +35,7 @@ struct TestSink : public LogSink
 
 namespace
 {
-// Puts the throwing default back even when a section fails partway through, since the handler is process wide.
+// Puts the default back even when a section fails partway through, since the handler is process wide.
 struct ScopedFatalHandler
 {
     explicit ScopedFatalHandler(FatalLogHandler handler) { SetFatalLogHandler(handler); }
@@ -49,8 +49,8 @@ StringUtf8 g_fatal_handler_message;
 void RecordFatal(StringViewUtf8 category, StringViewUtf8 message)
 {
     g_fatal_handler_called = true;
-    g_fatal_handler_category = StringUtf8(category.GetData(), category.GetSize());
-    g_fatal_handler_message = StringUtf8(message.GetData(), message.GetSize());
+    g_fatal_handler_category = StringUtf8::Create(category.GetData(), category.GetSize()).GetValue();
+    g_fatal_handler_message = StringUtf8::Create(message.GetData(), message.GetSize()).GetValue();
 }
 }  // namespace
 
@@ -567,7 +567,7 @@ TEST_CASE("Message larger than 2048 bytes", "[Logging]")
         constexpr u64 k_large_size = 3000;
         char8 raw[k_large_size];
         memset(raw, 'C', k_large_size);
-        StringUtf8 large_str(raw, k_large_size);
+        StringUtf8 large_str = StringUtf8::Create(raw, k_large_size).GetValue();
 
         logger.Info("General", "msg: {}", std::string_view(large_str.GetData(), large_str.GetSize()));
 

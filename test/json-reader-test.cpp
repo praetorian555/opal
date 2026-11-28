@@ -425,7 +425,7 @@ TEST_CASE("JsonReader rejects trailing content", "[JsonReader]")
 
 TEST_CASE("Bad read", "[JsonReader]")
 {
-    const StringUtf8 file_path = R"(D:\Dev\obsidian\build\debug\Debug\obs.cache)";
+    const StringUtf8 file_path = StringUtf8::Create(R"(D:\Dev\obsidian\build\debug\Debug\obs.cache)").GetValue();
 }
 
 // ------------------------------------------------------------------------------------------------

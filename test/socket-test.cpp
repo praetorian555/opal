@@ -66,7 +66,7 @@ TEST_CASE("Socket address parsing", "[Socket]")
         CHECK(address.bytes[1] == 168);
         CHECK(address.bytes[2] == 1);
         CHECK(address.bytes[3] == 42);
-        CHECK(address.ToString() == StringUtf8("192.168.1.42"));
+        CHECK(address.ToString().GetValue() == "192.168.1.42");
     }
     SECTION("IPv6 round trip")
     {
@@ -74,7 +74,7 @@ TEST_CASE("Socket address parsing", "[Socket]")
         REQUIRE(parsed.HasValue());
         const IpAddress address = parsed.GetValue();
         CHECK(address.family == IpFamily::IpV6);
-        CHECK(address.ToString() == StringUtf8("2001:db8::ff00:42:8329"));
+        CHECK(address.ToString().GetValue() == "2001:db8::ff00:42:8329");
     }
     SECTION("Garbage is rejected")
     {
@@ -90,15 +90,15 @@ TEST_CASE("Socket address parsing", "[Socket]")
         REQUIRE(parsed.HasValue());
         CHECK(parsed.GetValue() == IpAddress::LoopbackV4());
 
-        const StringUtf8 too_long(100, '1');
+        const StringUtf8 too_long = StringUtf8::Create(100, '1').GetValue();
         CHECK(IpAddress::Parse(too_long).GetError() == ErrorCode::InvalidArgument);
     }
     SECTION("Well known addresses")
     {
-        CHECK(IpAddress::AnyV4().ToString() == StringUtf8("0.0.0.0"));
-        CHECK(IpAddress::LoopbackV4().ToString() == StringUtf8("127.0.0.1"));
-        CHECK(IpAddress::AnyV6().ToString() == StringUtf8("::"));
-        CHECK(IpAddress::LoopbackV6().ToString() == StringUtf8("::1"));
+        CHECK(IpAddress::AnyV4().ToString().GetValue() == "0.0.0.0");
+        CHECK(IpAddress::LoopbackV4().ToString().GetValue() == "127.0.0.1");
+        CHECK(IpAddress::AnyV6().ToString().GetValue() == "::");
+        CHECK(IpAddress::LoopbackV6().ToString().GetValue() == "::1");
     }
     SECTION("Equality")
     {

@@ -1,7 +1,6 @@
 #include "test-helpers.h"
 
 #include "opal/container/shared-ptr.h"
-#include "opal/exceptions.h"
 
 using namespace Opal;
 

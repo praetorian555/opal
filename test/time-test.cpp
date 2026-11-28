@@ -272,7 +272,7 @@ TEST_CASE("Read a file's last modified time", "[Time]")
 {
     SECTION("A file that exists reports a time near now")
     {
-        const StringUtf8 path("time-test-modified-probe.txt");
+        const StringUtf8 path = StringUtf8::Create("time-test-modified-probe.txt").GetValue();
         FILE* file = nullptr;
 #if defined(OPAL_PLATFORM_WINDOWS)
         fopen_s(&file, *path, "wb");
@@ -293,7 +293,7 @@ TEST_CASE("Read a file's last modified time", "[Time]")
     }
     SECTION("A missing file reports PathNotFound")
     {
-        const Expected<DateTime, ErrorCode> modified = GetLastFileModifiedTime(StringUtf8("no-such-file-anywhere.txt"));
+        const Expected<DateTime, ErrorCode> modified = GetLastFileModifiedTime(StringUtf8::Create("no-such-file-anywhere.txt").GetValue());
         CHECK_FALSE(modified.HasValue());
         CHECK(modified.GetErrorOr(ErrorCode::Success) == ErrorCode::PathNotFound);
     }

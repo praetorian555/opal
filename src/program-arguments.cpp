@@ -10,15 +10,44 @@ static const char* SafeCStr(const Opal::StringUtf8& str)
     return ptr ? ptr : "";
 }
 
-Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddProgramDescription(StringUtf8 description)
+bool Opal::ProgramArgumentsBuilder::CopyText(StringViewUtf8 text, StringUtf8& out_copy)
 {
-    m_program_description = std::move(description);
+    Expected<StringUtf8, ErrorCode> copy = text.ToString();
+    if (!copy.HasValue()) [[unlikely]]
+    {
+        m_out_of_memory = true;
+        return false;
+    }
+    out_copy = Move(copy).GetValue();
+    return true;
+}
+
+Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddDefinition(ScopePtr<Impl::ProgramArgumentDefinition> definition,
+                                                                            bool is_optional)
+{
+    if (!definition.IsValid() || m_argument_definitions.PushBack(Move(definition)) != ErrorCode::Success) [[unlikely]]
+    {
+        m_out_of_memory = true;
+        return *this;
+    }
+    m_has_optional_argument = is_optional;
+    m_has_required_argument = !is_optional;
     return *this;
 }
 
-Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddUsageExample(StringUtf8 example)
+Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddProgramDescription(StringViewUtf8 description)
 {
-    m_usage_examples.PushBack(std::move(example));
+    (void)CopyText(description, m_program_description);
+    return *this;
+}
+
+Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddUsageExample(StringViewUtf8 example)
+{
+    StringUtf8 copy;
+    if (CopyText(example, copy) && m_usage_examples.PushBack(Move(copy)) != ErrorCode::Success) [[unlikely]]
+    {
+        m_out_of_memory = true;
+    }
     return *this;
 }
 
@@ -42,13 +71,15 @@ Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::SetSilent(bool sil
     return *this;
 }
 
-Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPositional(StringUtf8 name, StringUtf8 desc,
+Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPositional(StringViewUtf8 name, StringViewUtf8 desc,
                                                                             Ref<DynamicArray<StringUtf8>> destination, bool is_optional)
 {
     OPAL_VERIFY(!name.IsEmpty() && !desc.IsEmpty(), "A positional argument needs a name and a description");
     OPAL_VERIFY(m_commands.IsEmpty(), "A program with commands can't have a positional argument");
-    m_positional_name = std::move(name);
-    m_positional_description = std::move(desc);
+    if (!CopyText(name, m_positional_name) || !CopyText(desc, m_positional_description))
+    {
+        return *this;
+    }
     m_positional_destination = destination.GetPtr();
     m_positional_is_optional = is_optional;
     m_has_required_argument = m_has_required_argument || !is_optional;
@@ -56,29 +87,50 @@ Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPositional(Stri
     return *this;
 }
 
-Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPassthrough(StringUtf8 desc, Ref<DynamicArray<StringUtf8>> destination)
+Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPassthrough(StringViewUtf8 desc, Ref<DynamicArray<StringUtf8>> destination)
 {
     OPAL_VERIFY(!desc.IsEmpty(), "Description of the argument can't be empty");
-    m_passthrough_description = std::move(desc);
+    if (!CopyText(desc, m_passthrough_description))
+    {
+        return *this;
+    }
     m_passthrough_destination = destination.GetPtr();
     m_has_optional_argument = true;
     return *this;
 }
 
-Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPrefixArgument(StringUtf8 prefix, StringUtf8 desc,
+Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddPrefixArgument(StringViewUtf8 prefix, StringViewUtf8 desc,
                                                                                 Ref<DynamicArray<StringUtf8>> destination)
 {
     OPAL_VERIFY(!prefix.IsEmpty() && !desc.IsEmpty(), "A prefix argument needs a prefix and a description");
-    m_prefix_arguments.PushBack(PrefixArgument{std::move(prefix), std::move(desc), destination.GetPtr()});
+    PrefixArgument argument;
+    argument.destination = destination.GetPtr();
+    if (!CopyText(prefix, argument.prefix) || !CopyText(desc, argument.description))
+    {
+        return *this;
+    }
+    if (m_prefix_arguments.PushBack(Move(argument)) != ErrorCode::Success) [[unlikely]]
+    {
+        m_out_of_memory = true;
+        return *this;
+    }
     m_has_optional_argument = true;
     return *this;
 }
 
-Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddCommand(StringUtf8 name, StringUtf8 desc)
+Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddCommand(StringViewUtf8 name, StringViewUtf8 desc)
 {
     OPAL_VERIFY(!name.IsEmpty() && !desc.IsEmpty(), "A command needs a name and a description");
     OPAL_VERIFY(m_positional_destination == nullptr, "A program with commands can't have a positional argument");
-    m_commands.PushBack(Command{std::move(name), std::move(desc)});
+    Command command;
+    if (!CopyText(name, command.name) || !CopyText(desc, command.description))
+    {
+        return *this;
+    }
+    if (m_commands.PushBack(Move(command)) != ErrorCode::Success) [[unlikely]]
+    {
+        m_out_of_memory = true;
+    }
     return *this;
 }
 
@@ -131,6 +183,10 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char** a
 
 Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* program_name, ArrayView<const StringViewUtf8> arguments)
 {
+    if (m_out_of_memory) [[unlikely]]
+    {
+        return ProgramArgumentsResult::OutOfMemory;
+    }
     m_error.Clear();
     m_provided.Clear();
     m_command.Clear();
@@ -152,7 +208,12 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
     // With a positional argument, a bare "help" or "version" may be a value, so only the dashed forms are reserved.
     for (const StringViewUtf8& view : arguments)
     {
-        const StringUtf8 argument(view.GetData(), view.GetSize());
+        const Expected<StringUtf8, ErrorCode> argument_copy = view.ToString();
+        if (!argument_copy.HasValue()) [[unlikely]]
+        {
+            return ProgramArgumentsResult::OutOfMemory;
+        }
+        const StringUtf8& argument = argument_copy.GetValue();
         if ((m_passthrough_destination != nullptr && argument == "--") || is_command(argument))
         {
             break;
@@ -198,13 +259,18 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
 
     for (u64 i = 0; i < arguments.GetSize(); ++i)
     {
-        const StringUtf8 argument(arguments[i].GetData(), arguments[i].GetSize());
+        const Expected<StringUtf8, ErrorCode> argument_copy = arguments[i].ToString();
+        if (!argument_copy.HasValue()) [[unlikely]]
+        {
+            return ProgramArgumentsResult::OutOfMemory;
+        }
+        const StringUtf8& argument = argument_copy.GetValue();
         if (m_passthrough_destination != nullptr && argument == "--")
         {
             for (u64 j = i + 1; j < arguments.GetSize(); ++j)
             {
-                if (m_passthrough_destination->PushBack(StringUtf8(arguments[j].GetData(), arguments[j].GetSize())) != ErrorCode::Success)
-                    [[unlikely]]
+                Expected<StringUtf8, ErrorCode> passed = arguments[j].ToString();
+                if (!passed.HasValue() || m_passthrough_destination->PushBack(Move(passed).GetValue()) != ErrorCode::Success) [[unlikely]]
                 {
                     return ProgramArgumentsResult::OutOfMemory;
                 }

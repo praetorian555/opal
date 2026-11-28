@@ -11,7 +11,6 @@
 #include "opal/container/dynamic-array.h"
 #include "opal/container/hash-table-base.h"
 #include "opal/error-codes.h"
-#include "opal/exceptions.h"
 #include "opal/hash.h"
 
 namespace Opal
@@ -181,26 +180,13 @@ public:
     HashMap(AllocatorBase* allocator = nullptr) noexcept;
 
     /**
-     * Creates a map able to hold at least `capacity` pairs before it has to grow.
-     * @param capacity How many pairs the map should make room for. Smaller requests are raised to a usable minimum.
+     * Build a map with room made up front.
+     * - capacity: an empty map able to hold at least that many pairs before it has to grow. Smaller requests are raised to a
+     *   usable minimum.
+     * - pairs: a map holding a copy of every given pair. Later pairs replace earlier ones with an equal key. Copies are given the
+     *   map's allocator.
      * @param allocator Allocator to use, or nullptr to use the default one.
-     * @throw OutOfMemoryException when the allocator runs out of memory.
-     */
-    explicit HashMap(size_type capacity, AllocatorBase* allocator = nullptr);
-
-    /**
-     * Creates a map holding a copy of every given pair. Later pairs replace earlier ones with an equal key.
-     * @param pairs Pairs to copy in. Copies are given the map's allocator.
-     * @param allocator Allocator to use, or nullptr to use the default one.
-     * @throw OutOfMemoryException when the allocator runs out of memory.
-     */
-    HashMap(const ArrayView<Pair<KeyType, ValueType>>& pairs, AllocatorBase* allocator = nullptr);
-    HashMap(std::initializer_list<pair_type> pairs, AllocatorBase* allocator = nullptr);
-
-    /**
-     * Build a map the way the matching constructor does, reporting a failed allocation instead of throwing it. Use these when the
-     * allocator is budgeted and running out is an outcome to branch on.
-     * @return The map, or ErrorCode::OutOfMemory.
+     * @return The map, or ErrorCode::OutOfMemory. A key or value that fails to copy is reported with its own error.
      */
     [[nodiscard]] static Expected<HashMap, ErrorCode> Create(size_type capacity, AllocatorBase* allocator = nullptr);
     [[nodiscard]] static Expected<HashMap, ErrorCode> Create(const ArrayView<Pair<KeyType, ValueType>>& pairs,
@@ -407,40 +393,6 @@ template <typename KeyType, typename ValueType>
 Opal::HashMap<KeyType, ValueType>::HashMap(AllocatorBase* allocator) noexcept
     : m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
 {
-}
-
-template <typename KeyType, typename ValueType>
-Opal::HashMap<KeyType, ValueType>::HashMap(size_type capacity, AllocatorBase* allocator)
-    : m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
-{
-    if (Reserve(capacity) != ErrorCode::Success)
-    {
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), capacity * sizeof(pair_type)));
-    }
-}
-
-template <typename KeyType, typename ValueType>
-Opal::HashMap<KeyType, ValueType>::HashMap(const ArrayView<Pair<KeyType, ValueType>>& pairs, AllocatorBase* allocator)
-    : m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
-{
-    Expected<HashMap, ErrorCode> map = Create(pairs, m_allocator);
-    if (!map.HasValue()) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), pairs.GetSize() * sizeof(pair_type)));
-    }
-    *this = Move(map).GetValue();
-}
-
-template <typename KeyType, typename ValueType>
-Opal::HashMap<KeyType, ValueType>::HashMap(std::initializer_list<pair_type> pairs, AllocatorBase* allocator)
-    : m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
-{
-    Expected<HashMap, ErrorCode> map = Create(pairs, m_allocator);
-    if (!map.HasValue()) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), pairs.size() * sizeof(pair_type)));
-    }
-    *this = Move(map).GetValue();
 }
 
 template <typename KeyType, typename ValueType>

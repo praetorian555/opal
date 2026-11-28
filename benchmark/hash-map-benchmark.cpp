@@ -46,7 +46,7 @@ struct MapOps<Opal::HashMap<K, V>>
         const auto it = map.Find(key);
         return it != map.end() ? it.GetValue() : V{};
     }
-    static Map Copy(const Map& map) { return map.Clone(); }
+    static Map Copy(const Map& map) { return map.Clone().GetValue(); }
     static size_t Size(const Map& map) { return map.GetSize(); }
     template <typename Pair>
     static V ValueOf(const Pair& pair)

@@ -53,7 +53,7 @@ TEST_CASE("Constructor", "[Deque]")
     }
     SECTION("Constructor with count")
     {
-        Deque<i32> deque(5);
+        Deque<i32> deque = Deque<i32>::Create(5).GetValue();
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
         REQUIRE(deque[0] == 0);
@@ -65,7 +65,7 @@ TEST_CASE("Constructor", "[Deque]")
     SECTION("Constructor with count and allocator")
     {
         MallocAllocator allocator;
-        Deque<i32> deque(5, &allocator);
+        Deque<i32> deque = Deque<i32>::Create(5, &allocator).GetValue();
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
         REQUIRE(deque[0] == 0);
@@ -76,7 +76,7 @@ TEST_CASE("Constructor", "[Deque]")
     }
     SECTION("Constructor with count and default value")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
         REQUIRE(deque[0] == 10);
@@ -88,7 +88,7 @@ TEST_CASE("Constructor", "[Deque]")
     SECTION("Constructor with count, default value and allocator")
     {
         MallocAllocator allocator;
-        Deque<i32> deque(5, 10, &allocator);
+        Deque<i32> deque = Deque<i32>::Create(5, 10, &allocator).GetValue();
         REQUIRE(deque.GetCapacity() == 8);
         REQUIRE(deque.GetSize() == 5);
         REQUIRE(deque[0] == 10);
@@ -99,7 +99,7 @@ TEST_CASE("Constructor", "[Deque]")
     }
     SECTION("Clone")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32> copy = deque.Clone().GetValue();
         REQUIRE(copy.GetCapacity() == 8);
         REQUIRE(copy.GetSize() == 5);
@@ -112,7 +112,7 @@ TEST_CASE("Constructor", "[Deque]")
     SECTION("Clone with allocator")
     {
         MallocAllocator allocator;
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32> copy = deque.Clone(&allocator).GetValue();
         REQUIRE(copy.GetCapacity() == 8);
         REQUIRE(copy.GetSize() == 5);
@@ -131,7 +131,7 @@ TEST_CASE("Constructor", "[Deque]")
     }
     SECTION("Move constructor")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32> other(Move(deque));
         REQUIRE(other.GetCapacity() == 8);
         REQUIRE(other.GetSize() == 5);
@@ -160,7 +160,7 @@ TEST_CASE("Assignment", "[Deque]")
     }
     SECTION("Move assignment")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32> other;
         other = Move(deque);
         REQUIRE(other.GetCapacity() == 8);
@@ -183,7 +183,7 @@ TEST_CASE("Is empty", "[Deque]")
     }
     SECTION("Not empty")
     {
-        Deque<i32> deque(4);
+        Deque<i32> deque = Deque<i32>::Create(4).GetValue();
         REQUIRE(!deque.IsEmpty());
     }
 }
@@ -192,20 +192,20 @@ TEST_CASE("Equality", "[Deque]")
 {
     SECTION("Equal")
     {
-        Deque<i32> deque1(5, 10);
-        Deque<i32> deque2(5, 10);
+        Deque<i32> deque1 = Deque<i32>::Create(5, 10).GetValue();
+        Deque<i32> deque2 = Deque<i32>::Create(5, 10).GetValue();
         REQUIRE(deque1 == deque2);
     }
     SECTION("Not equal in size")
     {
-        Deque<i32> deque1(5, 10);
-        Deque<i32> deque2(4, 10);
+        Deque<i32> deque1 = Deque<i32>::Create(5, 10).GetValue();
+        Deque<i32> deque2 = Deque<i32>::Create(4, 10).GetValue();
         REQUIRE(deque1 != deque2);
     }
     SECTION("Not equal in elements")
     {
-        Deque<i32> deque1(5, 10);
-        Deque<i32> deque2(5, 20);
+        Deque<i32> deque1 = Deque<i32>::Create(5, 10).GetValue();
+        Deque<i32> deque2 = Deque<i32>::Create(5, 20).GetValue();
         REQUIRE(deque1 != deque2);
     }
 }
@@ -258,13 +258,13 @@ TEST_CASE("At", "[Deque]")
 {
     SECTION("Good access")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         REQUIRE(deque.At(0) == 10);
         REQUIRE(deque.At(4) == 10);
     }
     SECTION("Modify with good access")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         deque.At(0) = 20;
         deque.At(4) = 60;
         REQUIRE(deque.At(0) == 20);
@@ -272,7 +272,7 @@ TEST_CASE("At", "[Deque]")
     }
     SECTION("Good access const")
     {
-        const Deque<i32> deque(5, 10);
+        const Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         REQUIRE(deque.At(0) == 10);
         REQUIRE(deque.At(4) == 10);
     }
@@ -282,19 +282,19 @@ TEST_CASE("TryAt", "[Deque]")
 {
     SECTION("Good access")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         REQUIRE(deque.TryAt(0).GetValue() == 10);
         REQUIRE(deque.TryAt(4).GetValue() == 10);
     }
     SECTION("Bad access")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         REQUIRE(deque.TryAt(5).HasValue() == false);
         REQUIRE(deque.TryAt(5).GetError() == ErrorCode::OutOfBounds);
     }
     SECTION("Bad access const")
     {
-        const Deque<i32> deque(5, 10);
+        const Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         REQUIRE(deque.TryAt(5).HasValue() == false);
         REQUIRE(deque.TryAt(5).GetError() == ErrorCode::OutOfBounds);
     }
@@ -328,11 +328,11 @@ TEST_CASE("TryAt", "[Deque]")
 
 TEST_CASE("Subscript is bounds checked", "[Deque]")
 {
-    Deque<i32> deque(5, 10);
+    Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
     REQUIRE(deque[0] == 10);
     REQUIRE(deque.TryAt(5).GetError() == ErrorCode::OutOfBounds);
 
-    const Deque<i32> const_deque(5, 10);
+    const Deque<i32> const_deque = Deque<i32>::Create(5, 10).GetValue();
     REQUIRE(const_deque[4] == 10);
     REQUIRE(const_deque.TryAt(5).GetError() == ErrorCode::OutOfBounds);
 
@@ -356,13 +356,13 @@ TEST_CASE("Front access", "[Deque]")
     }
     SECTION("Non-empty deque")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         deque.At(0) = 20;
         REQUIRE(deque.Front().GetValue() == 20);
     }
     SECTION("Non-empty const deque")
     {
-        const Deque<i32> deque(5, 10);
+        const Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         REQUIRE(deque.Front().GetValue() == 10);
     }
 }
@@ -383,20 +383,20 @@ TEST_CASE("Back access", "[Deque]")
     }
     SECTION("Non-empty deque")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         deque.At(4) = 20;
         REQUIRE(deque.Back().GetValue() == 20);
     }
     SECTION("Non-empty const deque")
     {
-        const Deque<i32> deque(5, 10);
+        const Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         REQUIRE(deque.Back().GetValue() == 10);
     }
 }
 
 TEST_CASE("Clear", "[Deque]")
 {
-    Deque<i32> deque(5, 10);
+    Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
     deque.Clear();
     REQUIRE(deque.GetCapacity() == 8);
     REQUIRE(deque.GetSize() == 0);
@@ -406,7 +406,7 @@ TEST_CASE("Reserve", "[Deque]")
 {
     SECTION("Increase capacity")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Reserve(10);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 16);
@@ -419,7 +419,7 @@ TEST_CASE("Reserve", "[Deque]")
     }
     SECTION("Decrease capacity")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Reserve(2);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
@@ -436,7 +436,7 @@ TEST_CASE("Resize", "[Deque]")
 {
     SECTION("New size smaller then old size")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Resize(2);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
@@ -446,7 +446,7 @@ TEST_CASE("Resize", "[Deque]")
     }
     SECTION("New size same as the old size")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Resize(5);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
@@ -459,7 +459,7 @@ TEST_CASE("Resize", "[Deque]")
     }
     SECTION("New size larger then old size but smaller then capacity")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Resize(7);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
@@ -474,7 +474,7 @@ TEST_CASE("Resize", "[Deque]")
     }
     SECTION("New size larger then capacity")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Resize(10);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 16);
@@ -505,7 +505,7 @@ TEST_CASE("Push front", "[Deque]")
     }
     SECTION("Non-empty deque")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.PushFront(20);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
@@ -519,7 +519,7 @@ TEST_CASE("Push front", "[Deque]")
     }
     SECTION("Triggers resize")
     {
-        Deque<i32> deque(8, 10);
+        Deque<i32> deque = Deque<i32>::Create(8, 10).GetValue();
         ErrorCode err = deque.PushFront(20);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 16);
@@ -546,7 +546,7 @@ TEST_CASE("Push front", "[Deque]")
     }
     SECTION("Non-empty deque with a copy")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         i32 value = 20;
         ErrorCode err = deque.PushFront(value);
         REQUIRE(err == ErrorCode::Success);
@@ -561,7 +561,7 @@ TEST_CASE("Push front", "[Deque]")
     }
     SECTION("Triggers resize with a copy")
     {
-        Deque<i32> deque(8, 10);
+        Deque<i32> deque = Deque<i32>::Create(8, 10).GetValue();
         i32 value = 20;
         ErrorCode err = deque.PushFront(value);
         REQUIRE(err == ErrorCode::Success);
@@ -602,7 +602,7 @@ TEST_CASE("Push back", "[Deque]")
     }
     SECTION("Non-empty deque")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.PushBack(20);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
@@ -616,7 +616,7 @@ TEST_CASE("Push back", "[Deque]")
     }
     SECTION("Non-empty deque copy")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         i32 value = 20;
         ErrorCode err = deque.PushBack(value);
         REQUIRE(err == ErrorCode::Success);
@@ -631,7 +631,7 @@ TEST_CASE("Push back", "[Deque]")
     }
     SECTION("Triggers resize")
     {
-        Deque<i32> deque(8, 10);
+        Deque<i32> deque = Deque<i32>::Create(8, 10).GetValue();
         ErrorCode err = deque.PushBack(20);
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 16);
@@ -648,7 +648,7 @@ TEST_CASE("Push back", "[Deque]")
     }
     SECTION("Triggers resize copy")
     {
-        Deque<i32> deque(8, 10);
+        Deque<i32> deque = Deque<i32>::Create(8, 10).GetValue();
         i32 value = 20;
         ErrorCode err = deque.PushBack(value);
         REQUIRE(err == ErrorCode::Success);
@@ -670,7 +670,7 @@ TEST_CASE("Pop front and back", "[Deque]")
 {
     SECTION("Pop front")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.PopFront();
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
@@ -688,7 +688,7 @@ TEST_CASE("Pop front and back", "[Deque]")
     }
     SECTION("Pop back")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.PopBack();
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(deque.GetCapacity() == 8);
@@ -710,14 +710,14 @@ TEST_CASE("Iterator", "[Deque]")
 {
     SECTION("Difference")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it1 = deque.Begin();
         Deque<i32>::IteratorType it2 = deque.End();
         REQUIRE(it2 - it1 == 3);
     }
     SECTION("Increment")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it = deque.Begin();
         REQUIRE(*it == 42);
         ++it;
@@ -729,7 +729,7 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("Post increment")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it = deque.Begin();
         REQUIRE(*it == 42);
         it++;
@@ -742,7 +742,7 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("Decrement")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it = deque.End();
         --it;
         REQUIRE(*it == 42);
@@ -754,7 +754,7 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("Post decrement")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it = deque.End();
         it--;
         REQUIRE(*it == 42);
@@ -766,7 +766,7 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("Add")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it = deque.Begin();
         REQUIRE(*(it + 0) == 42);
         REQUIRE(*(it + 1) == 42);
@@ -778,7 +778,7 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("Add assignment")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it = deque.Begin();
         REQUIRE(*(it += 0) == 42);
         REQUIRE(*(it += 1) == 42);
@@ -787,7 +787,7 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("Subtract")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it = deque.End();
         REQUIRE((it - 0) == deque.End());
         REQUIRE(*(it - 1) == 42);
@@ -797,7 +797,7 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("Subtract assignment")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it = deque.End();
         REQUIRE((it -= 0) == deque.End());
         REQUIRE(*(it -= 1) == 42);
@@ -807,7 +807,7 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("Access")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it = deque.Begin();
         REQUIRE(it[0] == 42);
         REQUIRE(it[1] == 42);
@@ -815,19 +815,19 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("Dereference")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it = deque.Begin();
         REQUIRE(*it == 42);
     }
     SECTION("Pointer")
     {
-        Deque<Data> deque(3, Data());
+        Deque<Data> deque = Deque<Data>::Create(3, Data()).GetValue();
         Deque<Data>::IteratorType it = deque.Begin();
         REQUIRE(*(it->value) == 5);
     }
     SECTION("Compare")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::IteratorType it1 = deque.Begin();
         Deque<i32>::IteratorType it2 = deque.Begin();
         REQUIRE(it1 == it2);
@@ -847,7 +847,7 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("For loop")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         i32 sum = 0;
         for (Deque<i32>::IteratorType it = deque.Begin(); it != deque.End(); ++it)
         {
@@ -857,7 +857,7 @@ TEST_CASE("Iterator", "[Deque]")
     }
     SECTION("Modern for loop")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         i32 sum = 0;
         for (i32 val : deque)
         {
@@ -871,14 +871,14 @@ TEST_CASE("Const iterator", "[Deque]")
 {
     SECTION("Difference")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it1 = deque.ConstBegin();
         Deque<i32>::ConstIteratorType it2 = deque.ConstEnd();
         REQUIRE(it2 - it1 == 3);
     }
     SECTION("Increment")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it = deque.ConstBegin();
         REQUIRE(*it == 42);
         ++it;
@@ -890,7 +890,7 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("Post increment")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it = deque.ConstBegin();
         REQUIRE(*it == 42);
         it++;
@@ -903,7 +903,7 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("Decrement")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it = deque.ConstEnd();
         --it;
         REQUIRE(*it == 42);
@@ -915,7 +915,7 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("Post decrement")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it = deque.ConstEnd();
         it--;
         REQUIRE(*it == 42);
@@ -927,7 +927,7 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("Add")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it = deque.ConstBegin();
         REQUIRE(*(it + 0) == 42);
         REQUIRE(*(it + 1) == 42);
@@ -939,7 +939,7 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("Add assignment")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it = deque.ConstBegin();
         REQUIRE(*(it += 0) == 42);
         REQUIRE(*(it += 1) == 42);
@@ -948,7 +948,7 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("Subtract")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it = deque.ConstEnd();
         REQUIRE((it - 0) == deque.ConstEnd());
         REQUIRE(*(it - 1) == 42);
@@ -958,7 +958,7 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("Subtract assignment")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it = deque.ConstEnd();
         REQUIRE((it -= 0) == deque.ConstEnd());
         REQUIRE(*(it -= 1) == 42);
@@ -968,7 +968,7 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("Access")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it = deque.ConstBegin();
         REQUIRE(it[0] == 42);
         REQUIRE(it[1] == 42);
@@ -976,19 +976,19 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("Dereference")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it = deque.ConstBegin();
         REQUIRE(*it == 42);
     }
     SECTION("Pointer")
     {
-        Deque<Data> deque(3, Data());
+        Deque<Data> deque = Deque<Data>::Create(3, Data()).GetValue();
         Deque<Data>::ConstIteratorType it = deque.ConstBegin();
         REQUIRE(*(it->value) == 5);
     }
     SECTION("Compare")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         Deque<i32>::ConstIteratorType it1 = deque.ConstBegin();
         Deque<i32>::ConstIteratorType it2 = deque.ConstBegin();
         REQUIRE(it1 == it2);
@@ -1008,7 +1008,7 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("For loop")
     {
-        Deque<i32> deque(3, 42);
+        Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         i32 sum = 0;
         for (Deque<i32>::ConstIteratorType it = deque.ConstBegin(); it != deque.ConstEnd(); ++it)
         {
@@ -1018,7 +1018,7 @@ TEST_CASE("Const iterator", "[Deque]")
     }
     SECTION("Modern for loop")
     {
-        const Deque<i32> deque(3, 42);
+        const Deque<i32> deque = Deque<i32>::Create(3, 42).GetValue();
         i32 sum = 0;
         for (const i32& val : deque)
         {
@@ -1032,7 +1032,7 @@ TEST_CASE("Insert single", "[Deque]")
 {
     SECTION("Insert good copy front")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         i32 value = 20;
         Deque<i32>::IteratorType it = deque.Insert(deque.ConstBegin(), value).GetValue();
         REQUIRE(deque.Begin() == it);
@@ -1047,7 +1047,7 @@ TEST_CASE("Insert single", "[Deque]")
     }
     SECTION("Insert good copy mid")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         i32 value = 20;
         Deque<i32>::IteratorType it = deque.Insert(deque.ConstBegin() + 2, value).GetValue();
         REQUIRE(deque.Begin() + 2 == it);
@@ -1062,7 +1062,7 @@ TEST_CASE("Insert single", "[Deque]")
     }
     SECTION("Insert good copy back")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         i32 value = 20;
         Deque<i32>::IteratorType it = deque.Insert(deque.ConstEnd(), value).GetValue();
         REQUIRE(deque.End() - 1 == it);
@@ -1077,7 +1077,7 @@ TEST_CASE("Insert single", "[Deque]")
     }
     SECTION("Insert good move front")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Insert(deque.ConstBegin(), 20).GetValue();
         REQUIRE(deque.Begin() == it);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1091,7 +1091,7 @@ TEST_CASE("Insert single", "[Deque]")
     }
     SECTION("Insert good move mid")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Insert(deque.ConstBegin() + 2, 20).GetValue();
         REQUIRE(deque.Begin() + 2 == it);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1105,7 +1105,7 @@ TEST_CASE("Insert single", "[Deque]")
     }
     SECTION("Insert good move back")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Insert(deque.ConstEnd(), 20).GetValue();
         REQUIRE(deque.End() - 1 == it);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1119,7 +1119,7 @@ TEST_CASE("Insert single", "[Deque]")
     }
     SECTION("Insert bad copy")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         i32 value = 20;
         ErrorCode err = deque.Insert(deque.ConstEnd() + 1, value).GetError();
         REQUIRE(err == ErrorCode::OutOfBounds);
@@ -1133,7 +1133,7 @@ TEST_CASE("Insert single", "[Deque]")
     }
     SECTION("Insert bad move")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Insert(deque.ConstEnd() + 1, 20).GetError();
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1150,7 +1150,7 @@ TEST_CASE("Insert multiple", "[Deque]")
 {
     SECTION("Bad position")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Insert(deque.ConstEnd() + 1, 3, 20).GetError();
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1163,7 +1163,7 @@ TEST_CASE("Insert multiple", "[Deque]")
     }
     SECTION("Zero count")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Insert(deque.ConstEnd(), 0, 20).GetValue();
         REQUIRE(it == deque.End());
         REQUIRE(deque.GetCapacity() == 8);
@@ -1176,7 +1176,7 @@ TEST_CASE("Insert multiple", "[Deque]")
     }
     SECTION("Insert front")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Insert(deque.ConstBegin(), 3, 20).GetValue();
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
@@ -1192,7 +1192,7 @@ TEST_CASE("Insert multiple", "[Deque]")
     }
     SECTION("Insert mid")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Insert(deque.ConstBegin() + 2, 3, 20).GetValue();
         REQUIRE(it == deque.Begin() + 2);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1208,7 +1208,7 @@ TEST_CASE("Insert multiple", "[Deque]")
     }
     SECTION("Insert back")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Insert(deque.ConstEnd(), 3, 20).GetValue();
         REQUIRE(it == deque.End() - 3);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1228,7 +1228,7 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
 {
     SECTION("Bad position")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.InsertIt(deque.ConstEnd() + 1, deque.ConstBegin(), deque.ConstEnd()).GetError();
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1241,7 +1241,7 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
     }
     SECTION("Bad input")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.InsertIt(deque.ConstEnd(), deque.ConstEnd(), deque.ConstBegin()).GetError();
         REQUIRE(err == ErrorCode::InvalidArgument);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1254,7 +1254,7 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
     }
     SECTION("Zero count")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.InsertIt(deque.ConstEnd(), deque.ConstBegin(), deque.ConstBegin()).GetValue();
         REQUIRE(it == deque.End());
         REQUIRE(deque.GetCapacity() == 8);
@@ -1267,7 +1267,7 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
     }
     SECTION("Insert front")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         i32 arr[3] = {20, 30, 40};
         Deque<i32>::IteratorType it = deque.InsertIt(deque.ConstBegin(), arr, arr + 3).GetValue();
         REQUIRE(it == deque.Begin());
@@ -1284,7 +1284,7 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
     }
     SECTION("Insert mid")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         i32 arr[3] = {20, 30, 40};
         Deque<i32>::IteratorType it = deque.InsertIt(deque.ConstBegin() + 2, arr, arr + 3).GetValue();
         REQUIRE(it == deque.Begin() + 2);
@@ -1301,7 +1301,7 @@ TEST_CASE("Insert multiple with iterators", "[Deque]")
     }
     SECTION("Insert back")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         i32 arr[3] = {20, 30, 40};
         Deque<i32>::IteratorType it = deque.InsertIt(deque.ConstEnd(), arr, arr + 3).GetValue();
         REQUIRE(it == deque.End() - 3);
@@ -1322,7 +1322,7 @@ TEST_CASE("Erase single", "[Deque]")
 {
     SECTION("Out of bounds")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Erase(deque.ConstEnd()).GetError();
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1335,7 +1335,7 @@ TEST_CASE("Erase single", "[Deque]")
     }
     SECTION("Erase front")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Erase(deque.ConstBegin()).GetValue();
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
@@ -1347,7 +1347,7 @@ TEST_CASE("Erase single", "[Deque]")
     }
     SECTION("Erase mid")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Erase(deque.ConstBegin() + 2).GetValue();
         REQUIRE(it == deque.Begin() + 2);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1359,7 +1359,7 @@ TEST_CASE("Erase single", "[Deque]")
     }
     SECTION("Erase back")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Erase(deque.ConstEnd() - 1).GetValue();
         REQUIRE(it == deque.End() - 1);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1371,7 +1371,7 @@ TEST_CASE("Erase single", "[Deque]")
     }
     SECTION("Out of bounds non-const iterator")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Erase(deque.End()).GetError();
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1384,7 +1384,7 @@ TEST_CASE("Erase single", "[Deque]")
     }
     SECTION("Erase front non-const iterator")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Erase(deque.Begin()).GetValue();
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
@@ -1396,7 +1396,7 @@ TEST_CASE("Erase single", "[Deque]")
     }
     SECTION("Erase mid non-const iterator")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Erase(deque.Begin() + 2).GetValue();
         REQUIRE(it == deque.Begin() + 2);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1408,7 +1408,7 @@ TEST_CASE("Erase single", "[Deque]")
     }
     SECTION("Erase back non-const iterator")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Erase(deque.End() - 1).GetValue();
         REQUIRE(it == deque.End() - 1);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1424,7 +1424,7 @@ TEST_CASE("Erase multiple", "[Deque]")
 {
     SECTION("Out of bounds")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Erase(deque.ConstEnd(), deque.ConstEnd() + 1).GetError();
         REQUIRE(err == ErrorCode::OutOfBounds);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1437,7 +1437,7 @@ TEST_CASE("Erase multiple", "[Deque]")
     }
     SECTION("Bad input")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         ErrorCode err = deque.Erase(deque.ConstEnd(), deque.ConstBegin()).GetError();
         REQUIRE(err == ErrorCode::InvalidArgument);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1450,7 +1450,7 @@ TEST_CASE("Erase multiple", "[Deque]")
     }
     SECTION("Zero count")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Erase(deque.ConstBegin(), deque.ConstBegin()).GetValue();
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
@@ -1463,7 +1463,7 @@ TEST_CASE("Erase multiple", "[Deque]")
     }
     SECTION("Front")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Erase(deque.ConstBegin(), deque.ConstBegin() + 3).GetValue();
         REQUIRE(it == deque.Begin());
         REQUIRE(deque.GetCapacity() == 8);
@@ -1473,7 +1473,7 @@ TEST_CASE("Erase multiple", "[Deque]")
     }
     SECTION("Back")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Erase(deque.ConstBegin() + 2, deque.ConstEnd()).GetValue();
         REQUIRE(it == deque.Begin() + 2);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1483,7 +1483,7 @@ TEST_CASE("Erase multiple", "[Deque]")
     }
     SECTION("Mid")
     {
-        Deque<i32> deque(5, 10);
+        Deque<i32> deque = Deque<i32>::Create(5, 10).GetValue();
         Deque<i32>::IteratorType it = deque.Erase(deque.ConstBegin() + 1, deque.ConstBegin() + 4).GetValue();
         REQUIRE(it == deque.Begin() + 1);
         REQUIRE(deque.GetCapacity() == 8);
@@ -1493,7 +1493,7 @@ TEST_CASE("Erase multiple", "[Deque]")
     }
 }
 
-TEST_CASE("Create a deque without throwing", "[Deque]")
+TEST_CASE("Create a deque and get the failure back", "[Deque]")
 {
     SECTION("Allocator only")
     {
@@ -1533,15 +1533,11 @@ TEST_CASE("Create a deque out of memory", "[Deque]")
         REQUIRE_FALSE(deque.HasValue());
         REQUIRE(deque.GetError() == ErrorCode::OutOfMemory);
     }
-    SECTION("The throwing constructor reports it too, instead of writing through a null pointer")
-    {
-        REQUIRE_THROWS_AS(Deque<i32>(4, &null_allocator), OutOfMemoryException);
-    }
 }
 
 TEST_CASE("Clone a deque on a budgeted allocator", "[Deque]")
 {
-    Deque<i32> source(3, 5);
+    Deque<i32> source = Deque<i32>::Create(3, 5).GetValue();
 
     SECTION("Copies the elements")
     {

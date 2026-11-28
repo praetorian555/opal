@@ -69,7 +69,7 @@ TEST_CASE("Construction", "[String]")
         }
         SECTION("Count and value")
         {
-            StringUtf8 str(5, 'd');
+            StringUtf8 str = StringUtf8::Create(5, 'd').GetValue();
             REQUIRE(str.GetSize() == 5);
             REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
             REQUIRE(str.GetData() != nullptr);
@@ -81,7 +81,7 @@ TEST_CASE("Construction", "[String]")
         SECTION("Count and value with allocator")
         {
             MallocAllocator da;
-            StringUtf8 str(5, 'd', &da);
+            StringUtf8 str = StringUtf8::Create(5, 'd', &da).GetValue();
             REQUIRE(str.GetSize() == 5);
             REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
             REQUIRE(str.GetData() != nullptr);
@@ -109,7 +109,7 @@ TEST_CASE("Construction", "[String]")
         }
         SECTION("Substring of a string literal")
         {
-            StringLocale str(ref, 5);
+            StringLocale str = StringLocale::Create(ref, 5).GetValue();
             REQUIRE(str.GetSize() == 5);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetData() != nullptr);
@@ -122,7 +122,7 @@ TEST_CASE("Construction", "[String]")
         SECTION("Substring of a string literal with allocator")
         {
             MallocAllocator da;
-            StringLocale str(ref, 5, &da);
+            StringLocale str = StringLocale::Create(ref, 5, &da).GetValue();
             REQUIRE(str.GetSize() == 5);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetData() != nullptr);
@@ -136,7 +136,7 @@ TEST_CASE("Construction", "[String]")
         {
             MallocAllocator da;
             StringLocale first(ref);
-            StringLocale second(first, 6, &da);
+            StringLocale second = StringLocale::Create(first, 6, &da).GetValue();
             REQUIRE(second.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(second.GetSize() == 5);
             REQUIRE(first.GetData() != second.GetData());
@@ -148,7 +148,7 @@ TEST_CASE("Construction", "[String]")
             MallocAllocator da1;
             MallocAllocator da2;
             StringLocale first(ref);
-            StringLocale second(first, 6, &da2);
+            StringLocale second = StringLocale::Create(first, 6, &da2).GetValue();
             REQUIRE(second.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(second.GetSize() == 5);
             REQUIRE(first.GetData() != second.GetData());
@@ -178,7 +178,7 @@ TEST_CASE("Construction", "[String]")
             "publishing software like Aldus PageMaker including versions of Lorem Ipsum.";
         SECTION("Count and value")
         {
-            StringUtf8 str(50, 'd');
+            StringUtf8 str = StringUtf8::Create(50, 'd').GetValue();
             REQUIRE(str.GetSize() == 50);
             REQUIRE(str.GetCapacity() == 51);
             REQUIRE(str.GetData() != nullptr);
@@ -189,7 +189,7 @@ TEST_CASE("Construction", "[String]")
         }
         SECTION("Count and value with iterator")
         {
-            StringUtf8 str(50, 'd');
+            StringUtf8 str = StringUtf8::Create(50, 'd').GetValue();
             REQUIRE(str.GetSize() == 50);
             REQUIRE(str.GetCapacity() == 51);
             REQUIRE(str.GetData() != nullptr);
@@ -200,7 +200,7 @@ TEST_CASE("Construction", "[String]")
         }
         SECTION("C array")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             REQUIRE(str.GetSize() == 574);
             REQUIRE(str.GetCapacity() == 575);
             REQUIRE(str.GetData() != nullptr);
@@ -209,7 +209,7 @@ TEST_CASE("Construction", "[String]")
         SECTION("C array with allocator")
         {
             MallocAllocator da;
-            StringLocale str(ref, &da);
+            StringLocale str = StringLocale::Create(ref, &da).GetValue();
             REQUIRE(str.GetSize() == 574);
             REQUIRE(str.GetCapacity() == 575);
             REQUIRE(str.GetData() != nullptr);
@@ -218,7 +218,7 @@ TEST_CASE("Construction", "[String]")
         SECTION("Substring of a string literal")
         {
             constexpr u64 k_sub_str_size = 75;
-            StringLocale str(ref, k_sub_str_size);
+            StringLocale str = StringLocale::Create(ref, k_sub_str_size).GetValue();
             REQUIRE(str.GetSize() == k_sub_str_size);
             REQUIRE(str.GetCapacity() == k_sub_str_size + 1);
             REQUIRE(str.GetData() != nullptr);
@@ -231,7 +231,7 @@ TEST_CASE("Construction", "[String]")
         {
             MallocAllocator da;
             constexpr u64 k_sub_str_size = 75;
-            StringLocale str(ref, k_sub_str_size, &da);
+            StringLocale str = StringLocale::Create(ref, k_sub_str_size, &da).GetValue();
             REQUIRE(str.GetSize() == k_sub_str_size);
             REQUIRE(str.GetCapacity() == k_sub_str_size + 1);
             REQUIRE(str.GetData() != nullptr);
@@ -243,8 +243,8 @@ TEST_CASE("Construction", "[String]")
         SECTION("Copy substring")
         {
             MallocAllocator da;
-            StringLocale first(ref);
-            StringLocale second(first, 6, &da);
+            StringLocale first = StringLocale::Create(ref).GetValue();
+            StringLocale second = StringLocale::Create(first, 6, &da).GetValue();
             REQUIRE(second.GetCapacity() == 569);
             REQUIRE(second.GetSize() == 568);
             REQUIRE(first.GetData() != second.GetData());
@@ -257,8 +257,8 @@ TEST_CASE("Construction", "[String]")
         SECTION("Copy substring with allocator")
         {
             MallocAllocator da;
-            StringLocale first(ref);
-            StringLocale second(first, 6, &da);
+            StringLocale first = StringLocale::Create(ref).GetValue();
+            StringLocale second = StringLocale::Create(first, 6, &da).GetValue();
             REQUIRE(second.GetCapacity() == 569);
             REQUIRE(second.GetSize() == 568);
             REQUIRE(first.GetData() != second.GetData());
@@ -270,7 +270,7 @@ TEST_CASE("Construction", "[String]")
         }
         SECTION("Move")
         {
-            StringLocale first(ref);
+            StringLocale first = StringLocale::Create(ref).GetValue();
             StringLocale second(Move(first));
             REQUIRE(second.GetCapacity() == 575);
             REQUIRE(second.GetSize() == 574);
@@ -312,7 +312,7 @@ TEST_CASE("Assignment", "[String]")
             "publishing software like Aldus PageMaker including versions of Lorem Ipsum.";
         SECTION("Move")
         {
-            StringLocale str1(ref);
+            StringLocale str1 = StringLocale::Create(ref).GetValue();
             StringLocale str3;
             str3 = Move(str1);
             REQUIRE(strcmp(str3.GetData(), ref) == 0);
@@ -345,8 +345,8 @@ TEST_CASE("Comparison", "[String]")
             "has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was "
             "popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop "
             "publishing software like Aldus PageMaker including versions of Lorem Ipsum.";
-        StringLocale str1(ref);
-        StringLocale str2(ref);
+        StringLocale str1 = StringLocale::Create(ref).GetValue();
+        StringLocale str2 = StringLocale::Create(ref).GetValue();
         StringLocale str3("Test");
         REQUIRE(str1 == str2);
         REQUIRE(str1 != str3);
@@ -692,14 +692,14 @@ TEST_CASE("Assign", "[String]")
         {
             SECTION("Count is zero")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 REQUIRE_NOTHROW(str.Assign(0, 'd'));
                 REQUIRE(str.GetCapacity() == 31);
                 REQUIRE(str.GetSize() == 0);
             }
             SECTION("Count is normal and no resize")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 REQUIRE_NOTHROW(str.Assign(5, 'd'));
                 REQUIRE(str.GetCapacity() == 31);
                 REQUIRE(str.GetSize() == 5);
@@ -710,7 +710,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Count is normal and triggers resize")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 REQUIRE_NOTHROW(str.Assign(50, 'd'));
                 REQUIRE(str.GetSize() == 50);
                 for (u64 i = 0; i < str.GetSize(); i++)
@@ -731,7 +731,7 @@ TEST_CASE("Assign", "[String]")
         {
             SECTION("Empty string")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const StringUtf8 other;
                 REQUIRE_NOTHROW(str.Assign(other));
                 REQUIRE(str.GetCapacity() == 31);
@@ -739,7 +739,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Same string")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 REQUIRE_NOTHROW(str.Assign(str));
                 REQUIRE(str.GetCapacity() == 31);
                 REQUIRE(str.GetSize() == 30);
@@ -750,7 +750,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Other string smaller then current capacity")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const StringUtf8 other("Hello");
                 REQUIRE_NOTHROW(str.Assign(other));
                 REQUIRE(str.GetCapacity() == 31);
@@ -762,8 +762,8 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Other string larger then current capacity")
             {
-                StringUtf8 str("Hello there and then some more");
-                const StringUtf8 other("Hello there and then some more and double");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
+                const StringUtf8 other = StringUtf8::Create("Hello there and then some more and double").GetValue();
                 REQUIRE_NOTHROW(str.Assign(other));
                 REQUIRE(str.GetSize() == 41);
                 for (u64 i = 0; i < str.GetSize(); i++)
@@ -776,7 +776,7 @@ TEST_CASE("Assign", "[String]")
         {
             SECTION("Empty string")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const StringUtf8 other;
                 const ErrorCode err = str.Assign(other, 0);
                 REQUIRE(err == ErrorCode::Success);
@@ -784,28 +784,28 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Same string")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const ErrorCode err = str.Assign(str, 6, 9);
                 REQUIRE(err == ErrorCode::Success);
                 REQUIRE(str == "there and");
             }
             SECTION("Bad position")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const StringUtf8 other("Hello");
                 const ErrorCode err = str.Assign(other, 40);
                 REQUIRE(err == ErrorCode::OutOfBounds);
             }
             SECTION("Bad count")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const StringUtf8 other("Hello");
                 const ErrorCode err = str.Assign(other, 0, 50);
                 REQUIRE(err == ErrorCode::OutOfBounds);
             }
             SECTION("Copy rest of the string")
             {
-                const StringUtf8 ref("Hello there and then some more and double");
+                const StringUtf8 ref = StringUtf8::Create("Hello there and then some more and double").GetValue();
                 StringUtf8 copy;
                 const ErrorCode err = copy.Assign(ref, 6);
                 REQUIRE(err == ErrorCode::Success);
@@ -817,7 +817,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Copy with specific count")
             {
-                const StringUtf8 ref("Hello there and then some more and double");
+                const StringUtf8 ref = StringUtf8::Create("Hello there and then some more and double").GetValue();
                 StringUtf8 copy;
                 const ErrorCode err = copy.Assign(ref, 6, 28);
                 REQUIRE(err == ErrorCode::Success);
@@ -830,7 +830,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Other string smaller then current capacity")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const StringUtf8 other("Hello");
                 const ErrorCode err = str.Assign(other, 0, 5);
                 REQUIRE(err == ErrorCode::Success);
@@ -843,7 +843,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Other string larger then current capacity")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const StringUtf8 other("Hello there and then");
                 const ErrorCode err = str.Assign(other, 0, 20);
                 REQUIRE(err == ErrorCode::Success);
@@ -858,7 +858,7 @@ TEST_CASE("Assign", "[String]")
         {
             SECTION("Empty string")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 StringUtf8 other;
                 str.Assign(Move(other));
                 REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
@@ -868,7 +868,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Self")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 str.Assign(Move(str));
                 REQUIRE(str.GetCapacity() == 31);
                 REQUIRE(str.GetSize() == 30);
@@ -879,7 +879,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Non-empty string")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 StringUtf8 other("Goodbye");
                 str.Assign(Move(other));
                 REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
@@ -896,19 +896,19 @@ TEST_CASE("Assign", "[String]")
         {
             SECTION("Null pointer")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 ErrorCode err = str.Assign(nullptr, 0);
                 REQUIRE(err == ErrorCode::InvalidArgument);
             }
             SECTION("Count larger then string literal")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const ErrorCode err = str.Assign("Hello there", 50);
                 REQUIRE(err == ErrorCode::OutOfBounds);
             }
             SECTION("Empty string literal")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const ErrorCode err = str.Assign("");
                 REQUIRE(err == ErrorCode::Success);
                 REQUIRE(str.GetSize() == 0);
@@ -916,7 +916,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Non-empty string literal")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const ErrorCode err = str.Assign("Goodbye");
                 REQUIRE(err == ErrorCode::Success);
                 REQUIRE(str.GetSize() == 7);
@@ -928,7 +928,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Partial string literal")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const ErrorCode err = str.Assign("Goodbye", 4);
                 REQUIRE(err == ErrorCode::Success);
                 REQUIRE(str.GetSize() == 4);
@@ -940,7 +940,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("String literal that triggers resize")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const ErrorCode err = str.Assign("Goodbye and then some");
                 REQUIRE(err == ErrorCode::Success);
                 REQUIRE(str.GetSize() == 21);
@@ -968,7 +968,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Assign from self")
             {
-                StringUtf8 str("Hello there and then some more");
+                StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
                 const ErrorCode err = str.Assign(str.begin(), str.end());
                 REQUIRE(err == ErrorCode::SelfNotAllowed);
             }
@@ -1178,7 +1178,7 @@ TEST_CASE("Reserve", "[String]")
             "desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.";
         SECTION("Reserve zero")
         {
-            StringUtf8 str(ref_str);
+            StringUtf8 str = StringUtf8::Create(ref_str).GetValue();
             const u64 old_capacity = str.GetCapacity();
             REQUIRE_NOTHROW(str.Reserve(0));
             REQUIRE(str.GetCapacity() == old_capacity);
@@ -1193,7 +1193,7 @@ TEST_CASE("Reserve", "[String]")
         SECTION("Reserve larger then current capacity")
         {
 
-            StringUtf8 str(ref_str);
+            StringUtf8 str = StringUtf8::Create(ref_str).GetValue();
             str.Reserve(600);
             REQUIRE(str.GetCapacity() == 600);
             REQUIRE(str.GetSize() == 574);
@@ -1204,7 +1204,7 @@ TEST_CASE("Reserve", "[String]")
         }
         SECTION("Reserve smaller then current capacity")
         {
-            StringUtf8 str(ref_str);
+            StringUtf8 str = StringUtf8::Create(ref_str).GetValue();
             str.Reserve(500);
             REQUIRE(str.GetCapacity() == 575);
             REQUIRE(str.GetSize() == 574);
@@ -1459,7 +1459,7 @@ TEST_CASE("Append", "[String]")
             "publishing software like Aldus PageMaker including versions of Lorem Ipsum. there";
         SECTION("String literal no change to capacity")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             str.Reserve(1000);
             str.Append(" there");
             REQUIRE(str.GetCapacity() == 1000);
@@ -1468,7 +1468,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("String literal increase capacity")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             ErrorCode err = str.Append(" there");
             REQUIRE(err == ErrorCode::Success);
             REQUIRE(str.GetCapacity() >= 581);
@@ -1477,7 +1477,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Null string literal")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             ErrorCode err = str.Append(nullptr);
             REQUIRE(err == ErrorCode::InvalidArgument);
             REQUIRE(str.GetCapacity() == 575);
@@ -1486,7 +1486,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Empty string literal")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             ErrorCode err = str.Append("");
             REQUIRE(err == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 575);
@@ -1495,7 +1495,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Sub string literal no change to capacity")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             str.Reserve(1000);
             str.Append(" there", 5);
             REQUIRE(str.GetCapacity() == 1000);
@@ -1503,7 +1503,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Sub string literal increase capacity")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             ErrorCode err = str.Append(" there", 5);
             REQUIRE(err == ErrorCode::Success);
             REQUIRE(str.GetCapacity() >= 580);
@@ -1511,7 +1511,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Null sub string literal")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             ErrorCode err = str.Append(nullptr, 5);
             REQUIRE(err == ErrorCode::InvalidArgument);
             REQUIRE(str.GetCapacity() == 575);
@@ -1520,7 +1520,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Count and value")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             str.Reserve(1000);
             str.Append(5, 'd');
             REQUIRE(str.GetCapacity() == 1000);
@@ -1528,7 +1528,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Zero count and value")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             str.Reserve(1000);
             str.Append(0, 'd');
             REQUIRE(str.GetCapacity() == 1000);
@@ -1537,7 +1537,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("String")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             StringLocale str2(" there");
             str.Append(str2);
             REQUIRE(str.GetCapacity() >= 581);
@@ -1546,7 +1546,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Empty string")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             StringLocale str2("");
             str.Append(str2);
             REQUIRE(str.GetCapacity() == 575);
@@ -1555,7 +1555,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Sub string")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             StringLocale str2(" there");
             str.Append(str2, 0, 5);
             REQUIRE(str.GetCapacity() >= 580);
@@ -1563,7 +1563,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Sub string bad position")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             StringLocale str2(" there");
             ErrorCode err = str.Append(str2, 6, 5);
             REQUIRE(err == ErrorCode::OutOfBounds);
@@ -1573,7 +1573,7 @@ TEST_CASE("Append", "[String]")
         }
         SECTION("Sub string zero count")
         {
-            StringLocale str(ref);
+            StringLocale str = StringLocale::Create(ref).GetValue();
             StringLocale str2(" there");
             str.Append(str2, 0, 0);
             REQUIRE(str.GetCapacity() == 575);
@@ -1885,8 +1885,8 @@ TEST_CASE("Const iterator", "[String]")
 
 TEST_CASE("From UTF8 to UTF32", "[String]")
 {
-    StringUtf8 utf8("での日本語文字コードを扱うために使用されている従来の");
-    StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
+    StringUtf8 utf8 = StringUtf8::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
+    StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringUtf32 utf32_result;
     utf32_result.Resize(200);
@@ -1897,8 +1897,8 @@ TEST_CASE("From UTF8 to UTF32", "[String]")
 
 TEST_CASE("From UTF32 to UTF8", "[String]")
 {
-    StringUtf8 utf8("での日本語文字コードを扱うために使用されている従来の");
-    StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
+    StringUtf8 utf8 = StringUtf8::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
+    StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringUtf8 utf8_result;
     utf8_result.Resize(200);
@@ -1910,11 +1910,11 @@ TEST_CASE("From UTF32 to UTF8", "[String]")
 TEST_CASE("From native wide to UTF32", "[String]")
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide utf_wide(L"での日本語文字コードを扱うために使用されている従来の");
+    StringWide utf_wide = StringWide::Create(L"での日本語文字コードを扱うために使用されている従来の").GetValue();
 #elif defined(OPAL_PLATFORM_POSIX)
-    const StringWide utf_wide(u"での日本語文字コードを扱うために使用されている従来の");
+    const StringWide utf_wide = StringWide::Create(u"での日本語文字コードを扱うために使用されている従来の").GetValue();
 #endif
-    StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
+    StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringUtf32 utf32_result;
     utf32_result.Resize(200);
@@ -1926,11 +1926,11 @@ TEST_CASE("From native wide to UTF32", "[String]")
 TEST_CASE("From UTF32 to native wide", "[String]")
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide wide(L"での日本語文字コードを扱うために使用されている従来の");
+    StringWide wide = StringWide::Create(L"での日本語文字コードを扱うために使用されている従来の").GetValue();
 #elif defined(OPAL_PLATFORM_POSIX)
-    const StringWide wide(u"での日本語文字コードを扱うために使用されている従来の");
+    const StringWide wide = StringWide::Create(u"での日本語文字コードを扱うために使用されている従来の").GetValue();
 #endif
-    const StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
+    const StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringWide wide_result;
     wide_result.Resize(200);
@@ -1941,8 +1941,8 @@ TEST_CASE("From UTF32 to native wide", "[String]")
 
 TEST_CASE("From locale to UTF32", "[String][FromLocale]")
 {
-    const StringLocale str_locale("での日本語文字コードを扱うために使用されている従来の");
-    StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
+    const StringLocale str_locale = StringLocale::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
+    StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringUtf32 utf32_result;
     utf32_result.Resize(200);
@@ -1953,8 +1953,9 @@ TEST_CASE("From locale to UTF32", "[String][FromLocale]")
 
 TEST_CASE("From UTF32 to locale", "[String]")
 {
-    StringLocale str_locale(reinterpret_cast<const char8*>(u8"での日本語文字コードを扱うために使用されている従来の"));
-    const StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
+    StringLocale str_locale =
+        StringLocale::Create(reinterpret_cast<const char8*>(u8"での日本語文字コードを扱うために使用されている従来の")).GetValue();
+    const StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringLocale locale_result;
     locale_result.Resize(300);
@@ -1966,11 +1967,11 @@ TEST_CASE("From UTF32 to locale", "[String]")
 TEST_CASE("From wide to locale", "[String]")
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide wide(L"での日本語文字コードを扱うために使用されている従来の");
+    StringWide wide = StringWide::Create(L"での日本語文字コードを扱うために使用されている従来の").GetValue();
 #elif defined(OPAL_PLATFORM_POSIX)
-    const StringWide wide(u"での日本語文字コードを扱うために使用されている従来の");
+    const StringWide wide = StringWide::Create(u"での日本語文字コードを扱うために使用されている従来の").GetValue();
 #endif
-    StringLocale str_locale("での日本語文字コードを扱うために使用されている従来の");
+    StringLocale str_locale = StringLocale::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringLocale locale_result;
     locale_result.Resize(300);
@@ -1981,8 +1982,8 @@ TEST_CASE("From wide to locale", "[String]")
 
 TEST_CASE("From const UTF8 to locale", "[String]")
 {
-    const StringUtf8 utf8("での日本語文字コードを扱うために使用されている従来の");
-    StringLocale str_locale("での日本語文字コードを扱うために使用されている従来の");
+    const StringUtf8 utf8 = StringUtf8::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
+    StringLocale str_locale = StringLocale::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringLocale locale_result;
     locale_result.Resize(300);
@@ -2036,8 +2037,8 @@ TEST_CASE("Transcode with empty destination", "[String]")
 {
     SECTION("Output is StringUtf8")
     {
-        const StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
-        const StringUtf8 utf8("での日本語文字コードを扱うために使用されている従来の");
+        const StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
+        const StringUtf8 utf8 = StringUtf8::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
         StringUtf8 utf8_result;
         ErrorCode error = Transcode(utf32, utf8_result);
         REQUIRE(error == ErrorCode::Success);
@@ -2045,8 +2046,8 @@ TEST_CASE("Transcode with empty destination", "[String]")
     }
     SECTION("Output is StringUtf32")
     {
-        const StringUtf8 utf8("での日本語文字コードを扱うために使用されている従来の");
-        const StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
+        const StringUtf8 utf8 = StringUtf8::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
+        const StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
         StringUtf32 utf32_result;
         ErrorCode error = Transcode(utf8, utf32_result);
         REQUIRE(error == ErrorCode::Success);
@@ -2055,11 +2056,11 @@ TEST_CASE("Transcode with empty destination", "[String]")
     SECTION("Output is StringWide")
     {
 #if defined(OPAL_PLATFORM_WINDOWS)
-        const StringWide wide(L"での日本語文字コードを扱うために使用されている従来の");
+        const StringWide wide = StringWide::Create(L"での日本語文字コードを扱うために使用されている従来の").GetValue();
 #elif defined(OPAL_PLATFORM_POSIX)
-        const StringWide wide(u"での日本語文字コードを扱うために使用されている従来の");
+        const StringWide wide = StringWide::Create(u"での日本語文字コードを扱うために使用されている従来の").GetValue();
 #endif
-        const StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
+        const StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
         StringWide wide_result;
         ErrorCode error = Transcode(utf32, wide_result);
         REQUIRE(error == ErrorCode::Success);
@@ -2067,8 +2068,9 @@ TEST_CASE("Transcode with empty destination", "[String]")
     }
     SECTION("Output is StringLocale")
     {
-        const StringLocale str_locale(reinterpret_cast<const char8*>(u8"での日本語文字コードを扱うために使用されている従来の"));
-        const StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
+        const StringLocale str_locale =
+            StringLocale::Create(reinterpret_cast<const char8*>(u8"での日本語文字コードを扱うために使用されている従来の")).GetValue();
+        const StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
         StringLocale locale_result;
         ErrorCode error = Transcode(utf32, locale_result);
         REQUIRE(error == ErrorCode::Success);
@@ -2076,8 +2078,8 @@ TEST_CASE("Transcode with empty destination", "[String]")
     }
     SECTION("Destination shorter than the result")
     {
-        const StringUtf32 utf32(U"での日本語文字コードを扱うために使用されている従来の");
-        const StringUtf8 utf8("での日本語文字コードを扱うために使用されている従来の");
+        const StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
+        const StringUtf8 utf8 = StringUtf8::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
         StringUtf8 utf8_result;
         utf8_result.Resize(3);
         ErrorCode error = Transcode(utf32, utf8_result);
@@ -2524,20 +2526,26 @@ TEST_CASE("Sub string", "[String]")
     {
         SECTION("Bad start position")
         {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
+            StringLocale str = StringLocale::Create(
+                                   "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the "
+                                   "industry's standard "
+                                   "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to "
+                                   "make a type specimen "
+                                   "book.")
+                                   .GetValue();
             auto result = Opal::GetSubString(str, 500, 1);
             REQUIRE(result.HasValue() == false);
             REQUIRE(result.GetError() == ErrorCode::OutOfBounds);
         }
         SECTION("Empty sub string")
         {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
+            StringLocale str = StringLocale::Create(
+                                   "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the "
+                                   "industry's standard "
+                                   "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to "
+                                   "make a type specimen "
+                                   "book.")
+                                   .GetValue();
             auto result = Opal::GetSubString(str, 0, 0);
             REQUIRE(result.HasValue() == true);
             REQUIRE(result.GetValue() == "");
@@ -2552,10 +2560,13 @@ TEST_CASE("Sub string", "[String]")
         }
         SECTION("Start position at the end")
         {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
+            StringLocale str = StringLocale::Create(
+                                   "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the "
+                                   "industry's standard "
+                                   "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to "
+                                   "make a type specimen "
+                                   "book.")
+                                   .GetValue();
             auto result = Opal::GetSubString(str, str.GetSize());
             REQUIRE(result.HasValue() == true);
             REQUIRE(result.GetValue().GetSize() == 0);
@@ -2565,10 +2576,13 @@ TEST_CASE("Sub string", "[String]")
         }
         SECTION("All defaults")
         {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
+            StringLocale str = StringLocale::Create(
+                                   "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the "
+                                   "industry's standard "
+                                   "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to "
+                                   "make a type specimen "
+                                   "book.")
+                                   .GetValue();
             auto result = Opal::GetSubString(str);
             REQUIRE(result.HasValue() == true);
             REQUIRE(result.GetValue() == str);
@@ -2576,35 +2590,44 @@ TEST_CASE("Sub string", "[String]")
         }
         SECTION("Custom start pos")
         {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
+            StringLocale str = StringLocale::Create(
+                                   "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the "
+                                   "industry's standard "
+                                   "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to "
+                                   "make a type specimen "
+                                   "book.")
+                                   .GetValue();
             auto result = Opal::GetSubString(str, 2);
             REQUIRE(result.HasValue() == true);
-            REQUIRE(result.GetValue() == StringLocale(str.Begin() + 2, str.End()));
+            REQUIRE(result.GetValue() == StringLocale::Create(str.Begin() + 2, str.End()).GetValue());
             REQUIRE(result.GetValue().GetSize() == str.GetSize() - 2);
         }
         SECTION("Custom count")
         {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
+            StringLocale str = StringLocale::Create(
+                                   "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the "
+                                   "industry's standard "
+                                   "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to "
+                                   "make a type specimen "
+                                   "book.")
+                                   .GetValue();
             auto result = Opal::GetSubString(str, 2, 2);
             REQUIRE(result.HasValue() == true);
-            REQUIRE(result.GetValue() == StringLocale(str.Begin() + 2, str.Begin() + 4));
+            REQUIRE(result.GetValue() == StringLocale::Create(str.Begin() + 2, str.Begin() + 4).GetValue());
             REQUIRE(result.GetValue().GetSize() == 2);
         }
         SECTION("Count over size")
         {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
+            StringLocale str = StringLocale::Create(
+                                   "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the "
+                                   "industry's standard "
+                                   "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to "
+                                   "make a type specimen "
+                                   "book.")
+                                   .GetValue();
             auto result = Opal::GetSubString(str, 2, 1000);
             REQUIRE(result.HasValue() == true);
-            REQUIRE(result.GetValue() == StringLocale(str.Begin() + 2, str.End()));
+            REQUIRE(result.GetValue() == StringLocale::Create(str.Begin() + 2, str.End()).GetValue());
             REQUIRE(result.GetValue().GetSize() == str.GetSize() - 2);
         }
     }
@@ -3212,7 +3235,7 @@ TEST_CASE("Insert", "[String]")
         {
             NullAllocator null_allocator;
             StringLocale str(&null_allocator);
-            const StringLocale source(StringLocale::k_sso_capacity * 4, 'a');
+            const StringLocale source = StringLocale::Create(StringLocale::k_sso_capacity * 4, 'a').GetValue();
             const auto result = str.Insert(0, source.GetData(), source.GetSize());
             REQUIRE(result.HasValue() == false);
             REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
@@ -3272,7 +3295,7 @@ TEST_CASE("Insert", "[String]")
         {
             NullAllocator null_allocator;
             StringLocale str(&null_allocator);
-            StringLocale in(StringLocale::k_sso_capacity * 4, 'a');
+            StringLocale in = StringLocale::Create(StringLocale::k_sso_capacity * 4, 'a').GetValue();
             const auto result = str.Insert(0, in);
             REQUIRE(result.HasValue() == false);
             REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
@@ -3462,7 +3485,7 @@ TEST_CASE("Insert", "[String]")
         {
             NullAllocator null_allocator;
             StringLocale str(&null_allocator);
-            StringLocale in(StringLocale::k_sso_capacity * 4, 'a');
+            StringLocale in = StringLocale::Create(StringLocale::k_sso_capacity * 4, 'a').GetValue();
             const auto result = str.Insert(str.Begin(), in.Begin(), in.End());
             REQUIRE(result.HasValue() == false);
             REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
@@ -3526,7 +3549,7 @@ TEST_CASE("Insert", "[String]")
         {
             NullAllocator null_allocator;
             StringLocale str(&null_allocator);
-            StringLocale in(StringLocale::k_sso_capacity * 4, 'a');
+            StringLocale in = StringLocale::Create(StringLocale::k_sso_capacity * 4, 'a').GetValue();
             const auto result = str.Insert(str.ConstBegin(), in.Begin(), in.End());
             REQUIRE(result.HasValue() == false);
             REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
@@ -4123,7 +4146,7 @@ TEST_CASE("StringToNumber stops at the end of a view", "[String]")
     }
     SECTION("Long run of leading zeros")
     {
-        StringUtf8 source(200, '0');
+        StringUtf8 source = StringUtf8::Create(200, '0').GetValue();
         REQUIRE(source.Append("42") == ErrorCode::Success);
         REQUIRE(ParsesTo<u64>(StringViewUtf8(*source, 201), 4, 10));
         REQUIRE(ParsesTo<u64>(source, 42, 10));
@@ -4290,7 +4313,7 @@ TEST_CASE("Iterator range constructor", "[String]")
     SECTION("Short string")
     {
         const char ref[] = "Hello there";
-        StringLocale str(ref + 0, ref + 11);
+        StringLocale str = StringLocale::Create(ref + 0, ref + 11).GetValue();
         REQUIRE(str.GetSize() == 11);
         REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
         REQUIRE(strcmp(ref, str.GetData()) == 0);
@@ -4299,7 +4322,7 @@ TEST_CASE("Iterator range constructor", "[String]")
     {
         MallocAllocator da;
         const char ref[] = "Hello there";
-        StringLocale str(ref + 0, ref + 11, &da);
+        StringLocale str = StringLocale::Create(ref + 0, ref + 11, &da).GetValue();
         REQUIRE(str.GetSize() == 11);
         REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
         REQUIRE(strcmp(ref, str.GetData()) == 0);
@@ -4307,7 +4330,7 @@ TEST_CASE("Iterator range constructor", "[String]")
     SECTION("Long string")
     {
         const char ref[] = "Hello there and then some more";
-        StringLocale str(ref + 0, ref + 30);
+        StringLocale str = StringLocale::Create(ref + 0, ref + 30).GetValue();
         REQUIRE(str.GetSize() == 30);
         REQUIRE(str.GetCapacity() == 31);
         REQUIRE(strcmp(ref, str.GetData()) == 0);
@@ -4315,21 +4338,21 @@ TEST_CASE("Iterator range constructor", "[String]")
     SECTION("Empty range")
     {
         const char ref[] = "Hello";
-        StringLocale str(ref + 0, ref + 0);
+        StringLocale str = StringLocale::Create(ref + 0, ref + 0).GetValue();
         REQUIRE(str.GetSize() == 0);
         REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
     }
     SECTION("From string iterators")
     {
         StringUtf8 source("Hello there");
-        StringUtf8 str(source.begin(), source.end());
+        StringUtf8 str = StringUtf8::Create(source.begin(), source.end()).GetValue();
         REQUIRE(str.GetSize() == 11);
         REQUIRE(str == source);
     }
     SECTION("Partial range from string iterators")
     {
         StringUtf8 source("Hello there");
-        StringUtf8 str(source.begin(), source.begin() + 5);
+        StringUtf8 str = StringUtf8::Create(source.begin(), source.begin() + 5).GetValue();
         REQUIRE(str.GetSize() == 5);
         REQUIRE(str == "Hello");
     }
@@ -4351,7 +4374,7 @@ TEST_CASE("IsEmpty and empty", "[String]")
     }
     SECTION("Non-empty long string")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         REQUIRE(!str.IsEmpty());
         REQUIRE(!str.empty());
     }
@@ -4386,21 +4409,21 @@ TEST_CASE("Trim", "[String]")
     }
     SECTION("Long string with extra capacity")
     {
-        StringUtf8 str(200, 0);
+        StringUtf8 str = StringUtf8::Create(200, 0).GetValue();
         REQUIRE(str.GetSize() == 200);
         str.Trim();
         REQUIRE(str.GetSize() == 0);
     }
     SECTION("Long string data preserved")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         str.Trim();
         REQUIRE(str.GetSize() == 30);
         REQUIRE(str == "Hello there and then some more");
     }
     SECTION("Long string resized smaller")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         str.Resize(5);
         str.Trim();
         REQUIRE(str.GetSize() == 5);
@@ -4487,7 +4510,7 @@ TEST_CASE("Strip", "[String]")
     }
     SECTION("Long string")
     {
-        StringUtf8 str("\n\r  Hello there and then some more  \r\n");
+        StringUtf8 str = StringUtf8::Create("\n\r  Hello there and then some more  \r\n").GetValue();
         str.Strip();
         REQUIRE(str == "Hello there and then some more");
     }
@@ -4544,7 +4567,7 @@ TEST_CASE("Append with iterator range", "[String]")
     {
         SECTION("Append from char pointer range")
         {
-            StringUtf8 str("Hello there and then some more");
+            StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
             const char ref[] = " text";
             ErrorCode err = str.Append(ref + 0, ref + 5);
             REQUIRE(err == ErrorCode::Success);
@@ -4553,7 +4576,7 @@ TEST_CASE("Append with iterator range", "[String]")
         }
         SECTION("Append from string iterators")
         {
-            StringUtf8 str("Hello there and then some more");
+            StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
             StringUtf8 other(" text");
             ErrorCode err = str.Append(other.begin(), other.end());
             REQUIRE(err == ErrorCode::Success);
@@ -4669,7 +4692,7 @@ TEST_CASE("Clone", "[String]")
     }
     SECTION("Long string with default allocator")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         StringUtf8 cloned = str.Clone().GetValue();
         REQUIRE(cloned == str);
         REQUIRE(cloned.GetData() != str.GetData());
@@ -4678,7 +4701,7 @@ TEST_CASE("Clone", "[String]")
     SECTION("Long string with custom allocator")
     {
         MallocAllocator da;
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         StringUtf8 cloned = str.Clone(&da).GetValue();
         REQUIRE(cloned == str);
         REQUIRE(cloned.GetData() != str.GetData());
@@ -4693,7 +4716,7 @@ TEST_CASE("Clone", "[String]")
     }
     SECTION("Clone is a deep copy")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         StringUtf8 cloned = str.Clone().GetValue();
         str.Append(" extra");
         REQUIRE(cloned == "Hello there and then some more");
@@ -4706,7 +4729,7 @@ TEST_CASE("Move assignment cross category", "[String]")
     SECTION("Short to long")
     {
         StringUtf8 short_str("Hello");
-        StringUtf8 long_str("Hello there and then some more");
+        StringUtf8 long_str = StringUtf8::Create("Hello there and then some more").GetValue();
         long_str = Move(short_str);
         REQUIRE(long_str.GetSize() == 5);
         REQUIRE(long_str == "Hello");
@@ -4715,7 +4738,7 @@ TEST_CASE("Move assignment cross category", "[String]")
     SECTION("Long to short")
     {
         StringUtf8 short_str("Hello");
-        StringUtf8 long_str("Hello there and then some more");
+        StringUtf8 long_str = StringUtf8::Create("Hello there and then some more").GetValue();
         short_str = Move(long_str);
         REQUIRE(short_str.GetSize() == 30);
         REQUIRE(short_str == "Hello there and then some more");
@@ -4761,7 +4784,7 @@ TEST_CASE("Resize long string", "[String]")
 {
     SECTION("Resize to zero")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         str.Resize(0);
         REQUIRE(str.GetSize() == 0);
         REQUIRE(str.GetData() != nullptr);
@@ -4769,14 +4792,14 @@ TEST_CASE("Resize long string", "[String]")
     }
     SECTION("New size smaller than old")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         str.Resize(5);
         REQUIRE(str.GetSize() == 5);
         REQUIRE(str == "Hello");
     }
     SECTION("New size larger than old")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         str.Resize(40);
         REQUIRE(str.GetSize() == 40);
         REQUIRE(str.GetData() != nullptr);
@@ -4787,7 +4810,7 @@ TEST_CASE("Resize long string", "[String]")
     }
     SECTION("New size larger than old with non-zero value")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         str.Resize(35, 'x');
         REQUIRE(str.GetSize() == 35);
         for (u64 i = 0; i < 30; i++)
@@ -4805,42 +4828,42 @@ TEST_CASE("Erase long string", "[String]")
 {
     SECTION("Erase with start position and count")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         auto result = str.Erase(5, 6);
         REQUIRE(result.HasValue() == true);
         REQUIRE(str == "Hello and then some more");
     }
     SECTION("Erase all from position")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         auto result = str.Erase(5);
         REQUIRE(result.HasValue() == true);
         REQUIRE(str == "Hello");
     }
     SECTION("Erase with single iterator")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         auto result = str.Erase(str.Begin());
         REQUIRE(result.HasValue() == true);
         REQUIRE(str == "ello there and then some more");
     }
     SECTION("Erase with iterator range")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         auto result = str.Erase(str.Begin() + 5, str.Begin() + 11);
         REQUIRE(result.HasValue() == true);
         REQUIRE(str == "Hello and then some more");
     }
     SECTION("Erase with const iterator range")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         auto result = str.Erase(str.ConstBegin() + 5, str.ConstBegin() + 11);
         REQUIRE(result.HasValue() == true);
         REQUIRE(str == "Hello and then some more");
     }
     SECTION("Erase an empty range at the end")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         auto result = str.Erase(str.End(), str.End());
         REQUIRE(result.HasValue() == true);
         REQUIRE(str == "Hello there and then some more");
@@ -5077,7 +5100,7 @@ TEST_CASE("Member GetSubString", "[String]")
     }
     SECTION("Result owns its own memory")
     {
-        const StringUtf8 str("Hello there and then some more, long enough to be on the heap");
+        const StringUtf8 str = StringUtf8::Create("Hello there and then some more, long enough to be on the heap").GetValue();
         auto result = str.GetSubString(6);
         REQUIRE(result.HasValue());
         REQUIRE(result.GetValue().GetData() != str.GetData() + 6);
@@ -5102,21 +5125,22 @@ TEST_CASE("Initializer list", "[String]")
 {
     SECTION("Construction")
     {
-        StringUtf8 str{'a', 'b', 'c'};
+        StringUtf8 str = StringUtf8::Create({'a', 'b', 'c'}).GetValue();
         REQUIRE(str.GetSize() == 3);
         REQUIRE(str == "abc");
         REQUIRE(str.GetData()[3] == 0);
     }
     SECTION("Empty list")
     {
-        StringUtf8 str(std::initializer_list<char8>{});
+        StringUtf8 str = StringUtf8::Create(std::initializer_list<char8>{}).GetValue();
         REQUIRE(str.IsEmpty());
         REQUIRE(str.GetData()[0] == 0);
     }
     SECTION("List longer than the inline buffer")
     {
-        StringUtf8 str{'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
-                       'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'};
+        StringUtf8 str = StringUtf8::Create({'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
+                                             'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'})
+                             .GetValue();
         REQUIRE(str.GetSize() == 26);
         REQUIRE(str == "abcdefghijklmnopqrstuvwxyz");
     }
@@ -5279,7 +5303,7 @@ TEST_CASE("Clear", "[String]")
     }
     SECTION("Large string keeps its memory")
     {
-        StringUtf8 str("Hello there and then some more, long enough to be on the heap");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more, long enough to be on the heap").GetValue();
         const u64 old_capacity = str.GetCapacity();
         str.Clear();
         REQUIRE(str.IsEmpty());
@@ -5319,7 +5343,7 @@ TEST_CASE("PopBack", "[String]")
     }
     SECTION("Long string")
     {
-        StringUtf8 str("Hello there and then some more, long enough to be on the heap");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more, long enough to be on the heap").GetValue();
         const u64 old_size = str.GetSize();
         str.PopBack();
         REQUIRE(str.GetSize() == old_size - 1);
@@ -5331,14 +5355,14 @@ TEST_CASE("ShrinkToFit", "[String]")
 {
     SECTION("Gives up spare capacity")
     {
-        StringUtf8 str("Hello there and then some more, long enough to be on the heap");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more, long enough to be on the heap").GetValue();
         const u64 size = str.GetSize();
         str.Reserve(500);
         REQUIRE(str.GetCapacity() == 500);
         str.ShrinkToFit();
         REQUIRE(str.GetCapacity() == size + 1);
         REQUIRE(str.GetSize() == size);
-        REQUIRE(str == StringUtf8("Hello there and then some more, long enough to be on the heap"));
+        REQUIRE(str == StringUtf8::Create("Hello there and then some more, long enough to be on the heap").GetValue());
     }
     SECTION("Moves back to inline storage")
     {
@@ -5358,7 +5382,7 @@ TEST_CASE("ShrinkToFit", "[String]")
     }
     SECTION("Nothing to give up")
     {
-        StringUtf8 str("Hello there and then some more, long enough to be on the heap");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more, long enough to be on the heap").GetValue();
         const u64 old_capacity = str.GetCapacity();
         str.ShrinkToFit();
         REQUIRE(str.GetCapacity() == old_capacity);
@@ -5487,21 +5511,21 @@ TEST_CASE("Insert long string", "[String]")
 {
     SECTION("Insert at beginning with count and value")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         auto result = str.Insert(0, 3, 'X');
         REQUIRE(result.HasValue() == true);
         REQUIRE(str == "XXXHello there and then some more");
     }
     SECTION("Insert in the middle with char pointer")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         auto result = str.Insert(5, " beautiful");
         REQUIRE(result.HasValue() == true);
         REQUIRE(str == "Hello beautiful there and then some more");
     }
     SECTION("Insert at end with string object")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         StringUtf8 suffix(" text");
         auto result = str.Insert(30, suffix);
         REQUIRE(result.HasValue() == true);
@@ -5509,14 +5533,14 @@ TEST_CASE("Insert long string", "[String]")
     }
     SECTION("Insert with single iterator")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         auto result = str.Insert(str.Begin(), 'X');
         REQUIRE(result.HasValue() == true);
         REQUIRE(str == "XHello there and then some more");
     }
     SECTION("Insert with iterator range")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         const char insert_text[] = "XXX";
         auto result = str.Insert(str.Begin() + 5, insert_text + 0, insert_text + 3);
         REQUIRE(result.HasValue() == true);
@@ -5528,7 +5552,7 @@ TEST_CASE("SSO boundary", "[String]")
 {
     SECTION("String at SSO capacity minus one")
     {
-        StringUtf8 str(StringUtf8::k_sso_capacity - 1, 'A');
+        StringUtf8 str = StringUtf8::Create(StringUtf8::k_sso_capacity - 1, 'A').GetValue();
         REQUIRE(str.GetSize() == StringUtf8::k_sso_capacity - 1);
         REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
         for (u64 i = 0; i < str.GetSize(); i++)
@@ -5538,7 +5562,7 @@ TEST_CASE("SSO boundary", "[String]")
     }
     SECTION("Append pushes past SSO boundary")
     {
-        StringUtf8 str(StringUtf8::k_sso_capacity - 1, 'A');
+        StringUtf8 str = StringUtf8::Create(StringUtf8::k_sso_capacity - 1, 'A').GetValue();
         REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
         str.Append('B');
         REQUIRE(str.GetSize() == StringUtf8::k_sso_capacity);
@@ -5547,7 +5571,7 @@ TEST_CASE("SSO boundary", "[String]")
     }
     SECTION("Insert at SSO boundary")
     {
-        StringUtf8 str(StringUtf8::k_sso_capacity - 1, 'A');
+        StringUtf8 str = StringUtf8::Create(StringUtf8::k_sso_capacity - 1, 'A').GetValue();
         auto result = str.Insert(0, 1, 'B');
         REQUIRE(result.HasValue() == true);
         REQUIRE(str.GetSize() == StringUtf8::k_sso_capacity);
@@ -5574,13 +5598,13 @@ TEST_CASE("Reverse long string", "[String]")
 {
     SECTION("Full reverse")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         str.Reverse();
         REQUIRE(str == "erom emos neht dna ereht olleH");
     }
     SECTION("Partial reverse")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         str.Reverse(str.begin(), str.begin() + 5);
         REQUIRE(str == "olleH there and then some more");
     }
@@ -5590,23 +5614,23 @@ TEST_CASE("Find long string", "[String]")
 {
     SECTION("Find with string object")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         StringUtf8 needle("then");
         REQUIRE(Find(str, needle) == 16);
     }
     SECTION("Find with char pointer")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         REQUIRE(Find(str, "some") == 21);
     }
     SECTION("Find character")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         REQUIRE(Find(str, 'a') == 12);
     }
     SECTION("Find not found")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         StringUtf8 needle("xyz");
         REQUIRE(Find(str, needle) == StringUtf8::k_npos);
     }
@@ -5616,18 +5640,18 @@ TEST_CASE("ReverseFind long string", "[String]")
 {
     SECTION("Find with string object")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         StringUtf8 needle("the");
         REQUIRE(ReverseFind(str, needle) == 16);
     }
     SECTION("Find with char pointer")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         REQUIRE(ReverseFind(str, "some") == 21);
     }
     SECTION("Find character")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         REQUIRE(ReverseFind(str, 'e') == 29);
     }
 }
@@ -5702,14 +5726,14 @@ TEST_CASE("Append long string character", "[String]")
 {
     SECTION("Character")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         str.Append('!');
         REQUIRE(str.GetSize() == 31);
         REQUIRE(str == "Hello there and then some more!");
     }
     SECTION("Character triggers resize")
     {
-        StringUtf8 str("Hello there and then some more");
+        StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         u64 old_capacity = str.GetCapacity();
         str.Resize(old_capacity - 1);
         str.Append('!');
@@ -5938,22 +5962,22 @@ TEST_CASE("Substring constructor bounds", "[String]")
     SECTION("Position equal to size yields an empty string")
     {
         StringUtf8 source("Hello");
-        StringUtf8 str(source, 5);
+        StringUtf8 str = StringUtf8::Create(source, 5).GetValue();
         REQUIRE(str.GetSize() == 0);
         REQUIRE(str.IsEmpty());
     }
-    SECTION("Position past the end throws")
+    SECTION("Position past the end is reported")
     {
         StringUtf8 source("Hello");
-        REQUIRE_THROWS_AS(StringUtf8(source, 6), OutOfBoundsException);
-        REQUIRE_THROWS_AS(StringUtf8(source, StringUtf8::k_npos), OutOfBoundsException);
+        REQUIRE(StringUtf8::Create(source, 6).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
+        REQUIRE(StringUtf8::Create(source, StringUtf8::k_npos).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
     }
     SECTION("Empty source")
     {
         StringUtf8 source;
-        StringUtf8 str(source, 0);
+        StringUtf8 str = StringUtf8::Create(source, 0).GetValue();
         REQUIRE(str.IsEmpty());
-        REQUIRE_THROWS_AS(StringUtf8(source, 1), OutOfBoundsException);
+        REQUIRE(StringUtf8::Create(source, 1).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfBounds);
     }
 }
 
@@ -5961,11 +5985,11 @@ TEST_CASE("Oversized requests are rejected", "[String]")
 {
     SECTION("Constructor with count of k_npos")
     {
-        REQUIRE_THROWS_AS(StringUtf8(StringUtf8::k_npos, 'a'), OutOfMemoryException);
+        REQUIRE(StringUtf8::Create(StringUtf8::k_npos, 'a').GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
     SECTION("Pointer constructor with count of k_npos")
     {
-        REQUIRE_THROWS_AS(StringUtf8("abc", StringUtf8::k_npos), OutOfMemoryException);
+        REQUIRE(StringUtf8::Create("abc", StringUtf8::k_npos).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
     SECTION("Assign with count of k_npos")
     {
@@ -5990,18 +6014,18 @@ TEST_CASE("Oversized requests are rejected", "[String]")
 TEST_CASE("Null pointer construction", "[String]")
 {
     const char8* null_str = nullptr;
-    SECTION("Null with a non-zero count throws")
+    SECTION("Null with a non-zero count is reported")
     {
-        REQUIRE_THROWS_AS(StringUtf8(null_str, 5), InvalidArgumentException);
+        REQUIRE(StringUtf8::Create(null_str, 5).GetErrorOr(ErrorCode::Success) == ErrorCode::InvalidArgument);
     }
     SECTION("Null with a zero count is empty")
     {
-        StringUtf8 str(null_str, StringUtf8::size_type{0});
+        StringUtf8 str = StringUtf8::Create(null_str, StringUtf8::size_type{0}).GetValue();
         REQUIRE(str.IsEmpty());
     }
     SECTION("Null null-terminated pointer is empty")
     {
-        StringUtf8 str(static_cast<const char8*>(nullptr));
+        StringUtf8 str = StringUtf8::Create(static_cast<const char8*>(nullptr)).GetValue();
         REQUIRE(str.IsEmpty());
     }
 }
@@ -6020,7 +6044,7 @@ TEST_CASE("Appending and inserting a string into itself", "[String]")
     const char8* k_long_twice = "01234567890123456789012345678901234567890123456789012345678901234567890123456789";
     SECTION("Append the whole string to itself")
     {
-        StringUtf8 str(k_long);
+        StringUtf8 str = StringUtf8::Create(k_long).GetValue();
         const StringUtf8::size_type old_capacity = str.GetCapacity();
         str.Append(str.GetData(), str.GetSize());
         REQUIRE(str.GetCapacity() > old_capacity);
@@ -6028,13 +6052,13 @@ TEST_CASE("Appending and inserting a string into itself", "[String]")
     }
     SECTION("Append a suffix of the string to itself")
     {
-        StringUtf8 str(k_long);
+        StringUtf8 str = StringUtf8::Create(k_long).GetValue();
         str.Append(str.GetData() + 30, 10);
         REQUIRE(str == "01234567890123456789012345678901234567890123456789");
     }
     SECTION("Append a null-terminated view of the string to itself")
     {
-        StringUtf8 str(k_long);
+        StringUtf8 str = StringUtf8::Create(k_long).GetValue();
         str.Append(str.GetData());
         REQUIRE(str == k_long_twice);
     }
@@ -6046,14 +6070,14 @@ TEST_CASE("Appending and inserting a string into itself", "[String]")
     }
     SECTION("Insert the whole string into itself at the front")
     {
-        StringUtf8 str(k_long);
+        StringUtf8 str = StringUtf8::Create(k_long).GetValue();
         auto result = str.Insert(0, str.GetData(), str.GetSize());
         REQUIRE(result.HasValue());
         REQUIRE(str == k_long_twice);
     }
     SECTION("Insert a prefix of the string into its own middle")
     {
-        StringUtf8 str(k_long);
+        StringUtf8 str = StringUtf8::Create(k_long).GetValue();
         auto result = str.Insert(20, str.GetData(), 5);
         REQUIRE(result.HasValue());
         REQUIRE(str == "01234567890123456789" "01234" "01234567890123456789");
@@ -6067,7 +6091,7 @@ TEST_CASE("Appending and inserting a string into itself", "[String]")
     }
     SECTION("Insert the string object into itself")
     {
-        StringUtf8 str(k_long);
+        StringUtf8 str = StringUtf8::Create(k_long).GetValue();
         auto result = str.Insert(0, str);
         REQUIRE(result.HasValue());
         REQUIRE(str == k_long_twice);
@@ -6094,7 +6118,7 @@ TEST_CASE("Appending and inserting a string into itself", "[String]")
     }
 }
 
-TEST_CASE("Allocation failure is reported rather than thrown", "[String]")
+TEST_CASE("Allocation failure is reported", "[String]")
 {
     SECTION("Reserve leaves the string as it was")
     {
@@ -6123,8 +6147,8 @@ TEST_CASE("Allocation failure is reported rather than thrown", "[String]")
     {
         // One allocation builds the string, leaving none for the Assign that has to grow it.
         BudgetedAllocator allocator(1);
-        StringUtf8 str(k_heap_text, &allocator);
-        const StringUtf8 source(StringUtf8::k_sso_capacity * 4, 'x');
+        StringUtf8 str = StringUtf8::Create(k_heap_text, &allocator).GetValue();
+        const StringUtf8 source = StringUtf8::Create(StringUtf8::k_sso_capacity * 4, 'x').GetValue();
         REQUIRE(str.Assign(source) == ErrorCode::OutOfMemory);
         REQUIRE(str == k_heap_text);
         // The buffer it kept has to be one it still owns, so assigning again works and the
@@ -6148,12 +6172,12 @@ TEST_CASE("Allocation failure is reported rather than thrown", "[String]")
     SECTION("ShrinkToFit keeps the buffer it has")
     {
         BudgetedAllocator allocator(1);
-        StringUtf8 str(k_heap_text, &allocator);
+        StringUtf8 str = StringUtf8::Create(k_heap_text, &allocator).GetValue();
         REQUIRE(str.Erase(30).HasValue());
         REQUIRE(str.GetSize() == 30);
         REQUIRE(str.ShrinkToFit() == ErrorCode::OutOfMemory);
         REQUIRE(str.GetCapacity() == 41);
-        REQUIRE(str == StringUtf8(k_heap_text, 30));
+        REQUIRE(str == StringUtf8::Create(k_heap_text, 30).GetValue());
     }
     SECTION("Insert leaves the string as it was")
     {
@@ -6170,7 +6194,7 @@ TEST_CASE("Allocation failure is reported rather than thrown", "[String]")
         BudgetedAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Append("abc") == ErrorCode::Success);
-        const StringUtf8 replacement(StringUtf8::k_sso_capacity * 4, 'x');
+        const StringUtf8 replacement = StringUtf8::Create(StringUtf8::k_sso_capacity * 4, 'x').GetValue();
         const auto result = str.Replace(0, 1, replacement);
         REQUIRE(result.HasValue() == false);
         REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
@@ -6181,7 +6205,7 @@ TEST_CASE("Allocation failure is reported rather than thrown", "[String]")
         BudgetedAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Append("a,b") == ErrorCode::Success);
-        const StringUtf8 replacement(StringUtf8::k_sso_capacity * 4, 'x');
+        const StringUtf8 replacement = StringUtf8::Create(StringUtf8::k_sso_capacity * 4, 'x').GetValue();
         const auto result = str.ReplaceAll(StringUtf8(","), replacement);
         REQUIRE(result.HasValue() == false);
         REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
@@ -6191,7 +6215,7 @@ TEST_CASE("Allocation failure is reported rather than thrown", "[String]")
         BudgetedAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Append("a,b") == ErrorCode::Success);
-        const StringUtf8 replacement(StringUtf8::k_sso_capacity * 4, 'x');
+        const StringUtf8 replacement = StringUtf8::Create(StringUtf8::k_sso_capacity * 4, 'x').GetValue();
         const auto result = str.ReplaceFirst(StringUtf8(","), replacement);
         REQUIRE(result.HasValue() == false);
         REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
@@ -6199,22 +6223,74 @@ TEST_CASE("Allocation failure is reported rather than thrown", "[String]")
     SECTION("Transcode reports the failure of the output string")
     {
         BudgetedAllocator allocator(0);
-        const StringUtf8 input(k_heap_text);
+        const StringUtf8 input = StringUtf8::Create(k_heap_text).GetValue();
         StringWide output(&allocator);
         REQUIRE(Transcode(input, output) == ErrorCode::OutOfMemory);
     }
 }
 
-TEST_CASE("Operations with no error channel still throw", "[String]")
+TEST_CASE("A string built from a literal that fits inside it", "[String]")
 {
-    SECTION("Constructor")
+    SECTION("Takes nothing from the allocator and cannot fail")
     {
-        BudgetedAllocator allocator(0);
-        REQUIRE_THROWS_AS(StringUtf8(k_heap_text, &allocator), OutOfMemoryException);
+        STATIC_REQUIRE(std::is_nothrow_constructible_v<StringUtf8, const char8(&)[4]>);
+        NullAllocator null_allocator;
+        const StringUtf8 str("abc", &null_allocator);
+        REQUIRE(str == "abc");
+        REQUIRE(str.GetSize() == 3);
+        REQUIRE(str.GetData()[3] == 0);
+        REQUIRE(&str.GetAllocator() == &null_allocator);
+    }
+    SECTION("The longest literal that fits")
+    {
+        const StringUtf8 str("01234567890123456789012");
+        REQUIRE(str.GetSize() == StringUtf8::k_sso_capacity - 1);
+        REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
+        REQUIRE(str == "01234567890123456789012");
+    }
+    SECTION("A longer literal does not compile and goes through Create")
+    {
+        STATIC_REQUIRE(std::is_constructible_v<StringUtf8, const char8(&)[24]>);
+        STATIC_REQUIRE_FALSE(std::is_constructible_v<StringUtf8, const char8(&)[25]>);
+        STATIC_REQUIRE_FALSE(std::is_constructible_v<StringUtf8, const char8*>);
+        STATIC_REQUIRE_FALSE(std::is_convertible_v<const char8*, StringUtf8>);
+        Expected<StringUtf8, ErrorCode> str = StringUtf8::Create("012345678901234567890123");
+        REQUIRE(str.HasValue());
+        REQUIRE(str.GetValue().GetSize() == 24);
+    }
+    SECTION("The empty literal")
+    {
+        const StringUtf8 str("");
+        REQUIRE(str.IsEmpty());
+        REQUIRE(str.GetData()[0] == 0);
+    }
+    SECTION("A buffer ends at its first null")
+    {
+        char8 buffer[16] = {};
+        buffer[0] = 'h';
+        buffer[1] = 'i';
+        const StringUtf8 str(buffer);
+        REQUIRE(str.GetSize() == 2);
+        REQUIRE(str == "hi");
+    }
+    SECTION("An array with no null gives all of its code units")
+    {
+        const char8 letters[3] = {'a', 'b', 'c'};
+        const StringUtf8 str(letters);
+        REQUIRE(str.GetSize() == 3);
+        REQUIRE(str == "abc");
+    }
+    SECTION("A wide literal")
+    {
+        STATIC_REQUIRE_FALSE(std::is_constructible_v<StringWide, const char16(&)[StringWide::k_sso_capacity + 1]>);
+        const char16 wide_text[] = {'w', 'i', 'd', 'e', 0};
+        const StringWide str(wide_text);
+        REQUIRE(str.GetSize() == 4);
+        REQUIRE(str.GetData()[3] == 'e');
     }
 }
 
-TEST_CASE("Create a string without throwing", "[String]")
+TEST_CASE("Create a string and get the failure back", "[String]")
 {
     SECTION("Count and value")
     {
@@ -6263,7 +6339,7 @@ TEST_CASE("Create a string out of memory", "[String]")
     }
     SECTION("Pointer and count")
     {
-        const StringUtf8 source(k_large, 'a');
+        const StringUtf8 source = StringUtf8::Create(k_large, 'a').GetValue();
         auto str = StringUtf8::Create(source.GetData(), source.GetSize(), &null_allocator);
         REQUIRE_FALSE(str.HasValue());
         REQUIRE(str.GetError() == ErrorCode::OutOfMemory);
@@ -6274,15 +6350,11 @@ TEST_CASE("Create a string out of memory", "[String]")
         REQUIRE(str.HasValue());
         REQUIRE(str.GetValue() == "abc");
     }
-    SECTION("The throwing constructor still throws")
-    {
-        REQUIRE_THROWS_AS(StringUtf8(k_large, 'a', &null_allocator), OutOfMemoryException);
-    }
 }
 
 TEST_CASE("Clone a string on a budgeted allocator", "[String]")
 {
-    const StringUtf8 source(StringUtf8::k_sso_capacity * 4, 'a');
+    const StringUtf8 source = StringUtf8::Create(StringUtf8::k_sso_capacity * 4, 'a').GetValue();
 
     SECTION("Copies the contents")
     {
@@ -6290,17 +6362,12 @@ TEST_CASE("Clone a string on a budgeted allocator", "[String]")
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue() == source);
     }
-    SECTION("Reports a failed allocation instead of throwing")
+    SECTION("Reports a failed allocation")
     {
         NullAllocator null_allocator;
         auto clone = source.Clone(&null_allocator);
         REQUIRE_FALSE(clone.HasValue());
         REQUIRE(clone.GetError() == ErrorCode::OutOfMemory);
-    }
-    SECTION("Clone still throws for the same input")
-    {
-        NullAllocator null_allocator;
-        REQUIRE(source.Clone(&null_allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
 }
 
@@ -6318,22 +6385,22 @@ TEST_CASE("String members take views", "[String]")
     }
     SECTION("Append a view of itself while growing")
     {
-        StringUtf8 str(k_text);
+        StringUtf8 str = StringUtf8::Create(k_text).GetValue();
         const StringViewUtf8 self(str);
         REQUIRE(str.Append(self) == ErrorCode::Success);
         REQUIRE(str.GetSize() == 2 * StringViewUtf8(k_text).GetSize());
-        REQUIRE(Find(str, StringUtf8(k_text), 1) == StringViewUtf8(k_text).GetSize());
+        REQUIRE(Find(str, StringUtf8::Create(k_text).GetValue(), 1) == StringViewUtf8(k_text).GetSize());
     }
     SECTION("Assign a view of part of itself")
     {
-        StringUtf8 str(k_text);
+        StringUtf8 str = StringUtf8::Create(k_text).GetValue();
         const StringViewUtf8 tail(str.GetData() + 4, 11);
         REQUIRE(str.Assign(tail) == ErrorCode::Success);
         REQUIRE(str == "quick brown");
     }
     SECTION("Insert a view of itself")
     {
-        StringUtf8 str(k_text);
+        StringUtf8 str = StringUtf8::Create(k_text).GetValue();
         const auto result = str.Insert(0, StringViewUtf8(str.GetData() + 4, 6));
         REQUIRE(result.HasValue());
         REQUIRE(Find(str, StringUtf8("quick the quick")) == 0);
@@ -6348,7 +6415,7 @@ TEST_CASE("String members take views", "[String]")
     }
     SECTION("Contains and Append take views")
     {
-        StringUtf8 str(k_text);
+        StringUtf8 str = StringUtf8::Create(k_text).GetValue();
         REQUIRE(str.Contains(StringViewUtf8("lazy dog and more", 8)));
         REQUIRE_FALSE(str.Contains(StringViewUtf8("lazy cat")));
         REQUIRE(str.Append(StringViewUtf8("!!!", 1)) == ErrorCode::Success);
@@ -6403,7 +6470,7 @@ TEST_CASE("String free functions build on the allocator they are given", "[Strin
     }
     SECTION("GetSubString")
     {
-        const StringUtf8 str(k_heap_text);
+        const StringUtf8 str = StringUtf8::Create(k_heap_text).GetValue();
         const Expected<StringUtf8, ErrorCode> free_result = GetSubString(str, 0, 30, &allocator);
         REQUIRE(free_result.HasValue());
         REQUIRE(&free_result.GetValue().GetAllocator() == given);
@@ -6678,7 +6745,7 @@ TEST_CASE("ReverseFind start position is the last place a match may begin", "[St
     SECTION("Same answer as the standard string gives")
     {
         const std::string reference("Hello Hello there, hello");
-        const StringUtf8 str(reference.c_str());
+        const StringUtf8 str = StringUtf8::Create(reference.c_str()).GetValue();
         const char8* needles[] = {"Hello", "hello", "e", "lo H", "there", "x", "Hello Hello there, hello", ""};
         for (const char8* needle : needles)
         {
@@ -6746,7 +6813,7 @@ TEST_CASE("Assign from a pointer into the string itself", "[String]")
     }
     SECTION("Tail of a string on the heap")
     {
-        StringUtf8 str(k_heap_text);
+        StringUtf8 str = StringUtf8::Create(k_heap_text).GetValue();
         REQUIRE(str.Assign(str.GetData() + 30) == ErrorCode::Success);
         REQUIRE(str == "0123456789");
     }
@@ -6756,7 +6823,7 @@ TEST_CASE("Append a code unit of the string itself", "[String]")
 {
     SECTION("Inline string with no room left")
     {
-        StringUtf8 str(StringUtf8::k_sso_capacity - 1, 'a');
+        StringUtf8 str = StringUtf8::Create(StringUtf8::k_sso_capacity - 1, 'a').GetValue();
         str[0] = 'z';
         REQUIRE(str.Append(str[0]) == ErrorCode::Success);
         REQUIRE(str.GetSize() == StringUtf8::k_sso_capacity);
@@ -6765,7 +6832,7 @@ TEST_CASE("Append a code unit of the string itself", "[String]")
     }
     SECTION("Heap string with no room left")
     {
-        StringUtf8 str(k_heap_text);
+        StringUtf8 str = StringUtf8::Create(k_heap_text).GetValue();
         REQUIRE(str.GetCapacity() == str.GetSize() + 1);
         str[0] = 'z';
         REQUIRE(str.Append(str[0]) == ErrorCode::Success);
@@ -6774,14 +6841,14 @@ TEST_CASE("Append a code unit of the string itself", "[String]")
     }
     SECTION("Last code unit, taken through Back")
     {
-        StringUtf8 str(k_heap_text);
+        StringUtf8 str = StringUtf8::Create(k_heap_text).GetValue();
         REQUIRE(str.Append(str.Back().GetValue()) == ErrorCode::Success);
         REQUIRE(str[40] == '9');
         REQUIRE(str[39] == '9');
     }
     SECTION("Through an iterator")
     {
-        StringUtf8 str(k_heap_text);
+        StringUtf8 str = StringUtf8::Create(k_heap_text).GetValue();
         REQUIRE(str.Append(*(str.begin() + 5)) == ErrorCode::Success);
         REQUIRE(str[40] == '5');
     }
@@ -6792,63 +6859,63 @@ TEST_CASE("Iterator range constructor reads through the iterators", "[String]")
     SECTION("Reverse iterators of an inline string")
     {
         const StringUtf8 source("Hello there");
-        const StringUtf8 reversed(source.rbegin(), source.rend());
+        const StringUtf8 reversed = StringUtf8::Create(source.rbegin(), source.rend()).GetValue();
         REQUIRE(reversed == "ereht olleH");
     }
     SECTION("Reverse iterators of a string on the heap")
     {
-        const StringUtf8 source(k_heap_text);
-        const StringUtf8 reversed(source.rbegin(), source.rend());
+        const StringUtf8 source = StringUtf8::Create(k_heap_text).GetValue();
+        const StringUtf8 reversed = StringUtf8::Create(source.rbegin(), source.rend()).GetValue();
         REQUIRE(reversed == "9876543210987654321098765432109876543210");
     }
     SECTION("Reverse iterators of a string that can be changed")
     {
         StringUtf8 source("abc");
-        const StringUtf8 reversed(source.rbegin(), source.rend());
+        const StringUtf8 reversed = StringUtf8::Create(source.rbegin(), source.rend()).GetValue();
         REQUIRE(reversed == "cba");
     }
     SECTION("Part of a reversed range")
     {
         const StringUtf8 source("Hello there");
-        const StringUtf8 reversed(source.rbegin(), source.rbegin() + 5);
+        const StringUtf8 reversed = StringUtf8::Create(source.rbegin(), source.rbegin() + 5).GetValue();
         REQUIRE(reversed == "ereht");
     }
     SECTION("Iterators of a view")
     {
         const StringViewUtf8 view("Hello there", 5);
-        const StringUtf8 str(view.begin(), view.end());
+        const StringUtf8 str = StringUtf8::Create(view.begin(), view.end()).GetValue();
         REQUIRE(str == "Hello");
     }
     SECTION("Empty range")
     {
         const char8* nothing = nullptr;
-        const StringUtf8 from_null(nothing, nothing);
+        const StringUtf8 from_null = StringUtf8::Create(nothing, nothing).GetValue();
         REQUIRE(from_null.IsEmpty());
 
         const StringUtf8 source("Hello");
-        const StringUtf8 from_same(source.begin(), source.begin());
+        const StringUtf8 from_same = StringUtf8::Create(source.begin(), source.begin()).GetValue();
         REQUIRE(from_same.IsEmpty());
-        const StringUtf8 from_end(source.end(), source.end());
+        const StringUtf8 from_end = StringUtf8::Create(source.end(), source.end()).GetValue();
         REQUIRE(from_end.IsEmpty());
     }
     SECTION("End before start")
     {
         const char8* text = "Hello there";
-        REQUIRE_THROWS_AS(StringUtf8(text + 5, text), InvalidArgumentException);
+        REQUIRE(StringUtf8::Create(text + 5, text).GetErrorOr(ErrorCode::Success) == ErrorCode::InvalidArgument);
     }
     SECTION("Given allocator")
     {
         MallocAllocator allocator;
-        const StringUtf8 source(k_heap_text);
-        const StringUtf8 reversed(source.rbegin(), source.rend(), &allocator);
+        const StringUtf8 source = StringUtf8::Create(k_heap_text).GetValue();
+        const StringUtf8 reversed = StringUtf8::Create(source.rbegin(), source.rend(), &allocator).GetValue();
         REQUIRE(&reversed.GetAllocator() == &allocator);
         REQUIRE(reversed.GetSize() == 40);
     }
     SECTION("Allocator with nothing left")
     {
         NullAllocator allocator;
-        const StringUtf8 source(k_heap_text);
-        REQUIRE_THROWS_AS(StringUtf8(source.rbegin(), source.rend(), &allocator), OutOfMemoryException);
+        const StringUtf8 source = StringUtf8::Create(k_heap_text).GetValue();
+        REQUIRE(StringUtf8::Create(source.rbegin(), source.rend(), &allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
 }
 
@@ -6902,7 +6969,7 @@ TEST_CASE("Transcode refuses input stored in the output string", "[String]")
 {
     SECTION("View of the whole output, on the heap")
     {
-        StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
+        StringUtf8 text = StringUtf8::Create("caf\xC3\xA9 and enough text after it to live on the heap").GetValue();
         const StringUtf8 before = text.Clone().GetValue();
         REQUIRE(Transcode(StringViewUtf8(text), text) == ErrorCode::SelfNotAllowed);
         REQUIRE(text == before);
@@ -6911,14 +6978,14 @@ TEST_CASE("Transcode refuses input stored in the output string", "[String]")
     }
     SECTION("The output itself")
     {
-        StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
+        StringUtf8 text = StringUtf8::Create("caf\xC3\xA9 and enough text after it to live on the heap").GetValue();
         const StringUtf8 before = text.Clone().GetValue();
         REQUIRE(Transcode(text, text) == ErrorCode::SelfNotAllowed);
         REQUIRE(text == before);
     }
     SECTION("View of part of the output")
     {
-        StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
+        StringUtf8 text = StringUtf8::Create("caf\xC3\xA9 and enough text after it to live on the heap").GetValue();
         const StringUtf8 before = text.Clone().GetValue();
         REQUIRE(Transcode(StringViewUtf8(text.GetData() + 6, 3), text) == ErrorCode::SelfNotAllowed);
         REQUIRE(text == before);
@@ -6931,7 +6998,7 @@ TEST_CASE("Transcode refuses input stored in the output string", "[String]")
     }
     SECTION("Another string is fine")
     {
-        const StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
+        const StringUtf8 text = StringUtf8::Create("caf\xC3\xA9 and enough text after it to live on the heap").GetValue();
         StringUtf8 output;
         REQUIRE(Transcode(StringViewUtf8(text), output) == ErrorCode::Success);
         REQUIRE(output == text);
@@ -6944,7 +7011,7 @@ TEST_CASE("Transcode refuses input stored in the output string", "[String]")
 TEST_CASE("GetSubString reports a failed allocation", "[String]")
 {
     NullAllocator allocator;
-    const StringUtf8 str(k_heap_text);
+    const StringUtf8 str = StringUtf8::Create(k_heap_text).GetValue();
 
     SECTION("Free function")
     {
@@ -6973,7 +7040,7 @@ TEST_CASE("GetSubString reports a failed allocation", "[String]")
 TEST_CASE("Split reports a part it could not allocate", "[String]")
 {
     NullAllocator allocator;
-    const StringUtf8 str("a first part too long to store inline::a second part too long to store inline");
+    const StringUtf8 str = StringUtf8::Create("a first part too long to store inline::a second part too long to store inline").GetValue();
 
     SECTION("Split")
     {
@@ -7039,7 +7106,7 @@ TEST_CASE("Create from part of another string", "[String]")
     SECTION("Given allocator")
     {
         MallocAllocator allocator;
-        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(StringUtf8(k_heap_text), 5, &allocator);
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(StringUtf8::Create(k_heap_text).GetValue(), 5, &allocator);
         REQUIRE(result.HasValue());
         REQUIRE(result.GetValue().GetSize() == 35);
         REQUIRE(&result.GetValue().GetAllocator() == &allocator);
@@ -7047,7 +7114,7 @@ TEST_CASE("Create from part of another string", "[String]")
     SECTION("Allocator with nothing left")
     {
         NullAllocator allocator;
-        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(StringUtf8(k_heap_text), 5, &allocator);
+        Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(StringUtf8::Create(k_heap_text).GetValue(), 5, &allocator);
         REQUIRE_FALSE(result.HasValue());
         REQUIRE(result.GetError() == ErrorCode::OutOfMemory);
     }
@@ -7055,7 +7122,7 @@ TEST_CASE("Create from part of another string", "[String]")
     {
         Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(source, 3);
         REQUIRE(result.HasValue());
-        REQUIRE(result.GetValue() == StringUtf8(source, 3));
+        REQUIRE(result.GetValue() == StringUtf8::Create(source, 3).GetValue());
     }
 }
 
@@ -7097,7 +7164,7 @@ TEST_CASE("Create from iterators", "[String]")
     SECTION("Given allocator")
     {
         MallocAllocator allocator;
-        const StringUtf8 long_source(k_heap_text);
+        const StringUtf8 long_source = StringUtf8::Create(k_heap_text).GetValue();
         Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(long_source.rbegin(), long_source.rend(), &allocator);
         REQUIRE(result.HasValue());
         REQUIRE(result.GetValue().GetSize() == 40);
@@ -7106,7 +7173,7 @@ TEST_CASE("Create from iterators", "[String]")
     SECTION("Allocator with nothing left")
     {
         NullAllocator allocator;
-        const StringUtf8 long_source(k_heap_text);
+        const StringUtf8 long_source = StringUtf8::Create(k_heap_text).GetValue();
         Expected<StringUtf8, ErrorCode> result = StringUtf8::Create(long_source.begin(), long_source.end(), &allocator);
         REQUIRE_FALSE(result.HasValue());
         REQUIRE(result.GetError() == ErrorCode::OutOfMemory);

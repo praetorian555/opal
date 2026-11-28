@@ -4,7 +4,6 @@
 #include <thread>
 
 #include "opal/allocator.h"
-#include "opal/exceptions.h"
 #include "opal/threading/thread.h"
 
 TEST_CASE("Malloc allocator", "[Allocator]")
@@ -464,61 +463,14 @@ private:
     Opal::MallocAllocator m_inner;
 };
 
-struct ThrowsOpalException
-{
-    ThrowsOpalException() { throw Opal::Exception("constructor failed"); }
-};
-
 struct ThrowsStandardException
 {
     ThrowsStandardException() { throw std::runtime_error("constructor failed"); }
 };
 }  // namespace
 
-TEST_CASE("Opal exceptions are standard exceptions", "[Exceptions]")
-{
-    SECTION("The base is catchable as std::exception")
-    {
-        bool caught = false;
-        try
-        {
-            throw Opal::Exception("a message");
-        } catch (const std::exception& e)
-        {
-            caught = true;
-            REQUIRE(strcmp(e.what(), "a message") == 0);
-        }
-        REQUIRE(caught);
-    }
-    SECTION("A derived exception is catchable as std::exception")
-    {
-        bool caught = false;
-        try
-        {
-            throw Opal::OutOfMemoryException("TestAllocator", 128);
-        } catch (const std::exception& e)
-        {
-            caught = true;
-            REQUIRE(strstr(e.what(), "TestAllocator") != nullptr);
-        }
-        REQUIRE(caught);
-    }
-    SECTION("what and What report the same message")
-    {
-        const Opal::OutOfBoundsException ex(Opal::u64{5}, Opal::u64{0}, Opal::u64{3});
-        REQUIRE(strcmp(ex.what(), *ex.What()) == 0);
-    }
-}
-
 TEST_CASE("New releases the block when a constructor throws", "[Allocator]")
 {
-    SECTION("Opal exception")
-    {
-        CountingAllocator allocator;
-        REQUIRE_THROWS_AS(Opal::New<ThrowsOpalException>(&allocator), Opal::Exception);
-        REQUIRE(allocator.alloc_count == 1);
-        REQUIRE(allocator.free_count == 1);
-    }
     SECTION("Standard exception")
     {
         CountingAllocator allocator;
@@ -529,6 +481,6 @@ TEST_CASE("New releases the block when a constructor throws", "[Allocator]")
     SECTION("An allocator that cannot allocate returns nullptr and never constructs")
     {
         Opal::NullAllocator allocator;
-        REQUIRE(Opal::New<ThrowsOpalException>(&allocator) == nullptr);
+        REQUIRE(Opal::New<ThrowsStandardException>(&allocator) == nullptr);
     }
 }

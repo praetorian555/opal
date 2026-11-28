@@ -3,7 +3,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "opal/exceptions.h"
 #include "opal/paths.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)

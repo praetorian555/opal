@@ -18,7 +18,7 @@ TEST_CASE("Hash", "[hash]")
     hash = Hash::CalcRange(str);
     REQUIRE(hash != 0);
 
-    DynamicArray<i32> arr = {1, 2, 3};
+    DynamicArray<i32> arr = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
     hash = Hash::CalcRange(arr);
     REQUIRE(hash != 0);
 
@@ -36,8 +36,8 @@ TEST_CASE("Hash", "[hash]")
 TEST_CASE("Hash of a range covers every byte of every element", "[hash]")
 {
     // Both arrays share their first element, and differ only past the first byte of the second one.
-    DynamicArray<i32> first = {1, 2};
-    DynamicArray<i32> second = {1, 258};
+    DynamicArray<i32> first = DynamicArray<i32>::Create({1, 2}).GetValue();
+    DynamicArray<i32> second = DynamicArray<i32>::Create({1, 258}).GetValue();
     REQUIRE(Hash::CalcRange(first) != Hash::CalcRange(second));
 }
 
@@ -135,7 +135,7 @@ TEST_CASE("Hash set with empty keys", "[hash-set]")
 
 TEST_CASE("Hash Set", "[hash-set]")
 {
-    HashSet<i32> set(100);
+    HashSet<i32> set = HashSet<i32>::Create(100).GetValue();
     REQUIRE(set.GetSize() == 0);
     REQUIRE(set.GetCapacity() == 127);
     for (int i = 0; i < 100; i++)
@@ -167,7 +167,7 @@ TEST_CASE("Hash Set", "[hash-set]")
 
 TEST_CASE("Hash set move constructor", "[hash-set]")
 {
-    HashSet<i32> set(4);
+    HashSet<i32> set = HashSet<i32>::Create(4).GetValue();
     set.Insert(5);
     set.Insert(10);
     REQUIRE(set.GetSize() == 2);
@@ -184,11 +184,11 @@ TEST_CASE("Hash set move constructor", "[hash-set]")
 
 TEST_CASE("Hash set move assignment", "[hash-set]")
 {
-    HashSet<i32> set(4);
+    HashSet<i32> set = HashSet<i32>::Create(4).GetValue();
     set.Insert(5);
     set.Insert(10);
 
-    HashSet<i32> set_move(4);
+    HashSet<i32> set_move = HashSet<i32>::Create(4).GetValue();
     set_move.Insert(6);
 
     set_move = Move(set);
@@ -203,7 +203,7 @@ TEST_CASE("Hash set move assignment", "[hash-set]")
 
 TEST_CASE("Hash set self move assignment", "[hash-set]")
 {
-    HashSet<StringUtf8> set(4);
+    HashSet<StringUtf8> set = HashSet<StringUtf8>::Create(4).GetValue();
     set.Insert("Hello");
     set.Insert("World");
 
@@ -217,7 +217,7 @@ TEST_CASE("Hash set self move assignment", "[hash-set]")
 
 TEST_CASE("Hash set use after move", "[hash-set]")
 {
-    HashSet<StringUtf8> set(4);
+    HashSet<StringUtf8> set = HashSet<StringUtf8>::Create(4).GetValue();
     set.Insert("Hello");
     const HashSet<StringUtf8> moved(Move(set));
 
@@ -244,7 +244,7 @@ TEST_CASE("Hash set use after move", "[hash-set]")
 
 TEST_CASE("Hash set automatic growth", "[hash-set]")
 {
-    HashSet<i32> set(120);
+    HashSet<i32> set = HashSet<i32>::Create(120).GetValue();
     for (int i = 0; i < 120; i++)
     {
         set.Insert(i);
@@ -333,7 +333,7 @@ TEST_CASE("Hash set with keys aligned more strictly than the block", "[hash-set]
 
 TEST_CASE("Hash set reserve never drops below what the set holds", "[hash-set]")
 {
-    HashSet<i32> set(100);
+    HashSet<i32> set = HashSet<i32>::Create(100).GetValue();
     for (i32 i = 0; i < 100; i++)
     {
         set.Insert(i);
@@ -399,7 +399,7 @@ TEST_CASE("Hash set capacity survives insert and erase churn", "[hash-set]")
 
 TEST_CASE("Hash set contains", "[hash-set]")
 {
-    HashSet<i32> set(120);
+    HashSet<i32> set = HashSet<i32>::Create(120).GetValue();
     for (int i = 0; i < 120; i++)
     {
         set.Insert(i);
@@ -415,7 +415,7 @@ TEST_CASE("Hash set contains", "[hash-set]")
 
 TEST_CASE("Insert from variable", "[hash-set]")
 {
-    HashSet<i32> set(120);
+    HashSet<i32> set = HashSet<i32>::Create(120).GetValue();
     i32 val = 10;
     set.Insert(val);
     REQUIRE(set.Contains(val));
@@ -423,7 +423,7 @@ TEST_CASE("Insert from variable", "[hash-set]")
 
 TEST_CASE("Deletion", "[hash-set]")
 {
-    HashSet<i32> set(100);
+    HashSet<i32> set = HashSet<i32>::Create(100).GetValue();
     set.Insert(5);
     set.Insert(10);
     ErrorCode err = set.Erase(5);
@@ -437,7 +437,7 @@ TEST_CASE("Deletion", "[hash-set]")
 
 TEST_CASE("Delete by iterator", "hash-set")
 {
-    HashSet<i32> set(100);
+    HashSet<i32> set = HashSet<i32>::Create(100).GetValue();
     set.Insert(1);
     set.Insert(2);
     set.Insert(3);
@@ -452,7 +452,7 @@ TEST_CASE("Delete by iterator", "hash-set")
 
 TEST_CASE("Delete by const iterator", "hash-set")
 {
-    HashSet<i32> set(100);
+    HashSet<i32> set = HashSet<i32>::Create(100).GetValue();
     set.Insert(1);
     set.Insert(2);
     set.Insert(3);
@@ -467,7 +467,7 @@ TEST_CASE("Delete by const iterator", "hash-set")
 
 TEST_CASE("Erase range by iterator", "hash-set")
 {
-    HashSet<i32> set(100);
+    HashSet<i32> set = HashSet<i32>::Create(100).GetValue();
     set.Insert(1);
     set.Insert(2);
     set.Insert(3);
@@ -488,7 +488,7 @@ TEST_CASE("Erase range by iterator", "hash-set")
 
 TEST_CASE("Erase range by const iterator", "hash-set")
 {
-    HashSet<i32> set(100);
+    HashSet<i32> set = HashSet<i32>::Create(100).GetValue();
     set.Insert(1);
     set.Insert(2);
     set.Insert(3);
@@ -509,7 +509,7 @@ TEST_CASE("Erase range by const iterator", "hash-set")
 
 TEST_CASE("Check if growth left changes properly")
 {
-    HashSet<i32> set(100);
+    HashSet<i32> set = HashSet<i32>::Create(100).GetValue();
     REQUIRE(set.GetGrowthLeft() == set.GetCapacity());
     set.Insert(5);
     REQUIRE(set.GetGrowthLeft() == set.GetCapacity() - 1);
@@ -649,7 +649,7 @@ TEST_CASE("HashSet Clone", "[hash-set]")
 {
     SECTION("POD type")
     {
-        HashSet<i32> set(100);
+        HashSet<i32> set = HashSet<i32>::Create(100).GetValue();
         for (i32 i = 0; i < 20; i++)
         {
             set.Insert(i);
@@ -737,7 +737,7 @@ TEST_CASE("HashSet ToArray", "[hash-set]")
         }
     }
 }
-TEST_CASE("Create a hash set without throwing", "[hash-set]")
+TEST_CASE("Create a hash set and get the failure back", "[hash-set]")
 {
     SECTION("Capacity")
     {
@@ -745,17 +745,12 @@ TEST_CASE("Create a hash set without throwing", "[hash-set]")
         REQUIRE(set.HasValue());
         REQUIRE(set.GetValue().GetSize() == 0);
     }
-    SECTION("Reports a failed allocation instead of throwing")
+    SECTION("Reports a failed allocation")
     {
         NullAllocator null_allocator;
         auto set = HashSet<i32>::Create(16, &null_allocator);
         REQUIRE_FALSE(set.HasValue());
         REQUIRE(set.GetError() == ErrorCode::OutOfMemory);
-    }
-    SECTION("The throwing constructor still throws")
-    {
-        NullAllocator null_allocator;
-        REQUIRE_THROWS_AS(HashSet<i32>(16, &null_allocator), OutOfMemoryException);
     }
 }
 
@@ -775,17 +770,12 @@ TEST_CASE("HashSet Clone on a budgeted allocator", "[hash-set]")
         REQUIRE(source.Erase(StringUtf8("two")) == ErrorCode::Success);
         REQUIRE(clone.GetValue().Contains(StringUtf8("two")));
     }
-    SECTION("Reports a failed allocation instead of throwing")
+    SECTION("Reports a failed allocation")
     {
         NullAllocator null_allocator;
         auto clone = source.Clone(&null_allocator);
         REQUIRE_FALSE(clone.HasValue());
         REQUIRE(clone.GetError() == ErrorCode::OutOfMemory);
-    }
-    SECTION("Clone still throws for the same input")
-    {
-        NullAllocator null_allocator;
-        REQUIRE(source.Clone(&null_allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
 }
 
@@ -950,7 +940,7 @@ TEST_CASE("HashSet lookup without building a key", "[hash-set]")
     const char* const k_key = "a key long enough to need storage of its own";
 
     HashSet<StringUtf8> set;
-    REQUIRE(set.Insert(StringUtf8(k_key)) == ErrorCode::Success);
+    REQUIRE(set.Insert(StringUtf8::Create(k_key).GetValue()) == ErrorCode::Success);
     REQUIRE(set.Insert(StringUtf8("short")) == ErrorCode::Success);
 
     SECTION("By literal and by view")

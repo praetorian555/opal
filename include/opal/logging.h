@@ -70,15 +70,29 @@ class Logger
 public:
     static constexpr size_t k_max_message_size = 2048;
 
+    /**
+     * Makes a logger with the default pattern and the category "General" at LogLevel::Info. If there is no memory to register
+     * that category, the logger starts with none registered.
+     */
     Logger();
     ~Logger();
 
-    void RegisterCategory(StringViewUtf8 category, LogLevel level = LogLevel::Info);
+    /**
+     * Give a category its own level, or change the level of one registered before.
+     * @return ErrorCode::Success, or ErrorCode::OutOfMemory, in which case the category is as it was.
+     */
+    ErrorCode RegisterCategory(StringViewUtf8 category, LogLevel level = LogLevel::Info);
     bool IsCategoryRegistered(StringViewUtf8 category) const;
+    /** Change the level of a registered category. A category that is not registered is a contract violation. */
     void SetCategoryLevel(StringViewUtf8 category, LogLevel level);
+    /** @return The level of a registered category. A category that is not registered is a contract violation. */
     LogLevel GetCategoryLevel(StringViewUtf8 category) const;
 
-    void SetPattern(StringViewUtf8 pattern);
+    /**
+     * Set what a written message looks like.
+     * @return ErrorCode::Success, or ErrorCode::OutOfMemory, in which case the pattern is as it was.
+     */
+    ErrorCode SetPattern(StringViewUtf8 pattern);
     StringViewUtf8 GetPattern() const;
 
     void SetLogLevel(LogLevel level) { m_log_level = level; }
@@ -123,10 +137,20 @@ private:
     void Emit(LogLevel level, StringViewUtf8 category, StringViewUtf8 message);
     void HandleFatal(StringViewUtf8 category, StringViewUtf8 message);
 
+    struct Category
+    {
+        StringUtf8 name;
+        LogLevel level = LogLevel::Info;
+    };
+
+    Category* FindCategory(StringViewUtf8 category);
+    const Category* FindCategory(StringViewUtf8 category) const;
+
     LogLevel m_log_level;
-    HashMap<StringUtf8, LogLevel> m_categories;
+    DynamicArray<Category> m_categories;
     DynamicArray<SharedPtr<LogSink>> m_sinks;
     StringUtf8 m_pattern;
+    bool m_has_pattern = false;
 };
 
 Logger& GetLogger();

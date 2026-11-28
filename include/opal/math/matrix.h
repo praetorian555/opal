@@ -6,7 +6,6 @@
 #include "opal/common.h"
 #include "opal/container/expected.h"
 #include "opal/error-codes.h"
-#include "opal/exceptions.h"
 #include "opal/math-base.h"
 #include "opal/math/fixed-point.h"
 #include "opal/math/normal3.h"

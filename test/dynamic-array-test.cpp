@@ -225,7 +225,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     }
     SECTION("Size constructor")
     {
-        DynamicArray<i32> int_arr(5);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5).GetValue();
         REQUIRE(int_arr.GetCapacity() == 5);
         REQUIRE(int_arr.GetSize() == 5);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -239,7 +239,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     SECTION("Size constructor with allocator")
     {
         MallocAllocator allocator;
-        DynamicArray<i32> int_arr(5, &allocator);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, &allocator).GetValue();
         REQUIRE(int_arr.GetCapacity() == 5);
         REQUIRE(int_arr.GetSize() == 5);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -252,7 +252,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     }
     SECTION("Size and default value constructor")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         REQUIRE(int_arr.GetCapacity() == 3);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -264,7 +264,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     SECTION("Size and default value constructor with allocator")
     {
         MallocAllocator allocator;
-        DynamicArray<i32> int_arr(3, 42, &allocator);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42, &allocator).GetValue();
         REQUIRE(int_arr.GetCapacity() == 3);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -276,7 +276,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     SECTION("Pointer and size")
     {
         i32 data[] = {42, 43, 44};
-        DynamicArray<i32> int_arr(data, 3);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(data, 3).GetValue();
         REQUIRE(int_arr.GetCapacity() == 3);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -289,7 +289,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     {
         MallocAllocator allocator;
         i32 data[] = {42, 43, 44};
-        DynamicArray<i32> int_arr(data, 3, &allocator);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(data, 3, &allocator).GetValue();
         REQUIRE(int_arr.GetCapacity() == 3);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -301,7 +301,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     SECTION("Move constructor")
     {
         MallocAllocator allocator;
-        DynamicArray<i32> int_arr(3, 42, &allocator);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42, &allocator).GetValue();
         DynamicArray<i32> int_arr_copy(Move(int_arr));
         REQUIRE(int_arr.GetCapacity() == 0);
         REQUIRE(int_arr.GetSize() == 0);
@@ -316,7 +316,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     }
     SECTION("Initializer list")
     {
-        DynamicArray<i32> int_arr{42, 43, 44};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({42, 43, 44}).GetValue();
         REQUIRE(int_arr.GetCapacity() == 3);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -326,7 +326,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     }
     SECTION("Initializer list one element")
     {
-        DynamicArray<i32> int_arr{42};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({42}).GetValue();
         REQUIRE(int_arr.GetCapacity() == 1);
         REQUIRE(int_arr.GetSize() == 1);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -335,7 +335,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     SECTION("Initializer list with allocator")
     {
         MallocAllocator allocator;
-        DynamicArray<i32> int_arr{{42}, &allocator};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({42}, &allocator).GetValue();
         REQUIRE(int_arr.GetCapacity() == 1);
         REQUIRE(int_arr.GetSize() == 1);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -344,7 +344,7 @@ TEST_CASE("Construction with POD data", "[Array]")
     }
     SECTION("Empty initializer list")
     {
-        DynamicArray<i32> int_arr(std::initializer_list<i32>{});
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(std::initializer_list<i32>{}).GetValue();
         REQUIRE(int_arr.GetCapacity() == 0);
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetData() == nullptr);
@@ -360,7 +360,7 @@ TEST_CASE("Construction with non-POD data", "[Array]")
             g_default_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(3);
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3).GetValue();
                 REQUIRE(non_pod_arr.GetCapacity() == 3);
                 REQUIRE(non_pod_arr.GetSize() == 3);
                 REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -376,7 +376,7 @@ TEST_CASE("Construction with non-POD data", "[Array]")
             g_default_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(5);
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(5).GetValue();
                 REQUIRE(non_pod_arr.GetCapacity() == 5);
                 REQUIRE(non_pod_arr.GetSize() == 5);
                 REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -397,7 +397,7 @@ TEST_CASE("Construction with non-POD data", "[Array]")
         g_destroy_call_count = 0;
         {
             NonPod default_value(42);
-            DynamicArray<NonPod> non_pod_arr(3, default_value);
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, default_value).GetValue();
             REQUIRE(non_pod_arr.GetCapacity() == 3);
             REQUIRE(non_pod_arr.GetSize() == 3);
             REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -415,7 +415,7 @@ TEST_CASE("Construction with non-POD data", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
             DynamicArray<NonPod> non_pod_arr_copy(std::move(non_pod_arr));
             REQUIRE(non_pod_arr.GetCapacity() == 0);
             REQUIRE(non_pod_arr.GetSize() == 0);
@@ -433,7 +433,7 @@ TEST_CASE("Construction with non-POD data", "[Array]")
     }
     SECTION("Initializer list")
     {
-        DynamicArray<ClonableCopy> arr{ClonableCopy(1), ClonableCopy(2), ClonableCopy(3)};
+        DynamicArray<ClonableCopy> arr = DynamicArray<ClonableCopy>::Create({ClonableCopy(1), ClonableCopy(2), ClonableCopy(3)}).GetValue();
         REQUIRE(arr.GetCapacity() == 3);
         REQUIRE(arr.GetSize() == 3);
         REQUIRE(arr[0].value == 1);
@@ -448,7 +448,7 @@ TEST_CASE("Move assignment", "[Array]")
     {
         SECTION("Move into itself")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             OPAL_START_DISABLE_WARNINGS
 #if defined(OPAL_COMPILER_CLANG)
             OPAL_DISABLE_WARNING("-Wself-assign-overloaded")
@@ -479,8 +479,8 @@ TEST_CASE("Move assignment", "[Array]")
         }
         SECTION("Move non-empty array")
         {
-            DynamicArray<i32> int_arr(3, 42);
-            DynamicArray<i32> int_arr_copy(5, 25);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
+            DynamicArray<i32> int_arr_copy = DynamicArray<i32>::Create(5, 25).GetValue();
             int_arr_copy = std::move(int_arr);
             REQUIRE(int_arr.GetCapacity() == 0);
             REQUIRE(int_arr.GetSize() == 0);
@@ -521,8 +521,8 @@ TEST_CASE("Move assignment", "[Array]")
             g_clone_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
-                DynamicArray<NonPod> non_pod_arr_copy(5, NonPod(24));
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
+                DynamicArray<NonPod> non_pod_arr_copy = DynamicArray<NonPod>::Create(5, NonPod(24)).GetValue();
                 non_pod_arr_copy = std::move(non_pod_arr);
                 REQUIRE(non_pod_arr.GetCapacity() == 0);
                 REQUIRE(non_pod_arr.GetSize() == 0);
@@ -545,20 +545,20 @@ TEST_CASE("Compare", "[Array]")
 {
     SECTION("POD data")
     {
-        DynamicArray<i32> int_arr1(3, 42);
-        DynamicArray<i32> int_arr2(3, 42);
-        DynamicArray<i32> int_arr3(3, 24);
-        DynamicArray<i32> int_arr4(2, 42);
+        DynamicArray<i32> int_arr1 = DynamicArray<i32>::Create(3, 42).GetValue();
+        DynamicArray<i32> int_arr2 = DynamicArray<i32>::Create(3, 42).GetValue();
+        DynamicArray<i32> int_arr3 = DynamicArray<i32>::Create(3, 24).GetValue();
+        DynamicArray<i32> int_arr4 = DynamicArray<i32>::Create(2, 42).GetValue();
         REQUIRE(int_arr1 == int_arr2);
         REQUIRE(int_arr1 != int_arr3);
         REQUIRE(int_arr1 != int_arr4);
     }
     SECTION("POD data differing past the first element")
     {
-        DynamicArray<i32> int_arr1{1, 2, 3};
-        DynamicArray<i32> int_arr2{1, 2, 3};
-        DynamicArray<i32> int_arr3{1, 2, 4};
-        DynamicArray<i32> int_arr4{1, 9, 3};
+        DynamicArray<i32> int_arr1 = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
+        DynamicArray<i32> int_arr2 = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
+        DynamicArray<i32> int_arr3 = DynamicArray<i32>::Create({1, 2, 4}).GetValue();
+        DynamicArray<i32> int_arr4 = DynamicArray<i32>::Create({1, 9, 3}).GetValue();
         REQUIRE(int_arr1 == int_arr2);
         REQUIRE(int_arr1 != int_arr3);
         REQUIRE(int_arr1 != int_arr4);
@@ -566,8 +566,8 @@ TEST_CASE("Compare", "[Array]")
     SECTION("POD data with equal values in unequal padding bytes")
     {
         constexpr u64 k_count = 2;
-        DynamicArray<PaddedPod> arr1(k_count, PaddedPod{});
-        DynamicArray<PaddedPod> arr2(k_count, PaddedPod{});
+        DynamicArray<PaddedPod> arr1 = DynamicArray<PaddedPod>::Create(k_count, PaddedPod{}).GetValue();
+        DynamicArray<PaddedPod> arr2 = DynamicArray<PaddedPod>::Create(k_count, PaddedPod{}).GetValue();
         memset(arr1.GetData(), 0x00, k_count * sizeof(PaddedPod));
         memset(arr2.GetData(), 0xFF, k_count * sizeof(PaddedPod));
         for (u64 i = 0; i < k_count; i++)
@@ -581,8 +581,8 @@ TEST_CASE("Compare", "[Array]")
     }
     SECTION("Floating point data where zero and negative zero are equal")
     {
-        DynamicArray<f32> float_arr1{1.0f, 0.0f};
-        DynamicArray<f32> float_arr2{1.0f, -0.0f};
+        DynamicArray<f32> float_arr1 = DynamicArray<f32>::Create({1.0f, 0.0f}).GetValue();
+        DynamicArray<f32> float_arr2 = DynamicArray<f32>::Create({1.0f, -0.0f}).GetValue();
         REQUIRE(float_arr1 == float_arr2);
     }
     SECTION("Non-POD data")
@@ -591,10 +591,10 @@ TEST_CASE("Compare", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr1(3, NonPod(42));
-            DynamicArray<NonPod> non_pod_arr2(3, NonPod(42));
-            DynamicArray<NonPod> non_pod_arr3(3, NonPod(24));
-            DynamicArray<NonPod> non_pod_arr4(2, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr1 = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
+            DynamicArray<NonPod> non_pod_arr2 = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
+            DynamicArray<NonPod> non_pod_arr3 = DynamicArray<NonPod>::Create(3, NonPod(24)).GetValue();
+            DynamicArray<NonPod> non_pod_arr4 = DynamicArray<NonPod>::Create(2, NonPod(42)).GetValue();
             REQUIRE(non_pod_arr1 == non_pod_arr2);
             REQUIRE(non_pod_arr1 != non_pod_arr3);
             REQUIRE(non_pod_arr1 != non_pod_arr4);
@@ -609,7 +609,7 @@ TEST_CASE("Assign with POD data", "[Array]")
 {
     SECTION("Assign count less then current size")
     {
-        DynamicArray<i32> int_arr(5, 25);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 25).GetValue();
         int_arr.Assign(3, 42);
         REQUIRE(int_arr.GetCapacity() == 5);
         REQUIRE(int_arr.GetSize() == 3);
@@ -620,7 +620,7 @@ TEST_CASE("Assign with POD data", "[Array]")
     }
     SECTION("Assign count larger then current size")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         int_arr.Assign(5, 25);
         REQUIRE(int_arr.GetCapacity() == 5);
         REQUIRE(int_arr.GetSize() == 5);
@@ -633,7 +633,7 @@ TEST_CASE("Assign with POD data", "[Array]")
     }
     SECTION("Assign 0 elements")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         int_arr.Assign(0, 25);
         REQUIRE(int_arr.GetCapacity() == 3);
         REQUIRE(int_arr.GetSize() == 0);
@@ -641,7 +641,7 @@ TEST_CASE("Assign with POD data", "[Array]")
     }
     SECTION("Assign with iterators")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         std::array<i32, 5> values = {25, 26, 27, 28, 29};
         ErrorCode err = int_arr.Assign(values.begin(), values.end());
         REQUIRE(err == ErrorCode::Success);
@@ -656,8 +656,8 @@ TEST_CASE("Assign with POD data", "[Array]")
     }
     SECTION("Assign with Array iterators")
     {
-        DynamicArray<i32> int_arr(3, 42);
-        DynamicArray<i32> values(5, 25);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
+        DynamicArray<i32> values = DynamicArray<i32>::Create(5, 25).GetValue();
         ErrorCode err = int_arr.Assign(values.begin(), values.end());
         REQUIRE(err == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 5);
@@ -671,7 +671,7 @@ TEST_CASE("Assign with POD data", "[Array]")
     }
     SECTION("Assign with bad iterators")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         std::array<i32, 5> values = {25, 26, 27, 28, 29};
         ErrorCode err = int_arr.Assign(values.end(), values.begin());
         REQUIRE(err == ErrorCode::InvalidArgument);
@@ -684,7 +684,7 @@ TEST_CASE("Assign with POD data", "[Array]")
     }
     SECTION("Assign with equal iterators")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         std::array<i32, 5> values = {25, 26, 27, 28, 29};
         ErrorCode err = int_arr.Assign(values.begin(), values.begin());
         REQUIRE(err == ErrorCode::Success);
@@ -702,7 +702,7 @@ TEST_CASE("Assign with non-POD data", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr(5, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(5, NonPod(42)).GetValue();
             non_pod_arr.Assign(3, NonPod(24));
             REQUIRE(non_pod_arr.GetCapacity() == 5);
             REQUIRE(non_pod_arr.GetSize() == 3);
@@ -721,7 +721,7 @@ TEST_CASE("Assign with non-POD data", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
             non_pod_arr.Assign(5, NonPod(24));
             REQUIRE(non_pod_arr.GetCapacity() == 5);
             REQUIRE(non_pod_arr.GetSize() == 5);
@@ -742,7 +742,7 @@ TEST_CASE("Access element with At", "[Array]")
 {
     SECTION("POD data")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         REQUIRE(int_arr.At(0) == 42);
         REQUIRE(int_arr.At(1) == 42);
         REQUIRE(int_arr.At(2) == 42);
@@ -750,7 +750,7 @@ TEST_CASE("Access element with At", "[Array]")
     }
     SECTION("Const POD data")
     {
-        const DynamicArray<i32> int_arr(3, 42);
+        const DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         REQUIRE(int_arr.At(0) == 42);
         REQUIRE(int_arr.At(1) == 42);
         REQUIRE(int_arr.At(2) == 42);
@@ -771,7 +771,7 @@ TEST_CASE("Access element with At", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
             REQUIRE(*non_pod_arr.At(0).ptr == 42);
             REQUIRE(*non_pod_arr.At(1).ptr == 42);
             REQUIRE(*non_pod_arr.At(2).ptr == 42);
@@ -787,7 +787,7 @@ TEST_CASE("Change element using At access", "[Array]")
 {
     SECTION("POD data")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         int_arr.At(0) = 24;
         int_arr.At(1) = 25;
         int_arr.At(2) = 26;
@@ -801,7 +801,7 @@ TEST_CASE("Change element using At access", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
             *non_pod_arr.At(0).ptr = 24;
             *non_pod_arr.At(1).ptr = 25;
             *non_pod_arr.At(2).ptr = 26;
@@ -819,7 +819,7 @@ TEST_CASE("Access element with operator[]", "[Array]")
 {
     SECTION("POD data")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         REQUIRE(int_arr[0] == 42);
         REQUIRE(int_arr[1] == 42);
         REQUIRE(int_arr[2] == 42);
@@ -830,7 +830,7 @@ TEST_CASE("Access element with operator[]", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
             REQUIRE(*non_pod_arr[0].ptr == 42);
             REQUIRE(*non_pod_arr[1].ptr == 42);
             REQUIRE(*non_pod_arr[2].ptr == 42);
@@ -845,7 +845,7 @@ TEST_CASE("Change value using operator[] access", "[Array]")
 {
     SECTION("POD data")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         int_arr[0] = 24;
         int_arr[1] = 25;
         int_arr[2] = 26;
@@ -859,7 +859,7 @@ TEST_CASE("Change value using operator[] access", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
             *non_pod_arr[0].ptr = 24;
             *non_pod_arr[1].ptr = 25;
             *non_pod_arr[2].ptr = 26;
@@ -877,7 +877,7 @@ TEST_CASE("Access element with Front", "[Array]")
 {
     SECTION("POD data")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         int_arr[0] = 25;
         REQUIRE(int_arr.Front() == 25);
     }
@@ -887,7 +887,7 @@ TEST_CASE("Access element with Front", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
             *non_pod_arr[0].ptr = 25;
             REQUIRE(*non_pod_arr.Front().ptr == 25);
             REQUIRE(g_value_call_count == 1);
@@ -901,7 +901,7 @@ TEST_CASE("Access element with Back", "[Array]")
 {
     SECTION("POD data")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         int_arr[2] = 25;
         REQUIRE(int_arr.Back() == 25);
     }
@@ -911,7 +911,7 @@ TEST_CASE("Access element with Back", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
             *non_pod_arr[2].ptr = 25;
             REQUIRE(*non_pod_arr.Back().ptr == 25);
             REQUIRE(g_value_call_count == 1);
@@ -930,7 +930,7 @@ TEST_CASE("Is empty", "[Array]")
     }
     SECTION("Non-empty array")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         REQUIRE(int_arr.IsEmpty() == false);
     }
 }
@@ -964,7 +964,7 @@ TEST_CASE("Standard algorithms over the iterators", "[Array]")
 {
     SECTION("Sorting through the forward iterators")
     {
-        DynamicArray<i32> int_arr{5, 1, 4, 2, 3};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 1, 4, 2, 3}).GetValue();
         std::sort(int_arr.begin(), int_arr.end());
         REQUIRE(int_arr[0] == 1);
         REQUIRE(int_arr[1] == 2);
@@ -972,14 +972,14 @@ TEST_CASE("Standard algorithms over the iterators", "[Array]")
     }
     SECTION("Sorting through the reverse iterators puts it the other way round")
     {
-        DynamicArray<i32> int_arr{5, 1, 4, 2, 3};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 1, 4, 2, 3}).GetValue();
         std::sort(int_arr.rbegin(), int_arr.rend());
         REQUIRE(int_arr[0] == 5);
         REQUIRE(int_arr[4] == 1);
     }
     SECTION("Reading algorithms take the const iterators")
     {
-        const DynamicArray<i32> int_arr{5, 1, 4, 2, 3};
+        const DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 1, 4, 2, 3}).GetValue();
         REQUIRE(std::find(int_arr.cbegin(), int_arr.cend(), 4) == int_arr.cbegin() + 2);
         REQUIRE(std::count(int_arr.cbegin(), int_arr.cend(), 2) == 1);
         REQUIRE(*std::max_element(int_arr.cbegin(), int_arr.cend()) == 5);
@@ -989,7 +989,7 @@ TEST_CASE("Standard algorithms over the iterators", "[Array]")
     {
         // binary_search only gives its log n behaviour on a genuine random access iterator, and
         // reverse would not compile at all without operator-- and the ordering operators.
-        DynamicArray<i32> int_arr{1, 2, 3, 4, 5, 6, 7, 8};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3, 4, 5, 6, 7, 8}).GetValue();
         REQUIRE(std::binary_search(int_arr.begin(), int_arr.end(), 6));
         REQUIRE(!std::binary_search(int_arr.begin(), int_arr.end(), 9));
         std::reverse(int_arr.begin(), int_arr.end());
@@ -1002,7 +1002,7 @@ TEST_CASE("Reverse iterator", "[Array]")
 {
     SECTION("Walks the elements back to front")
     {
-        DynamicArray<i32> int_arr{1, 2, 3, 4};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3, 4}).GetValue();
         DynamicArray<i32> seen;
         for (DynamicArray<i32>::reverse_iterator it = int_arr.rbegin(); it != int_arr.rend(); ++it)
         {
@@ -1022,27 +1022,27 @@ TEST_CASE("Reverse iterator", "[Array]")
     }
     SECTION("Writes through to the array")
     {
-        DynamicArray<i32> int_arr{1, 2, 3};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         *int_arr.rbegin() = 9;
         REQUIRE(int_arr[2] == 9);
     }
     SECTION("Reads a const array")
     {
-        const DynamicArray<i32> int_arr{1, 2, 3};
+        const DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         REQUIRE(*int_arr.rbegin() == 3);
         REQUIRE(*int_arr.crbegin() == 3);
         REQUIRE(int_arr.crend() - int_arr.crbegin() == 3);
     }
     SECTION("The base is the position one past what it refers to")
     {
-        DynamicArray<i32> int_arr{1, 2, 3};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         REQUIRE(int_arr.rbegin().GetBase() == int_arr.end());
         REQUIRE(int_arr.rend().GetBase() == int_arr.begin());
         REQUIRE(*int_arr.rbegin() == 3);
     }
     SECTION("Steps and jumps")
     {
-        DynamicArray<i32> int_arr{1, 2, 3, 4, 5};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3, 4, 5}).GetValue();
         DynamicArray<i32>::reverse_iterator it = int_arr.rbegin();
         REQUIRE(*it == 5);
         REQUIRE(*(++it) == 4);
@@ -1062,7 +1062,7 @@ TEST_CASE("Reverse iterator", "[Array]")
     }
     SECTION("Difference and ordering follow the walking direction")
     {
-        DynamicArray<i32> int_arr{1, 2, 3, 4};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3, 4}).GetValue();
         REQUIRE(int_arr.rend() - int_arr.rbegin() == 4);
         REQUIRE(int_arr.rbegin() < int_arr.rend());
         REQUIRE(int_arr.rend() > int_arr.rbegin());
@@ -1083,7 +1083,7 @@ TEST_CASE("Emplace at a position", "[Array]")
 {
     SECTION("At the front, in the middle and at the end")
     {
-        DynamicArray<i32> int_arr{1, 2, 3};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         DynamicArray<i32>::iterator it = int_arr.Emplace(int_arr.cbegin(), 9).GetValue();
         REQUIRE(it == int_arr.begin());
         REQUIRE(*it == 9);
@@ -1130,7 +1130,7 @@ TEST_CASE("Assign from an initializer list", "[Array]")
 {
     SECTION("Replaces the contents")
     {
-        DynamicArray<i32> int_arr(5, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
         int_arr.Assign({1, 2, 3});
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr.GetCapacity() == 5);
@@ -1139,7 +1139,7 @@ TEST_CASE("Assign from an initializer list", "[Array]")
     }
     SECTION("Grows when the list is longer")
     {
-        DynamicArray<i32> int_arr(2, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(2, 42).GetValue();
         int_arr.Assign({1, 2, 3, 4});
         REQUIRE(int_arr.GetSize() == 4);
         REQUIRE(int_arr.GetCapacity() == 4);
@@ -1148,7 +1148,7 @@ TEST_CASE("Assign from an initializer list", "[Array]")
     }
     SECTION("An empty list empties the array")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         int_arr.Assign({});
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetCapacity() == 3);
@@ -1157,7 +1157,7 @@ TEST_CASE("Assign from an initializer list", "[Array]")
     {
         g_live_count = 0;
         {
-            DynamicArray<ClonableCopy> arr{ClonableCopy(1), ClonableCopy(2)};
+            DynamicArray<ClonableCopy> arr = DynamicArray<ClonableCopy>::Create({ClonableCopy(1), ClonableCopy(2)}).GetValue();
             arr.Assign({ClonableCopy(3)});
             REQUIRE(arr.GetSize() == 1);
             REQUIRE(arr[0].value == 3);
@@ -1170,21 +1170,21 @@ TEST_CASE("Find and Contains", "[Array]")
 {
     SECTION("Finds the first match")
     {
-        DynamicArray<i32> int_arr{5, 7, 9, 7};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 7, 9, 7}).GetValue();
         REQUIRE(int_arr.Find(7) == int_arr.begin() + 1);
         REQUIRE(int_arr.Find(5) == int_arr.begin());
         REQUIRE(int_arr.Find(9) == int_arr.begin() + 2);
     }
     SECTION("Reports no match as the end")
     {
-        DynamicArray<i32> int_arr{5, 7, 9};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 7, 9}).GetValue();
         REQUIRE(int_arr.Find(4) == int_arr.end());
         DynamicArray<i32> empty_arr;
         REQUIRE(empty_arr.Find(4) == empty_arr.end());
     }
     SECTION("Reads through a const array")
     {
-        const DynamicArray<i32> int_arr{5, 7, 9};
+        const DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 7, 9}).GetValue();
         REQUIRE(int_arr.Find(7) == int_arr.cbegin() + 1);
         REQUIRE(int_arr.Find(4) == int_arr.cend());
         REQUIRE(int_arr.Contains(7));
@@ -1197,7 +1197,7 @@ TEST_CASE("Find and Contains", "[Array]")
     }
     SECTION("FindIf takes a predicate")
     {
-        DynamicArray<i32> int_arr{5, 7, 9, 12};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 7, 9, 12}).GetValue();
         auto is_even = [](const i32& value) { return value % 2 == 0; };
         REQUIRE(int_arr.FindIf(is_even) == int_arr.begin() + 3);
         auto is_negative = [](const i32& value) { return value < 0; };
@@ -1205,7 +1205,7 @@ TEST_CASE("Find and Contains", "[Array]")
     }
     SECTION("The iterator found is a live one")
     {
-        DynamicArray<i32> int_arr{5, 7, 9};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({5, 7, 9}).GetValue();
         *int_arr.Find(7) = 8;
         REQUIRE(int_arr[1] == 8);
     }
@@ -1215,7 +1215,7 @@ TEST_CASE("Remove if", "[Array]")
 {
     SECTION("Removes every match and keeps the order")
     {
-        DynamicArray<i32> int_arr{1, 2, 3, 4, 5, 6};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3, 4, 5, 6}).GetValue();
         const u64 removed = int_arr.RemoveIf([](const i32& value) { return value % 2 == 0; });
         REQUIRE(removed == 3);
         REQUIRE(int_arr.GetSize() == 3);
@@ -1225,7 +1225,7 @@ TEST_CASE("Remove if", "[Array]")
     }
     SECTION("Removing nothing leaves the array alone")
     {
-        DynamicArray<i32> int_arr{1, 3, 5};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 3, 5}).GetValue();
         REQUIRE(int_arr.RemoveIf([](const i32& value) { return value % 2 == 0; }) == 0);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr[0] == 1);
@@ -1233,14 +1233,14 @@ TEST_CASE("Remove if", "[Array]")
     }
     SECTION("Removing everything empties it without giving up the memory")
     {
-        DynamicArray<i32> int_arr{1, 2, 3};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         REQUIRE(int_arr.RemoveIf([](const i32&) { return true; }) == 3);
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetCapacity() == 3);
     }
     SECTION("Removing from the front and the back")
     {
-        DynamicArray<i32> int_arr{1, 2, 3, 4};
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create({1, 2, 3, 4}).GetValue();
         REQUIRE(int_arr.RemoveIf([](const i32& value) { return value == 1 || value == 4; }) == 2);
         REQUIRE(int_arr.GetSize() == 2);
         REQUIRE(int_arr[0] == 2);
@@ -1282,7 +1282,7 @@ TEST_CASE("Shrink to fit", "[Array]")
     }
     SECTION("An array with no spare room is left alone")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         const i32* data_before = int_arr.GetData();
         REQUIRE(int_arr.GetCapacity() == 3);
         int_arr.ShrinkToFit();
@@ -1291,7 +1291,7 @@ TEST_CASE("Shrink to fit", "[Array]")
     }
     SECTION("An emptied array releases its storage outright")
     {
-        DynamicArray<i32> int_arr(8, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(8, 42).GetValue();
         int_arr.Clear();
         int_arr.ShrinkToFit();
         REQUIRE(int_arr.GetCapacity() == 0);
@@ -1448,7 +1448,7 @@ TEST_CASE("Allocation failure", "[Array]")
     {
         // One allocation builds the array, leaving none for the Assign that has to grow it.
         BudgetedAllocator allocator(1);
-        DynamicArray<i32> int_arr(2, 42, &allocator);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(2, 42, &allocator).GetValue();
         REQUIRE(int_arr.GetSize() == 2);
         REQUIRE(int_arr.Assign(8, 7) == ErrorCode::OutOfMemory);
         REQUIRE(int_arr.GetSize() == 0);
@@ -1465,8 +1465,8 @@ TEST_CASE("Allocation failure", "[Array]")
     SECTION("Assign from a range holds on to a buffer it owns when the allocation fails")
     {
         BudgetedAllocator allocator(1);
-        DynamicArray<i32> int_arr(2, 42, &allocator);
-        const DynamicArray<i32> source(8, 7);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(2, 42, &allocator).GetValue();
+        const DynamicArray<i32> source = DynamicArray<i32>::Create(8, 7).GetValue();
         REQUIRE(int_arr.Assign(source.cbegin(), source.cend()) == ErrorCode::OutOfMemory);
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetCapacity() == 2);
@@ -1484,7 +1484,7 @@ TEST_CASE("Reserve", "[Array]")
     {
         SECTION("Less then current capacity")
         {
-            DynamicArray<i32> int_arr(5, 25);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 25).GetValue();
             int_arr.Reserve(3);
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
@@ -1497,7 +1497,7 @@ TEST_CASE("Reserve", "[Array]")
         }
         SECTION("More then current capacity")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             int_arr.Reserve(5);
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 3);
@@ -1515,7 +1515,7 @@ TEST_CASE("Reserve", "[Array]")
             g_clone_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(5, NonPod(42));
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(5, NonPod(42)).GetValue();
                 non_pod_arr.Reserve(3);
                 REQUIRE(non_pod_arr.GetCapacity() == 5);
                 REQUIRE(non_pod_arr.GetSize() == 5);
@@ -1536,7 +1536,7 @@ TEST_CASE("Reserve", "[Array]")
             g_clone_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
                 non_pod_arr.Reserve(5);
                 REQUIRE(non_pod_arr.GetCapacity() == 5);
                 REQUIRE(non_pod_arr.GetSize() == 3);
@@ -1600,7 +1600,7 @@ TEST_CASE("Resize", "[Array]")
     {
         SECTION("To new size which is same as old size")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             int_arr.Resize(3);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
@@ -1611,7 +1611,7 @@ TEST_CASE("Resize", "[Array]")
         }
         SECTION("To new size which is less then old size")
         {
-            DynamicArray<i32> int_arr(5, 25);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 25).GetValue();
             int_arr.Resize(3);
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 3);
@@ -1622,7 +1622,7 @@ TEST_CASE("Resize", "[Array]")
         }
         SECTION("To new size which is greater then old size and smaller then capacity")
         {
-            DynamicArray<i32> int_arr(3, 5);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 5).GetValue();
             int_arr.Reserve(5);
             int_arr.Resize(4);
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -1635,7 +1635,7 @@ TEST_CASE("Resize", "[Array]")
         }
         SECTION("To new size which is greater then capacity")
         {
-            DynamicArray<i32> int_arr(3, 5);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 5).GetValue();
             int_arr.Resize(6);
             REQUIRE(int_arr.GetCapacity() == 6);
             REQUIRE(int_arr.GetSize() == 6);
@@ -1656,7 +1656,7 @@ TEST_CASE("Resize", "[Array]")
             g_clone_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
                 non_pod_arr.Resize(3);
                 REQUIRE(non_pod_arr.GetCapacity() == 3);
                 REQUIRE(non_pod_arr.GetSize() == 3);
@@ -1675,7 +1675,7 @@ TEST_CASE("Resize", "[Array]")
             g_clone_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(5, NonPod(42));
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(5, NonPod(42)).GetValue();
                 non_pod_arr.Resize(3);
                 REQUIRE(non_pod_arr.GetCapacity() == 5);
                 REQUIRE(non_pod_arr.GetSize() == 3);
@@ -1694,7 +1694,7 @@ TEST_CASE("Resize", "[Array]")
             g_clone_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
                 non_pod_arr.Reserve(5);
                 non_pod_arr.Resize(4);
                 REQUIRE(non_pod_arr.GetCapacity() == 5);
@@ -1716,7 +1716,7 @@ TEST_CASE("Resize", "[Array]")
             g_clone_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
                 non_pod_arr.Resize(6);
                 REQUIRE(non_pod_arr.GetCapacity() == 6);
                 REQUIRE(non_pod_arr.GetSize() == 6);
@@ -1740,7 +1740,7 @@ TEST_CASE("Clear", "[Array]")
 {
     SECTION("POD data")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         int_arr.Clear();
         REQUIRE(int_arr.GetCapacity() == 3);
         REQUIRE(int_arr.GetSize() == 0);
@@ -1752,7 +1752,7 @@ TEST_CASE("Clear", "[Array]")
         g_clone_call_count = 0;
         g_destroy_call_count = 0;
         {
-            DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+            DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
             non_pod_arr.Clear();
             REQUIRE(non_pod_arr.GetCapacity() == 3);
             REQUIRE(non_pod_arr.GetSize() == 0);
@@ -1772,7 +1772,7 @@ TEST_CASE("Push back", "[Array]")
         {
             SECTION("with enough capacity")
             {
-                DynamicArray<i32> int_arr(3, 42);
+                DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
                 const i32 val = 25;
                 int_arr.PushBack(val);
                 REQUIRE(int_arr.GetCapacity() == 5);
@@ -1785,7 +1785,7 @@ TEST_CASE("Push back", "[Array]")
             }
             SECTION("without enough capacity")
             {
-                DynamicArray<i32> int_arr(4, 42);
+                DynamicArray<i32> int_arr = DynamicArray<i32>::Create(4, 42).GetValue();
                 const i32 val = 25;
                 int_arr.PushBack(val);
                 REQUIRE(int_arr.GetCapacity() == 7);
@@ -1802,7 +1802,7 @@ TEST_CASE("Push back", "[Array]")
         {
             SECTION("With enough capacity")
             {
-                DynamicArray<i32> int_arr(3, 42);
+                DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
                 int_arr.PushBack(25);
                 REQUIRE(int_arr.GetCapacity() == 5);
                 REQUIRE(int_arr.GetSize() == 4);
@@ -1814,7 +1814,7 @@ TEST_CASE("Push back", "[Array]")
             }
             SECTION("Without enough capacity")
             {
-                DynamicArray<i32> int_arr(4, 42);
+                DynamicArray<i32> int_arr = DynamicArray<i32>::Create(4, 42).GetValue();
                 int_arr.PushBack(25);
                 REQUIRE(int_arr.GetCapacity() == 7);
                 REQUIRE(int_arr.GetSize() == 5);
@@ -1837,7 +1837,7 @@ TEST_CASE("Push back", "[Array]")
                 g_clone_call_count = 0;
                 g_destroy_call_count = 0;
                 {
-                    DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+                    DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
                     NonPod val(25);
                     non_pod_arr.PushBack(std::move(val));
                     REQUIRE(non_pod_arr.GetCapacity() == 5);
@@ -1860,7 +1860,7 @@ TEST_CASE("Push back", "[Array]")
                 g_clone_call_count = 0;
                 g_destroy_call_count = 0;
                 {
-                    DynamicArray<NonPod> non_pod_arr(4, NonPod(42));
+                    DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(4, NonPod(42)).GetValue();
                     NonPod val(25);
                     non_pod_arr.PushBack(std::move(val));
                     REQUIRE(non_pod_arr.GetCapacity() == 7);
@@ -1887,7 +1887,7 @@ TEST_CASE("Push back", "[Array]")
                 g_clone_call_count = 0;
                 g_destroy_call_count = 0;
                 {
-                    DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+                    DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
                     non_pod_arr.PushBack(NonPod(25));
                     REQUIRE(non_pod_arr.GetCapacity() == 5);
                     REQUIRE(non_pod_arr.GetSize() == 4);
@@ -1909,7 +1909,7 @@ TEST_CASE("Push back", "[Array]")
                 g_clone_call_count = 0;
                 g_destroy_call_count = 0;
                 {
-                    DynamicArray<NonPod> non_pod_arr(4, NonPod(42));
+                    DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(4, NonPod(42)).GetValue();
                     non_pod_arr.PushBack(NonPod(25));
                     REQUIRE(non_pod_arr.GetCapacity() == 7);
                     REQUIRE(non_pod_arr.GetSize() == 5);
@@ -2136,7 +2136,7 @@ TEST_CASE("Emplace back", "[Array]")
     {
         SECTION("With enough capacity")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             i32& ref = int_arr.EmplaceBack(25).GetValue();
             REQUIRE(int_arr.GetSize() == 4);
             REQUIRE(int_arr[3] == 25);
@@ -2144,7 +2144,7 @@ TEST_CASE("Emplace back", "[Array]")
         }
         SECTION("Without enough capacity")
         {
-            DynamicArray<i32> int_arr(4, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(4, 42).GetValue();
             i32& ref = int_arr.EmplaceBack(25).GetValue();
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr[4] == 25);
@@ -2159,7 +2159,7 @@ TEST_CASE("Emplace back", "[Array]")
             g_clone_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
                 g_value_call_count = 0;
                 g_clone_call_count = 0;
                 NonPod& ref = non_pod_arr.EmplaceBack(25).GetValue();
@@ -2176,7 +2176,7 @@ TEST_CASE("Emplace back", "[Array]")
             g_clone_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(4, NonPod(42));
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(4, NonPod(42)).GetValue();
                 g_value_call_count = 0;
                 g_clone_call_count = 0;
                 NonPod& ref = non_pod_arr.EmplaceBack(25).GetValue();
@@ -2204,7 +2204,7 @@ TEST_CASE("Pop back", "[Array]")
         }
         SECTION("Non-empty array")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             int_arr.PopBack();
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2237,7 +2237,7 @@ TEST_CASE("Pop back", "[Array]")
             g_clone_call_count = 0;
             g_destroy_call_count = 0;
             {
-                DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+                DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
                 non_pod_arr.PopBack();
                 REQUIRE(non_pod_arr.GetCapacity() == 3);
                 REQUIRE(non_pod_arr.GetSize() == 2);
@@ -2257,14 +2257,14 @@ TEST_CASE("Iterator", "[Array]")
 {
     SECTION("Difference")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it1 = int_arr.begin();
         DynamicArray<i32>::iterator it2 = int_arr.end();
         REQUIRE(it2 - it1 == 3);
     }
     SECTION("Increment")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it = int_arr.begin();
         REQUIRE(*it == 42);
         ++it;
@@ -2276,7 +2276,7 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("Post increment")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it = int_arr.begin();
         REQUIRE(*it == 42);
         it++;
@@ -2289,7 +2289,7 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("Decrement")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it = int_arr.end();
         --it;
         REQUIRE(*it == 42);
@@ -2301,7 +2301,7 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("Post decrement")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it = int_arr.end();
         it--;
         REQUIRE(*it == 42);
@@ -2313,7 +2313,7 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("Add")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it = int_arr.begin();
         REQUIRE(*(it + 0) == 42);
         REQUIRE(*(it + 1) == 42);
@@ -2325,7 +2325,7 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("Add assignment")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it = int_arr.begin();
         REQUIRE(*(it += 0) == 42);
         REQUIRE(*(it += 1) == 42);
@@ -2334,7 +2334,7 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("Subtract")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it = int_arr.end();
         REQUIRE((it - 0) == int_arr.end());
         REQUIRE(*(it - 1) == 42);
@@ -2344,7 +2344,7 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("Subtract assignment")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it = int_arr.end();
         REQUIRE((it -= 0) == int_arr.end());
         REQUIRE(*(it -= 1) == 42);
@@ -2354,7 +2354,7 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("Access")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it = int_arr.begin();
         REQUIRE(it[0] == 42);
         REQUIRE(it[1] == 42);
@@ -2362,19 +2362,19 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("Dereference")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it = int_arr.begin();
         REQUIRE(*it == 42);
     }
     SECTION("Pointer")
     {
-        DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+        DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
         DynamicArray<NonPod>::iterator it = non_pod_arr.begin();
         REQUIRE(*(it->ptr) == 42);
     }
     SECTION("Compare")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::iterator it1 = int_arr.begin();
         DynamicArray<i32>::iterator it2 = int_arr.begin();
         REQUIRE(it1 == it2);
@@ -2394,7 +2394,7 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("For loop")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         i32 sum = 0;
         for (DynamicArray<i32>::iterator it = int_arr.begin(); it != int_arr.end(); ++it)
         {
@@ -2404,7 +2404,7 @@ TEST_CASE("Iterator", "[Array]")
     }
     SECTION("Modern for loop")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         i32 sum = 0;
         for (i32 val : int_arr)
         {
@@ -2418,14 +2418,14 @@ TEST_CASE("Const iterator", "[Array]")
 {
     SECTION("Difference")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it1 = int_arr.cbegin();
         DynamicArray<i32>::const_iterator it2 = int_arr.cend();
         REQUIRE(it2 - it1 == 3);
     }
     SECTION("Increment")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it = int_arr.cbegin();
         REQUIRE(*it == 42);
         ++it;
@@ -2437,7 +2437,7 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("Post increment")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it = int_arr.cbegin();
         REQUIRE(*it == 42);
         it++;
@@ -2450,7 +2450,7 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("Decrement")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it = int_arr.cend();
         --it;
         REQUIRE(*it == 42);
@@ -2462,7 +2462,7 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("Post decrement")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it = int_arr.cend();
         it--;
         REQUIRE(*it == 42);
@@ -2474,7 +2474,7 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("Add")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it = int_arr.cbegin();
         REQUIRE(*(it + 0) == 42);
         REQUIRE(*(it + 1) == 42);
@@ -2486,7 +2486,7 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("Add assignment")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it = int_arr.cbegin();
         REQUIRE(*(it += 0) == 42);
         REQUIRE(*(it += 1) == 42);
@@ -2495,7 +2495,7 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("Subtract")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it = int_arr.cend();
         REQUIRE((it - 0) == int_arr.cend());
         REQUIRE(*(it - 1) == 42);
@@ -2505,7 +2505,7 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("Subtract assignment")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it = int_arr.cend();
         REQUIRE((it -= 0) == int_arr.cend());
         REQUIRE(*(it -= 1) == 42);
@@ -2515,7 +2515,7 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("Access")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it = int_arr.cbegin();
         REQUIRE(it[0] == 42);
         REQUIRE(it[1] == 42);
@@ -2523,19 +2523,19 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("Dereference")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it = int_arr.cbegin();
         REQUIRE(*it == 42);
     }
     SECTION("Pointer")
     {
-        DynamicArray<NonPod> non_pod_arr(3, NonPod(42));
+        DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
         DynamicArray<NonPod>::const_iterator it = non_pod_arr.cbegin();
         REQUIRE(*(it->ptr) == 42);
     }
     SECTION("Compare")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         DynamicArray<i32>::const_iterator it1 = int_arr.cbegin();
         DynamicArray<i32>::const_iterator it2 = int_arr.cbegin();
         REQUIRE(it1 == it2);
@@ -2555,7 +2555,7 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("For loop")
     {
-        DynamicArray<i32> int_arr(3, 42);
+        DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         i32 sum = 0;
         for (DynamicArray<i32>::const_iterator it = int_arr.cbegin(); it != int_arr.cend(); ++it)
         {
@@ -2565,7 +2565,7 @@ TEST_CASE("Const iterator", "[Array]")
     }
     SECTION("Modern for loop")
     {
-        const DynamicArray<i32> int_arr(3, 42);
+        const DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         i32 sum = 0;
         for (const i32& val : int_arr)
         {
@@ -2581,7 +2581,7 @@ TEST_CASE("Insert", "[Array]")
     {
         SECTION("In mid")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             const i32 val = 25;
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cbegin() + 1, val).GetValue());
@@ -2596,7 +2596,7 @@ TEST_CASE("Insert", "[Array]")
         }
         SECTION("In mid move")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cbegin() + 1, 25).GetValue());
             REQUIRE(*it == 25);
@@ -2610,7 +2610,7 @@ TEST_CASE("Insert", "[Array]")
         }
         SECTION("At the end")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             const i32 val = 25;
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cend(), val).GetValue());
@@ -2625,7 +2625,7 @@ TEST_CASE("Insert", "[Array]")
         }
         SECTION("At the end move")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cend(), 25).GetValue());
             REQUIRE(*it == 25);
@@ -2642,7 +2642,7 @@ TEST_CASE("Insert", "[Array]")
     {
         SECTION("In mid")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             const i32 val = 25;
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cbegin() + 1, 2, val).GetValue());
@@ -2659,7 +2659,7 @@ TEST_CASE("Insert", "[Array]")
         }
         SECTION("At the end")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             const i32 val = 25;
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cend(), 2, val).GetValue());
@@ -2676,7 +2676,7 @@ TEST_CASE("Insert", "[Array]")
         }
         SECTION("At beginning")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             const i32 val = 25;
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cbegin(), 2, val).GetValue());
@@ -2693,7 +2693,7 @@ TEST_CASE("Insert", "[Array]")
         }
         SECTION("Bad count")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             i32 val = 25;
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cbegin(), 0, val).GetValue());
@@ -2710,8 +2710,8 @@ TEST_CASE("Insert", "[Array]")
     {
         SECTION("In mid")
         {
-            DynamicArray<i32> int_arr(3, 42);
-            const DynamicArray<i32> other(2, 5);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
+            const DynamicArray<i32> other = DynamicArray<i32>::Create(2, 5).GetValue();
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cbegin() + 1, other.cbegin(), other.cend()).GetValue());
             REQUIRE(*it == 5);
@@ -2727,8 +2727,8 @@ TEST_CASE("Insert", "[Array]")
         }
         SECTION("At end")
         {
-            DynamicArray<i32> int_arr(3, 42);
-            const DynamicArray<i32> other(2, 5);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
+            const DynamicArray<i32> other = DynamicArray<i32>::Create(2, 5).GetValue();
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cend(), other.cbegin(), other.cend()).GetValue());
             REQUIRE(*it == 5);
@@ -2744,8 +2744,8 @@ TEST_CASE("Insert", "[Array]")
         }
         SECTION("At end, a lot of elements")
         {
-            DynamicArray<i32> int_arr(3, 42);
-            DynamicArray<i32> other(100, 5);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
+            DynamicArray<i32> other = DynamicArray<i32>::Create(100, 5).GetValue();
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cend(), other.cbegin(), other.cend()).GetValue());
             for (int i = 0; i < 100; ++i)
@@ -2765,8 +2765,8 @@ TEST_CASE("Insert", "[Array]")
         }
         SECTION("At beginning")
         {
-            DynamicArray<i32> int_arr(3, 42);
-            DynamicArray<i32> other(2, 5);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
+            DynamicArray<i32> other = DynamicArray<i32>::Create(2, 5).GetValue();
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cbegin(), other.cbegin(), other.cend()).GetValue());
             REQUIRE(*it == 5);
@@ -2782,7 +2782,7 @@ TEST_CASE("Insert", "[Array]")
         }
         SECTION("Insert from C style array")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             i32 other[] = {5, 5};
             DynamicArray<i32>::iterator it;
             REQUIRE_NOTHROW(it = int_arr.Insert(int_arr.cbegin() + 1, other, other + 2).GetValue());
@@ -2806,7 +2806,7 @@ TEST_CASE("Erase", "[Array]")
     {
         SECTION("from mid")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cbegin() + 1);
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2817,7 +2817,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("from end")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cend() - 1);
             REQUIRE(it - int_arr.begin() == int_arr.cend() - int_arr.cbegin());
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2828,7 +2828,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("from beginning")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cbegin());
             REQUIRE(it == int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2839,7 +2839,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("out of bounds")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             auto it = int_arr.Erase(int_arr.cend());
             REQUIRE(it == int_arr.end());
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2851,7 +2851,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("from mid non-const")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.begin() + 1);
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2862,7 +2862,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("from end non-const")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.end() - 1);
             REQUIRE(it - int_arr.begin() == int_arr.end() - int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2873,7 +2873,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("from beginning non-const")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.begin());
             REQUIRE(it == int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2884,7 +2884,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("out of bounds non-const")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             auto it = int_arr.Erase(int_arr.end());
             REQUIRE(it == int_arr.end());
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2899,7 +2899,7 @@ TEST_CASE("Erase", "[Array]")
     {
         SECTION("from mid")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.cbegin() + 1);
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2910,7 +2910,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("from end")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.cend() - 1);
             REQUIRE(it - int_arr.begin() == int_arr.cend() - int_arr.cbegin());
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2921,7 +2921,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("from beginning")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.cbegin());
             REQUIRE(it == int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2932,7 +2932,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("out of bounds")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             int_arr.EraseWithSwap(int_arr.cend());
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
@@ -2943,7 +2943,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("from mid non-const")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.begin() + 1);
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2954,7 +2954,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("from end non-const")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.end() - 1);
             REQUIRE(it - int_arr.begin() == int_arr.end() - int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2965,7 +2965,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("from beginning non-const")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.begin());
             REQUIRE(it == int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
@@ -2976,7 +2976,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("out of bounds non-const")
         {
-            DynamicArray<i32> int_arr(3, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             int_arr.EraseWithSwap(int_arr.end());
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
@@ -2990,7 +2990,7 @@ TEST_CASE("Erase", "[Array]")
     {
         SECTION("From mid")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cbegin() + 1, int_arr.cbegin() + 3).GetValue();
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3002,7 +3002,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("From end")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cend() - 3, int_arr.cend()).GetValue();
             REQUIRE(it == int_arr.end());
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3013,7 +3013,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("From beginning")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cbegin(), int_arr.cbegin() + 2).GetValue();
             REQUIRE(it == int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3025,7 +3025,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("Out of bounds input")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             ErrorCode err = int_arr.Erase(int_arr.cbegin() + 1, int_arr.cend() + 1).GetError();
             REQUIRE(err == ErrorCode::OutOfBounds);
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3039,7 +3039,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("Bad input")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             ErrorCode err = int_arr.Erase(int_arr.cend(), int_arr.cbegin()).GetError();
             REQUIRE(err == ErrorCode::InvalidArgument);
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3053,7 +3053,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("Empty range")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cbegin() + 1, int_arr.cbegin() + 1).GetValue();
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3067,7 +3067,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("From mid non-const")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.begin() + 1, int_arr.begin() + 3).GetValue();
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3079,7 +3079,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("From end non-const")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.end() - 3, int_arr.end()).GetValue();
             REQUIRE(it == int_arr.end());
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3090,7 +3090,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("From beginning non-const")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.begin(), int_arr.begin() + 2).GetValue();
             REQUIRE(it == int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3102,7 +3102,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("Out of bounds input non-const")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             ErrorCode err = int_arr.Erase(int_arr.begin() + 1, int_arr.end() + 1).GetError();
             REQUIRE(err == ErrorCode::OutOfBounds);
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3116,7 +3116,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("Bad input non-const")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             ErrorCode err = int_arr.Erase(int_arr.end(), int_arr.begin()).GetError();
             REQUIRE(err == ErrorCode::InvalidArgument);
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3130,7 +3130,7 @@ TEST_CASE("Erase", "[Array]")
         }
         SECTION("Empty range non-const")
         {
-            DynamicArray<i32> int_arr(5, 42);
+            DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
             DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.begin() + 1, int_arr.begin() + 1).GetValue();
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 5);
@@ -3564,7 +3564,7 @@ TEST_CASE("Append multiple elements", "[Array]")
         BudgetedAllocator allocator(2);
         DynamicArray<i32> int_arr(&allocator);
         int_arr.PushBack(1);
-        const DynamicArray<i32> source(16, 7);
+        const DynamicArray<i32> source = DynamicArray<i32>::Create(16, 7).GetValue();
         REQUIRE_NOTHROW(int_arr.Append(source));
         REQUIRE(allocator.allowed == 0);
         REQUIRE(int_arr.GetSize() == 17);
@@ -3598,7 +3598,7 @@ TEST_CASE("Clone", "[Array]")
     }
     SECTION("Clone POD array with nullptr allocator")
     {
-        DynamicArray<i32> src = {1, 2, 3};
+        DynamicArray<i32> src = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
         REQUIRE(clone.GetSize() == 3);
         REQUIRE(clone[0] == 1);
@@ -3611,7 +3611,7 @@ TEST_CASE("Clone", "[Array]")
     SECTION("Clone POD array with different allocator")
     {
         MallocAllocator allocator;
-        DynamicArray<i32> src = {10, 20, 30};
+        DynamicArray<i32> src = DynamicArray<i32>::Create({10, 20, 30}).GetValue();
         DynamicArray<i32> clone = src.Clone(&allocator).GetValue();
         REQUIRE(clone.GetSize() == 3);
         REQUIRE(clone[0] == 10);
@@ -3651,7 +3651,7 @@ TEST_CASE("Clone", "[Array]")
         // The sections above check the allocator the clone reports, which a Clone that recorded
         // the pointer without ever calling it would also pass. This asks the allocator itself.
         BudgetedAllocator allocator(1);
-        DynamicArray<i32> src = {1, 2, 3};
+        DynamicArray<i32> src = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         DynamicArray<i32> clone = src.Clone(&allocator).GetValue();
         REQUIRE(allocator.allowed == 0);
         REQUIRE(clone.GetSize() == 3);
@@ -3661,8 +3661,8 @@ TEST_CASE("Clone", "[Array]")
     SECTION("Cloning an array of arrays copies each one deeply")
     {
         DynamicArray<DynamicArray<i32>> src;
-        src.PushBack(DynamicArray<i32>{1, 2});
-        src.PushBack(DynamicArray<i32>{3});
+        src.PushBack(DynamicArray<i32>::Create({1, 2}).GetValue());
+        src.PushBack(DynamicArray<i32>::Create({3}).GetValue());
         DynamicArray<DynamicArray<i32>> clone = src.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(clone[0].GetSize() == 2);
@@ -3675,7 +3675,7 @@ TEST_CASE("Clone", "[Array]")
     }
     SECTION("Modifying clone does not affect source")
     {
-        DynamicArray<i32> src = {1, 2, 3};
+        DynamicArray<i32> src = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
         clone[0] = 99;
         REQUIRE(src[0] == 1);
@@ -3683,7 +3683,7 @@ TEST_CASE("Clone", "[Array]")
     }
     SECTION("Modifying source does not affect clone")
     {
-        DynamicArray<i32> src = {1, 2, 3};
+        DynamicArray<i32> src = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
         src[0] = 99;
         REQUIRE(src[0] == 99);
@@ -3702,7 +3702,7 @@ TEST_CASE("Clonable interface for arrays", "[Array]")
     };
 
     Data first;
-    first.a = {"Hello", "There"};
+    first.a = DynamicArray<StringUtf8>::Create({"Hello", "There"}).GetValue();
     first.b = 5;
     Data second = first.Clone().GetValue();
     REQUIRE(second.a[0] == "Hello");
@@ -3721,7 +3721,7 @@ TEST_CASE("Clonable deep copy for arrays", "[Array]")
     };
 
     Data original;
-    original.a = {"Hello", "There"};
+    original.a = DynamicArray<StringUtf8>::Create({"Hello", "There"}).GetValue();
     original.b = 5;
     Data cloned = original.Clone().GetValue();
 
@@ -3752,7 +3752,7 @@ TEST_CASE("Clonable with user-defined constructor for arrays", "[Array]")
         OPAL_CLONE_FIELDS(items, count);
     };
 
-    Data original(DynamicArray<StringUtf8>{"A", "B", "C"});
+    Data original(DynamicArray<StringUtf8>::Create({"A", "B", "C"}).GetValue());
     Data cloned = original.Clone().GetValue();
     REQUIRE(cloned.items[0] == "A");
     REQUIRE(cloned.items[1] == "B");
@@ -3764,8 +3764,7 @@ TEST_CASE("Clonable with user-defined constructor for arrays", "[Array]")
     REQUIRE(cloned.items[0] == "A");
 }
 
-
-TEST_CASE("Create a dynamic array without throwing", "[DynamicArray]")
+TEST_CASE("Create a dynamic array and get the failure back", "[DynamicArray]")
 {
     SECTION("Count")
     {
@@ -3834,15 +3833,11 @@ TEST_CASE("Create a dynamic array out of memory", "[DynamicArray]")
         REQUIRE_FALSE(array.HasValue());
         REQUIRE(array.GetError() == ErrorCode::OutOfMemory);
     }
-    SECTION("The throwing constructor still throws")
-    {
-        REQUIRE_THROWS_AS(DynamicArray<i32>(3, &null_allocator), OutOfMemoryException);
-    }
 }
 
 TEST_CASE("Clone a dynamic array on a budgeted allocator", "[DynamicArray]")
 {
-    DynamicArray<i32> source = {1, 2, 3};
+    DynamicArray<i32> source = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
 
     SECTION("Copies the elements")
     {
@@ -3854,17 +3849,12 @@ TEST_CASE("Clone a dynamic array on a budgeted allocator", "[DynamicArray]")
         source[1] = 99;
         REQUIRE(clone.GetValue()[1] == 2);
     }
-    SECTION("Reports a failed allocation instead of throwing")
+    SECTION("Reports a failed allocation")
     {
         NullAllocator null_allocator;
         auto clone = source.Clone(&null_allocator);
         REQUIRE_FALSE(clone.HasValue());
         REQUIRE(clone.GetError() == ErrorCode::OutOfMemory);
-    }
-    SECTION("Clone still throws for the same input")
-    {
-        NullAllocator null_allocator;
-        REQUIRE(source.Clone(&null_allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
 }
 
@@ -3876,7 +3866,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     SECTION("Resize within the room it has keeps the copies made before the one that failed")
     {
         BudgetedAllocator budget(3);
-        const StringUtf8 value(long_text, &budget);
+        const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
         DynamicArray<StringUtf8> array;
         REQUIRE(array.Reserve(8) == ErrorCode::Success);
         REQUIRE(array.Resize(5, value) == ErrorCode::OutOfMemory);
@@ -3887,7 +3877,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     SECTION("Resize that has to grow")
     {
         BudgetedAllocator budget(2);
-        const StringUtf8 value(long_text, &budget);
+        const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
         DynamicArray<StringUtf8> array;
         REQUIRE(array.Resize(4, value) == ErrorCode::OutOfMemory);
         REQUIRE(array.GetSize() == 1);
@@ -3896,7 +3886,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     SECTION("Resize can go on once there is memory again")
     {
         BudgetedAllocator budget(2);
-        const StringUtf8 value(long_text, &budget);
+        const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
         DynamicArray<StringUtf8> array;
         REQUIRE(array.Resize(3, value) == ErrorCode::OutOfMemory);
         budget.allowed = 8;
@@ -3907,7 +3897,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     SECTION("Assign with a count and a value")
     {
         BudgetedAllocator budget(2);
-        const StringUtf8 value(long_text, &budget);
+        const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
         DynamicArray<StringUtf8> array;
         REQUIRE(array.PushBack(StringUtf8("old")) == ErrorCode::Success);
         REQUIRE(array.Assign(3, value) == ErrorCode::OutOfMemory);
@@ -3918,13 +3908,14 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     {
         BudgetedAllocator budget(3);
         DynamicArray<StringUtf8> array;
-        REQUIRE(array.Assign({StringUtf8(long_text, &budget), StringUtf8(long_text, &budget)}) == ErrorCode::OutOfMemory);
+        REQUIRE(array.Assign({StringUtf8::Create(long_text, &budget).GetValue(), StringUtf8::Create(long_text, &budget).GetValue()}) ==
+                ErrorCode::OutOfMemory);
         REQUIRE(array.GetSize() == 1);
     }
     SECTION("Create with a count and a value")
     {
         BudgetedAllocator budget(2);
-        const StringUtf8 value(long_text, &budget);
+        const StringUtf8 value = StringUtf8::Create(long_text, &budget).GetValue();
         Expected<DynamicArray<StringUtf8>, ErrorCode> array = DynamicArray<StringUtf8>::Create(3, value);
         REQUIRE_FALSE(array.HasValue());
         REQUIRE(array.GetError() == ErrorCode::OutOfMemory);
@@ -3932,8 +3923,8 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     SECTION("Create with a list")
     {
         BudgetedAllocator budget(3);
-        Expected<DynamicArray<StringUtf8>, ErrorCode> array =
-            DynamicArray<StringUtf8>::Create({StringUtf8(long_text, &budget), StringUtf8(long_text, &budget)});
+        Expected<DynamicArray<StringUtf8>, ErrorCode> array = DynamicArray<StringUtf8>::Create(
+            {StringUtf8::Create(long_text, &budget).GetValue(), StringUtf8::Create(long_text, &budget).GetValue()});
         REQUIRE_FALSE(array.HasValue());
         REQUIRE(array.GetError() == ErrorCode::OutOfMemory);
     }
@@ -3941,8 +3932,8 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     {
         BudgetedAllocator budget(3);
         DynamicArray<StringUtf8> source;
-        REQUIRE(source.PushBack(StringUtf8(long_text, &budget)) == ErrorCode::Success);
-        REQUIRE(source.PushBack(StringUtf8(long_text, &budget)) == ErrorCode::Success);
+        REQUIRE(source.PushBack(StringUtf8::Create(long_text, &budget).GetValue()) == ErrorCode::Success);
+        REQUIRE(source.PushBack(StringUtf8::Create(long_text, &budget).GetValue()) == ErrorCode::Success);
         DynamicArray<StringUtf8> array;
         REQUIRE(array.Append(source) == ErrorCode::OutOfMemory);
         REQUIRE(array.GetSize() == 1);
@@ -3952,9 +3943,9 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     {
         BudgetedAllocator budget(3);
         DynamicArray<StringUtf8> source;
-        REQUIRE(source.PushBack(StringUtf8(long_text)) == ErrorCode::Success);
-        REQUIRE(source.PushBack(StringUtf8(long_text)) == ErrorCode::Success);
-        REQUIRE(source.PushBack(StringUtf8(long_text)) == ErrorCode::Success);
+        REQUIRE(source.PushBack(StringUtf8::Create(long_text).GetValue()) == ErrorCode::Success);
+        REQUIRE(source.PushBack(StringUtf8::Create(long_text).GetValue()) == ErrorCode::Success);
+        REQUIRE(source.PushBack(StringUtf8::Create(long_text).GetValue()) == ErrorCode::Success);
         Expected<DynamicArray<StringUtf8>, ErrorCode> starved = source.Clone(&budget);
         REQUIRE_FALSE(starved.HasValue());
         REQUIRE(starved.GetError() == ErrorCode::OutOfMemory);

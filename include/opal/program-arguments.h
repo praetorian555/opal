@@ -559,6 +559,7 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
  *  command are the program's.
  *
  * Defining an argument badly - an empty name, an enum without a mapping - is a programmer error and a contract violation.
+ * The builder copies the names and descriptions it is given. If it runs out of memory doing so, Build reports OutOfMemory.
  * Anything the user can type is reported through ProgramArgumentsResult.
  *
  * Usage:
@@ -569,7 +570,8 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
  *     const ProgramArgumentsResult result =
  *         builder.AddProgramDescription("My tool")
  *                .AddArgument("threads", "Number of threads", Ref(threads), true)
- *                .AddArgument("mode", "Operating mode", Ref(mode), false, DynamicArray<StringUtf8>{"fast", "slow"})
+ *                .AddArgument("mode", "Operating mode", Ref(mode), false,
+ *                             DynamicArray<StringUtf8>::Create({"fast", "slow"}).GetValue())
  *                .Build(argv, argc);
  *     if (result != ProgramArgumentsResult::Success)
  *     {
@@ -584,14 +586,14 @@ struct ProgramArgumentsBuilder
      * @param description Text describing what the program does.
      * @return Reference to this builder for chaining.
      */
-    ProgramArgumentsBuilder& AddProgramDescription(StringUtf8 description);
+    ProgramArgumentsBuilder& AddProgramDescription(StringViewUtf8 description);
 
     /**
      * @brief Add a usage example displayed in help output.
      * @param example Example command-line invocation string.
      * @return Reference to this builder for chaining.
      */
-    ProgramArgumentsBuilder& AddUsageExample(StringUtf8 example);
+    ProgramArgumentsBuilder& AddUsageExample(StringViewUtf8 example);
 
     /**
      * @brief Set the program version displayed when "--version" is passed.
@@ -627,7 +629,8 @@ struct ProgramArgumentsBuilder
      * @param is_optional If false, at least one positional value is required.
      * @return Reference to this builder for chaining.
      */
-    ProgramArgumentsBuilder& AddPositional(StringUtf8 name, StringUtf8 desc, Ref<DynamicArray<StringUtf8>> destination, bool is_optional);
+    ProgramArgumentsBuilder& AddPositional(StringViewUtf8 name, StringViewUtf8 desc, Ref<DynamicArray<StringUtf8>> destination,
+                                           bool is_optional);
 
     /**
      * @brief Collect every argument after "--", as given, without parsing it, for a program run on the caller's
@@ -636,7 +639,7 @@ struct ProgramArgumentsBuilder
      * @param destination Array the arguments are appended to.
      * @return Reference to this builder for chaining.
      */
-    ProgramArgumentsBuilder& AddPassthrough(StringUtf8 desc, Ref<DynamicArray<StringUtf8>> destination);
+    ProgramArgumentsBuilder& AddPassthrough(StringViewUtf8 desc, Ref<DynamicArray<StringUtf8>> destination);
 
     /**
      * @brief Collect every argument that starts with @p prefix, without the prefix, such as "-D" for "-Dname=value",
@@ -646,7 +649,7 @@ struct ProgramArgumentsBuilder
      * @param destination Array the arguments, without the prefix, are appended to.
      * @return Reference to this builder for chaining.
      */
-    ProgramArgumentsBuilder& AddPrefixArgument(StringUtf8 prefix, StringUtf8 desc, Ref<DynamicArray<StringUtf8>> destination);
+    ProgramArgumentsBuilder& AddPrefixArgument(StringViewUtf8 prefix, StringViewUtf8 desc, Ref<DynamicArray<StringUtf8>> destination);
 
     /**
      * @brief Add a command the program runs, such as "build" in "tool build --jobs=4". With commands added, the first
@@ -657,7 +660,7 @@ struct ProgramArgumentsBuilder
      * @param desc Human-readable description shown in help output.
      * @return Reference to this builder for chaining.
      */
-    ProgramArgumentsBuilder& AddCommand(StringUtf8 name, StringUtf8 desc);
+    ProgramArgumentsBuilder& AddCommand(StringViewUtf8 name, StringViewUtf8 desc);
 
     /**
      * @param name A named argument's name, a positional's name, or a prefix argument's prefix.
@@ -694,7 +697,7 @@ struct ProgramArgumentsBuilder
      */
     template <typename T>
         requires(!Impl::IsEnum<T> && !Impl::IsDynamicArray<T>)
-    ProgramArgumentsBuilder& AddArgument(StringUtf8 name, StringUtf8 desc, Ref<T> destination, bool is_optional);
+    ProgramArgumentsBuilder& AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<T> destination, bool is_optional);
 
     /**
      * @brief Add a scalar argument constrained to a set of possible values.
@@ -708,7 +711,7 @@ struct ProgramArgumentsBuilder
      */
     template <typename T>
         requires((!Impl::IsEnum<T> || SameAs<T, bool>) && !Impl::IsDynamicArray<T>)
-    ProgramArgumentsBuilder& AddArgument(StringUtf8 name, StringUtf8 desc, Ref<T> destination, bool is_optional,
+    ProgramArgumentsBuilder& AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<T> destination, bool is_optional,
                                          DynamicArray<T> possible_values);
 
     /**
@@ -724,7 +727,7 @@ struct ProgramArgumentsBuilder
      */
     template <typename T>
         requires(Impl::IsEnum<T> || SameAs<T, StringUtf8>)
-    ProgramArgumentsBuilder& AddArgument(StringUtf8 name, StringUtf8 desc, Ref<T> destination, bool is_optional,
+    ProgramArgumentsBuilder& AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<T> destination, bool is_optional,
                                          HashMap<StringUtf8, T> possible_value_mappings);
 
     /**
@@ -738,7 +741,7 @@ struct ProgramArgumentsBuilder
      */
     template <typename E>
         requires((Integral<E> || SameAs<E, StringUtf8>) && !SameAs<E, bool>)
-    ProgramArgumentsBuilder& AddArgument(StringUtf8 name, StringUtf8 desc, Ref<DynamicArray<E>> destination, bool is_optional);
+    ProgramArgumentsBuilder& AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<DynamicArray<E>> destination, bool is_optional);
 
     /**
      * @brief Add an array argument constrained to a set of possible values. Values are provided as a comma-separated
@@ -753,7 +756,7 @@ struct ProgramArgumentsBuilder
      */
     template <typename E>
         requires((Integral<E> || SameAs<E, StringUtf8>) && !SameAs<E, bool>)
-    ProgramArgumentsBuilder& AddArgument(StringUtf8 name, StringUtf8 desc, Ref<DynamicArray<E>> destination, bool is_optional,
+    ProgramArgumentsBuilder& AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<DynamicArray<E>> destination, bool is_optional,
                                          DynamicArray<E> possible_values);
 
     /**
@@ -769,7 +772,7 @@ struct ProgramArgumentsBuilder
      */
     template <typename E>
         requires(Impl::IsEnum<E> || SameAs<E, StringUtf8>)
-    ProgramArgumentsBuilder& AddArgument(StringUtf8 name, StringUtf8 desc, Ref<DynamicArray<E>> destination, bool is_optional,
+    ProgramArgumentsBuilder& AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<DynamicArray<E>> destination, bool is_optional,
                                          HashMap<StringUtf8, E> possible_value_mappings);
 
     /**
@@ -795,6 +798,13 @@ struct ProgramArgumentsBuilder
 private:
     void ShowHelp();
     void ShowVersion(const char* program_name);
+
+    /** Copies text the builder keeps. A copy that cannot be made is remembered, and Build then reports OutOfMemory. */
+    bool CopyText(StringViewUtf8 text, StringUtf8& out_copy);
+    /** Takes over an argument definition. One that could not be made or kept is remembered the same way. */
+    ProgramArgumentsBuilder& AddDefinition(ScopePtr<Impl::ProgramArgumentDefinition> definition, bool is_optional);
+
+    bool m_out_of_memory = false;
 
     u32 m_major_version = 0;
     u32 m_minor_version = 0;
@@ -839,89 +849,104 @@ private:
 
 template <typename T>
     requires(!Impl::IsEnum<T> && !Impl::IsDynamicArray<T>)
-ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringUtf8 name, StringUtf8 desc, Ref<T> destination, bool is_optional)
+ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<T> destination,
+                                                              bool is_optional)
 {
-    AllocatorBase* allocator = GetDefaultAllocator();
-    ScopePtr<Impl::ProgramArgumentDefinition> arg_def = MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(
-        allocator, std::move(destination), std::move(name), std::move(desc), is_optional, DynamicArray<T>{}, HashMap<StringUtf8, T>{});
-    m_argument_definitions.PushBack(std::move(arg_def));
-    m_has_optional_argument = is_optional;
-    m_has_required_argument = !is_optional;
-    return *this;
+    StringUtf8 name_copy;
+    StringUtf8 desc_copy;
+    if (!CopyText(name, name_copy) || !CopyText(desc, desc_copy))
+    {
+        return *this;
+    }
+    return AddDefinition(
+        MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(GetDefaultAllocator(), std::move(destination), std::move(name_copy),
+                                                            std::move(desc_copy), is_optional, DynamicArray<T>{}, HashMap<StringUtf8, T>{}),
+        is_optional);
 }
 
 template <typename T>
     requires((!Impl::IsEnum<T> || SameAs<T, bool>) && !Impl::IsDynamicArray<T>)
-ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringUtf8 name, StringUtf8 desc, Ref<T> destination, bool is_optional,
-                                                              DynamicArray<T> possible_values)
+ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<T> destination,
+                                                              bool is_optional, DynamicArray<T> possible_values)
 {
-    AllocatorBase* allocator = GetDefaultAllocator();
-    ScopePtr<Impl::ProgramArgumentDefinition> arg_def =
-        MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(allocator, std::move(destination), std::move(name), std::move(desc),
-                                                            is_optional, std::move(possible_values), HashMap<StringUtf8, T>{});
-    m_argument_definitions.PushBack(std::move(arg_def));
-    m_has_optional_argument = is_optional;
-    m_has_required_argument = !is_optional;
-    return *this;
+    StringUtf8 name_copy;
+    StringUtf8 desc_copy;
+    if (!CopyText(name, name_copy) || !CopyText(desc, desc_copy))
+    {
+        return *this;
+    }
+    return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(GetDefaultAllocator(), std::move(destination),
+                                                                             std::move(name_copy), std::move(desc_copy), is_optional,
+                                                                             std::move(possible_values), HashMap<StringUtf8, T>{}),
+                         is_optional);
 }
 
 template <typename T>
     requires(Impl::IsEnum<T> || SameAs<T, StringUtf8>)
-ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringUtf8 name, StringUtf8 desc, Ref<T> destination, bool is_optional,
-                                                              HashMap<StringUtf8, T> possible_value_mappings)
+ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<T> destination,
+                                                              bool is_optional, HashMap<StringUtf8, T> possible_value_mappings)
 {
-    AllocatorBase* allocator = GetDefaultAllocator();
-    ScopePtr<Impl::ProgramArgumentDefinition> arg_def =
-        MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(allocator, std::move(destination), std::move(name), std::move(desc),
-                                                            is_optional, DynamicArray<T>{}, std::move(possible_value_mappings));
-    m_argument_definitions.PushBack(std::move(arg_def));
-    m_has_optional_argument = is_optional;
-    m_has_required_argument = !is_optional;
-    return *this;
+    StringUtf8 name_copy;
+    StringUtf8 desc_copy;
+    if (!CopyText(name, name_copy) || !CopyText(desc, desc_copy))
+    {
+        return *this;
+    }
+    return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(GetDefaultAllocator(), std::move(destination),
+                                                                             std::move(name_copy), std::move(desc_copy), is_optional,
+                                                                             DynamicArray<T>{}, std::move(possible_value_mappings)),
+                         is_optional);
 }
 
 template <typename E>
     requires((Integral<E> || SameAs<E, StringUtf8>) && !SameAs<E, bool>)
-ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringUtf8 name, StringUtf8 desc, Ref<DynamicArray<E>> destination,
+ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<DynamicArray<E>> destination,
                                                               bool is_optional)
 {
-    AllocatorBase* allocator = GetDefaultAllocator();
-    ScopePtr<Impl::ProgramArgumentDefinition> arg_def = MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<E>>>(
-        allocator, std::move(destination), std::move(name), std::move(desc), is_optional, DynamicArray<E>{}, HashMap<StringUtf8, E>{});
-    m_argument_definitions.PushBack(std::move(arg_def));
-    m_has_optional_argument = is_optional;
-    m_has_required_argument = !is_optional;
-    return *this;
+    StringUtf8 name_copy;
+    StringUtf8 desc_copy;
+    if (!CopyText(name, name_copy) || !CopyText(desc, desc_copy))
+    {
+        return *this;
+    }
+    return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<E>>>(
+                             GetDefaultAllocator(), std::move(destination), std::move(name_copy), std::move(desc_copy), is_optional,
+                             DynamicArray<E>{}, HashMap<StringUtf8, E>{}),
+                         is_optional);
 }
 
 template <typename E>
     requires((Integral<E> || SameAs<E, StringUtf8>) && !SameAs<E, bool>)
-ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringUtf8 name, StringUtf8 desc, Ref<DynamicArray<E>> destination,
+ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<DynamicArray<E>> destination,
                                                               bool is_optional, DynamicArray<E> possible_values)
 {
-    AllocatorBase* allocator = GetDefaultAllocator();
-    ScopePtr<Impl::ProgramArgumentDefinition> arg_def = MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<E>>>(
-        allocator, std::move(destination), std::move(name), std::move(desc), is_optional, std::move(possible_values),
-        HashMap<StringUtf8, E>{});
-    m_argument_definitions.PushBack(std::move(arg_def));
-    m_has_optional_argument = is_optional;
-    m_has_required_argument = !is_optional;
-    return *this;
+    StringUtf8 name_copy;
+    StringUtf8 desc_copy;
+    if (!CopyText(name, name_copy) || !CopyText(desc, desc_copy))
+    {
+        return *this;
+    }
+    return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<E>>>(
+                             GetDefaultAllocator(), std::move(destination), std::move(name_copy), std::move(desc_copy), is_optional,
+                             std::move(possible_values), HashMap<StringUtf8, E>{}),
+                         is_optional);
 }
 
 template <typename E>
     requires(Impl::IsEnum<E> || SameAs<E, StringUtf8>)
-ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringUtf8 name, StringUtf8 desc, Ref<DynamicArray<E>> destination,
+ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 name, StringViewUtf8 desc, Ref<DynamicArray<E>> destination,
                                                               bool is_optional, HashMap<StringUtf8, E> possible_value_mappings)
 {
-    AllocatorBase* allocator = GetDefaultAllocator();
-    ScopePtr<Impl::ProgramArgumentDefinition> arg_def = MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<E>>>(
-        allocator, std::move(destination), std::move(name), std::move(desc), is_optional, DynamicArray<E>{},
-        std::move(possible_value_mappings));
-    m_argument_definitions.PushBack(std::move(arg_def));
-    m_has_optional_argument = is_optional;
-    m_has_required_argument = !is_optional;
-    return *this;
+    StringUtf8 name_copy;
+    StringUtf8 desc_copy;
+    if (!CopyText(name, name_copy) || !CopyText(desc, desc_copy))
+    {
+        return *this;
+    }
+    return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<E>>>(
+                             GetDefaultAllocator(), std::move(destination), std::move(name_copy), std::move(desc_copy), is_optional,
+                             DynamicArray<E>{}, std::move(possible_value_mappings)),
+                         is_optional);
 }
 
 }  // namespace Opal

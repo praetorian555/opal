@@ -47,8 +47,8 @@ TEST_CASE("Swap", "[common]")
     }
     SECTION("Swap dynamic array")
     {
-        DynamicArray<u32> a = {1, 2};
-        DynamicArray<u32> b = {3, 4};
+        DynamicArray<u32> a = DynamicArray<u32>::Create({1, 2}).GetValue();
+        DynamicArray<u32> b = DynamicArray<u32>::Create({3, 4}).GetValue();
         Opal::Swap(a, b);
         REQUIRE(a[0] == 3);
         REQUIRE(a[1] == 4);
@@ -145,7 +145,7 @@ TEST_CASE("Clone of any type", "[common]")
     }
     SECTION("Returns the error of a type whose Clone can fail")
     {
-        StringUtf8 source(k_long_strings[0]);
+        StringUtf8 source = StringUtf8::Create(k_long_strings[0]).GetValue();
         CountedAllocator allocator(0);
         auto copy = Opal::Clone(source, &allocator);
         REQUIRE_FALSE(copy.HasValue());
@@ -164,7 +164,7 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         DynamicArray<StringUtf8> source;
         for (const char* text : k_long_strings)
         {
-            REQUIRE(source.PushBack(StringUtf8(text)) == ErrorCode::Success);
+            REQUIRE(source.PushBack(StringUtf8::Create(text).GetValue()) == ErrorCode::Success);
         }
         CountedAllocator starved(k_blocks_for_one_element);
         auto failed = source.Clone(&starved);
@@ -182,7 +182,7 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         Deque<StringUtf8> source;
         for (const char* text : k_long_strings)
         {
-            REQUIRE(source.PushBack(StringUtf8(text)) == ErrorCode::Success);
+            REQUIRE(source.PushBack(StringUtf8::Create(text).GetValue()) == ErrorCode::Success);
         }
         CountedAllocator starved(k_blocks_for_one_element);
         auto failed = source.Clone(&starved);
@@ -199,7 +199,7 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         HashMap<StringUtf8, i32> source;
         for (i32 i = 0; i < 3; i++)
         {
-            REQUIRE(source.Insert(StringUtf8(k_long_strings[i]), i) == ErrorCode::Success);
+            REQUIRE(source.Insert(StringUtf8::Create(k_long_strings[i]).GetValue(), i) == ErrorCode::Success);
         }
         CountedAllocator starved(k_blocks_for_one_element);
         auto failed = source.Clone(&starved);
@@ -209,14 +209,14 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         CountedAllocator enough(k_blocks_for_all);
         auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
-        REQUIRE(clone.GetValue().GetValue(StringUtf8(k_long_strings[2])) == 2);
+        REQUIRE(clone.GetValue().GetValue(StringUtf8::Create(k_long_strings[2]).GetValue()) == 2);
     }
     SECTION("HashSet")
     {
         HashSet<StringUtf8> source;
         for (const char* text : k_long_strings)
         {
-            REQUIRE(source.Insert(StringUtf8(text)) == ErrorCode::Success);
+            REQUIRE(source.Insert(StringUtf8::Create(text).GetValue()) == ErrorCode::Success);
         }
         CountedAllocator starved(k_blocks_for_one_element);
         auto failed = source.Clone(&starved);
@@ -226,11 +226,11 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         CountedAllocator enough(k_blocks_for_all);
         auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
-        REQUIRE(clone.GetValue().Contains(StringUtf8(k_long_strings[2])));
+        REQUIRE(clone.GetValue().Contains(StringUtf8::Create(k_long_strings[2]).GetValue()));
     }
     SECTION("Optional")
     {
-        Optional<StringUtf8> source(k_in_place, k_long_strings[0]);
+        Optional<StringUtf8> source(StringUtf8::Create(k_long_strings[0]).GetValue());
 
         CountedAllocator starved(0);
         auto failed = source.Clone(&starved);
@@ -252,7 +252,7 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
         InPlaceArray<StringUtf8, 3> source;
         for (u64 i = 0; i < 3; i++)
         {
-            source[i] = StringUtf8(k_long_strings[i]);
+            source[i] = StringUtf8::Create(k_long_strings[i]).GetValue();
         }
 
         // An InPlaceArray holds its elements itself, so only the elements allocate.
@@ -268,7 +268,7 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
     }
     SECTION("Variant")
     {
-        StringUtf8 text(k_long_strings[0]);
+        StringUtf8 text = StringUtf8::Create(k_long_strings[0]).GetValue();
         Variant<i32, StringUtf8> source(Move(text));
 
         CountedAllocator starved(0);
@@ -289,9 +289,9 @@ TEST_CASE("Clone reports an element that fails to copy", "[common]")
     SECTION("ClonableBase")
     {
         Record source;
-        source.first = StringUtf8(k_long_strings[0]);
+        source.first = StringUtf8::Create(k_long_strings[0]).GetValue();
         source.id = 7;
-        source.second = StringUtf8(k_long_strings[1]);
+        source.second = StringUtf8::Create(k_long_strings[1]).GetValue();
 
         CountedAllocator starved(1);
         auto failed = source.Clone(&starved);

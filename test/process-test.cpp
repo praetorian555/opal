@@ -29,7 +29,7 @@ namespace
 {
 
 #if defined(OPAL_TEST_PROCESS_HELPER)
-const StringUtf8 g_helper(OPAL_TEST_PROCESS_HELPER);
+const StringUtf8 g_helper = StringUtf8::Create(OPAL_TEST_PROCESS_HELPER).GetValue();
 #else
 // A build that cannot name the helper's path at compile time puts it next to the test executable.
 StringUtf8 FindHelperNextToTests()

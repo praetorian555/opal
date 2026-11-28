@@ -156,7 +156,7 @@ TEST_CASE("Function clones", "[Function]")
 
 TEST_CASE("Function holds a move only callable", "[Function]")
 {
-    DynamicArray<i32> owned = {1, 2, 3};
+    DynamicArray<i32> owned = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
     Function<i32()> function([captured = Move(owned)]() { return static_cast<i32>(captured.GetSize()); });
 
     REQUIRE(function.IsBound());
@@ -186,7 +186,7 @@ TEST_CASE("Function binds a member function", "[Function]")
 TEST_CASE("Function capacity is configurable", "[Function]")
 {
     // Read through a reference so the captures are genuinely stored, not folded into the lambda.
-    DynamicArray<i64> source = {1, 2, 3, 4, 5, 6};
+    DynamicArray<i64> source = DynamicArray<i64>::Create({1, 2, 3, 4, 5, 6}).GetValue();
     const i64 a = source.At(0), b = source.At(1), c = source.At(2), d = source.At(3), e = source.At(4), f = source.At(5);
     Function<i64(), 64> function([a, b, c, d, e, f]() { return a + b + c + d + e + f; });
 

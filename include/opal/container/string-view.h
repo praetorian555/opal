@@ -2,13 +2,13 @@
 
 #include <compare>
 
+#include "opal/assert.h"
 #include "opal/container/array-view.h"
 #include "opal/container/expected.h"
 #include "opal/container/iterator.h"
 #include "opal/container/string-encoding.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
-#include "opal/exceptions.h"
 #include "opal/types.h"
 
 namespace Opal
@@ -73,17 +73,9 @@ public:
     /**
      * @brief Copy the viewed code units into a string.
      * @param allocator Allocator for the string's storage. If null, uses the default allocator.
-     * @return The new string.
-     * @throws OutOfMemoryException If the storage could not be allocated. Use TryToString on a budgeted allocator.
-     */
-    String<CodeUnitType, EncodingType> ToString(AllocatorBase* allocator = nullptr) const;
-
-    /**
-     * @brief Copy the viewed code units into a string, for callers whose allocator can refuse.
-     * @param allocator Allocator for the string's storage. If null, uses the default allocator.
      * @return The new string, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] Expected<String<CodeUnitType, EncodingType>, ErrorCode> TryToString(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<String<CodeUnitType, EncodingType>, ErrorCode> ToString(AllocatorBase* allocator = nullptr) const;
 
     /** @brief Get the underlying data pointer. */
     [[nodiscard]] const CodeUnitType* GetData() const { return m_data; }
@@ -322,13 +314,7 @@ private:
 };
 
 template <typename CodeUnitType, typename EncodingType>
-String<CodeUnitType, EncodingType> StringView<CodeUnitType, EncodingType>::ToString(AllocatorBase* allocator) const
-{
-    return {m_data, m_size, allocator};
-}
-
-template <typename CodeUnitType, typename EncodingType>
-Opal::Expected<Opal::String<CodeUnitType, EncodingType>, Opal::ErrorCode> StringView<CodeUnitType, EncodingType>::TryToString(
+Opal::Expected<Opal::String<CodeUnitType, EncodingType>, Opal::ErrorCode> StringView<CodeUnitType, EncodingType>::ToString(
     AllocatorBase* allocator) const
 {
     return String<CodeUnitType, EncodingType>::Create(m_data, m_size, allocator);

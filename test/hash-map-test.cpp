@@ -15,7 +15,7 @@ TEST_CASE("Create a hash map", "[HashMap]")
 {
     SECTION("Default constructor")
     {
-        HashMap<i32, i32> map(5);
+        HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
         REQUIRE(map.GetSize() == 0);
         REQUIRE(map.GetCapacity() == 7);
 
@@ -26,7 +26,7 @@ TEST_CASE("Create a hash map", "[HashMap]")
     }
     SECTION("Clone")
     {
-        HashMap<i32, i32> map(5);
+        HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
         map.Insert(2, 7);
         map.Insert(5, 14);
 
@@ -39,7 +39,7 @@ TEST_CASE("Create a hash map", "[HashMap]")
     }
     SECTION("Move")
     {
-        HashMap<i32, i32> map(5);
+        HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
         map.Insert(2, 7);
         map.Insert(5, 14);
 
@@ -56,11 +56,11 @@ TEST_CASE("Create a hash map", "[HashMap]")
     }
     SECTION("Move Assignment")
     {
-        HashMap<i32, i32> map(5);
+        HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
         map.Insert(2, 7);
         map.Insert(5, 14);
 
-        HashMap<i32, i32> second_map(15);
+        HashMap<i32, i32> second_map = HashMap<i32, i32>::Create(15).GetValue();
         second_map.Insert(4, 12);
 
         second_map = Move(map);
@@ -76,7 +76,7 @@ TEST_CASE("Create a hash map", "[HashMap]")
     }
     SECTION("Initializer list")
     {
-        HashMap<i32, i32> map{{2, 7}, {5, 14}};
+        HashMap<i32, i32> map = HashMap<i32, i32>::Create({{2, 7}, {5, 14}}).GetValue();
         REQUIRE(map.GetSize() == 2);
         REQUIRE(map.Contains(2));
         REQUIRE(map.GetValue(2) == 7);
@@ -87,7 +87,7 @@ TEST_CASE("Create a hash map", "[HashMap]")
 
 TEST_CASE("Hash map self move assignment", "[HashMap]")
 {
-    HashMap<StringUtf8, StringUtf8> map(4);
+    HashMap<StringUtf8, StringUtf8> map = HashMap<StringUtf8, StringUtf8>::Create(4).GetValue();
     map.Insert("Hello", "World");
     map.Insert("name", "Marko");
 
@@ -103,7 +103,7 @@ TEST_CASE("Hash map self move assignment", "[HashMap]")
 
 TEST_CASE("Hash map use after move", "[HashMap]")
 {
-    HashMap<StringUtf8, StringUtf8> map(4);
+    HashMap<StringUtf8, StringUtf8> map = HashMap<StringUtf8, StringUtf8>::Create(4).GetValue();
     map.Insert("Hello", "World");
     const HashMap<StringUtf8, StringUtf8> moved(Move(map));
 
@@ -129,7 +129,7 @@ TEST_CASE("Hash map use after move", "[HashMap]")
 
 TEST_CASE("Hash map insert", "[HashMap]")
 {
-    HashMap<i32, i32> map(5);
+    HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
     map.Insert(2, 7);
     REQUIRE(map.GetSize() == 1);
     REQUIRE(map.Contains(2));
@@ -194,7 +194,7 @@ TEST_CASE("Hash map reports failures through error codes", "[HashMap]")
         REQUIRE(map.Erase(map.begin()) == ErrorCode::Success);
         REQUIRE(map.IsEmpty());
     }
-    SECTION("Allocation failure after construction is returned, not thrown")
+    SECTION("Allocation failure after construction is returned")
     {
         // Hands out the first block the map asks for and refuses every one after it, so the map is
         // built but cannot grow.
@@ -219,7 +219,7 @@ TEST_CASE("Hash map reports failures through error codes", "[HashMap]")
         };
 
         OneShotAllocator allocator;
-        HashMap<i32, i32> starved(4, &allocator);
+        HashMap<i32, i32> starved = HashMap<i32, i32>::Create(4, &allocator).GetValue();
         REQUIRE(starved.GetCapacity() == 7);
 
         REQUIRE(starved.Reserve(64) == ErrorCode::OutOfMemory);
@@ -234,11 +234,11 @@ TEST_CASE("Hash map reports failures through error codes", "[HashMap]")
         }
         REQUIRE(status == ErrorCode::OutOfMemory);
     }
-    SECTION("A constructor that cannot allocate throws")
+    SECTION("Create reports an allocator that has no memory")
     {
         NullAllocator allocator;
         using Map = HashMap<i32, i32>;
-        REQUIRE_THROWS_AS(Map(4, &allocator), OutOfMemoryException);
+        REQUIRE(Map::Create(4, &allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
 }
 
@@ -258,17 +258,12 @@ TEST_CASE("Clone a hash map on a budgeted allocator", "[HashMap]")
         source.GetValue(StringUtf8("two")) = 99;
         REQUIRE(clone.GetValue().GetValue(StringUtf8("two")) == 2);
     }
-    SECTION("Reports a failed allocation instead of throwing")
+    SECTION("Reports a failed allocation")
     {
         NullAllocator null_allocator;
         auto clone = source.Clone(&null_allocator);
         REQUIRE_FALSE(clone.HasValue());
         REQUIRE(clone.GetError() == ErrorCode::OutOfMemory);
-    }
-    SECTION("Clone still throws for the same input")
-    {
-        NullAllocator null_allocator;
-        REQUIRE(source.Clone(&null_allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
 }
 
@@ -398,7 +393,7 @@ TEST_CASE("Hash map with pairs aligned more strictly than the block", "[HashMap]
 
 TEST_CASE("Hash map reserve never drops below what the map holds", "[HashMap]")
 {
-    HashMap<i32, i32> map(100);
+    HashMap<i32, i32> map = HashMap<i32, i32>::Create(100).GetValue();
     for (i32 i = 0; i < 100; i++)
     {
         map.Insert(i, i * 2);
@@ -447,7 +442,7 @@ TEST_CASE("Hash map erase", "[HashMap]")
 {
     SECTION("Erase with key and iterator")
     {
-        HashMap<i32, i32> map(5);
+        HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
         map.Insert(2, 7);
         map.Insert(5, 14);
 
@@ -463,15 +458,15 @@ TEST_CASE("Hash map erase", "[HashMap]")
     }
     SECTION("Erase with const iterator")
     {
-        DynamicArray<Pair<i32, i32>> pairs({{2, 7}, {5, 14}});
-        const HashMap<i32, i32> map{ArrayView<Pair<i32, i32>>(pairs)};
+        DynamicArray<Pair<i32, i32>> pairs = DynamicArray<Pair<i32, i32>>::Create({{2, 7}, {5, 14}}).GetValue();
+        const HashMap<i32, i32> map = HashMap<i32, i32>::Create({ArrayView<Pair<i32, i32>>(pairs)}).GetValue();
         HashMap<i32, i32>::const_iterator it = map.Find(5);
         REQUIRE(it.GetValue() == 14);
     }
     SECTION("Clear")
     {
-        DynamicArray<Pair<i32, i32>> pairs({{2, 7}, {5, 14}});
-        HashMap<i32, i32> map{ArrayView<Pair<i32, i32>>(pairs)};
+        DynamicArray<Pair<i32, i32>> pairs = DynamicArray<Pair<i32, i32>>::Create({{2, 7}, {5, 14}}).GetValue();
+        HashMap<i32, i32> map = HashMap<i32, i32>::Create({ArrayView<Pair<i32, i32>>(pairs)}).GetValue();
         REQUIRE(map.GetSize() == 2);
         map.Clear();
         REQUIRE(map.GetSize() == 0);
@@ -701,7 +696,7 @@ TEST_CASE("Clonable interface for pair", "[HashMap]")
     Data first;
     first.a = {1, 2};
     first.b = 3;
-    first.c = {{Color::Red, 5}};
+    first.c = DynamicArray<Pair<Color, i32>>::Create({{Color::Red, 5}}).GetValue();
     Data second = first.Clone().GetValue();
     REQUIRE(second.a.key == 1);
     REQUIRE(second.a.value == 2);
@@ -722,7 +717,7 @@ TEST_CASE("Clonable deep copy for pair", "[HashMap]")
 
     Data original;
     original.a = {"Hello", 1};
-    original.b = {{"World", 2}, {"Foo", 3}};
+    original.b = DynamicArray<Pair<StringUtf8, i32>>::Create({{"World", 2}, {"Foo", 3}}).GetValue();
     Data cloned = original.Clone().GetValue();
 
     // Mutating the original should not affect the clone.
@@ -759,7 +754,7 @@ TEST_CASE("Clonable with user-defined constructor for pair", "[HashMap]")
     REQUIRE(cloned.name == "Rectangle");
 }
 
-TEST_CASE("Create a hash map without throwing", "[HashMap]")
+TEST_CASE("Create a hash map and get the failure back", "[HashMap]")
 {
     SECTION("Capacity")
     {
@@ -774,7 +769,7 @@ TEST_CASE("Create a hash map without throwing", "[HashMap]")
         REQUIRE(map.GetValue().GetSize() == 2);
         REQUIRE(map.GetValue().GetValue(1) == 10);
     }
-    SECTION("Reports a failed allocation instead of throwing")
+    SECTION("Reports a failed allocation")
     {
         NullAllocator null_allocator;
         auto map = HashMap<i32, i32>::Create(16, &null_allocator);
@@ -788,11 +783,11 @@ TEST_CASE("Create a hash map without throwing", "[HashMap]")
         REQUIRE_FALSE(map.HasValue());
         REQUIRE(map.GetError() == ErrorCode::OutOfMemory);
     }
-    SECTION("The throwing constructor still throws")
+    SECTION("Create with a capacity reports an allocator that has no memory")
     {
         NullAllocator null_allocator;
         using MapType = HashMap<i32, i32>;
-        REQUIRE_THROWS_AS(MapType(16, &null_allocator), OutOfMemoryException);
+        REQUIRE(MapType::Create(16, &null_allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
 }
 
@@ -913,12 +908,12 @@ TEST_CASE("Hash map lookup without building a key", "[HashMap]")
     const char* const k_key = "a key long enough to need storage of its own";
 
     HashMap<StringUtf8, i32> map;
-    REQUIRE(map.Insert(StringUtf8(k_key), 1) == ErrorCode::Success);
+    REQUIRE(map.Insert(StringUtf8::Create(k_key).GetValue(), 1) == ErrorCode::Success);
     REQUIRE(map.Insert(StringUtf8("short"), 2) == ErrorCode::Success);
 
     SECTION("Strings and views hash alike")
     {
-        const StringUtf8 key(k_key);
+        const StringUtf8 key = StringUtf8::Create(k_key).GetValue();
         REQUIRE(Hasher<StringUtf8>{}(key) == Hasher<StringViewUtf8>{}(StringViewUtf8(key)));
     }
     SECTION("By literal")

@@ -2,7 +2,8 @@
 
 #include "opal/assert.h"
 #include "opal/defines.h"
-#include "opal/exceptions.h"
+#include "opal/type-traits.h"
+#include "opal/types.h"
 
 namespace Opal
 {
