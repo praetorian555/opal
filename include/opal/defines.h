@@ -26,7 +26,7 @@
 #define OPAL_STRINGIFY(x) #x
 #define OPAL_TOSTRING(x) OPAL_STRINGIFY(x)
 
-// Joins two tokens after expanding them, so OPAL_CONCAT(name_, __COUNTER__) gives a new name at every use.
+// Joins two tokens after expanding them, so OPAL_CONCAT(name_, __LINE__) gives a name of its own to each line.
 #define OPAL_CONCAT_EXPANDED(a, b) a##b
 #define OPAL_CONCAT(a, b) OPAL_CONCAT_EXPANDED(a, b)
 

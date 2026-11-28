@@ -26,7 +26,7 @@ StringUtf8 CwdOrFail()
 void SkipOnWindowsHost([[maybe_unused]] const StringUtf8& cwd)
 {
 #if defined(OPAL_PLATFORM_WEB)
-    if (cwd.GetSize() >= 2 && cwd[1] == ':')
+    if (cwd.GetSize() >= 2 && *cwd[1] == ':')
     {
         SKIP("Running under Node on Windows");
     }

@@ -69,7 +69,7 @@ E TakeTryError(const Expected<T, E>& result)
  *
  *     OPAL_TRY(names.PushBack(Move(name)));
  */
-#define OPAL_TRY(expression) OPAL_TRY_IMPL(expression, OPAL_CONCAT(opal_try_result_, __COUNTER__))
+#define OPAL_TRY(expression) OPAL_TRY_IMPL(expression, opal_try_result)
 
 #define OPAL_TRY_IMPL(expression, result)                                        \
     do                                                                           \
@@ -90,9 +90,10 @@ E TakeTryError(const Expected<T, E>& result)
  *     OPAL_TRY_LET(config.name, ParseName(view));              // assigns to something that exists
  *
  * The expression has to be a temporary: to take the value out of an Expected that has a name, pass Move(name). This expands
- * to more than one statement, so it cannot be the whole body of an if or a loop written without braces.
+ * to more than one statement, so it cannot be the whole body of an if or a loop written without braces, and it names a variable
+ * after the line it is on, so a line holds one at most.
  */
-#define OPAL_TRY_LET(declaration, expression) OPAL_TRY_LET_IMPL(declaration, expression, OPAL_CONCAT(opal_try_result_, __COUNTER__))
+#define OPAL_TRY_LET(declaration, expression) OPAL_TRY_LET_IMPL(declaration, expression, OPAL_CONCAT(opal_try_result_, __LINE__))
 
 #define OPAL_TRY_LET_IMPL(declaration, expression, result)                   \
     auto result = (expression);                                              \

@@ -80,10 +80,10 @@ ScopeGuard<typename Decay<F>::Type> operator+(DeferTag, F&& function) noexcept
 
 /**
  * Run a block when the enclosing scope ends, on every path out of it. Blocks in one scope run in the reverse of the order they
- * were written in. The block captures by reference.
+ * were written in. The block captures by reference. The guard is named after the line it is on, so a line holds one at most.
  *
  *     FILE* file = fopen(path, "rb");
  *     if (file == nullptr) { return ErrorCode::OSFailure; }
  *     OPAL_DEFER { fclose(file); };
  */
-#define OPAL_DEFER [[maybe_unused]] const auto OPAL_CONCAT(opal_defer_, __COUNTER__) = ::Opal::Impl::DeferTag{} + [&]() noexcept -> void
+#define OPAL_DEFER [[maybe_unused]] const auto OPAL_CONCAT(opal_defer_, __LINE__) = ::Opal::Impl::DeferTag{} + [&]() noexcept -> void
