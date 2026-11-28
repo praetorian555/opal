@@ -55,6 +55,7 @@ endif ()
 # Setup opal library target
 set(OPAL_FILES
         src/assert.cpp
+        src/stack-trace.cpp
         src/allocator.cpp
         src/small-block-allocator.cpp
         src/time.cpp
@@ -84,6 +85,7 @@ set(OPAL_FILES
         src/platform-path.h
         include/opal/defines.h
         include/opal/assert.h
+        include/opal/stack-trace.h
         include/opal/try.h
         include/opal/type-traits.h
         include/opal/casts.h
@@ -171,7 +173,9 @@ target_include_directories(opal PUBLIC $<INSTALL_INTERFACE:include>)
 target_link_libraries(opal PRIVATE $<BUILD_INTERFACE:opal_warnings>)
 target_link_libraries(opal PRIVATE $<BUILD_INTERFACE:opal_options>)
 if (WIN32)
-    target_link_libraries(opal PRIVATE synchronization ws2_32)
+    target_link_libraries(opal PRIVATE synchronization ws2_32 dbghelp)
+else ()
+    target_link_libraries(opal PRIVATE ${CMAKE_DL_LIBS})
 endif ()
 target_compile_features(opal PUBLIC cxx_std_20)
 
@@ -242,6 +246,7 @@ if (OPAL_BUILD_TESTS)
     set(OPAL_TEST_FILES
             test/main-test.cpp
             test/assert-test.cpp
+            test/stack-trace-test.cpp
             test/try-test.cpp
             test/allocator-test.cpp
             test/small-block-allocator-test.cpp

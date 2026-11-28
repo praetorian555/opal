@@ -1,5 +1,6 @@
 #include "test-helpers.h"
 
+#include "opal/assert.h"
 #include "opal/logging.h"
 
 using namespace Opal;
@@ -619,5 +620,80 @@ TEST_CASE("Unregistered category still logs", "[Logging]")
     SECTION("Log with registered category does not throw")
     {
         REQUIRE_NOTHROW(logger.Info("General", "Should not throw"));
+    }
+}
+
+namespace
+{
+struct ContractViolationThrown
+{
+};
+
+void ThrowContractViolation(const char*)
+{
+    throw ContractViolationThrown{};
+}
+
+struct ScopedThrowingContractHandler
+{
+    ScopedThrowingContractHandler() { SetContractViolationHandler(&ThrowContractViolation); }
+    ~ScopedThrowingContractHandler() { SetContractViolationHandler(nullptr); }
+};
+
+struct ScopedLogger
+{
+    explicit ScopedLogger(Logger* logger) { SetLogger(logger); }
+    ~ScopedLogger() { SetLogger(nullptr); }
+};
+
+u64 g_checked_size = 4;
+
+void FailContractCheck()
+{
+    OPAL_VERIFY(g_checked_size < 2, "Logged violation");
+}
+}  // namespace
+
+TEST_CASE("A failed contract check is written to the logger", "[Logging]")
+{
+    Logger logger;
+    auto sink = MakeShared<LogSink, TestSink>(nullptr);
+    auto* test_sink = static_cast<TestSink*>(sink.Get());
+    const ScopedLogger scoped_logger(&logger);
+    const ScopedThrowingContractHandler handler;
+
+    SECTION("As errors in the Contract category, flushed")
+    {
+        logger.AddSink(sink);
+        logger.SetPattern("<message>");
+        REQUIRE_THROWS_AS(FailContractCheck(), ContractViolationThrown);
+        REQUIRE(test_sink->m_entries.GetSize() >= 4);
+        REQUIRE(test_sink->m_entries[0].message == "Opal contract violation: Logged violation");
+        REQUIRE(test_sink->m_entries[1].message == "  condition: g_checked_size < 2");
+        for (const TestSink::Entry& entry : test_sink->m_entries)
+        {
+            REQUIRE(entry.level == LogLevel::Error);
+            REQUIRE(entry.category == "Contract");
+        }
+        REQUIRE(test_sink->m_flush_count >= 4);
+    }
+    SECTION("Whatever level the logger is set to")
+    {
+        logger.AddSink(sink);
+        logger.SetLogLevel(LogLevel::Off);
+        REQUIRE_THROWS_AS(FailContractCheck(), ContractViolationThrown);
+        REQUIRE(test_sink->m_entries.GetSize() >= 4);
+    }
+    SECTION("Whatever level the category is set to")
+    {
+        logger.AddSink(sink);
+        logger.RegisterCategory("Contract", LogLevel::Off);
+        REQUIRE_THROWS_AS(FailContractCheck(), ContractViolationThrown);
+        REQUIRE(test_sink->m_entries.GetSize() >= 4);
+    }
+    SECTION("A logger with no sink still lets the check end the program")
+    {
+        REQUIRE_THROWS_AS(FailContractCheck(), ContractViolationThrown);
+        REQUIRE(test_sink->m_entries.IsEmpty());
     }
 }

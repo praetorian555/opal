@@ -327,7 +327,11 @@ Allocation failure is recoverable, not exceptional. Allocators are pluggable and
 
 `ErrorCode` enum in `error-codes.h`. Exception types in `exceptions.h`.
 
-`OPAL_ASSERT(condition, message)` - active only in debug builds (`OPAL_DEBUG`), maps to `assert()`.
+`OPAL_VERIFY(condition, message)` checks in every build. `OPAL_ASSERT(condition, message)` is the same check in a debug build
+(`OPAL_DEBUG`) and nothing in a release one, where the condition is not evaluated either. A check that fails writes a report - the
+message, the condition, the file and line, the call stack - to the logger once one is in use and to stderr before that
+(`SetContractReportWriter` redirects it), runs the contract violation handler and aborts. `opal/stack-trace.h` has what captures
+and describes the call stack.
 
 `OPAL_TRY(expression)` returns from the enclosing function with the error of an `ErrorCode` or `Expected` expression, and
 `OPAL_TRY_LET(declaration, expression)` does that or moves the value into what it declares or names. Both are in `opal/try.h`.

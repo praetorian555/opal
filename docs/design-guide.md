@@ -52,14 +52,36 @@ They hide a `return`, so nothing is undone on the way out except what destructor
 turned into another one, or where something has to be put back first.
 
 **A failure that means the caller broke a contract is not reported back.** Looking up a key with `GetValue` when the map does not hold
-it, indexing past the end of an array. These go to the contract violation handler, which by default prints the
-message and aborts. Some older checks raise an exception (`InvalidArgumentException`, `OutOfBoundsException`) instead. Either
-way, the fix is in the calling code, not in a branch that handles it.
+it, indexing past the end of an array. `OPAL_VERIFY(condition, message)` checks such a contract in every build, and `OPAL_ASSERT`
+is the same check in a debug build and nothing in a release one. Some older checks raise an exception (`InvalidArgumentException`,
+`OutOfBoundsException`) instead. Either way, the fix is in the calling code, not in a branch that handles it.
+
+A check that fails writes a report, runs the contract violation handler and ends the program:
+
+```
+Opal contract violation: Index out of bounds
+  condition: pos < m_size
+  at include/opal/container/string-view.h:110
+  call stack:
+    #0 Opal::StringView<char, Opal::EncodingUtf8<char> >::operator[](unsigned long long) const + 0xc1 (/app/game+0x4a8d)
+    #1 /app/game+0x467d
+    #2 main + 0xd2 (/app/game+0x492a)
+```
+
+The report goes to the logger, as errors in the category `Contract` whatever the log levels are set to, once a logger is in use,
+and to stderr before that. `SetContractReportWriter` sends it somewhere else, a line at a time. The handler runs after the report
+is written and is where to do what has to happen before the program ends:
 
 ```cpp
 // Install once at startup, before other threads run. Write a crash report, flush logs, then let it abort.
 Opal::SetContractViolationHandler([](const char* message) { WriteCrashReport(message); });
 ```
+
+How much a line of the call stack says depends on the build. Windows names the function, file and line when the program database
+is beside the executable. Linux and macOS name the functions a module exports, which for an executable means linking it with
+`-rdynamic`; without it they give the module and an offset that `addr2line` and `atos` turn into a line. The web has no call
+stack to give. `CaptureStackTrace` and `DescribeStackFrame` in `opal/stack-trace.h` are what the report is built from, for code
+that wants a call stack of its own.
 
 Owning pointers have an empty state of their own, so they use it. `MakeScoped`, `MakeShared`, `ScopePtr` and `SharedPtr`
 come back invalid when an allocation fails, and the caller checks `IsValid()`.

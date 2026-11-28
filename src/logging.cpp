@@ -260,6 +260,18 @@ Opal::FatalLogHandler Opal::GetFatalLogHandler()
 /** Global access ********************************************************************************/
 /*************************************************************************************************/
 
+void Opal::Logger::WriteContractReportLine(const char* line)
+{
+    Logger& logger = GetLogger();
+    if (logger.m_sinks.IsEmpty())
+    {
+        fprintf(stderr, "%s\n", line);
+        return;
+    }
+    logger.Emit(LogLevel::Error, "Contract", line);
+    logger.Flush();
+}
+
 Opal::Logger& Opal::GetLogger()
 {
     if (g_logger != nullptr) [[likely]]
@@ -272,6 +284,7 @@ Opal::Logger& Opal::GetLogger()
     auto console_sink = MakeShared<LogSink, ConsoleSink>(nullptr);
     g_default_logger->AddSink(console_sink);
     g_logger = g_default_logger;
+    Impl::SetDefaultContractReportWriter(&Logger::WriteContractReportLine);
     return *g_logger;
 }
 
@@ -283,4 +296,5 @@ void Opal::SetLogger(Logger* logger)
         return;
     }
     g_logger = logger;
+    Impl::SetDefaultContractReportWriter(&Logger::WriteContractReportLine);
 }

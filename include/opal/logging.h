@@ -117,6 +117,13 @@ public:
     template <typename... Args>
     void Fatal(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args);
 
+    /**
+     * Write one line of the report of a failed contract check to the current logger, as an error in the category "Contract",
+     * whatever level the logger and the category are set to. It goes to stderr when the logger has no sink to write it to.
+     * Installed as the default contract report writer when a logger is first used.
+     */
+    static void WriteContractReportLine(const char* line);
+
 private:
     void Emit(LogLevel level, StringViewUtf8 category, StringViewUtf8 message);
     void HandleFatal(StringViewUtf8 category, StringViewUtf8 message);

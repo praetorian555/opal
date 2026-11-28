@@ -28,7 +28,12 @@ BUILDER_MODULE(Opal, m, t)
     m.headers.AddDir("include", Recurse::Yes);
     if (t.platform.Is(Platform::Windows))
     {
-        m.libs = {"synchronization.lib", "ws2_32.lib"};
+        m.libs = {"synchronization.lib", "ws2_32.lib", "dbghelp.lib"};
+    }
+    // What describes a stack frame, dladdr, is in a library of its own there.
+    if (t.platform.Is(Platform::Android))
+    {
+        m.libs = {"dl"};
     }
 
     // The web runs on one thread with no processes or sockets, which is all these files test.
