@@ -175,6 +175,17 @@ TEST_CASE("Linear allocator", "[Allocator]")
     delete allocator;
 }
 
+TEST_CASE("Linear allocator uses the whole reservation when its commit step is larger than what is left", "[Allocator]")
+{
+    const Opal::SystemMemoryAllocatorDesc desc{
+        .bytes_to_reserve = OPAL_KB(128), .bytes_to_initially_alloc = 0, .commit_step_size = OPAL_KB(96)};
+    Opal::LinearAllocator allocator("Linear Allocator", desc);
+    REQUIRE(allocator.IsValid());
+    REQUIRE(allocator.Alloc(OPAL_KB(80), 8) != nullptr);
+    REQUIRE(allocator.Alloc(OPAL_KB(40), 8) != nullptr);
+    REQUIRE(allocator.Alloc(OPAL_KB(16), 8) == nullptr);
+}
+
 TEST_CASE("Null allocator", "[Allocator]")
 {
     Opal::NullAllocator allocator;

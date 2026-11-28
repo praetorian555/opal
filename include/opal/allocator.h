@@ -75,6 +75,8 @@ struct SystemMemoryAllocator : public AllocatorBase
     void Reset();
 
     u64 GetCommitedSize() const { return m_commited_size; }
+    /** @return How much address space is reserved, which is as much as can ever be committed. Zero when the allocator is invalid. */
+    u64 GetReservedSize() const { return m_reserved_size; }
     u64 GetPageSize() const { return m_page_size; }
     void* GetMemory() const { return m_memory; }
 

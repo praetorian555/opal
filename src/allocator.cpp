@@ -203,7 +203,8 @@ void* Opal::LinearAllocator::Alloc(u64 size, u64 alignment)
     if (next_address > reinterpret_cast<u64>(m_memory) + m_size)
     {
         u64 needed = next_address - (reinterpret_cast<u64>(m_memory) + m_size);
-        u64 commit_size = Max(needed, m_commit_step_size);
+        const u64 step_size = Min(m_commit_step_size, m_system_allocator.GetReservedSize() - m_system_allocator.GetCommitedSize());
+        const u64 commit_size = Max(needed, step_size);
         if (m_system_allocator.Commit(commit_size) != ErrorCode::Success)
         {
             return nullptr;
