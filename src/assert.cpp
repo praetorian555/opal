@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "opal/container/in-place-string.h"
 #include "opal/stack-trace.h"
 
 namespace
@@ -47,18 +48,20 @@ OPAL_NOINLINE void WriteReport(const char* message, const char* condition, const
     constexpr u32 k_frames_of_the_report_itself = 2;
 
     const ContractReportWriter write = GetContractReportWriter();
-    char8 text[k_line_size];
-    snprintf(text, k_line_size, "Opal contract violation: %s", message != nullptr ? message : "(no message)");
-    write(text);
+    InPlaceStringUtf8<k_line_size> text;
+    (void)AppendFormat(text, "Opal contract violation: {}", message != nullptr ? message : "(no message)");
+    write(*text);
     if (condition != nullptr)
     {
-        snprintf(text, k_line_size, "  condition: %s", condition);
-        write(text);
+        text.Clear();
+        (void)AppendFormat(text, "  condition: {}", condition);
+        write(*text);
     }
     if (file != nullptr)
     {
-        snprintf(text, k_line_size, "  at %s:%d", file, line);
-        write(text);
+        text.Clear();
+        (void)AppendFormat(text, "  at {}:{}", file, line);
+        write(*text);
     }
 
     void* frames[k_max_frame_count];
@@ -74,8 +77,9 @@ OPAL_NOINLINE void WriteReport(const char* message, const char* condition, const
         {
             char8 frame_text[k_line_size - 16];
             DescribeStackFrame(frames[i], frame_text, sizeof(frame_text));
-            snprintf(text, k_line_size, "    #%u %s", i, frame_text);
-            write(text);
+            text.Clear();
+            (void)AppendFormat(text, "    #{} {}", i, static_cast<const char8*>(frame_text));
+            write(*text);
         }
     }
 }

@@ -1,8 +1,9 @@
 #include "opal/stack-trace.h"
 
 #include <stdint.h>
-#include <stdio.h>
 
+#include "opal/container/in-place-string.h"
+#include "opal/container/string-format.h"
 #include "opal/defines.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -24,15 +25,17 @@ namespace
 
 using namespace Opal;
 
-/** Turn what snprintf returned into the number of code units it left in a buffer of the given size. */
-u64 GetWrittenSize(int snprintf_result, u64 text_size)
+/**
+ * Format into a buffer of text_size code units, at least one, cut after the last whole code point that fits and null-terminated.
+ * @return Code units written, the terminator not counted.
+ */
+template <typename... Args>
+u64 WriteDescription(char8* out_text, u64 text_size, FormatString<Args...> fmt, const Args&... args)
 {
-    if (snprintf_result < 0)
-    {
-        return 0;
-    }
-    const u64 wanted = static_cast<u64>(snprintf_result);
-    return wanted < text_size ? wanted : text_size - 1;
+    const FormatToResult result = FormatTo(out_text, text_size - 1, fmt, args...);
+    const u64 size = result.error == ErrorCode::InsufficientSpace ? Impl::TrimIncompleteUtf8(out_text, result.size) : result.size;
+    out_text[size] = 0;
+    return size;
 }
 
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -94,7 +97,6 @@ Opal::u64 Opal::DescribeStackFrame(const void* frame, char8* out_text, u64 text_
         return 0;
     }
     out_text[0] = 0;
-    const size_t size = static_cast<size_t>(text_size);
     const DWORD64 address = reinterpret_cast<DWORD64>(frame);
     const HANDLE process = GetCurrentProcess();
 
@@ -121,13 +123,14 @@ Opal::u64 Opal::DescribeStackFrame(const void* frame, char8* out_text, u64 text_
 
     if (has_symbol && has_line)
     {
-        const unsigned long line_number = line.LineNumber;
-        return GetWrittenSize(snprintf(out_text, size, "%s (%s:%lu)", symbol->Name, line.FileName, line_number), text_size);
+        const u64 line_number = line.LineNumber;
+        return WriteDescription(out_text, text_size, "{} ({}:{})", static_cast<const char8*>(symbol->Name),
+                                static_cast<const char8*>(line.FileName), line_number);
     }
     if (has_symbol)
     {
-        const unsigned long long offset = symbol_offset;
-        return GetWrittenSize(snprintf(out_text, size, "%s + 0x%llx", symbol->Name, offset), text_size);
+        const u64 offset = symbol_offset;
+        return WriteDescription(out_text, text_size, "{} + {:#x}", static_cast<const char8*>(symbol->Name), offset);
     }
 
     HMODULE module = nullptr;
@@ -135,11 +138,11 @@ Opal::u64 Opal::DescribeStackFrame(const void* frame, char8* out_text, u64 text_
     const DWORD flags = GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
     if (GetModuleHandleExA(flags, static_cast<LPCSTR>(frame), &module) != FALSE && GetModuleFileNameA(module, module_path, MAX_PATH) != 0)
     {
-        const unsigned long long offset = address - reinterpret_cast<DWORD64>(module);
-        return GetWrittenSize(snprintf(out_text, size, "%s+0x%llx", module_path, offset), text_size);
+        const u64 offset = address - reinterpret_cast<DWORD64>(module);
+        return WriteDescription(out_text, text_size, "{}+{:#x}", static_cast<const char8*>(module_path), offset);
     }
-    const unsigned long long printed_address = address;
-    return GetWrittenSize(snprintf(out_text, size, "0x%llx", printed_address), text_size);
+    const u64 printed_address = address;
+    return WriteDescription(out_text, text_size, "{:#x}", printed_address);
 }
 
 #elif defined(OPAL_PLATFORM_POSIX) && !defined(OPAL_PLATFORM_WEB)
@@ -162,28 +165,27 @@ Opal::u64 Opal::DescribeStackFrame(const void* frame, char8* out_text, u64 text_
         return 0;
     }
     out_text[0] = 0;
-    const size_t size = static_cast<size_t>(text_size);
     const uintptr_t address = reinterpret_cast<uintptr_t>(frame);
 
     Dl_info info = {};
     if (dladdr(frame, &info) == 0 || info.dli_fname == nullptr)
     {
-        const unsigned long long printed_address = address;
-        return GetWrittenSize(snprintf(out_text, size, "0x%llx", printed_address), text_size);
+        const u64 printed_address = address;
+        return WriteDescription(out_text, text_size, "{:#x}", printed_address);
     }
-    const unsigned long long module_offset = address - reinterpret_cast<uintptr_t>(info.dli_fbase);
+    const u64 module_offset = address - reinterpret_cast<uintptr_t>(info.dli_fbase);
     if (info.dli_sname == nullptr)
     {
-        return GetWrittenSize(snprintf(out_text, size, "%s+0x%llx", info.dli_fname, module_offset), text_size);
+        return WriteDescription(out_text, text_size, "{}+{:#x}", info.dli_fname, module_offset);
     }
 
     int status = 0;
     char* readable_name = abi::__cxa_demangle(info.dli_sname, nullptr, nullptr, &status);
     const char* name = readable_name != nullptr ? readable_name : info.dli_sname;
-    const unsigned long long symbol_offset = address - reinterpret_cast<uintptr_t>(info.dli_saddr);
-    const int result = snprintf(out_text, size, "%s + 0x%llx (%s+0x%llx)", name, symbol_offset, info.dli_fname, module_offset);
+    const u64 symbol_offset = address - reinterpret_cast<uintptr_t>(info.dli_saddr);
+    const u64 written = WriteDescription(out_text, text_size, "{} + {:#x} ({}+{:#x})", name, symbol_offset, info.dli_fname, module_offset);
     free(readable_name);
-    return GetWrittenSize(result, text_size);
+    return written;
 }
 
 #else
@@ -199,8 +201,8 @@ Opal::u64 Opal::DescribeStackFrame(const void* frame, char8* out_text, u64 text_
     {
         return 0;
     }
-    const unsigned long long printed_address = reinterpret_cast<uintptr_t>(frame);
-    return GetWrittenSize(snprintf(out_text, static_cast<size_t>(text_size), "0x%llx", printed_address), text_size);
+    const u64 printed_address = reinterpret_cast<uintptr_t>(frame);
+    return WriteDescription(out_text, text_size, "{:#x}", printed_address);
 }
 
 #endif

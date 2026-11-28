@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "opal/container/in-place-string.h"
 #include "opal/threading/thread.h"
 #include "opal/time.h"
 
@@ -27,10 +28,8 @@ Opal::FatalLogHandler g_fatal_handler = &EndProgramAfterFatalLog;
 
 struct TimeParts
 {
-    char date[16];
-    Opal::u64 date_len;
-    char time[16];
-    Opal::u64 time_len;
+    Opal::InPlaceStringUtf8<15> date;
+    Opal::InPlaceStringUtf8<15> time;
 };
 
 TimeParts GetTimeParts()
@@ -40,9 +39,8 @@ TimeParts GetTimeParts()
     const Opal::DateTime now = Opal::GetCurrentDateTime();
     const Opal::CalendarDate date = Opal::ToLocal(now).GetValueOr(Opal::ToUtc(now));
 
-    parts.date_len = static_cast<Opal::u64>(snprintf(parts.date, sizeof(parts.date), "%04d-%02d-%02d", date.year, date.month, date.day));
-    parts.time_len = static_cast<Opal::u64>(
-        snprintf(parts.time, sizeof(parts.time), "%02d:%02d:%02d.%03d", date.hour, date.minute, date.second, date.millisecond));
+    (void)Opal::AppendFormat(parts.date, "{:04}-{:02}-{:02}", date.year, date.month, date.day);
+    (void)Opal::AppendFormat(parts.time, "{:02}:{:02}:{:02}.{:03}", date.hour, date.minute, date.second, date.millisecond);
     return parts;
 }
 
@@ -219,10 +217,8 @@ void Opal::Logger::Emit(LogLevel level, StringViewUtf8 category, StringViewUtf8 
     const TimeParts time_parts = GetTimeParts();
     const char* level_str = LogLevelToString(level);
     const u64 thread_id = GetCurrentThreadHandle().id;
-    constexpr size_t k_thread_id_size = 16;
-    char thread_id_str[k_thread_id_size] = "";
-    snprintf(thread_id_str, k_thread_id_size, "%llu", thread_id);
-    const size_t thread_id_len = strlen(thread_id_str);
+    InPlaceStringUtf8<20> thread_id_str;
+    (void)AppendFormat(thread_id_str, "{}", thread_id);
 
     struct Specifier
     {
@@ -234,9 +230,9 @@ void Opal::Logger::Emit(LogLevel level, StringViewUtf8 category, StringViewUtf8 
 
     const u64 level_str_len = static_cast<u64>(strlen(level_str));
     const Specifier specifiers[] = {
-        {"<date>", 6, time_parts.date, time_parts.date_len},
-        {"<time>", 6, time_parts.time, time_parts.time_len},
-        {"<thread>", 8, thread_id_str, thread_id_len},
+        {"<date>", 6, time_parts.date.GetData(), time_parts.date.GetSize()},
+        {"<time>", 6, time_parts.time.GetData(), time_parts.time.GetSize()},
+        {"<thread>", 8, thread_id_str.GetData(), thread_id_str.GetSize()},
         {"<level>", 7, level_str, level_str_len},
         {"<category>", 10, category.GetData(), category.GetSize()},
         {"<message>", 9, message.GetData(), message.GetSize()},

@@ -5,6 +5,7 @@
 
 #include "opal/container/dynamic-array.h"
 #include "opal/container/in-place-array.h"
+#include "opal/container/in-place-string.h"
 
 namespace Opal
 {
@@ -1050,10 +1051,10 @@ private:
         }
         if (m_pos >= m_size || m_input[m_pos] != expected)
         {
-            InPlaceArray<char, 64> msg;
-            memset(msg.GetData(), 0, 64);
-            snprintf(msg.GetData(), msg.GetSize(), "Expected '%c'", static_cast<char>(expected));
-            FailParse(msg.GetData());
+            InPlaceStringUtf8<15> msg = "Expected '";
+            (void)msg.Append(expected);
+            (void)msg.Append('\'');
+            FailParse(*msg);
             return;
         }
         ++m_pos;

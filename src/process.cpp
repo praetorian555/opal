@@ -30,6 +30,7 @@
 
 #include "opal/allocator.h"
 #include "opal/container/dynamic-array.h"
+#include "opal/container/in-place-string.h"
 #include "opal/file-system.h"
 #include "opal/paths.h"
 #include "opal/scope-guard.h"
@@ -1154,9 +1155,12 @@ void ListProcesses(DynamicArray<pid_t>& pids, DynamicArray<pid_t>& parents)
         {
             continue;
         }
-        char path[64] = {};
-        snprintf(path, sizeof(path), "/proc/%ld/stat", pid);
-        const i32 fd = open(path, O_RDONLY | O_CLOEXEC);
+        InPlaceStringUtf8<63> path;
+        if (AppendFormat(path, "/proc/{}/stat", pid) != ErrorCode::Success)
+        {
+            continue;
+        }
+        const i32 fd = open(*path, O_RDONLY | O_CLOEXEC);
         if (fd < 0)
         {
             continue;

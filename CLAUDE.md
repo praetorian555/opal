@@ -167,6 +167,13 @@ StringViewUtf8 = StringView<char8, EncodingUtf8<char8>>   // Primary view type
 
 Defined at end of `include/opal/container/string.h` and `include/opal/container/string-view.h`.
 
+`InPlaceString<CodeUnitType, EncodingType, N>` in `include/opal/container/in-place-string.h` holds up to `N` code units inside
+itself, null-terminated, with no allocator: it is plain data and copies like it. Use it through `InPlaceStringUtf8<N>`,
+`InPlaceStringWide<N>` and `InPlaceStringUtf32<N>`. A write that does not fit returns `InsufficientSpace` and changes nothing;
+`AppendFormat`, UTF-8 only like the formatter, keeps what fits, cut on a code point boundary. Library code formats into an
+`InPlaceStringUtf8` instead of `snprintf`. Building its view type straight from one is ambiguous, since it is also a range of code
+units: write `GetView()`.
+
 ## Coding Conventions
 
 ### Naming

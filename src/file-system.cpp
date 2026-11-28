@@ -22,6 +22,7 @@
 #endif
 
 #include "opal/container/dynamic-array.h"
+#include "opal/container/in-place-string.h"
 #include "opal/threading/atomic.h"
 #include "os-failure.h"
 #include "platform-path.h"
@@ -980,11 +981,11 @@ Opal::Expected<bool, Opal::ErrorCode> Opal::WriteStringToFileIfChanged(StringVie
 #elif defined(OPAL_PLATFORM_POSIX)
     const u64 process_id = static_cast<u64>(getpid());
 #endif
-    char8 suffix[64] = {};
-    snprintf(suffix, sizeof(suffix), ".tmp.%llu.%llu", process_id, s_temp_counter.FetchAdd(1));
+    InPlaceStringUtf8<63> suffix;
+    OPAL_TRY(AppendFormat(suffix, ".tmp.{}.{}", process_id, s_temp_counter.FetchAdd(1)));
     StringUtf8 temp_path;
     OPAL_TRY(temp_path.Append(path));
-    OPAL_TRY(temp_path.Append(StringViewUtf8(suffix)));
+    OPAL_TRY(temp_path.Append(suffix.GetView()));
 
     auto remove_temp = MakeScopeGuard([&temp_path] { (void)DeleteFile(temp_path); });
     OPAL_TRY(WriteStringToFile(temp_path, content));

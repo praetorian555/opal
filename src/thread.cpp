@@ -1,5 +1,6 @@
 #include "opal/threading/thread.h"
 
+#include "opal/container/in-place-string.h"
 #include "opal/container/scope-ptr.h"
 #include "opal/container/string.h"
 #include "opal/logging.h"
@@ -532,20 +533,22 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
             continue;
         }
 
-        char path[310];
+        const StringViewUtf8 cpu_name(entry->d_name);
+        InPlaceStringUtf8<320> path;
         char buf[32];
 
         // Extract physical core id inside the package
-        snprintf(path, sizeof(path), "/sys/devices/system/cpu/%s/topology/core_id", entry->d_name);
-        if (!ReadLine(path, buf, sizeof(buf)))
+        if (AppendFormat(path, "/sys/devices/system/cpu/{}/topology/core_id", cpu_name) != ErrorCode::Success ||
+            !ReadLine(*path, buf, sizeof(buf)))
         {
             continue;
         }
         u32 core_id = static_cast<u32>(atoi(buf));
 
         // Extract package id
-        snprintf(path, sizeof(path), "/sys/devices/system/cpu/%s/topology/physical_package_id", entry->d_name);
-        if (!ReadLine(path, buf, sizeof(buf)))
+        path.Clear();
+        if (AppendFormat(path, "/sys/devices/system/cpu/{}/topology/physical_package_id", cpu_name) != ErrorCode::Success ||
+            !ReadLine(*path, buf, sizeof(buf)))
         {
             continue;
         }
@@ -554,8 +557,9 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
         // The L3 this logical core uses, if sysfs reports one. The index directories are not numbered by level.
         for (u32 index = 0; index < 16; ++index)
         {
-            snprintf(path, sizeof(path), "/sys/devices/system/cpu/%s/cache/index%u/level", entry->d_name, index);
-            if (!ReadLine(path, buf, sizeof(buf)))
+            path.Clear();
+            if (AppendFormat(path, "/sys/devices/system/cpu/{}/cache/index{}/level", cpu_name, index) != ErrorCode::Success ||
+                !ReadLine(*path, buf, sizeof(buf)))
             {
                 break;
             }
@@ -564,14 +568,16 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
                 continue;
             }
             char list[512];
-            snprintf(path, sizeof(path), "/sys/devices/system/cpu/%s/cache/index%u/shared_cpu_list", entry->d_name, index);
-            if (!ReadLine(path, list, sizeof(list)))
+            path.Clear();
+            if (AppendFormat(path, "/sys/devices/system/cpu/{}/cache/index{}/shared_cpu_list", cpu_name, index) != ErrorCode::Success ||
+                !ReadLine(*path, list, sizeof(list)))
             {
                 break;
             }
             u64 size_bytes = 0;
-            snprintf(path, sizeof(path), "/sys/devices/system/cpu/%s/cache/index%u/size", entry->d_name, index);
-            if (ReadLine(path, buf, sizeof(buf)))
+            path.Clear();
+            if (AppendFormat(path, "/sys/devices/system/cpu/{}/cache/index{}/size", cpu_name, index) == ErrorCode::Success &&
+                ReadLine(*path, buf, sizeof(buf)))
             {
                 size_bytes = ParseCacheSize(buf);
             }
@@ -654,23 +660,19 @@ Opal::ErrorCode Opal::PrintCpuInfo()
         const PhysicalCoreInfo& core = info.physical_processors.GetUnchecked(i);
         logger.Info("General", "  Physical core {}:", core.id);
         logger.Info("General", "    Hyperthreaded: {}", core.is_hyperthreaded ? "yes" : "no");
-        char logical_cores_str[300] = {};
-        size_t offset = 0;
+        InPlaceStringUtf8<300> logical_cores_str;
         for (const u32 bit : core.logical_cores)
         {
-            const size_t max_length = sizeof(logical_cores_str) - offset;
-            offset += static_cast<u32>(snprintf(logical_cores_str + offset, max_length, "%u ", bit));
+            (void)AppendFormat(logical_cores_str, "{} ", bit);
         }
         logger.Info("General", "    Logical cores: {}", logical_cores_str);
     }
     for (const CacheDomainInfo& domain : info.l3_domains)
     {
-        char logical_cores_str[300] = {};
-        size_t offset = 0;
+        InPlaceStringUtf8<300> logical_cores_str;
         for (const u32 bit : domain.logical_cores)
         {
-            const size_t max_length = sizeof(logical_cores_str) - offset;
-            offset += static_cast<u32>(snprintf(logical_cores_str + offset, max_length, "%u ", bit));
+            (void)AppendFormat(logical_cores_str, "{} ", bit);
         }
         logger.Info("General", "  L3 cache {}: {} KB, logical cores: {}", domain.id, domain.size_bytes / 1024, logical_cores_str);
     }
