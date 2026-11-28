@@ -699,6 +699,7 @@ Opal::ErrorCode CLASS_HEADER::Reserve(SizeType new_capacity)
     for (SizeType i = m_first, count = 0; count < m_size; count++)
     {
         new (new_data + new_it) T(Move(m_data[i]));
+        m_data[i].~T();
         ++i;
         i &= (m_capacity - 1);
         ++new_it;

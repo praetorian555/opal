@@ -36,6 +36,20 @@ struct Data
     i32* value;
 };
 
+namespace
+{
+// Counts the objects that are alive, moved-from ones included.
+struct CountedLive
+{
+    CountedLive() { ++s_live_count; }
+    CountedLive(CountedLive&&) noexcept { ++s_live_count; }
+    CountedLive& operator=(CountedLive&&) noexcept = default;
+    ~CountedLive() { --s_live_count; }
+
+    static inline i32 s_live_count = 0;
+};
+}  // namespace
+
 TEST_CASE("Constructor", "[Deque]")
 {
     SECTION("Default constructor")
@@ -429,6 +443,20 @@ TEST_CASE("Reserve", "[Deque]")
         REQUIRE(*deque[2] == 10);
         REQUIRE(*deque[3] == 10);
         REQUIRE(*deque[4] == 10);
+    }
+    SECTION("Elements left behind in the old storage are destroyed")
+    {
+        CountedLive::s_live_count = 0;
+        {
+            Deque<CountedLive> deque;
+            for (i32 i = 0; i < 5; ++i)
+            {
+                REQUIRE(deque.PushBack(CountedLive{}) == ErrorCode::Success);
+            }
+            REQUIRE(deque.Reserve(64) == ErrorCode::Success);
+            REQUIRE(CountedLive::s_live_count == 5);
+        }
+        REQUIRE(CountedLive::s_live_count == 0);
     }
 }
 
