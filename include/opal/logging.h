@@ -181,7 +181,7 @@ void Logger::Log(LogLevel level, StringViewUtf8 category, FormatString<Args...> 
     InPlaceArray<char8, k_max_message_size> buffer;
     const FormatToResult result = FormatTo(buffer.GetData(), k_max_message_size, fmt, args...);
     u64 size = result.size;
-    if (result.error == ErrorCode::InsufficientSpace)
+    if (result.error == ErrorCode::InsufficientSpace && size == k_max_message_size)
     {
         // Cut where a code point starts, so the "..." does not follow half of one.
         const StringViewUtf8 written(buffer.GetData(), size);

@@ -88,9 +88,12 @@ concept Formattable = requires { sizeof(Formatter<T>); };
 namespace Impl
 {
 
-/** The type an argument is formatted as: without reference or const, and an array as a pointer to its first element. */
+/**
+ * The type an argument is formatted as: without reference or const, and an array as a pointer to its first element. An array of
+ * const elements gives the same pointer as one of plain elements, so a string literal is one type however it was passed.
+ */
 template <typename T>
-using FormatArg = typename Decay<RemoveReferenceType<T>>::Type;
+using FormatArg = typename Decay<typename RemoveConstVolatile<RemoveReferenceType<T>>::Type>::Type;
 
 // Each is called only while a format string is checked at compile time. They are not constexpr, so a call ends the compilation,
 // and the compiler's message names what is wrong.

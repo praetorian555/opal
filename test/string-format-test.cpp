@@ -33,6 +33,13 @@ StringUtf8 Formatted(FormatString<Args...> fmt, const Args&... args)
     return Format(fmt, args...).GetValue();
 }
 
+// Takes its arguments the way a logging function does, so their types are deduced differently from Format's own.
+template <typename... Args>
+StringUtf8 FormattedThroughForwarding(FormatString<Args...> fmt, Args&&... args)
+{
+    return Format(fmt, args...).GetValue();
+}
+
 struct Point
 {
     i32 x = 0;
@@ -53,6 +60,18 @@ TEST_CASE("Format basic string", "[StringFormat]")
     Expected<StringUtf8, ErrorCode> result = Format("hello {}", "world");
     REQUIRE(result.HasValue());
     REQUIRE(result.GetValue() == "hello world");
+}
+
+TEST_CASE("Format takes text through a function that forwards its arguments", "[StringFormat]")
+{
+    REQUIRE(FormattedThroughForwarding("{} {}", "hello", "world") == "hello world");
+    char8 array[] = "array";
+    REQUIRE(FormattedThroughForwarding("{}", array) == "array");
+    const char8 const_array[] = "const array";
+    REQUIRE(FormattedThroughForwarding("{}", const_array) == "const array");
+    const char8* pointer = "pointer";
+    REQUIRE(FormattedThroughForwarding("{}", pointer) == "pointer");
+    REQUIRE(FormattedThroughForwarding("{:>7}|{:.2}", "right", "cut") == "  right|cu");
 }
 
 TEST_CASE("Format no args", "[StringFormat]")

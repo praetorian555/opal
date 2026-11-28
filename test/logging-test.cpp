@@ -53,7 +53,23 @@ void RecordFatal(StringViewUtf8 category, StringViewUtf8 message)
     g_fatal_handler_category = StringUtf8::Create(category.GetData(), category.GetSize()).GetValue();
     g_fatal_handler_message = StringUtf8::Create(message.GetData(), message.GetSize()).GetValue();
 }
+
+// Formats as a few code units and then reports that it ran out of room, as a formatter with a buffer of its own can.
+struct RunsOutOfRoom
+{
+};
 }  // namespace
+
+template <>
+struct Opal::Formatter<RunsOutOfRoom>
+{
+    constexpr bool Parse(const char8* begin, const char8* end) { return begin == end; }
+    ErrorCode Format(FormatSink& sink, const RunsOutOfRoom&) const
+    {
+        OPAL_TRY(sink.Append("part"));
+        return ErrorCode::InsufficientSpace;
+    }
+};
 
 /*************************************************************************************************/
 /** LogLevel tests *******************************************************************************/
@@ -247,6 +263,13 @@ TEST_CASE("Message formatting", "[Logging]")
     {
         logger.Info("General", "Value: {}", 42);
         REQUIRE(test_sink->m_entries.GetSize() == 1);
+    }
+
+    SECTION("A string literal as an argument")
+    {
+        logger.Info("General", "Hello {}, {}", "world", "again");
+        REQUIRE(test_sink->m_entries.GetSize() == 1);
+        REQUIRE(Contains(StringViewUtf8(test_sink->m_entries[0]->message), "Hello world, again"));
     }
 
     SECTION("Output format contains timestamp, level, category, and message")
@@ -610,6 +633,14 @@ TEST_CASE("Message larger than 2048 bytes", "[Logging]")
         REQUIRE(result.GetSize() == Logger::k_max_message_size);
         REQUIRE(EndsWith(result, "...\n"));
         REQUIRE(IsWellFormed(result));
+    }
+
+    SECTION("A formatter that reports no room of its own leaves a short message as it is")
+    {
+        logger.Info("General", "before {} after", RunsOutOfRoom{});
+
+        REQUIRE(test_sink->m_entries.GetSize() == 1);
+        REQUIRE(test_sink->m_entries[0]->message == "before part\n");
     }
 }
 
