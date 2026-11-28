@@ -80,10 +80,6 @@ What is listed here is known and meant to change. It is not a reason to add more
 - `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
   from the global allocator. `Logger` formats the same way. A formatter of Opal's own is planned.
 
-**Memory is asked for by name**
-
-- `SharedPtr::Clone` and `JsonValue::Clone` share what they point to. They are named like a deep copy and are not one.
-
 ## Failure
 
 There are two kinds of failure, and they are reported differently.
@@ -329,7 +325,9 @@ Opal::DynamicArray<Opal::i32> defaults = k_defaults.Clone().GetValue();
 
 `Deque`, `DynamicArray`, `String`, `HashMap`, `HashSet`, `InPlaceArray`, `Optional`, `Variant`, `Pair` and every `ClonableBase`
 type copy this way. `SharedPtr`, `JsonValue`, `Function` and the ends of a channel have a `Clone` that hands back the object
-itself: it shares what they hold instead of copying it, so it cannot fail.
+itself: it shares what they hold instead of copying it, so it cannot fail. That is deliberate. What such a type is, is a handle
+to something shared, and a copy of a handle is another handle to the same thing; a container of them clones the handles. Where
+a separate copy of what is shared is wanted, the code makes one from the value behind the handle.
 
 ### Opal::Clone and Opal::CloneAt
 
