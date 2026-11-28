@@ -39,6 +39,12 @@ u64 PrefixOfCodePoints(const char8* data, u64 size, u64 count)
     return size;
 }
 
+/** Append a run that may be empty. An empty one may have no data to point at, so it is not passed on. */
+ErrorCode AppendRun(FormatSink& sink, const char8* data, u64 size)
+{
+    return size != 0 ? sink.Append(data, size) : ErrorCode::Success;
+}
+
 /**
  * Write a prefix (a sign and the prefix of a base) and a body padded out to the spec's width. A number can be padded with zeros
  * between the two, when the spec asks for it and gives no alignment.
@@ -50,20 +56,20 @@ ErrorCode WritePadded(FormatSink& sink, const FormatSpec& spec, char8 default_al
     const u64 padding = spec.width > used ? spec.width - used : 0;
     if (padding == 0)
     {
-        OPAL_TRY(sink.Append(prefix, prefix_size));
-        return sink.Append(body, body_size);
+        OPAL_TRY(AppendRun(sink, prefix, prefix_size));
+        return AppendRun(sink, body, body_size);
     }
     if (can_zero_pad && spec.zero_pad && spec.align == 0)
     {
-        OPAL_TRY(sink.Append(prefix, prefix_size));
+        OPAL_TRY(AppendRun(sink, prefix, prefix_size));
         OPAL_TRY(sink.AppendRepeated('0', padding));
-        return sink.Append(body, body_size);
+        return AppendRun(sink, body, body_size);
     }
     const char8 align = spec.align != 0 ? spec.align : default_align;
     const u64 before = align == '<' ? 0 : (align == '>' ? padding : padding / 2);
     OPAL_TRY(sink.AppendRepeated(spec.fill, before));
-    OPAL_TRY(sink.Append(prefix, prefix_size));
-    OPAL_TRY(sink.Append(body, body_size));
+    OPAL_TRY(AppendRun(sink, prefix, prefix_size));
+    OPAL_TRY(AppendRun(sink, body, body_size));
     return sink.AppendRepeated(spec.fill, padding - before);
 }
 

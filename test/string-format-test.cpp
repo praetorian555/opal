@@ -40,6 +40,19 @@ StringUtf8 FormattedThroughForwarding(FormatString<Args...> fmt, Args&&... args)
     return Format(fmt, args...).GetValue();
 }
 
+// Remembers whether it was ever handed no data to read from.
+struct NullDataSink final : FormatSink
+{
+    ErrorCode Append(const char8* data, u64) override
+    {
+        m_was_given_null_data = m_was_given_null_data || data == nullptr;
+        return ErrorCode::Success;
+    }
+    using FormatSink::Append;
+
+    bool m_was_given_null_data = false;
+};
+
 struct Point
 {
     i32 x = 0;
@@ -72,6 +85,15 @@ TEST_CASE("Format takes text through a function that forwards its arguments", "[
     const char8* pointer = "pointer";
     REQUIRE(FormattedThroughForwarding("{}", pointer) == "pointer");
     REQUIRE(FormattedThroughForwarding("{:>7}|{:.2}", "right", "cut") == "  right|cu");
+}
+
+TEST_CASE("A sink is never given null data", "[StringFormat]")
+{
+    NullDataSink sink;
+    const char8* no_text = nullptr;
+    REQUIRE(AppendFormat(sink, "{}{:5}{:c}{}{}", no_text, no_text, 65, StringViewUtf8(), 7) == ErrorCode::Success);
+    REQUIRE(sink.Append(StringViewUtf8()) == ErrorCode::Success);
+    REQUIRE_FALSE(sink.m_was_given_null_data);
 }
 
 TEST_CASE("Format no args", "[StringFormat]")

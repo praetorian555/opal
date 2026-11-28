@@ -23,10 +23,13 @@ class FormatSink
 public:
     virtual ~FormatSink() = default;
 
-    /** Append `size` code units. @return ErrorCode::Success, or the error that stops formatting. */
+    /**
+     * Append `size` code units, which may be none. `data` is never null.
+     * @return ErrorCode::Success, or the error that stops formatting.
+     */
     virtual ErrorCode Append(const char8* data, u64 size) = 0;
 
-    ErrorCode Append(StringViewUtf8 text) { return Append(text.GetData(), text.GetSize()); }
+    ErrorCode Append(StringViewUtf8 text) { return text.IsEmpty() ? ErrorCode::Success : Append(text.GetData(), text.GetSize()); }
 
     /** Append the same code unit `count` times. */
     ErrorCode AppendRepeated(char8 code_unit, u64 count);
