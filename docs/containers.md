@@ -288,7 +288,6 @@ Full-featured string with encoding support. The primary specialization is `Strin
 | `StringUtf8` | `char8` | UTF-8 |
 | `StringUtf32` | `uchar32` | UTF-32 LE |
 | `StringWide` | `char16` | UTF-16 LE |
-| `StringLocale` | `char8` | The C library's current locale; UTF-8 on Windows |
 
 ```cpp
 Opal::StringUtf8 str;                            // Empty
@@ -375,14 +374,12 @@ in `opal/container/string-encoding.h`. Each string and view carries one as its s
 | `EncodingUtf8<T>` | 8-bit | Well-formed UTF-8 only: the shortest form of a code point up to U+10FFFF that is not a surrogate. |
 | `EncodingUtf16LE<T>` | 16-bit | UTF-16 code units; a surrogate pair is one code point, a surrogate on its own does not decode. Byte order is the reader's concern. |
 | `EncodingUtf32LE<T>` | 32-bit | One code unit a code point. |
-| `EncodingLocale` | `char8` | The C library's current locale on Linux, macOS and the web. UTF-8 on Windows, whatever the locale is. |
 | `EncodingWindows1250` | `char8` | Windows-1250: Central and Eastern European languages in the Latin script. |
 | `EncodingWindows1251` | `char8` | Windows-1251: languages in the Cyrillic script. |
 | `EncodingWindows1252` | `char8` | Windows-1252: Western European languages. |
 
-`EncodingLocale` does not read a Windows code page: the C runtime on Windows converts UTF-8 through the calls it is built on and
-ignores the locale. Text in a code page goes through `EncodingWindows1250`, `EncodingWindows1251` or `EncodingWindows1252`, which
-read the same on every platform.
+Every encoding reads the same on every platform. None depends on the C library's locale: text from a source that uses one is
+transcoded into UTF-8 where it enters the program, with the encoding that source is known to use.
 
 A decoder that meets input it cannot read reports `ErrorCode::InvalidArgument`, or `ErrorCode::IncompleteSequence` when the
 input ends inside a sequence that is well formed so far, and leaves the input where it was. A Windows code page refuses the

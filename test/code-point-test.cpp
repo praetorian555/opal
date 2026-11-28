@@ -8,8 +8,6 @@ using namespace Opal;
 namespace
 {
 
-using StringViewUtf16 = StringView<char16, EncodingUtf16LE<char16>>;
-using StringViewUtf32 = StringView<uchar32, EncodingUtf32LE<uchar32>>;
 using StringView1252 = StringView<char8, EncodingWindows1252>;
 
 // "A", U+00E9 and U+1F600: one, two and four bytes in UTF-8.
@@ -74,11 +72,11 @@ TEST_CASE("FindInvalidSequence", "[CodePoint]")
     SECTION("UTF-16")
     {
         const char16 pair[] = {0x0041, 0xD83D, 0xDE00, 0x0042};
-        REQUIRE(IsWellFormed(StringViewUtf16(pair, 4)));
+        REQUIRE(IsWellFormed(StringViewWide(pair, 4)));
         const char16 lone_low[] = {0x0041, 0xDE00, 0x0042};
-        REQUIRE(FindInvalidSequence(StringViewUtf16(lone_low, 3)) == 1);
+        REQUIRE(FindInvalidSequence(StringViewWide(lone_low, 3)) == 1);
         const char16 high_at_end[] = {0x0041, 0xD83D};
-        REQUIRE(FindInvalidSequence(StringViewUtf16(high_at_end, 2)) == 1);
+        REQUIRE(FindInvalidSequence(StringViewWide(high_at_end, 2)) == 1);
     }
     SECTION("A code page byte with no character")
     {
@@ -139,7 +137,7 @@ TEST_CASE("CodePoints", "[CodePoint]")
     SECTION("UTF-16 counts positions in 16-bit units")
     {
         const char16 units[] = {0x0041, 0xD83D, 0xDE00, 0x0042};
-        const DynamicArray<DecodedCodePoint> decoded = Collect(StringViewUtf16(units, 4));
+        const DynamicArray<DecodedCodePoint> decoded = Collect(StringViewWide(units, 4));
         REQUIRE(decoded.GetSize() == 3);
         REQUIRE(Is(*decoded[0], 0, U'A'));
         REQUIRE(Is(*decoded[1], 1, 0x1F600));
@@ -181,7 +179,7 @@ TEST_CASE("IsCodePointBoundary", "[CodePoint]")
     SECTION("UTF-16: every unit but a low surrogate after a high one")
     {
         const char16 units[] = {0x0041, 0xD83D, 0xDE00, 0xDE00, 0x0042};
-        const StringViewUtf16 text(units, 5);
+        const StringViewWide text(units, 5);
         REQUIRE(IsCodePointBoundary(text, 0));
         REQUIRE(IsCodePointBoundary(text, 1));
         REQUIRE_FALSE(IsCodePointBoundary(text, 2));
@@ -210,8 +208,7 @@ TEST_CASE("IsCodePointBoundary", "[CodePoint]")
     SECTION("Only for encodings where a boundary can be told from the code units")
     {
         STATIC_REQUIRE(HasCodePointBoundary<StringUtf8>);
-        STATIC_REQUIRE(HasCodePointBoundary<StringViewUtf16>);
-        STATIC_REQUIRE_FALSE(HasCodePointBoundary<StringLocale>);
+        STATIC_REQUIRE(HasCodePointBoundary<StringViewWide>);
         STATIC_REQUIRE_FALSE(HasCodePointBoundary<StringView1252>);
     }
 }

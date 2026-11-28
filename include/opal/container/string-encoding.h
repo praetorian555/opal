@@ -103,43 +103,6 @@ struct EncodingUtf32LE
     ErrorCode DecodeOne(ArrayView<const CodeUnitT>& input, CodePointType& out_code_point);
 };
 
-/**
- * The multibyte encoding of the C library's current locale on Linux, macOS and the web. On Windows it is UTF-8 whatever the locale
- * is, since that is all the C runtime there converts through these calls: for text in a Windows code page use EncodingWindows1250,
- * EncodingWindows1251 or EncodingWindows1252.
- */
-struct EncodingLocale
-{
-    using CodeUnitType = char;
-    using CodePointType = uchar32;
-
-    EncodingLocale();
-
-    /**
-     * Encodes given code point into an output span using system encoding scheme.
-     * @param in_code_point Input code point.
-     * @param output Output span used to append result to. It will be update to point after the inserted data.
-     * @return Returns ErrorCode::Success if encoding was successful, ErrorCode::InsufficientSpace if there is not enough space to
-     * store encoding result in the `output` span.
-     */
-    ErrorCode EncodeOne(CodePointType in_code_point, ArrayView<CodeUnitType>& output);
-
-    /**
-     * Decodes first sequence detected in the input span and stores the resulting code point into the `out_code_point`.
-     * @param input Input span. Modified to point after decoded data; left as it was when decoding fails, as is the decoder, so the
-     * same data can be given again with more after it.
-     * @param out_code_point Output code point.
-     * @return Returns ErrorCode::Success if the decoding was successful, ErrorCode::InvalidArgument if the decoded data does not match rules
-     * for the current encoding, ErrorCode::IncompleteSequence if there is not enough input data to decode current code point,
-     * ErrorCode::EndOfString if there is no more data to decode.
-     */
-    ErrorCode DecodeOne(ArrayView<const CodeUnitType>& input, CodePointType& out_code_point);
-
-private:
-    mbstate_t m_encoding_state;
-    mbstate_t m_decoding_state;
-};
-
 namespace Impl
 {
 /** The code points a single-byte code page gives bytes 0x80 to 0xFF, 0 where it gives none. */

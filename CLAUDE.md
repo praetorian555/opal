@@ -160,7 +160,7 @@ Always use these instead of raw C++ types.
 
 ```
 StringUtf8     = String<char8, EncodingUtf8<char8>>       // Primary string type
-StringLocale   = String<char8, EncodingLocale>
+StringUtf32    = String<uchar32, EncodingUtf32LE<uchar32>>
 StringWide     = String<char16, EncodingUtf16LE<char16>>
 StringViewUtf8 = StringView<char8, EncodingUtf8<char8>>   // Primary view type
 ```

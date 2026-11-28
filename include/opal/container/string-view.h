@@ -313,7 +313,6 @@ Opal::Expected<Opal::String<CodeUnitType, EncodingType>, Opal::ErrorCode> String
 
 using StringViewUtf8 = StringView<char8, EncodingUtf8<char8>>;
 using StringViewUtf32 = StringView<uchar32, EncodingUtf32LE<uchar32>>;
-using StringViewLocale = StringView<char8, EncodingLocale>;
 using StringViewWide = StringView<char16, EncodingUtf16LE<char16>>;
 
 }  // namespace Opal

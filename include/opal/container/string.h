@@ -1402,7 +1402,6 @@ template <StringLike StringClass>
 
 using StringUtf8 = String<char8, EncodingUtf8<char8>>;
 using StringUtf32 = String<uchar32, EncodingUtf32LE<uchar32>>;
-using StringLocale = String<char8, EncodingLocale>;
 using StringWide = String<char16, EncodingUtf16LE<char16>>;
 
 /*************************************************************************************************/

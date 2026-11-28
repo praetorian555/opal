@@ -64,7 +64,7 @@ a `StringUtf8` holds whatever code units it was given, and nothing checks them o
 checks it where the text arrives, with `IsWellFormed` or `FindInvalidSequence`. Positions and sizes count code units; `CodePoints`
 walks code points and `IsCodePointBoundary` says whether one starts at a position. An operation that understands only ASCII says
 so in its name. An operation that works on code units does not present itself as working on characters. Text is
-converted the same way on every platform and under every locale, unless the function is named for the locale.
+converted the same way on every platform and under every locale: no encoding reads the C library's locale.
 
 ### Where Opal falls short
 
@@ -83,10 +83,6 @@ What is listed here is known and meant to change. It is not a reason to add more
 **Memory is asked for by name**
 
 - `SharedPtr::Clone` and `JsonValue::Clone` share what they point to. They are named like a deep copy and are not one.
-
-**Text says what it is**
-
-- `EncodingLocale` is the locale's encoding on Linux and macOS and UTF-8 on Windows.
 
 ## Failure
 
