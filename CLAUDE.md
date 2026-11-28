@@ -37,7 +37,7 @@ cmake --build build
 cd build && ctest
 ```
 
-CMake options: `OPAL_BUILD_TESTS` (ON), `OPAL_HARDENING` (ON), `OPAL_EXCEPTIONS` (ON), `OPAL_BUILD_BENCHMARKS` (OFF),
+CMake options: `OPAL_BUILD_TESTS` (ON), `OPAL_HARDENING` (ON), `OPAL_BUILD_BENCHMARKS` (OFF),
 `OPAL_TEST_PER_CASE` (OFF).
 
 `ctest` runs the test program once. `-DOPAL_TEST_PER_CASE=ON` registers one CTest test per test case instead, each with its own
@@ -56,15 +56,15 @@ build is bound by the slowest translation unit rather than by total work. Disabl
 with one once the file is also inside a precompiled header, so the header is parsed twice and every definition in it collides.
 Four headers had one and had to be stripped before the PCH would build. MSVC does not care, so this only shows up on GCC.
 
-The library throws no exceptions and catches none. `OPAL_EXCEPTIONS=OFF` adds `-fno-exceptions` (`/EHs-c-` on MSVC) and defines
-`OPAL_NO_EXCEPTIONS`, both `PUBLIC` so a consumer cannot disagree with the library it links. What the option still decides is
-whether `Opal::New` gives the storage back when the constructor of a caller's type throws. It also forces `OPAL_BUILD_TESTS` off,
-since Catch2 needs exceptions and the tests check a contract by having the violation handler throw. Nothing checks this
-configuration automatically, so build it by hand after touching what the option guards:
+The library throws no exceptions and has no option about them: it builds the same with `-fno-exceptions` as without. The one
+place that knows about them is `Opal::New`, which gives the storage back when the constructor of a caller's type throws, where
+the compiler has exceptions at all. The tests need them, since Catch2 does and a test checks a contract by having the violation
+handler throw. Nothing builds the library without exceptions automatically under CMake, so do it by hand after touching `New`:
 
 ```bash
 wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal &&
-  cmake -S . -B build/noexcept-wsl-gcc -DCMAKE_BUILD_TYPE=Debug -DOPAL_HARDENING=OFF -DOPAL_EXCEPTIONS=OFF &&
+  cmake -S . -B build/noexcept-wsl-gcc -DCMAKE_BUILD_TYPE=Debug -DOPAL_HARDENING=OFF -DOPAL_BUILD_TESTS=OFF \
+    -DCMAKE_CXX_FLAGS=-fno-exceptions &&
   cmake --build build/noexcept-wsl-gcc -j "$(nproc)"'
 ```
 

@@ -5,19 +5,10 @@ option(OPAL_BUILD_TESTS "Build tests" ON)
 message(STATUS "OPAL_BUILD_TESTS: ${OPAL_BUILD_TESTS}")
 option(OPAL_HARDENING "Enable hardening options" ON)
 message(STATUS "OPAL_HARDENING: ${OPAL_HARDENING}")
-option(OPAL_EXCEPTIONS "Compile with exceptions. The library throws none itself; turn this off to build it with -fno-exceptions" ON)
-message(STATUS "OPAL_EXCEPTIONS: ${OPAL_EXCEPTIONS}")
 option(OPAL_BUILD_BENCHMARKS "Build the benchmarks. Fetches Google Benchmark at configure time" OFF)
 message(STATUS "OPAL_BUILD_BENCHMARKS: ${OPAL_BUILD_BENCHMARKS}")
 option(OPAL_TEST_PER_CASE "Register one CTest test per test case instead of one for the whole test program" OFF)
 message(STATUS "OPAL_TEST_PER_CASE: ${OPAL_TEST_PER_CASE}")
-
-# Catch2 is built around exceptions, and the suite checks a contract by having the violation handler throw. There is nothing to
-# gain from a half-built test binary, so say what happened rather than fail the configure.
-if (NOT OPAL_EXCEPTIONS AND OPAL_BUILD_TESTS)
-    message(WARNING "OPAL_EXCEPTIONS=OFF: the tests need exceptions, so OPAL_BUILD_TESTS is being forced off for this build.")
-    set(OPAL_BUILD_TESTS OFF)
-endif ()
 
 # Report the toolchain being used to ease debugging of platform-specific issues.
 message(STATUS "Compiler: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
@@ -177,23 +168,6 @@ else ()
     target_link_libraries(opal PRIVATE ${CMAKE_DL_LIBS})
 endif ()
 target_compile_features(opal PUBLIC cxx_std_20)
-
-# The library throws nothing itself, but whether exceptions exist is still part of what its headers mean: New gives the storage
-# back when the constructor of a caller's type throws, and the containers are templates a consumer instantiates in its own
-# translation units. Both the flag and the define are PUBLIC so a consumer cannot end up disagreeing with what it links against.
-if (NOT OPAL_EXCEPTIONS)
-    target_compile_definitions(opal PUBLIC OPAL_NO_EXCEPTIONS)
-    if (MSVC)
-        # CMake puts /EHsc in the default flags, and leaving it next to /EHs-c- is a command line conflict rather than an
-        # override. Note that Microsoft does not support _HAS_EXCEPTIONS=0 for its standard library, so this configuration is
-        # best effort on MSVC; the GCC and Clang ones are the supported paths.
-        string(REPLACE "/EHsc" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
-        target_compile_options(opal PUBLIC /EHs-c-)
-        target_compile_definitions(opal PUBLIC _HAS_EXCEPTIONS=0)
-    else ()
-        target_compile_options(opal PUBLIC -fno-exceptions)
-    endif ()
-endif ()
 
 # Install the library
 include(GNUInstallDirs)
@@ -357,7 +331,6 @@ if (OPAL_BUILD_BENCHMARKS)
     set(BENCHMARK_ENABLE_INSTALL OFF)
     set(BENCHMARK_INSTALL_DOCS OFF)
     set(BENCHMARK_ENABLE_WERROR OFF)
-    set(BENCHMARK_ENABLE_EXCEPTIONS ${OPAL_EXCEPTIONS})
     FetchContent_Declare(
             benchmark
             GIT_REPOSITORY https://github.com/google/benchmark.git

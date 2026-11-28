@@ -118,7 +118,7 @@ jobs:
       shell: bash
       run: builder test --exceptions --timings $BUILD_ARGS
 
-    # The default build has no exceptions: only the library, as the CMake no-exceptions jobs build it.
+    # The default build has no exceptions: only the library.
     - name: Build without exceptions
       shell: bash
       run: builder build $BUILD_ARGS

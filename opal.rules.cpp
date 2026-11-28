@@ -91,8 +91,8 @@ BUILDER_TARGET(Opal, t, c)
     t.modules = {"Opal"};
 }
 
-// Catch2 is built around exceptions, and the suite asserts on thrown types, so a build without them,
-// the default, leaves the tests out, as OPAL_EXCEPTIONS=OFF does in CMake: run them with
+// Catch2 is built around exceptions, and the suite checks a contract by having the violation handler
+// throw, so a build without them, the default, leaves the tests out: run them with
 // builder test --exceptions.
 BUILDER_TARGET(OpalTests, t, c)
 {

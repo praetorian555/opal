@@ -239,6 +239,31 @@ struct PushScratch
     ~PushScratch();
 };
 
+namespace Impl
+{
+/**
+ * Constructs a T in memory taken from the allocator. T is a caller's type, so its constructor may throw even though nothing in
+ * this library does: where the compiler has exceptions, the memory is then given back and the exception carries on.
+ */
+template <typename T, class... Args>
+T* ConstructIn(AllocatorBase* allocator, void* memory, Args&&... args)
+{
+#if defined(__cpp_exceptions) || defined(__EXCEPTIONS) || defined(_CPPUNWIND)
+    try
+    {
+        return new (memory) T(std::forward<Args>(args)...);
+    } catch (...)
+    {
+        allocator->Free(memory);
+        throw;
+    }
+#else
+    (void)allocator;
+    return new (memory) T(std::forward<Args>(args)...);
+#endif
+}
+}  // namespace Impl
+
 /**
  * Allocate and construct a single object.
  * @param allocator Allocator used for the object's storage. Must not be null.
@@ -254,20 +279,7 @@ T* New(AllocatorBase* allocator, Args&&... args)
     {
         return nullptr;
     }
-#if defined(OPAL_EXCEPTIONS)
-    // T is arbitrary, so its constructor may still throw even though nothing in this library does. Give the storage back rather
-    // than leak it, and let the exception carry on.
-    try
-    {
-        return new (memory) T(std::forward<Args>(args)...);
-    } catch (...)
-    {
-        allocator->Free(memory);
-        throw;
-    }
-#else
-    return new (memory) T(std::forward<Args>(args)...);
-#endif
+    return Impl::ConstructIn<T>(allocator, memory, std::forward<Args>(args)...);
 }
 
 /**
@@ -285,20 +297,7 @@ T* New(AllocatorBase* allocator, Args&&... args)
     {
         return nullptr;
     }
-#if defined(OPAL_EXCEPTIONS)
-    // T is arbitrary, so its constructor may still throw even though nothing in this library does. Give the storage back rather
-    // than leak it, and let the exception carry on.
-    try
-    {
-        return new (memory) T(std::forward<Args>(args)...);
-    } catch (...)
-    {
-        allocator->Free(memory);
-        throw;
-    }
-#else
-    return new (memory) T(std::forward<Args>(args)...);
-#endif
+    return Impl::ConstructIn<T>(allocator, memory, std::forward<Args>(args)...);
 }
 
 /**

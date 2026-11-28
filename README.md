@@ -23,7 +23,6 @@ cmake --build build
 |--------|---------|-------------|
 | `OPAL_BUILD_TESTS` | `ON` | Build the test suite |
 | `OPAL_HARDENING` | `ON` | Enable sanitizers (address, undefined behavior) |
-| `OPAL_EXCEPTIONS` | `ON` | Compile with exceptions. The library throws none itself; turn this off to build it with `-fno-exceptions` |
 | `OPAL_BUILD_BENCHMARKS` | `OFF` | Build the benchmarks. Fetches Google Benchmark at configure time |
 | `OPAL_TEST_PER_CASE` | `OFF` | Register one CTest test per test case instead of one for the whole test program. Slow; for finding which test case hangs |
 

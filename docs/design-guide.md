@@ -430,13 +430,12 @@ allocator: a container created earlier keeps the allocator it was given.
 
 ## Exceptions Off
 
-Opal throws no exceptions and catches none. `OPAL_EXCEPTIONS=OFF` builds it with `-fno-exceptions` (`/EHs-c-` on MSVC) and
-defines `OPAL_NO_EXCEPTIONS`, both `PUBLIC`, so your library is compiled the same way as the Opal it links. The public API is
-the same either way.
+Opal throws no exceptions and has no option about them. It builds the same with `-fno-exceptions` (`/EHs-c-` on MSVC) as
+without, and the public API is the same either way, so compile it the way the rest of your program is compiled.
 
-The option exists for the code around Opal. With exceptions on, `Opal::New` gives the storage back when the constructor of your
-type throws, and a test can install a contract violation handler that throws in order to check that a contract is enforced.
-Opal's own tests do that, so they need the option on.
+Two things around Opal still depend on the compiler having exceptions. `Opal::New` gives the storage back when the constructor
+of your type throws. And a test can install a contract violation handler that throws, in order to check that a contract is
+enforced: Opal's own tests do that, so they are built with exceptions.
 
 ## Checklist for a New Type
 
