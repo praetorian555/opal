@@ -413,9 +413,9 @@ void Opal::ProgramArgumentsBuilder::ShowHelp()
             GetLogger().Info("ProgramArguments", "{}", SafeCStr(line));
             line.Clear();
         }
-        else
+        else if (line.Append(text[i]) != ErrorCode::Success)
         {
-            line += text[i];
+            return;
         }
     }
 }

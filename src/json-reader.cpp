@@ -50,22 +50,22 @@ JsonValue JsonValue::MakeString(StringViewUtf8 value)
     return JsonValue(value);
 }
 
-JsonValue JsonValue::MakeArray(AllocatorBase* allocator)
+Expected<JsonValue, ErrorCode> JsonValue::MakeArray(AllocatorBase* allocator)
 {
     JsonArray array(allocator);
     if (!array.IsValid()) [[unlikely]]
     {
-        OPAL_RAISE(OutOfMemoryException("JsonValue::MakeArray"));
+        return ErrorCode::OutOfMemory;
     }
     return JsonValue(std::move(array));
 }
 
-JsonValue JsonValue::MakeObject(AllocatorBase* allocator)
+Expected<JsonValue, ErrorCode> JsonValue::MakeObject(AllocatorBase* allocator)
 {
     JsonObject object(allocator);
     if (!object.IsValid()) [[unlikely]]
     {
-        OPAL_RAISE(OutOfMemoryException("JsonValue::MakeObject"));
+        return ErrorCode::OutOfMemory;
     }
     return JsonValue(std::move(object));
 }
@@ -74,16 +74,16 @@ JsonValue JsonValue::MakeObject(AllocatorBase* allocator)
 // JsonValue mutation.
 // ------------------------------------------------------------------------------------------------
 
-void JsonValue::PushBack(JsonValue&& value)
+ErrorCode JsonValue::PushBack(JsonValue&& value)
 {
     OPAL_VERIFY(IsArray(), "JsonValue does not hold an array");
-    m_data.Get<JsonArray>()->PushBack(std::move(value));
+    return m_data.Get<JsonArray>()->PushBack(std::move(value));
 }
 
-void JsonValue::Insert(StringViewUtf8 key, JsonValue&& value)
+ErrorCode JsonValue::Insert(StringViewUtf8 key, JsonValue&& value)
 {
     OPAL_VERIFY(IsObject(), "JsonValue does not hold an object");
-    m_data.Get<JsonObject>()->Insert(key, std::move(value));
+    return m_data.Get<JsonObject>()->Insert(key, std::move(value));
 }
 
 // ------------------------------------------------------------------------------------------------

@@ -323,14 +323,6 @@ public:
     ErrorCode Assign(std::initializer_list<T> init_list);
 
     /**
-     * Clears the array and adds the elements of the initializer list. Keeps the current allocator.
-     * @param init_list Initializer list.
-     * @return Reference to this array.
-     * @throw OutOfMemoryException when the allocator runs out of memory, since an assignment has nothing to return.
-     */
-    DynamicArray& operator=(std::initializer_list<T> init_list);
-
-    /**
      * Get a reference to the element at specified index. No index bounds checking outside of debug builds.
      * @param index Index of the element in the array.
      * @return Reference to the element.
@@ -1234,17 +1226,6 @@ Opal::ErrorCode CLASS_HEADER::Assign(std::initializer_list<T> init_list)
         m_size++;
     }
     return ErrorCode::Success;
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER& CLASS_HEADER::operator=(std::initializer_list<T> init_list)
-{
-    // Assignment has no way to hand back a code, so it keeps reporting a failed allocation the way it always has.
-    if (Assign(init_list) != ErrorCode::Success)
-    {
-        OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), init_list.size() * sizeof(T)));
-    }
-    return *this;
 }
 
 TEMPLATE_HEADER

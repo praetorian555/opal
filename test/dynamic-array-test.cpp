@@ -1153,16 +1153,6 @@ TEST_CASE("Assign from an initializer list", "[Array]")
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetCapacity() == 3);
     }
-    SECTION("Assignment operator does the same and keeps the allocator")
-    {
-        MallocAllocator allocator;
-        DynamicArray<i32> int_arr(&allocator);
-        int_arr = {1, 2, 3};
-        REQUIRE(int_arr.GetSize() == 3);
-        REQUIRE(int_arr[0] == 1);
-        REQUIRE(int_arr[2] == 3);
-        REQUIRE(int_arr.GetAllocator() == &allocator);
-    }
     SECTION("Non-POD elements are destroyed exactly once")
     {
         g_live_count = 0;

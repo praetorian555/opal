@@ -138,23 +138,29 @@ public:
     /**
      * Make an empty array value.
      * @param allocator Allocator for the array. If nullptr, the default allocator is used.
-     * @throws OutOfMemoryException If the array cannot be allocated.
+     * @return The value, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] static JsonValue MakeArray(AllocatorBase* allocator = nullptr);
+    [[nodiscard]] static Expected<JsonValue, ErrorCode> MakeArray(AllocatorBase* allocator = nullptr);
     /**
      * Make an empty object value.
      * @param allocator Allocator for the object. If nullptr, the default allocator is used.
-     * @throws OutOfMemoryException If the object cannot be allocated.
+     * @return The value, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] static JsonValue MakeObject(AllocatorBase* allocator = nullptr);
+    [[nodiscard]] static Expected<JsonValue, ErrorCode> MakeObject(AllocatorBase* allocator = nullptr);
 
     // -- Mutation --
 
-    /** Appends a value to the end of an array. A value that is not an array is a contract violation. */
-    void PushBack(JsonValue&& value);
+    /**
+     * Appends a value to the end of an array. A value that is not an array is a contract violation.
+     * @return ErrorCode::Success, or ErrorCode::OutOfMemory.
+     */
+    ErrorCode PushBack(JsonValue&& value);
 
-    /** Inserts a key-value pair into an object. A value that is not an object is a contract violation. */
-    void Insert(StringViewUtf8 key, JsonValue&& value);
+    /**
+     * Inserts a key-value pair into an object. A value that is not an object is a contract violation.
+     * @return ErrorCode::Success, or ErrorCode::OutOfMemory.
+     */
+    ErrorCode Insert(StringViewUtf8 key, JsonValue&& value);
 
     // -- Clone --
 

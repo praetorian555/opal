@@ -389,13 +389,6 @@ public:
      */
     ErrorCode Assign(std::initializer_list<CodeUnitType> init_list);
 
-    /**
-     * Override a string with a list of code units. Keeps the current allocator.
-     * @param init_list Code units to assign.
-     * @return Reference to this string.
-     * @throw OutOfMemoryException if allocator runs out of memory.
-     */
-    String& operator=(std::initializer_list<CodeUnitType> init_list);
 
     /**
      * @brief Override a string with a specific number of code units from a null-terminated string.
@@ -745,14 +738,6 @@ public:
     void Reverse();
     void Reverse(iterator start_it, iterator end_it);
 
-    /**
-     * @brief Append to the end of the string. An operator has nothing to return a code through, so use Append when the failure matters.
-     * @throw OutOfMemoryException when there is no more memory.
-     */
-    String& operator+=(view_type other);
-    String& operator+=(value_type ch);
-    String& operator+=(const value_type* str);
-
     // Iterators
     iterator Begin() { return iterator(GetData()); }
     iterator End() { return iterator(GetData() + GetSize()); }
@@ -1101,26 +1086,6 @@ Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass:
 template <StringLike StringClass>
 Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass::size_type pos1, typename StringClass::size_type count1,
                                  const typename StringClass::value_type* second, typename StringClass::size_type count2);
-
-/**
- * @brief Join two operands into a new string. The result uses the allocator of the string among them, the left one when both are
- * strings. An operator has nothing to return a code through, so use Clone and Append when the failure matters.
- * @throw OutOfMemoryException when there is no more memory.
- */
-template <OwningStringLike StringClass>
-StringClass operator+(const StringClass& lhs, typename StringClass::view_type rhs);
-
-template <OwningStringLike StringClass>
-StringClass operator+(const StringClass& lhs, const typename StringClass::value_type* rhs);
-
-template <OwningStringLike StringClass>
-StringClass operator+(const StringClass& lhs, typename StringClass::value_type ch);
-
-template <OwningStringLike StringClass>
-StringClass operator+(const typename StringClass::value_type* lhs, const StringClass& rhs);
-
-template <OwningStringLike StringClass>
-StringClass operator+(typename StringClass::value_type ch, const StringClass& rhs);
 
 /**
  * @brief Find the first occurrence of a string in another string.
@@ -1937,17 +1902,6 @@ Opal::ErrorCode CLASS_HEADER::Assign(std::initializer_list<CodeUnitType> init_li
     SetSize(count);
     data[count] = 0;
     return ErrorCode::Success;
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER& CLASS_HEADER::operator=(std::initializer_list<CodeUnitType> init_list)
-{
-    // An assignment operator has no way to hand back a code, so allocation failure stays an exception here.
-    if (Assign(init_list) != ErrorCode::Success) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(GetAllocator().GetName(), init_list.size()));
-    }
-    return *this;
 }
 
 TEMPLATE_HEADER
@@ -3030,38 +2984,6 @@ void Opal::String<CodeUnitType, EncodingType>::Reverse(iterator start_it, iterat
 }
 
 TEMPLATE_HEADER
-CLASS_HEADER& CLASS_HEADER::operator+=(view_type other)
-{
-    // These operators have no way to hand back a code, so allocation failure stays an exception here.
-    if (Append(other) != ErrorCode::Success) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(GetAllocator().GetName(), GetSize() + other.GetSize()));
-    }
-    return *this;
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER& CLASS_HEADER::operator+=(value_type ch)
-{
-    if (Append(ch) != ErrorCode::Success) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(GetAllocator().GetName(), GetSize() + 1));
-    }
-    return *this;
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER& CLASS_HEADER::operator+=(const value_type* str)
-{
-    // A null str is reported as InvalidArgument, which this operator has always ignored.
-    if (Append(str) == ErrorCode::OutOfMemory) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(GetAllocator().GetName(), GetSize() + GetStringLength(str)));
-    }
-    return *this;
-}
-
-TEMPLATE_HEADER
 CodeUnitType* CLASS_HEADER::Allocate(size_type size)
 {
     allocator_type* alloc = GetAllocatorPtr();
@@ -3615,48 +3537,6 @@ Opal::Expected<Opal::i32, Opal::ErrorCode> Opal::Compare(const StringClass& firs
         return ErrorCode::OutOfBounds;
     }
     return Impl::CompareCodeUnits(first.GetData() + pos1, count1, second, count2);
-}
-
-template <Opal::OwningStringLike StringClass>
-StringClass Opal::operator+(const StringClass& lhs, typename StringClass::view_type rhs)
-{
-    StringClass result(lhs.GetData(), lhs.GetSize(), &lhs.GetAllocator());
-    result += rhs;
-    return result;
-}
-
-template <Opal::OwningStringLike StringClass>
-StringClass Opal::operator+(const StringClass& lhs, const typename StringClass::value_type* rhs)
-{
-    StringClass result(lhs.GetData(), lhs.GetSize(), &lhs.GetAllocator());
-    result += rhs;
-    return result;
-}
-
-template <Opal::OwningStringLike StringClass>
-StringClass Opal::operator+(const StringClass& lhs, typename StringClass::value_type ch)
-{
-    StringClass result(lhs.GetData(), lhs.GetSize(), &lhs.GetAllocator());
-    result += ch;
-    return result;
-}
-
-template <Opal::OwningStringLike StringClass>
-StringClass Opal::operator+(const typename StringClass::value_type* lhs, const StringClass& rhs)
-{
-    StringClass result(&rhs.GetAllocator());
-    result += lhs;
-    result += rhs;
-    return result;
-}
-
-template <Opal::OwningStringLike StringClass>
-StringClass Opal::operator+(typename StringClass::value_type ch, const StringClass& rhs)
-{
-    StringClass result(&rhs.GetAllocator());
-    result += ch;
-    result += rhs;
-    return result;
 }
 
 template <Opal::StringLike StringClass>

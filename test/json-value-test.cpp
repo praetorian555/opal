@@ -70,14 +70,14 @@ TEST_CASE("MakeString creates string value", "[JsonValue]")
 
 TEST_CASE("MakeArray creates empty array", "[JsonValue]")
 {
-    JsonValue value = JsonValue::MakeArray();
+    JsonValue value = JsonValue::MakeArray().GetValue();
     REQUIRE(value.IsArray());
     REQUIRE(value.GetSize() == 0);
 }
 
 TEST_CASE("MakeObject creates empty object", "[JsonValue]")
 {
-    JsonValue value = JsonValue::MakeObject();
+    JsonValue value = JsonValue::MakeObject().GetValue();
     REQUIRE(value.IsObject());
     REQUIRE(value.GetSize() == 0);
 }
@@ -85,7 +85,7 @@ TEST_CASE("MakeObject creates empty object", "[JsonValue]")
 TEST_CASE("MakeArray with explicit allocator", "[JsonValue]")
 {
     MallocAllocator allocator;
-    JsonValue value = JsonValue::MakeArray(&allocator);
+    JsonValue value = JsonValue::MakeArray(&allocator).GetValue();
     REQUIRE(value.IsArray());
     REQUIRE(value.GetSize() == 0);
 }
@@ -93,7 +93,7 @@ TEST_CASE("MakeArray with explicit allocator", "[JsonValue]")
 TEST_CASE("MakeObject with explicit allocator", "[JsonValue]")
 {
     MallocAllocator allocator;
-    JsonValue value = JsonValue::MakeObject(&allocator);
+    JsonValue value = JsonValue::MakeObject(&allocator).GetValue();
     REQUIRE(value.IsObject());
     REQUIRE(value.GetSize() == 0);
 }
@@ -104,7 +104,7 @@ TEST_CASE("MakeObject with explicit allocator", "[JsonValue]")
 
 TEST_CASE("PushBack adds elements to array", "[JsonValue]")
 {
-    JsonValue arr = JsonValue::MakeArray();
+    JsonValue arr = JsonValue::MakeArray().GetValue();
     arr.PushBack(JsonValue::MakeNumber(1));
     arr.PushBack(JsonValue::MakeNumber(2));
     arr.PushBack(JsonValue::MakeNumber(3));
@@ -127,7 +127,7 @@ TEST_CASE("Insert adds key-value pairs to object", "[JsonValue]")
     StringUtf8 key_score("score");
     StringUtf8 name_value("Alice");
 
-    JsonValue obj = JsonValue::MakeObject();
+    JsonValue obj = JsonValue::MakeObject().GetValue();
     obj.Insert(key_name, JsonValue::MakeString(name_value));
     obj.Insert(key_score, JsonValue::MakeNumber(100));
 
@@ -138,7 +138,7 @@ TEST_CASE("Insert adds key-value pairs to object", "[JsonValue]")
 
 TEST_CASE("Insert on non-object is a contract violation", "[JsonValue]")
 {
-    JsonValue value = JsonValue::MakeArray();
+    JsonValue value = JsonValue::MakeArray().GetValue();
     REQUIRE_CONTRACT_VIOLATION(value.Insert(StringViewUtf8("key"), JsonValue::MakeNull()));
 }
 
@@ -148,11 +148,11 @@ TEST_CASE("Insert on non-object is a contract violation", "[JsonValue]")
 
 TEST_CASE("Build nested array", "[JsonValue]")
 {
-    JsonValue inner = JsonValue::MakeArray();
+    JsonValue inner = JsonValue::MakeArray().GetValue();
     inner.PushBack(JsonValue::MakeNumber(1));
     inner.PushBack(JsonValue::MakeNumber(2));
 
-    JsonValue outer = JsonValue::MakeArray();
+    JsonValue outer = JsonValue::MakeArray().GetValue();
     outer.PushBack(std::move(inner));
     outer.PushBack(JsonValue::MakeNumber(3));
 
@@ -170,11 +170,11 @@ TEST_CASE("Build object with nested array", "[JsonValue]")
     StringUtf8 key_scores("scores");
     StringUtf8 name_value("Bob");
 
-    JsonValue scores = JsonValue::MakeArray();
+    JsonValue scores = JsonValue::MakeArray().GetValue();
     scores.PushBack(JsonValue::MakeNumber(90));
     scores.PushBack(JsonValue::MakeNumber(85));
 
-    JsonValue obj = JsonValue::MakeObject();
+    JsonValue obj = JsonValue::MakeObject().GetValue();
     obj.Insert(key_name, JsonValue::MakeString(name_value));
     obj.Insert(key_scores, std::move(scores));
 
@@ -190,7 +190,7 @@ TEST_CASE("Build object with nested array", "[JsonValue]")
 
 TEST_CASE("Serialize programmatically built array", "[JsonValue]")
 {
-    JsonValue arr = JsonValue::MakeArray();
+    JsonValue arr = JsonValue::MakeArray().GetValue();
     arr.PushBack(JsonValue::MakeNumber(1));
     arr.PushBack(JsonValue::MakeNumber(2));
     arr.PushBack(JsonValue::MakeNumber(3));
@@ -205,7 +205,7 @@ TEST_CASE("Serialize programmatically built object", "[JsonValue]")
 {
     StringUtf8 key_a("a");
 
-    JsonValue obj = JsonValue::MakeObject();
+    JsonValue obj = JsonValue::MakeObject().GetValue();
     obj.Insert(key_a, JsonValue::MakeNumber(1));
 
     Expected<StringUtf8, ErrorCode> serialized = JsonWriter::Serialize(obj);
@@ -218,7 +218,7 @@ TEST_CASE("Build and serialize mixed types", "[JsonValue]")
 {
     StringUtf8 str_hello("hello");
 
-    JsonValue arr = JsonValue::MakeArray();
+    JsonValue arr = JsonValue::MakeArray().GetValue();
     arr.PushBack(JsonValue::MakeNull());
     arr.PushBack(JsonValue::MakeBool(true));
     arr.PushBack(JsonValue::MakeBool(false));

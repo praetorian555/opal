@@ -2610,221 +2610,6 @@ TEST_CASE("Sub string", "[String]")
     }
 }
 
-TEST_CASE("Operator +=", "[String]")
-{
-    SECTION("Short string")
-    {
-        SECTION("Append other string")
-        {
-            StringLocale str("Hello");
-            StringLocale other(" there");
-            str += other;
-            REQUIRE(str == "Hello there");
-        }
-        SECTION("Append character")
-        {
-            StringLocale str("Hello");
-            str += ' ';
-            REQUIRE(str == "Hello ");
-        }
-        SECTION("Append char pointer")
-        {
-            StringLocale str("Hello");
-            str += " there";
-            REQUIRE(str == "Hello there");
-        }
-        SECTION("Append null")
-        {
-            StringLocale str("Hello");
-            str += nullptr;
-            REQUIRE(str == "Hello");
-        }
-    }
-    SECTION("Long string")
-    {
-        SECTION("Append other string")
-        {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-            StringLocale other(" Hello there");
-            str += other;
-            REQUIRE(
-                str ==
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book. Hello there");
-        }
-        SECTION("Append character")
-        {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-            str += ' ';
-            REQUIRE(
-                str ==
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book. ");
-        }
-        SECTION("Append char pointer")
-        {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-            str += " Hello there";
-            REQUIRE(
-                str ==
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book. Hello there");
-        }
-        SECTION("Append null")
-        {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-            str += nullptr;
-            REQUIRE(
-                str ==
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-        }
-    }
-}
-
-TEST_CASE("Operator +", "[String]")
-{
-    SECTION("Short string")
-    {
-        SECTION("Add string and string")
-        {
-            StringLocale str("Hello");
-            StringLocale other(" there");
-            auto result = str + other;
-            REQUIRE(result == "Hello there");
-        }
-        SECTION("Add string and char")
-        {
-            StringLocale str("Hello");
-            auto result = str + ' ';
-            REQUIRE(result == "Hello ");
-        }
-        SECTION("Add string and char pointer")
-        {
-            StringLocale str("Hello");
-            auto result = str + " there";
-            REQUIRE(result == "Hello there");
-        }
-        SECTION("Add char and string")
-        {
-            StringLocale str("Hello");
-            auto result = ' ' + str;
-            REQUIRE(result == " Hello");
-        }
-        SECTION("Add char pointer and string")
-        {
-            StringLocale str("Hello");
-            auto result = " there" + str;
-            REQUIRE(result == " thereHello");
-        }
-        SECTION("Add null and string")
-        {
-            StringLocale str("Hello");
-            auto result = nullptr + str;
-            REQUIRE(result == "Hello");
-        }
-    }
-    SECTION("Long string")
-    {
-        SECTION("Add string and string")
-        {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-            StringLocale other(" Hello there");
-            auto result = str + other;
-            REQUIRE(
-                result ==
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book. Hello there");
-        }
-        SECTION("Add string and char")
-        {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-            auto result = str + ' ';
-            REQUIRE(
-                result ==
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book. ");
-        }
-        SECTION("Add string and char pointer")
-        {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-            auto result = str + " Hello there";
-            REQUIRE(
-                result ==
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book. Hello there");
-        }
-        SECTION("Add char and string")
-        {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-            auto result = ' ' + str;
-            REQUIRE(
-                result ==
-                " Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-        }
-        SECTION("Add char pointer and string")
-        {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-            auto result = " there" + str;
-            REQUIRE(
-                result ==
-                " thereLorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's "
-                "standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-        }
-        SECTION("Add null and string")
-        {
-            StringLocale str(
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-            auto result = nullptr + str;
-            REQUIRE(
-                result ==
-                "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard "
-                "dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen "
-                "book.");
-        }
-    }
-}
-
 TEST_CASE("Find", "[String]")
 {
     SECTION("Find with string object")
@@ -5349,27 +5134,6 @@ TEST_CASE("Initializer list", "[String]")
         REQUIRE(str.GetSize() == 2);
         REQUIRE(str == "ab");
     }
-    SECTION("Assignment operator")
-    {
-        StringUtf8 str("Hello there");
-        str = {'x', 'y', 'z'};
-        REQUIRE(str == "xyz");
-    }
-    SECTION("Assignment keeps the allocator")
-    {
-        MallocAllocator allocator;
-        StringUtf8 str("Hello there", &allocator);
-        str = {'x'};
-        REQUIRE(str == "x");
-        REQUIRE(&str.GetAllocator() == &allocator);
-    }
-    SECTION("Assigning an empty list")
-    {
-        StringUtf8 str("Hello there");
-        str = {};
-        REQUIRE(str.IsEmpty());
-        REQUIRE(str.GetData()[0] == 0);
-    }
 }
 
 TEST_CASE("Reverse iterators", "[String]")
@@ -6253,25 +6017,26 @@ TEST_CASE("Subscript on an empty string reports a sane range", "[String]")
 TEST_CASE("Appending and inserting a string into itself", "[String]")
 {
     const char8* k_long = "0123456789012345678901234567890123456789";
+    const char8* k_long_twice = "01234567890123456789012345678901234567890123456789012345678901234567890123456789";
     SECTION("Append the whole string to itself")
     {
         StringUtf8 str(k_long);
         const StringUtf8::size_type old_capacity = str.GetCapacity();
         str.Append(str.GetData(), str.GetSize());
         REQUIRE(str.GetCapacity() > old_capacity);
-        REQUIRE(str == StringUtf8(k_long) + StringUtf8(k_long));
+        REQUIRE(str == k_long_twice);
     }
     SECTION("Append a suffix of the string to itself")
     {
         StringUtf8 str(k_long);
         str.Append(str.GetData() + 30, 10);
-        REQUIRE(str == StringUtf8(k_long) + StringUtf8("0123456789"));
+        REQUIRE(str == "01234567890123456789012345678901234567890123456789");
     }
     SECTION("Append a null-terminated view of the string to itself")
     {
         StringUtf8 str(k_long);
         str.Append(str.GetData());
-        REQUIRE(str == StringUtf8(k_long) + StringUtf8(k_long));
+        REQUIRE(str == k_long_twice);
     }
     SECTION("Append to a small string that does not reallocate")
     {
@@ -6284,14 +6049,14 @@ TEST_CASE("Appending and inserting a string into itself", "[String]")
         StringUtf8 str(k_long);
         auto result = str.Insert(0, str.GetData(), str.GetSize());
         REQUIRE(result.HasValue());
-        REQUIRE(str == StringUtf8(k_long) + StringUtf8(k_long));
+        REQUIRE(str == k_long_twice);
     }
     SECTION("Insert a prefix of the string into its own middle")
     {
         StringUtf8 str(k_long);
         auto result = str.Insert(20, str.GetData(), 5);
         REQUIRE(result.HasValue());
-        REQUIRE(str == StringUtf8("01234567890123456789") + StringUtf8("01234") + StringUtf8("01234567890123456789"));
+        REQUIRE(str == "01234567890123456789" "01234" "01234567890123456789");
     }
     SECTION("Insert into a small string that does not reallocate")
     {
@@ -6305,7 +6070,7 @@ TEST_CASE("Appending and inserting a string into itself", "[String]")
         StringUtf8 str(k_long);
         auto result = str.Insert(0, str);
         REQUIRE(result.HasValue());
-        REQUIRE(str == StringUtf8(k_long) + StringUtf8(k_long));
+        REQUIRE(str == k_long_twice);
     }
     SECTION("Insert part of the string object into its own middle")
     {
@@ -6447,20 +6212,6 @@ TEST_CASE("Operations with no error channel still throw", "[String]")
         BudgetedAllocator allocator(0);
         REQUIRE_THROWS_AS(StringUtf8(k_heap_text, &allocator), OutOfMemoryException);
     }
-    SECTION("operator+=")
-    {
-        BudgetedAllocator allocator(0);
-        StringUtf8 str(&allocator);
-        REQUIRE_THROWS_AS(str += k_heap_text, OutOfMemoryException);
-    }
-    SECTION("operator= from a list of code units")
-    {
-        BudgetedAllocator allocator(0);
-        StringUtf8 str(&allocator);
-        const std::initializer_list<char8> letters = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
-                                                      'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'};
-        REQUIRE_THROWS_AS(str = letters, OutOfMemoryException);
-    }
 }
 
 TEST_CASE("Create a string without throwing", "[String]")
@@ -6595,12 +6346,12 @@ TEST_CASE("String members take views", "[String]")
         REQUIRE(replaced.GetValue() == 1);
         REQUIRE(str == "abcbc");
     }
-    SECTION("Contains and operator+= take views")
+    SECTION("Contains and Append take views")
     {
         StringUtf8 str(k_text);
         REQUIRE(str.Contains(StringViewUtf8("lazy dog and more", 8)));
         REQUIRE_FALSE(str.Contains(StringViewUtf8("lazy cat")));
-        str += StringViewUtf8("!!!", 1);
+        REQUIRE(str.Append(StringViewUtf8("!!!", 1)) == ErrorCode::Success);
         REQUIRE(str.Back().GetValue() == '!');
     }
     SECTION("An empty view is an empty string")
@@ -6722,20 +6473,6 @@ TEST_CASE("String free functions build on the allocator they are given", "[Strin
         DynamicArray<StringUtf8> parts(&null_allocator);
         REQUIRE_FALSE(SplitToArray(str, StringUtf8(","), parts, &allocator));
         REQUIRE(parts.GetSize() == 0);
-    }
-    SECTION("Joining with a string on the right uses the allocator of that string")
-    {
-        const StringUtf8 right(k_heap_text, &allocator);
-        REQUIRE(&("left " + right).GetAllocator() == given);
-        REQUIRE(&('l' + right).GetAllocator() == given);
-    }
-    SECTION("Joining with a string on the left uses the allocator of that string")
-    {
-        const StringUtf8 left(k_heap_text, &allocator);
-        const StringUtf8 other(k_heap_text);
-        REQUIRE(&(left + " right").GetAllocator() == given);
-        REQUIRE(&(left + 'r').GetAllocator() == given);
-        REQUIRE(&(left + other).GetAllocator() == given);
     }
 }
 
@@ -6891,14 +6628,6 @@ TEST_CASE("String free functions take a string, a view or a literal as their sec
         REQUIRE(SplitToArray(view, StringUtf8("::"), view_parts));
         REQUIRE(view_parts.GetSize() == 3);
         REQUIRE(view_parts[2] == "left");
-    }
-    SECTION("Joining a string and a view")
-    {
-        REQUIRE((needle_str + StringViewUtf8("::left")) == "right::left");
-        REQUIRE((needle_str + StringViewUtf8("leftover", 4)) == "rightleft");
-        REQUIRE((needle_str + needle_str) == "rightright");
-        REQUIRE((needle_str + "!") == "right!");
-        REQUIRE(("!" + needle_str) == "!right");
     }
 }
 

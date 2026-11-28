@@ -39,6 +39,14 @@ StringUtf8 NormalizeOrFail(const StringUtf8& path)
     REQUIRE(result.HasValue());
     return std::move(result).GetValue();
 }
+
+StringUtf8 UnderDirectory(const StringUtf8& directory, const char8* relative_path)
+{
+    StringUtf8 path = directory.Clone().GetValue();
+    REQUIRE(path.Append(PATH_SEPARATOR) == ErrorCode::Success);
+    REQUIRE(path.Append(relative_path) == ErrorCode::Success);
+    return path;
+}
 }  // namespace
 
 TEST_CASE("Get current working directory", "[Paths]")
@@ -174,22 +182,22 @@ TEST_CASE("Normalize path", "[Paths]")
 
         StringUtf8 normalized;
         normalized = NormalizeOrFail("test//");
-        REQUIRE(normalized == cwd + PATH_SEPARATOR + "test");
+        REQUIRE(normalized == UnderDirectory(cwd, "test"));
 
         normalized = NormalizeOrFail("test/test//");
-        REQUIRE(normalized == cwd + PATH_SEPARATOR + "test" + PATH_SEPARATOR + "test");
+        REQUIRE(normalized == UnderDirectory(cwd, "test" PATH_SEPARATOR "test"));
 
         normalized = NormalizeOrFail("test/test/../..//test//");
-        REQUIRE(normalized == cwd + PATH_SEPARATOR + "test");
+        REQUIRE(normalized == UnderDirectory(cwd, "test"));
 
         normalized = NormalizeOrFail("test/a/../b/..//test//");
-        REQUIRE(normalized == cwd + PATH_SEPARATOR + "test" + PATH_SEPARATOR + "test");
+        REQUIRE(normalized == UnderDirectory(cwd, "test" PATH_SEPARATOR "test"));
 
         normalized = NormalizeOrFail("test/.");
-        REQUIRE(normalized == cwd + PATH_SEPARATOR + "test");
+        REQUIRE(normalized == UnderDirectory(cwd, "test"));
 
         normalized = NormalizeOrFail("test/./");
-        REQUIRE(normalized == cwd + PATH_SEPARATOR + "test");
+        REQUIRE(normalized == UnderDirectory(cwd, "test"));
 
         normalized = NormalizeOrFail(".");
         REQUIRE(normalized == cwd);

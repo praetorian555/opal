@@ -390,8 +390,12 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
         const StringWide dir_wide = Move(directories.Back());
         directories.PopBack();
 
+        StringWide pattern;
+        OPAL_TRY(pattern.Append(dir_wide));
+        OPAL_TRY(pattern.Append(L"\\*"));
+
         WIN32_FIND_DATAW find_data;
-        HANDLE find_handle = FindFirstFileW(*(dir_wide + L"\\*"), &find_data);
+        HANDLE find_handle = FindFirstFileW(*pattern, &find_data);
         if (find_handle == INVALID_HANDLE_VALUE)
         {
             return Result(ErrorCode::NotDirectory);
