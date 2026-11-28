@@ -32,6 +32,25 @@ if (Opal::ErrorCode error = names.PushBack(Opal::Move(name)); error != Opal::Err
 }
 ```
 
+A function that only passes the failure on to its own caller says so in one line. `OPAL_TRY` evaluates an expression giving an
+`ErrorCode` or an `Expected` and returns from the function with the error if there is one. `OPAL_TRY_LET` does the same and
+keeps the value, in what its first argument declares or names. Both are in `opal/try.h`, and both work in a function returning
+`ErrorCode` or an `Expected` with that error type.
+
+```cpp
+Opal::Expected<Config, Opal::ErrorCode> LoadConfig(Opal::StringViewUtf8 path)
+{
+    OPAL_TRY_LET(Opal::StringUtf8 text, Opal::ReadFileAsString(path));   // returns the error, or declares text
+    Config config;
+    OPAL_TRY_LET(config.name, ParseName(text));                          // or assigns to what exists
+    OPAL_TRY(config.entries.Reserve(64));                                // nothing to keep
+    return config;
+}
+```
+
+They hide a `return`, so nothing is undone on the way out except what destructors undo. Write the `if` where the error has to be
+turned into another one, or where something has to be put back first.
+
 **A failure that means the caller broke a contract is not reported back.** Looking up a key with `GetValue` when the map does not hold
 it, indexing past the end of an array. These go to the contract violation handler, which by default prints the
 message and aborts. Some older checks raise an exception (`InvalidArgumentException`, `OutOfBoundsException`) instead. Either

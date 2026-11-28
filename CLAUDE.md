@@ -329,6 +329,10 @@ Allocation failure is recoverable, not exceptional. Allocators are pluggable and
 
 `OPAL_ASSERT(condition, message)` - active only in debug builds (`OPAL_DEBUG`), maps to `assert()`.
 
+`OPAL_TRY(expression)` returns from the enclosing function with the error of an `ErrorCode` or `Expected` expression, and
+`OPAL_TRY_LET(declaration, expression)` does that or moves the value into what it declares or names. Both are in `opal/try.h`.
+Use them where a function only passes a failure on; write the `if` where the error is translated or something is undone first.
+
 `Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all follow this. What still throws is what has nowhere to put a code: constructors, `Clone`, `operator=` from an initializer list, and `String::operator+=`.
 
 ### Construction

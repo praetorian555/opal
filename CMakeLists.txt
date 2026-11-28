@@ -84,6 +84,7 @@ set(OPAL_FILES
         src/platform-path.h
         include/opal/defines.h
         include/opal/assert.h
+        include/opal/try.h
         include/opal/type-traits.h
         include/opal/casts.h
         include/opal/allocator.h
@@ -241,6 +242,7 @@ if (OPAL_BUILD_TESTS)
     set(OPAL_TEST_FILES
             test/main-test.cpp
             test/assert-test.cpp
+            test/try-test.cpp
             test/allocator-test.cpp
             test/small-block-allocator-test.cpp
             test/dynamic-array-test.cpp

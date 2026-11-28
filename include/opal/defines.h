@@ -26,6 +26,10 @@
 #define OPAL_STRINGIFY(x) #x
 #define OPAL_TOSTRING(x) OPAL_STRINGIFY(x)
 
+// Joins two tokens after expanding them, so OPAL_CONCAT(name_, __COUNTER__) gives a new name at every use.
+#define OPAL_CONCAT_EXPANDED(a, b) a##b
+#define OPAL_CONCAT(a, b) OPAL_CONCAT_EXPANDED(a, b)
+
 #if defined(OPAL_COMPILER_MSVC)
 #define OPAL_START_DISABLE_WARNINGS __pragma(warning(push))
 #define OPAL_DISABLE_WARNING(warning_name)
