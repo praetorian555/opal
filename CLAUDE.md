@@ -288,12 +288,16 @@ DynamicArray(const DynamicArray&) = delete;
 DynamicArray& operator=(const DynamicArray&) = delete;
 DynamicArray(DynamicArray&&) noexcept;
 DynamicArray& operator=(DynamicArray&&) noexcept;
-DynamicArray Clone(AllocatorBase* allocator = nullptr) const;
+[[nodiscard]] Expected<DynamicArray, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
 ```
 
-The free function `Opal::Clone()` in `common.h` dispatches: POD types copy directly, non-POD calls `.Clone(allocator)`. `Opal::TryClone()`
-does the same with `.TryClone(allocator)` and falls back to `.Clone`. Container `TryClone` copies elements through it, so a failed
-element copy is reported too.
+`Clone` returns `Expected<T, ErrorCode>`: a copy needs memory, and running out is returned like any other failure. There is no
+`TryClone`. Where the copy cannot fail, take the value with `.GetValue()`, which ends the program in every build if there is none.
+
+The free function `Opal::Clone()` in `common.h` copies a value of any type and returns `Expected<T, ErrorCode>`: POD types copy
+directly, anything else goes through `.Clone(allocator)`. A type whose `Clone` hands back the object itself, because it shares what
+it holds (`SharedPtr`, `JsonValue`, `Function`, a channel end), is wrapped and never gives an error. `Opal::CloneAt(destination,
+value, allocator)` builds the copy in raw storage and returns an `ErrorCode`; containers copy their elements through it.
 
 For user types, inherit `ClonableBase<Derived>` and use `OPAL_CLONE_FIELDS(field1, field2, ...)`.
 
@@ -319,7 +323,7 @@ A failure the caller can act on is returned. A failure that means the caller bro
 
 1. **`ErrorCode`** when the operation has no value to hand back - `Reserve`, `Insert`, `Erase`.
 2. **`Expected<T, ErrorCode>`** when it does - `TryAt`, `Front`, `Back`, an `Insert` that yields an iterator.
-3. **Contract violations** are not reported back. `OPAL_VERIFY` sends them to the contract violation handler in every build (`GetValue` on a key that is not in the map, `operator[]` out of bounds); some older checks raise an exception (`InvalidArgumentException`, `OutOfBoundsException`). A constructor or `Clone` that cannot allocate raises `OutOfMemoryException`, since it has no way to return anything.
+3. **Contract violations** are not reported back. `OPAL_VERIFY` sends them to the contract violation handler in every build (`GetValue` on a key that is not in the map, `operator[]` out of bounds); some older checks raise an exception (`InvalidArgumentException`, `OutOfBoundsException`). A constructor that cannot allocate raises `OutOfMemoryException`, since it has no way to return anything.
 
 Owning pointers are the exception to the last rule: they already have an empty state to report through. `ScopePtr`, `SharedPtr`, `MakeScoped` and `MakeShared` come back invalid when an allocation fails, and the caller checks `IsValid()`. `SharedPtr` still throws for a `ThreadSafe` policy given an allocator that is not thread-safe, since that is a broken contract rather than a shortage.
 
@@ -337,7 +341,7 @@ and describes the call stack.
 `OPAL_TRY_LET(declaration, expression)` does that or moves the value into what it declares or names. Both are in `opal/try.h`.
 Use them where a function only passes a failure on; write the `if` where the error is translated or something is undone first.
 
-`Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all follow this. What still throws is what has nowhere to put a code: constructors, `Clone`, `operator=` from an initializer list, and `String::operator+=`.
+`Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all follow this. What still throws is what has nowhere to put a code: constructors, `operator=` from an initializer list, and `String::operator+=`.
 
 ### Construction
 
@@ -347,8 +351,8 @@ Making an empty object never fails. Only filling it can.
   `= {}` member initializers are safe. A moved-from object is left in this same empty state.
 - A constructor that allocates (a capacity, an initializer list, a copy of data) treats a failed allocation as fatal: it raises
   `OutOfMemoryException`, which with `OPAL_EXCEPTIONS=OFF` ends the program. Calling one asserts the allocation cannot fail.
-- Each such constructor has a fallible twin returning `Expected<T, ErrorCode>`: a static `Create` taking the same arguments,
-  and `TryClone` beside `Clone`. A new container provides both.
+- Each such constructor has a fallible twin returning `Expected<T, ErrorCode>`: a static `Create` taking the same arguments.
+  A new container provides it. `Clone` has no twin: it returns `Expected` itself.
 - A type whose invariants need a resource to exist at all (`ThreadPool`) is built only through `Create`, using a passkey
   constructor. No separate `Init` method: it allows an object that exists but is not ready.
 

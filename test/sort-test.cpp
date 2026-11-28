@@ -87,7 +87,7 @@ void CheckSortsIntegers(SortFunction sort)
     for (const u64 count : {17u, 33u, 64u, 500u})
     {
         DynamicArray<i32> values = MakeRandom(count, count * 7 + 1);
-        DynamicArray<i32> expected = values.Clone();
+        DynamicArray<i32> expected = values.Clone().GetValue();
         ArrayView<i32> expected_view(expected);
         HeapSort(expected_view);
 

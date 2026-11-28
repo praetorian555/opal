@@ -262,7 +262,7 @@ TEST_CASE("Then on an executor drops the input with the queue", "[Executor]")
         TaskQueue queue;
         auto promise = Promise<StringUtf8>::Create();
         REQUIRE(promise.HasValue());
-        next = promise.GetValue().GetFuture().Then(queue, [](Expected<StringUtf8, ErrorCode>&& text) { return text.GetValue().Clone(); });
+        next = promise.GetValue().GetFuture().Then(queue, [](Expected<StringUtf8, ErrorCode>&& text) { return text.GetValue().Clone().GetValue(); });
         promise.GetValue().SetValue(StringUtf8("not run"));
     }
     REQUIRE(next.Get().GetError() == ErrorCode::BrokenPromise);

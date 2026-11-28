@@ -128,32 +128,32 @@ TEST_CASE("Default constructors cannot fail", "[common]")
     STATIC_REQUIRE(std::is_nothrow_default_constructible_v<Record>);
 }
 
-TEST_CASE("TryClone", "[common]")
+TEST_CASE("Clone of any type", "[common]")
 {
     SECTION("Copies a POD value")
     {
-        auto copy = Opal::TryClone(42);
+        auto copy = Opal::Clone(42);
         REQUIRE(copy.HasValue());
         REQUIRE(copy.GetValue() == 42);
     }
-    SECTION("Falls back to Clone for a type without TryClone")
+    SECTION("Wraps the copy of a type whose Clone returns the object")
     {
         CloneOnly source;
-        auto copy = Opal::TryClone(source);
+        auto copy = Opal::Clone(source);
         REQUIRE(copy.HasValue());
         REQUIRE(copy.GetValue().clone_count == 1);
     }
-    SECTION("Uses the type's own TryClone")
+    SECTION("Returns the error of a type whose Clone can fail")
     {
         StringUtf8 source(k_long_strings[0]);
         CountedAllocator allocator(0);
-        auto copy = Opal::TryClone(source, &allocator);
+        auto copy = Opal::Clone(source, &allocator);
         REQUIRE_FALSE(copy.HasValue());
         REQUIRE(copy.GetError() == ErrorCode::OutOfMemory);
     }
 }
 
-TEST_CASE("TryClone reports an element that fails to copy", "[common]")
+TEST_CASE("Clone reports an element that fails to copy", "[common]")
 {
     // One block for the container's own storage and one for the first element. The second element is refused.
     constexpr i32 k_blocks_for_one_element = 2;
@@ -167,12 +167,12 @@ TEST_CASE("TryClone reports an element that fails to copy", "[common]")
             REQUIRE(source.PushBack(StringUtf8(text)) == ErrorCode::Success);
         }
         CountedAllocator starved(k_blocks_for_one_element);
-        auto failed = source.TryClone(&starved);
+        auto failed = source.Clone(&starved);
         REQUIRE_FALSE(failed.HasValue());
         REQUIRE(failed.GetError() == ErrorCode::OutOfMemory);
 
         CountedAllocator enough(k_blocks_for_all);
-        auto clone = source.TryClone(&enough);
+        auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue()[2] == source[2]);
         REQUIRE(&clone.GetValue()[2].GetAllocator() == &enough);
@@ -185,12 +185,12 @@ TEST_CASE("TryClone reports an element that fails to copy", "[common]")
             REQUIRE(source.PushBack(StringUtf8(text)) == ErrorCode::Success);
         }
         CountedAllocator starved(k_blocks_for_one_element);
-        auto failed = source.TryClone(&starved);
+        auto failed = source.Clone(&starved);
         REQUIRE_FALSE(failed.HasValue());
         REQUIRE(failed.GetError() == ErrorCode::OutOfMemory);
 
         CountedAllocator enough(k_blocks_for_all);
-        auto clone = source.TryClone(&enough);
+        auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetSize() == 3);
     }
@@ -202,12 +202,12 @@ TEST_CASE("TryClone reports an element that fails to copy", "[common]")
             REQUIRE(source.Insert(StringUtf8(k_long_strings[i]), i) == ErrorCode::Success);
         }
         CountedAllocator starved(k_blocks_for_one_element);
-        auto failed = source.TryClone(&starved);
+        auto failed = source.Clone(&starved);
         REQUIRE_FALSE(failed.HasValue());
         REQUIRE(failed.GetError() == ErrorCode::OutOfMemory);
 
         CountedAllocator enough(k_blocks_for_all);
-        auto clone = source.TryClone(&enough);
+        auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetValue(StringUtf8(k_long_strings[2])) == 2);
     }
@@ -219,12 +219,12 @@ TEST_CASE("TryClone reports an element that fails to copy", "[common]")
             REQUIRE(source.Insert(StringUtf8(text)) == ErrorCode::Success);
         }
         CountedAllocator starved(k_blocks_for_one_element);
-        auto failed = source.TryClone(&starved);
+        auto failed = source.Clone(&starved);
         REQUIRE_FALSE(failed.HasValue());
         REQUIRE(failed.GetError() == ErrorCode::OutOfMemory);
 
         CountedAllocator enough(k_blocks_for_all);
-        auto clone = source.TryClone(&enough);
+        auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().Contains(StringUtf8(k_long_strings[2])));
     }
@@ -233,17 +233,17 @@ TEST_CASE("TryClone reports an element that fails to copy", "[common]")
         Optional<StringUtf8> source(k_in_place, k_long_strings[0]);
 
         CountedAllocator starved(0);
-        auto failed = source.TryClone(&starved);
+        auto failed = source.Clone(&starved);
         REQUIRE_FALSE(failed.HasValue());
         REQUIRE(failed.GetError() == ErrorCode::OutOfMemory);
 
         CountedAllocator enough(1);
-        auto clone = source.TryClone(&enough);
+        auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetValue() == source.GetValue());
 
         Optional<StringUtf8> empty;
-        auto empty_clone = empty.TryClone(&starved);
+        auto empty_clone = empty.Clone(&starved);
         REQUIRE(empty_clone.HasValue());
         REQUIRE_FALSE(empty_clone.GetValue().HasValue());
     }
@@ -257,12 +257,12 @@ TEST_CASE("TryClone reports an element that fails to copy", "[common]")
 
         // An InPlaceArray holds its elements itself, so only the elements allocate.
         CountedAllocator starved(1);
-        auto failed = source.TryClone(&starved);
+        auto failed = source.Clone(&starved);
         REQUIRE_FALSE(failed.HasValue());
         REQUIRE(failed.GetError() == ErrorCode::OutOfMemory);
 
         CountedAllocator enough(3);
-        auto clone = source.TryClone(&enough);
+        auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue()[2] == source[2]);
     }
@@ -272,17 +272,17 @@ TEST_CASE("TryClone reports an element that fails to copy", "[common]")
         Variant<i32, StringUtf8> source(Move(text));
 
         CountedAllocator starved(0);
-        auto failed = source.TryClone(&starved);
+        auto failed = source.Clone(&starved);
         REQUIRE_FALSE(failed.HasValue());
         REQUIRE(failed.GetError() == ErrorCode::OutOfMemory);
 
         CountedAllocator enough(1);
-        auto clone = source.TryClone(&enough);
+        auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().Get<StringUtf8>() == source.Get<StringUtf8>());
 
         Variant<i32, StringUtf8> number(7);
-        auto number_clone = number.TryClone(&starved);
+        auto number_clone = number.Clone(&starved);
         REQUIRE(number_clone.HasValue());
         REQUIRE(number_clone.GetValue().Get<i32>() == 7);
     }
@@ -294,12 +294,12 @@ TEST_CASE("TryClone reports an element that fails to copy", "[common]")
         source.second = StringUtf8(k_long_strings[1]);
 
         CountedAllocator starved(1);
-        auto failed = source.TryClone(&starved);
+        auto failed = source.Clone(&starved);
         REQUIRE_FALSE(failed.HasValue());
         REQUIRE(failed.GetError() == ErrorCode::OutOfMemory);
 
         CountedAllocator enough(2);
-        auto clone = source.TryClone(&enough);
+        auto clone = source.Clone(&enough);
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().id == 7);
         REQUIRE(clone.GetValue().second == source.second);

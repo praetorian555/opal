@@ -3602,14 +3602,14 @@ TEST_CASE("Clone", "[Array]")
     SECTION("Clone empty array with nullptr allocator")
     {
         DynamicArray<i32> src;
-        DynamicArray<i32> clone = src.Clone(nullptr);
+        DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
         REQUIRE(clone.GetSize() == 0);
         REQUIRE(clone.GetAllocator() == src.GetAllocator());
     }
     SECTION("Clone POD array with nullptr allocator")
     {
         DynamicArray<i32> src = {1, 2, 3};
-        DynamicArray<i32> clone = src.Clone(nullptr);
+        DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
         REQUIRE(clone.GetSize() == 3);
         REQUIRE(clone[0] == 1);
         REQUIRE(clone[1] == 2);
@@ -3622,7 +3622,7 @@ TEST_CASE("Clone", "[Array]")
     {
         MallocAllocator allocator;
         DynamicArray<i32> src = {10, 20, 30};
-        DynamicArray<i32> clone = src.Clone(&allocator);
+        DynamicArray<i32> clone = src.Clone(&allocator).GetValue();
         REQUIRE(clone.GetSize() == 3);
         REQUIRE(clone[0] == 10);
         REQUIRE(clone[1] == 20);
@@ -3636,7 +3636,7 @@ TEST_CASE("Clone", "[Array]")
         DynamicArray<NonPod> src;
         src.PushBack(NonPod(1));
         src.PushBack(NonPod(2));
-        DynamicArray<NonPod> clone = src.Clone(nullptr);
+        DynamicArray<NonPod> clone = src.Clone(nullptr).GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(*clone[0].ptr == 1);
         REQUIRE(*clone[1].ptr == 2);
@@ -3650,7 +3650,7 @@ TEST_CASE("Clone", "[Array]")
         DynamicArray<NonPod> src;
         src.PushBack(NonPod(3));
         src.PushBack(NonPod(4));
-        DynamicArray<NonPod> clone = src.Clone(&allocator);
+        DynamicArray<NonPod> clone = src.Clone(&allocator).GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(*clone[0].ptr == 3);
         REQUIRE(*clone[1].ptr == 4);
@@ -3662,7 +3662,7 @@ TEST_CASE("Clone", "[Array]")
         // the pointer without ever calling it would also pass. This asks the allocator itself.
         BudgetedAllocator allocator(1);
         DynamicArray<i32> src = {1, 2, 3};
-        DynamicArray<i32> clone = src.Clone(&allocator);
+        DynamicArray<i32> clone = src.Clone(&allocator).GetValue();
         REQUIRE(allocator.allowed == 0);
         REQUIRE(clone.GetSize() == 3);
         REQUIRE(clone[0] == 1);
@@ -3673,7 +3673,7 @@ TEST_CASE("Clone", "[Array]")
         DynamicArray<DynamicArray<i32>> src;
         src.PushBack(DynamicArray<i32>{1, 2});
         src.PushBack(DynamicArray<i32>{3});
-        DynamicArray<DynamicArray<i32>> clone = src.Clone();
+        DynamicArray<DynamicArray<i32>> clone = src.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(clone[0].GetSize() == 2);
         REQUIRE(clone[0][0] == 1);
@@ -3686,7 +3686,7 @@ TEST_CASE("Clone", "[Array]")
     SECTION("Modifying clone does not affect source")
     {
         DynamicArray<i32> src = {1, 2, 3};
-        DynamicArray<i32> clone = src.Clone(nullptr);
+        DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
         clone[0] = 99;
         REQUIRE(src[0] == 1);
         REQUIRE(clone[0] == 99);
@@ -3694,7 +3694,7 @@ TEST_CASE("Clone", "[Array]")
     SECTION("Modifying source does not affect clone")
     {
         DynamicArray<i32> src = {1, 2, 3};
-        DynamicArray<i32> clone = src.Clone(nullptr);
+        DynamicArray<i32> clone = src.Clone(nullptr).GetValue();
         src[0] = 99;
         REQUIRE(src[0] == 99);
         REQUIRE(clone[0] == 1);
@@ -3714,7 +3714,7 @@ TEST_CASE("Clonable interface for arrays", "[Array]")
     Data first;
     first.a = {"Hello", "There"};
     first.b = 5;
-    Data second = first.Clone();
+    Data second = first.Clone().GetValue();
     REQUIRE(second.a[0] == "Hello");
     REQUIRE(second.a[1] == "There");
     REQUIRE(second.b == 5);
@@ -3733,7 +3733,7 @@ TEST_CASE("Clonable deep copy for arrays", "[Array]")
     Data original;
     original.a = {"Hello", "There"};
     original.b = 5;
-    Data cloned = original.Clone();
+    Data cloned = original.Clone().GetValue();
 
     // Mutating the original should not affect the clone.
     original.a[0] = "Changed";
@@ -3763,7 +3763,7 @@ TEST_CASE("Clonable with user-defined constructor for arrays", "[Array]")
     };
 
     Data original(DynamicArray<StringUtf8>{"A", "B", "C"});
-    Data cloned = original.Clone();
+    Data cloned = original.Clone().GetValue();
     REQUIRE(cloned.items[0] == "A");
     REQUIRE(cloned.items[1] == "B");
     REQUIRE(cloned.items[2] == "C");
@@ -3850,13 +3850,13 @@ TEST_CASE("Create a dynamic array out of memory", "[DynamicArray]")
     }
 }
 
-TEST_CASE("TryClone a dynamic array", "[DynamicArray]")
+TEST_CASE("Clone a dynamic array on a budgeted allocator", "[DynamicArray]")
 {
     DynamicArray<i32> source = {1, 2, 3};
 
     SECTION("Copies the elements")
     {
-        auto clone = source.TryClone();
+        auto clone = source.Clone();
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetSize() == 3);
         REQUIRE(clone.GetValue()[1] == 2);
@@ -3867,13 +3867,111 @@ TEST_CASE("TryClone a dynamic array", "[DynamicArray]")
     SECTION("Reports a failed allocation instead of throwing")
     {
         NullAllocator null_allocator;
-        auto clone = source.TryClone(&null_allocator);
+        auto clone = source.Clone(&null_allocator);
         REQUIRE_FALSE(clone.HasValue());
         REQUIRE(clone.GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Clone still throws for the same input")
     {
         NullAllocator null_allocator;
-        REQUIRE_THROWS_AS(source.Clone(&null_allocator), OutOfMemoryException);
+        REQUIRE(source.Clone(&null_allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
+    }
+}
+
+TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicArray]")
+{
+    // Longer than a string stores inline, so every copy of it takes memory from the allocator the value is on.
+    const char8* long_text = "a text too long to be stored inline in a string";
+
+    SECTION("Resize within the room it has keeps the copies made before the one that failed")
+    {
+        BudgetedAllocator budget(3);
+        const StringUtf8 value(long_text, &budget);
+        DynamicArray<StringUtf8> array;
+        REQUIRE(array.Reserve(8) == ErrorCode::Success);
+        REQUIRE(array.Resize(5, value) == ErrorCode::OutOfMemory);
+        REQUIRE(array.GetSize() == 2);
+        REQUIRE(array[0] == long_text);
+        REQUIRE(array[1] == long_text);
+    }
+    SECTION("Resize that has to grow")
+    {
+        BudgetedAllocator budget(2);
+        const StringUtf8 value(long_text, &budget);
+        DynamicArray<StringUtf8> array;
+        REQUIRE(array.Resize(4, value) == ErrorCode::OutOfMemory);
+        REQUIRE(array.GetSize() == 1);
+        REQUIRE(array[0] == long_text);
+    }
+    SECTION("Resize can go on once there is memory again")
+    {
+        BudgetedAllocator budget(2);
+        const StringUtf8 value(long_text, &budget);
+        DynamicArray<StringUtf8> array;
+        REQUIRE(array.Resize(3, value) == ErrorCode::OutOfMemory);
+        budget.allowed = 8;
+        REQUIRE(array.Resize(3, value) == ErrorCode::Success);
+        REQUIRE(array.GetSize() == 3);
+        REQUIRE(array[2] == long_text);
+    }
+    SECTION("Assign with a count and a value")
+    {
+        BudgetedAllocator budget(2);
+        const StringUtf8 value(long_text, &budget);
+        DynamicArray<StringUtf8> array;
+        REQUIRE(array.PushBack(StringUtf8("old")) == ErrorCode::Success);
+        REQUIRE(array.Assign(3, value) == ErrorCode::OutOfMemory);
+        REQUIRE(array.GetSize() == 1);
+        REQUIRE(array[0] == long_text);
+    }
+    SECTION("Assign with a list")
+    {
+        BudgetedAllocator budget(3);
+        DynamicArray<StringUtf8> array;
+        REQUIRE(array.Assign({StringUtf8(long_text, &budget), StringUtf8(long_text, &budget)}) == ErrorCode::OutOfMemory);
+        REQUIRE(array.GetSize() == 1);
+    }
+    SECTION("Create with a count and a value")
+    {
+        BudgetedAllocator budget(2);
+        const StringUtf8 value(long_text, &budget);
+        Expected<DynamicArray<StringUtf8>, ErrorCode> array = DynamicArray<StringUtf8>::Create(3, value);
+        REQUIRE_FALSE(array.HasValue());
+        REQUIRE(array.GetError() == ErrorCode::OutOfMemory);
+    }
+    SECTION("Create with a list")
+    {
+        BudgetedAllocator budget(3);
+        Expected<DynamicArray<StringUtf8>, ErrorCode> array =
+            DynamicArray<StringUtf8>::Create({StringUtf8(long_text, &budget), StringUtf8(long_text, &budget)});
+        REQUIRE_FALSE(array.HasValue());
+        REQUIRE(array.GetError() == ErrorCode::OutOfMemory);
+    }
+    SECTION("Append of another array")
+    {
+        BudgetedAllocator budget(3);
+        DynamicArray<StringUtf8> source;
+        REQUIRE(source.PushBack(StringUtf8(long_text, &budget)) == ErrorCode::Success);
+        REQUIRE(source.PushBack(StringUtf8(long_text, &budget)) == ErrorCode::Success);
+        DynamicArray<StringUtf8> array;
+        REQUIRE(array.Append(source) == ErrorCode::OutOfMemory);
+        REQUIRE(array.GetSize() == 1);
+        REQUIRE(array[0] == long_text);
+    }
+    SECTION("Clone")
+    {
+        BudgetedAllocator budget(3);
+        DynamicArray<StringUtf8> source;
+        REQUIRE(source.PushBack(StringUtf8(long_text)) == ErrorCode::Success);
+        REQUIRE(source.PushBack(StringUtf8(long_text)) == ErrorCode::Success);
+        REQUIRE(source.PushBack(StringUtf8(long_text)) == ErrorCode::Success);
+        Expected<DynamicArray<StringUtf8>, ErrorCode> starved = source.Clone(&budget);
+        REQUIRE_FALSE(starved.HasValue());
+        REQUIRE(starved.GetError() == ErrorCode::OutOfMemory);
+        budget.allowed = 4;
+        Expected<DynamicArray<StringUtf8>, ErrorCode> clone = source.Clone(&budget);
+        REQUIRE(clone.HasValue());
+        REQUIRE(clone.GetValue().GetSize() == 3);
+        REQUIRE(clone.GetValue()[2] == long_text);
     }
 }

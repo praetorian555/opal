@@ -331,7 +331,7 @@ TEST_CASE("Variant with single alternative", "[Variant]")
 TEST_CASE("Variant Clone with POD first alternative", "[Variant]")
 {
     Variant<i32, f32> v(42);
-    Variant<i32, f32> cloned = v.Clone();
+    Variant<i32, f32> cloned = v.Clone().GetValue();
     REQUIRE(cloned.GetIndex() == 0);
     REQUIRE(cloned.IsActive<i32>());
     REQUIRE(cloned.Get<i32>() == 42);
@@ -340,7 +340,7 @@ TEST_CASE("Variant Clone with POD first alternative", "[Variant]")
 TEST_CASE("Variant Clone with POD second alternative", "[Variant]")
 {
     Variant<i32, f32> v(1.5f);
-    Variant<i32, f32> cloned = v.Clone();
+    Variant<i32, f32> cloned = v.Clone().GetValue();
     REQUIRE(cloned.GetIndex() == 1);
     REQUIRE(cloned.IsActive<f32>());
     REQUIRE(cloned.Get<f32>() == 1.5f);
@@ -351,7 +351,7 @@ TEST_CASE("Variant Clone with clonable type", "[Variant]")
     ClonableType ct;
     ct.value = 99;
     Variant<i32, ClonableType> v(Move(ct));
-    Variant<i32, ClonableType> cloned = v.Clone();
+    Variant<i32, ClonableType> cloned = v.Clone().GetValue();
     REQUIRE(cloned.IsActive<ClonableType>());
     REQUIRE(cloned.Get<ClonableType>().value == 99);
 }
@@ -359,7 +359,7 @@ TEST_CASE("Variant Clone with clonable type", "[Variant]")
 TEST_CASE("Variant Clone does not affect original", "[Variant]")
 {
     Variant<i32, f32> v(42);
-    Variant<i32, f32> cloned = v.Clone();
+    Variant<i32, f32> cloned = v.Clone().GetValue();
     cloned.Get<i32>() = 100;
     REQUIRE(v.Get<i32>() == 42);
     REQUIRE(cloned.Get<i32>() == 100);
@@ -368,7 +368,7 @@ TEST_CASE("Variant Clone does not affect original", "[Variant]")
 TEST_CASE("Variant Clone with three alternatives", "[Variant]")
 {
     Variant<i32, f32, f64> v(3.5);
-    Variant<i32, f32, f64> cloned = v.Clone();
+    Variant<i32, f32, f64> cloned = v.Clone().GetValue();
     REQUIRE(cloned.GetIndex() == 2);
     REQUIRE(cloned.Get<f64>() == 3.5);
 }

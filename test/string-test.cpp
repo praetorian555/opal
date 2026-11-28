@@ -4867,7 +4867,7 @@ TEST_CASE("Clone", "[String]")
     SECTION("Short string with default allocator")
     {
         StringUtf8 str("Hello there");
-        StringUtf8 cloned = str.Clone();
+        StringUtf8 cloned = str.Clone().GetValue();
         REQUIRE(cloned == str);
         REQUIRE(cloned.GetData() != str.GetData());
         REQUIRE(cloned.GetSize() == 11);
@@ -4877,7 +4877,7 @@ TEST_CASE("Clone", "[String]")
     {
         MallocAllocator da;
         StringUtf8 str("Hello there");
-        StringUtf8 cloned = str.Clone(&da);
+        StringUtf8 cloned = str.Clone(&da).GetValue();
         REQUIRE(cloned == str);
         REQUIRE(cloned.GetData() != str.GetData());
         REQUIRE(&cloned.GetAllocator() == &da);
@@ -4885,7 +4885,7 @@ TEST_CASE("Clone", "[String]")
     SECTION("Long string with default allocator")
     {
         StringUtf8 str("Hello there and then some more");
-        StringUtf8 cloned = str.Clone();
+        StringUtf8 cloned = str.Clone().GetValue();
         REQUIRE(cloned == str);
         REQUIRE(cloned.GetData() != str.GetData());
         REQUIRE(cloned.GetSize() == 30);
@@ -4894,7 +4894,7 @@ TEST_CASE("Clone", "[String]")
     {
         MallocAllocator da;
         StringUtf8 str("Hello there and then some more");
-        StringUtf8 cloned = str.Clone(&da);
+        StringUtf8 cloned = str.Clone(&da).GetValue();
         REQUIRE(cloned == str);
         REQUIRE(cloned.GetData() != str.GetData());
         REQUIRE(&cloned.GetAllocator() == &da);
@@ -4902,14 +4902,14 @@ TEST_CASE("Clone", "[String]")
     SECTION("Empty string")
     {
         StringUtf8 str;
-        StringUtf8 cloned = str.Clone();
+        StringUtf8 cloned = str.Clone().GetValue();
         REQUIRE(cloned == str);
         REQUIRE(cloned.GetSize() == 0);
     }
     SECTION("Clone is a deep copy")
     {
         StringUtf8 str("Hello there and then some more");
-        StringUtf8 cloned = str.Clone();
+        StringUtf8 cloned = str.Clone().GetValue();
         str.Append(" extra");
         REQUIRE(cloned == "Hello there and then some more");
         REQUIRE(str == "Hello there and then some more extra");
@@ -5968,7 +5968,7 @@ TEST_CASE("Clonable interface", "[String]")
     first.a = "Hello";
     first.b = "World";
     first.c = 5;
-    Data second = first.Clone();
+    Data second = first.Clone().GetValue();
     REQUIRE(second.a == "Hello");
     REQUIRE(second.b == "World");
     REQUIRE(second.c == 5);
@@ -5987,7 +5987,7 @@ TEST_CASE("Clonable clone is a deep copy", "[String]")
     Data original;
     original.a = "Hello";
     original.b = 10;
-    Data cloned = original.Clone();
+    Data cloned = original.Clone().GetValue();
 
     // Mutating the original should not affect the clone.
     original.a = "Changed";
@@ -6010,7 +6010,7 @@ TEST_CASE("Clonable with single field", "[String]")
 
     Single original;
     original.value = "OnlyField";
-    Single cloned = original.Clone();
+    Single cloned = original.Clone().GetValue();
     REQUIRE(cloned.value == "OnlyField");
 }
 
@@ -6029,7 +6029,7 @@ TEST_CASE("Clonable with POD-only fields", "[String]")
     original.x = 42;
     original.y = 3.14f;
     original.z = true;
-    PodOnly cloned = original.Clone();
+    PodOnly cloned = original.Clone().GetValue();
     REQUIRE(cloned.x == 42);
     REQUIRE(cloned.y == 3.14f);
     REQUIRE(cloned.z == true);
@@ -6057,7 +6057,7 @@ TEST_CASE("Clonable with nested clonable", "[String]")
     original.inner.text = "nested";
     original.inner.num = 7;
     original.name = "outer";
-    Outer cloned = original.Clone();
+    Outer cloned = original.Clone().GetValue();
 
     REQUIRE(cloned.inner.text == "nested");
     REQUIRE(cloned.inner.num == 7);
@@ -6081,7 +6081,7 @@ TEST_CASE("Clonable with empty strings", "[String]")
     };
 
     Data original;
-    Data cloned = original.Clone();
+    Data cloned = original.Clone().GetValue();
     REQUIRE(cloned.a == "");
     REQUIRE(cloned.b == "");
 }
@@ -6126,7 +6126,7 @@ TEST_CASE("Clonable with user-defined constructor", "[String]")
     };
 
     Data original("Hello", "World", 42);
-    Data cloned = original.Clone();
+    Data cloned = original.Clone().GetValue();
     REQUIRE(cloned.a == "Hello");
     REQUIRE(cloned.b == "World");
     REQUIRE(cloned.c == 42);
@@ -6529,27 +6529,27 @@ TEST_CASE("Create a string out of memory", "[String]")
     }
 }
 
-TEST_CASE("TryClone a string", "[String]")
+TEST_CASE("Clone a string on a budgeted allocator", "[String]")
 {
     const StringUtf8 source(StringUtf8::k_sso_capacity * 4, 'a');
 
     SECTION("Copies the contents")
     {
-        auto clone = source.TryClone();
+        auto clone = source.Clone();
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue() == source);
     }
     SECTION("Reports a failed allocation instead of throwing")
     {
         NullAllocator null_allocator;
-        auto clone = source.TryClone(&null_allocator);
+        auto clone = source.Clone(&null_allocator);
         REQUIRE_FALSE(clone.HasValue());
         REQUIRE(clone.GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Clone still throws for the same input")
     {
         NullAllocator null_allocator;
-        REQUIRE_THROWS_AS(source.Clone(&null_allocator), OutOfMemoryException);
+        REQUIRE(source.Clone(&null_allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
 }
 
@@ -7174,7 +7174,7 @@ TEST_CASE("Transcode refuses input stored in the output string", "[String]")
     SECTION("View of the whole output, on the heap")
     {
         StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
-        const StringUtf8 before = text.Clone();
+        const StringUtf8 before = text.Clone().GetValue();
         REQUIRE(Transcode(StringViewUtf8(text), text) == ErrorCode::SelfNotAllowed);
         REQUIRE(text == before);
         REQUIRE(Transcode(StringViewUtf8(text), text, InvalidSequencePolicy::Replace) == ErrorCode::SelfNotAllowed);
@@ -7183,14 +7183,14 @@ TEST_CASE("Transcode refuses input stored in the output string", "[String]")
     SECTION("The output itself")
     {
         StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
-        const StringUtf8 before = text.Clone();
+        const StringUtf8 before = text.Clone().GetValue();
         REQUIRE(Transcode(text, text) == ErrorCode::SelfNotAllowed);
         REQUIRE(text == before);
     }
     SECTION("View of part of the output")
     {
         StringUtf8 text("caf\xC3\xA9 and enough text after it to live on the heap");
-        const StringUtf8 before = text.Clone();
+        const StringUtf8 before = text.Clone().GetValue();
         REQUIRE(Transcode(StringViewUtf8(text.GetData() + 6, 3), text) == ErrorCode::SelfNotAllowed);
         REQUIRE(text == before);
     }

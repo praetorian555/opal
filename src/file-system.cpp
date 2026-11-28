@@ -528,8 +528,11 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
                 {
                     if (desc.include_directories)
                     {
-                        if (out_contents.PushBack({.path = entry_path.Clone(), .is_directory = true, .status = ToFileStatus(statbuf)}) !=
-                            ErrorCode::Success) [[unlikely]]
+                        Expected<StringUtf8, ErrorCode> path_copy = entry_path.Clone();
+                        if (!path_copy.HasValue() ||
+                            out_contents.PushBack(
+                                {.path = Move(path_copy).GetValue(), .is_directory = true, .status = ToFileStatus(statbuf)}) !=
+                                ErrorCode::Success) [[unlikely]]
                         {
                             walk_err = ErrorCode::OutOfMemory;
                             break;

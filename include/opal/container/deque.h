@@ -142,24 +142,15 @@ public:
     [[nodiscard]] static Expected<Deque, ErrorCode> Create(SizeType count, const T& value, AllocatorType* allocator = nullptr);
 
     /**
-     * Create a deep copy of this deque, reporting a failed allocation instead of throwing it. Elements are copied with
-     * Opal::TryClone, so an element that fails to copy is reported too.
+     * Create a deep copy of this deque. Elements are copied with Opal::Clone, so an element that fails to copy is reported too.
      * @param allocator Allocator to be used for the copy. If nullptr, the source deque's allocator will be used.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] Expected<Deque, ErrorCode> TryClone(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<Deque, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
 
     Deque(const Deque& other) = delete;
     Deque& operator=(const Deque& other) = delete;
     Deque(Deque&& other) noexcept;
-
-    /**
-     * Create a deep copy of this deque. For POD types, elements are copied directly. For non-POD types,
-     * elements are cloned via their own Clone() method.
-     * @param allocator Allocator to be used for the cloned deque. If nullptr, the source deque's allocator will be used.
-     * @return A new Deque that is a deep copy of this deque.
-     */
-    Deque Clone(AllocatorBase* allocator = nullptr) const;
 
     ~Deque();
 
@@ -472,50 +463,23 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(SizeType coun
 }
 
 TEMPLATE_HEADER
-Opal::Expected<CLASS_HEADER, Opal::ErrorCode> Opal::Deque<T>::TryClone(AllocatorBase* allocator) const
+Opal::Expected<CLASS_HEADER, Opal::ErrorCode> Opal::Deque<T>::Clone(AllocatorBase* allocator) const
 {
-    using Result = Expected<Deque, ErrorCode>;
     allocator = allocator == nullptr ? m_allocator : allocator;
-    Expected<Deque, ErrorCode> clone = Create(allocator);
-    if (!clone.HasValue()) [[unlikely]]
-    {
-        return clone;
-    }
+    Deque out(allocator);
     if (m_size == 0)
     {
-        return clone;
+        return out;
     }
-    Deque& out = clone.GetValue();
-    const ErrorCode error = out.Reserve(m_capacity);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(out.Reserve(m_capacity));
     for (SizeType i = m_first, count = 0; count < m_size; count++)
     {
-        Expected<T, ErrorCode> element = Opal::TryClone(m_data[i], allocator);
-        if (!element.HasValue()) [[unlikely]]
-        {
-            return Result(element.GetError());
-        }
-        new (out.m_data + count) T(Move(element).GetValue());
+        OPAL_TRY(CloneAt(out.m_data + count, m_data[i], allocator));
         out.m_size++;
         ++i;
         i &= (m_capacity - 1);
     }
-    return clone;
-}
-
-TEMPLATE_HEADER
-CLASS_HEADER Opal::Deque<T>::Clone(AllocatorBase* allocator) const
-{
-    // Clone hands back the copy itself, so it has nowhere to put a code and reports a failed allocation the way the constructors do.
-    Expected<Deque, ErrorCode> clone = TryClone(allocator);
-    if (!clone.HasValue()) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(allocator == nullptr ? m_allocator->GetName() : allocator->GetName(), m_capacity * sizeof(T)));
-    }
-    return Move(clone).GetValue();
+    return out;
 }
 
 TEMPLATE_HEADER

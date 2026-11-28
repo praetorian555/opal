@@ -248,38 +248,17 @@ public:
     }
 
     /**
-     * Creates a deep clone of this variant. POD alternatives are copied directly,
-     * non-POD alternatives are cloned via their own Clone() method.
-     * @param allocator Optional allocator to pass to the Clone() call of non-POD alternatives.
-     * @return A new Variant holding a clone of the currently active alternative.
-     * @note Ends the program through the contract violation handler when the variant is in a moved-from state.
-     */
-    Variant Clone(AllocatorBase* allocator = nullptr) const
-    {
-        VerifyNotEmpty();
-        Variant result;
-        result.Destroy();
-        result.CloneFrom(*this, allocator);
-        return result;
-    }
-
-    /**
-     * Creates a deep clone of this variant the way Clone does, reporting a failed allocation instead of throwing it. The active
-     * alternative is copied with Opal::TryClone.
-     * @param allocator Optional allocator to pass to the TryClone() call of a non-POD alternative.
+     * Creates a deep clone of this variant. The active alternative is copied with Opal::Clone.
+     * @param allocator Optional allocator to pass to the Clone call of an alternative that is not plain data.
      * @return The clone, or the error copying the active alternative reported.
      * @note Ends the program through the contract violation handler when the variant is in a moved-from state.
      */
-    [[nodiscard]] Expected<Variant, ErrorCode> TryClone(AllocatorBase* allocator = nullptr) const
+    [[nodiscard]] Expected<Variant, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const
     {
         VerifyNotEmpty();
         Variant result;
         result.Destroy();
-        const ErrorCode error = Tables::k_try_clone[m_index](result.m_storage, m_storage, allocator);
-        if (error != ErrorCode::Success) [[unlikely]]
-        {
-            return Expected<Variant, ErrorCode>(error);
-        }
+        OPAL_TRY(Tables::k_clone[m_index](result.m_storage, m_storage, allocator));
         result.m_index = m_index;
         return Expected<Variant, ErrorCode>(Move(result));
     }
@@ -363,35 +342,18 @@ private:
     }
 
     template <size_t I>
-    static void CloneAt(Storage& dst, const Storage& src, AllocatorBase* allocator)
+    static ErrorCode CloneAlternative(Storage& dst, const Storage& src, AllocatorBase* allocator)
     {
         const auto& src_slot = Impl::VariantAccessor<I, Ts...>::Get(src);
         auto& dst_slot = Impl::VariantAccessor<I, Ts...>::Get(dst);
-        using Type = Decay<decltype(dst_slot)>::Type;
-        new (&dst_slot) Type(Opal::Clone(src_slot, allocator));
-    }
-
-    template <size_t I>
-    static ErrorCode TryCloneAt(Storage& dst, const Storage& src, AllocatorBase* allocator)
-    {
-        const auto& src_slot = Impl::VariantAccessor<I, Ts...>::Get(src);
-        auto& dst_slot = Impl::VariantAccessor<I, Ts...>::Get(dst);
-        using Type = Decay<decltype(dst_slot)>::Type;
-        Expected<Type, ErrorCode> copy = Opal::TryClone(src_slot, allocator);
-        if (!copy.HasValue()) [[unlikely]]
-        {
-            return copy.GetError();
-        }
-        new (&dst_slot) Type(Move(copy).GetValue());
-        return ErrorCode::Success;
+        return Opal::CloneAt(&dst_slot, src_slot, allocator);
     }
 
     // Function pointer tables, built at compile time via index_sequence pack expansion.
 
     using DestroyFn = void (*)(Storage&);
     using MoveFn = void (*)(Storage&, Storage&);
-    using CloneFn = void (*)(Storage&, const Storage&, AllocatorBase*);
-    using TryCloneFn = ErrorCode (*)(Storage&, const Storage&, AllocatorBase*);
+    using CloneFn = ErrorCode (*)(Storage&, const Storage&, AllocatorBase*);
 
     template <typename>
     struct FnTables;
@@ -401,8 +363,7 @@ private:
     {
         static constexpr DestroyFn k_destroy[] = {&DestroyAt<Is>...};
         static constexpr MoveFn k_move[] = {&MoveAt<Is>...};
-        static constexpr CloneFn k_clone[] = {&CloneAt<Is>...};
-        static constexpr TryCloneFn k_try_clone[] = {&TryCloneAt<Is>...};
+        static constexpr CloneFn k_clone[] = {&CloneAlternative<Is>...};
     };
 
     using Tables = FnTables<std::make_index_sequence<sizeof...(Ts)>>;
@@ -423,15 +384,6 @@ private:
             Tables::k_move[other.m_index](m_storage, other.m_storage);
             m_index = other.m_index;
             other.m_index = static_cast<size_t>(-1);
-        }
-    }
-
-    void CloneFrom(const Variant& other, AllocatorBase* allocator)
-    {
-        if (other.m_index < sizeof...(Ts))
-        {
-            Tables::k_clone[other.m_index](m_storage, other.m_storage, allocator);
-            m_index = other.m_index;
         }
     }
 

@@ -110,31 +110,31 @@ original.PushBack(2);
 Opal::DynamicArray<int> moved = std::move(original);
 
 // Deep copy (allocates new memory and copies elements)
-Opal::DynamicArray<int> cloned = moved.Clone();
+auto cloned = moved.Clone();                     // Expected<DynamicArray<int>, ErrorCode>
 
 // Deep copy with a specific allocator
-Opal::DynamicArray<int> cloned2 = moved.Clone(&my_allocator);
+auto cloned2 = moved.Clone(&my_allocator);
 ```
 
-`Clone` treats a failed allocation as fatal. `TryClone` returns `Expected<T, ErrorCode>` instead, for code running on a budgeted
-allocator:
+`Clone` returns `Expected<T, ErrorCode>`, since a copy needs memory and running out is an outcome to branch on:
 
 ```cpp
-auto copy = moved.TryClone(&frame_allocator);
+auto copy = moved.Clone(&frame_allocator);
 if (!copy.HasValue())
 {
-    return copy.GetError();  // ErrorCode::OutOfMemory
+    return copy.GetError();   // ErrorCode::OutOfMemory
 }
+Opal::DynamicArray<int> sure = moved.Clone().GetValue();   // Ends the program if there is no copy
 ```
 
-The free function `Opal::Clone` dispatches based on type: POD types are copied directly, non-POD types call `.Clone(allocator)`.
-`Opal::TryClone` does the same with `.TryClone(allocator)`, falling back to `.Clone` for a type that has no `TryClone`.
+The free function `Opal::Clone` copies a value of any type and returns `Expected<T, ErrorCode>`: POD types are copied directly,
+other types through their `.Clone(allocator)`.
 
 ```cpp
 #include "opal/common.h"
 
-int x = Opal::Clone(42);                          // POD, direct copy
-Opal::DynamicArray<int> y = Opal::Clone(moved);   // Calls moved.Clone()
+int x = Opal::Clone(42).GetValue();   // POD, direct copy
+auto y = Opal::Clone(moved);          // Calls moved.Clone()
 ```
 
 For user-defined types, inherit from `ClonableBase` and use the `OPAL_CLONE_FIELDS` macro to get automatic deep cloning with deleted copy operations.
@@ -155,8 +155,8 @@ p.name = "Alice";
 p.score = 100;
 
 // Player p2 = p;               // Compile error: copy constructor is deleted
-Player p2 = p.Clone();          // Deep clone with default allocator
-Player p3 = p.Clone(&alloc);    // Deep clone with custom allocator
+auto p2 = p.Clone();            // Deep clone with default allocator: Expected<Player, ErrorCode>
+auto p3 = p.Clone(&alloc);      // Deep clone with custom allocator
 Player p4 = std::move(p);       // Move, p is now in a moved-from state
 ```
 

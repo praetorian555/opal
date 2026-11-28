@@ -204,8 +204,15 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         }
         return ProgramArgumentsResult::InvalidArgument;
     };
-    const auto provide = [this](const StringUtf8& name)
-    { return IsProvided(name) ? ErrorCode::Success : m_provided.PushBack(name.Clone()); };
+    const auto provide = [this](const StringUtf8& name) -> ErrorCode
+    {
+        if (IsProvided(name))
+        {
+            return ErrorCode::Success;
+        }
+        OPAL_TRY_LET(StringUtf8 copy, name.Clone());
+        return m_provided.PushBack(Move(copy));
+    };
 
     for (u64 i = 0; i < arguments.GetSize(); ++i)
     {
@@ -290,13 +297,19 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
                 (void)AppendFormat(message, "unknown command '{}'", SafeCStr(argument));
                 return fail(std::move(message));
             }
-            m_command = argument.Clone();
+            Expected<StringUtf8, ErrorCode> command = argument.Clone();
+            if (!command.HasValue()) [[unlikely]]
+            {
+                return ProgramArgumentsResult::OutOfMemory;
+            }
+            m_command = Move(command).GetValue();
             m_command_index = static_cast<u32>(i);
             break;
         }
         if (m_positional_destination != nullptr && !StartsWith(argument, '-'))
         {
-            if (m_positional_destination->PushBack(argument.Clone()) != ErrorCode::Success ||
+            Expected<StringUtf8, ErrorCode> positional = argument.Clone();
+            if (!positional.HasValue() || m_positional_destination->PushBack(Move(positional).GetValue()) != ErrorCode::Success ||
                 provide(m_positional_name) != ErrorCode::Success) [[unlikely]]
             {
                 return ProgramArgumentsResult::OutOfMemory;

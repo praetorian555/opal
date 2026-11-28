@@ -115,7 +115,7 @@ public:
     StringUtf8 Path(Args&&... args)
     {
         StringUtf8 path = CombineOrFail(std::forward<Args>(args)...);
-        REQUIRE(m_paths.PushBack(path.Clone()) == ErrorCode::Success);
+        REQUIRE(m_paths.PushBack(path.Clone().GetValue()) == ErrorCode::Success);
         return path;
     }
 
@@ -269,7 +269,7 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         REQUIRE(!Opal::Exists(path));
         REQUIRE(CreateFile(path) == ErrorCode::Success);
         REQUIRE(Opal::Exists(path));
-        REQUIRE(Opal::CollectDirectoryContents(path.Clone()).GetError() == ErrorCode::NotDirectory);
+        REQUIRE(Opal::CollectDirectoryContents(path.Clone().GetValue()).GetError() == ErrorCode::NotDirectory);
         REQUIRE(DeleteFile(path) == ErrorCode::Success);
     }
     SECTION("Collect child contents, no recursive search")
@@ -281,22 +281,22 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         REQUIRE(CreateDirectory(path) == ErrorCode::Success);
         REQUIRE(Opal::Exists(path));
         StringUtf8 first_file = temp.Path(path, "test-file");
-        dir_paths.Insert(first_file.Clone());
-        path_types.Insert(first_file.Clone(), false);
+        dir_paths.Insert(first_file.Clone().GetValue());
+        path_types.Insert(first_file.Clone().GetValue(), false);
         REQUIRE(!Opal::Exists(first_file));
         REQUIRE(CreateFile(first_file) == ErrorCode::Success);
         StringUtf8 another_dir = temp.Path( path, "another-dir");
-        dir_paths.Insert(another_dir.Clone());
-        path_types.Insert(another_dir.Clone(), true);
+        dir_paths.Insert(another_dir.Clone().GetValue());
+        path_types.Insert(another_dir.Clone().GetValue(), true);
         REQUIRE(CreateDirectory(another_dir) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_dir));
         const StringUtf8 another_file = temp.Path(another_dir, "another-file");
-        dir_paths.Insert(another_file.Clone());
-        path_types.Insert(another_file.Clone(), false);
+        dir_paths.Insert(another_file.Clone().GetValue());
+        path_types.Insert(another_file.Clone().GetValue(), false);
         REQUIRE(CreateFile(another_file) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_file));
         DynamicArray<DirectoryEntry> children;
-        children = CollectOrFail(path.Clone());
+        children = CollectOrFail(path.Clone().GetValue());
         REQUIRE(children.GetSize() == 2);
         for (const DirectoryEntry& e : children)
         {
@@ -320,22 +320,22 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         REQUIRE(CreateDirectory(path) == ErrorCode::Success);
         REQUIRE(Opal::Exists(path));
         StringUtf8 first_file = temp.Path(path, "test-file");
-        dir_paths.Insert(first_file.Clone());
-        path_types.Insert(first_file.Clone(), false);
+        dir_paths.Insert(first_file.Clone().GetValue());
+        path_types.Insert(first_file.Clone().GetValue(), false);
         REQUIRE(!Opal::Exists(first_file));
         REQUIRE(CreateFile(first_file) == ErrorCode::Success);
         StringUtf8 another_dir = temp.Path(path, "another-dir");
-        dir_paths.Insert(another_dir.Clone());
-        path_types.Insert(another_dir.Clone(), true);
+        dir_paths.Insert(another_dir.Clone().GetValue());
+        path_types.Insert(another_dir.Clone().GetValue(), true);
         REQUIRE(CreateDirectory(another_dir) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_dir));
         const StringUtf8 another_file = temp.Path( another_dir, "another-file");
-        dir_paths.Insert(another_file.Clone());
-        path_types.Insert(another_file.Clone(), false);
+        dir_paths.Insert(another_file.Clone().GetValue());
+        path_types.Insert(another_file.Clone().GetValue(), false);
         REQUIRE(CreateFile(another_file) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_file));
         DynamicArray<DirectoryEntry> children;
-        children = CollectOrFail(path.Clone(), {.recursive = true});
+        children = CollectOrFail(path.Clone().GetValue(), {.recursive = true});
         REQUIRE(children.GetSize() == 3);
         for (const DirectoryEntry& e : children)
         {
@@ -359,22 +359,22 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         REQUIRE(CreateDirectory(path) == ErrorCode::Success);
         REQUIRE(Opal::Exists(path));
         StringUtf8 first_file = temp.Path(path, "test-file");
-        dir_paths.Insert(first_file.Clone());
-        path_types.Insert(first_file.Clone(), false);
+        dir_paths.Insert(first_file.Clone().GetValue());
+        path_types.Insert(first_file.Clone().GetValue(), false);
         REQUIRE(!Opal::Exists(first_file));
         REQUIRE(CreateFile(first_file) == ErrorCode::Success);
         StringUtf8 another_dir = temp.Path(path, "another-dir");
-        dir_paths.Insert(another_dir.Clone());
-        path_types.Insert(another_dir.Clone(), true);
+        dir_paths.Insert(another_dir.Clone().GetValue());
+        path_types.Insert(another_dir.Clone().GetValue(), true);
         REQUIRE(CreateDirectory(another_dir) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_dir));
         const StringUtf8 another_file = temp.Path(another_dir, "another-file");
-        dir_paths.Insert(another_file.Clone());
-        path_types.Insert(another_file.Clone(), false);
+        dir_paths.Insert(another_file.Clone().GetValue());
+        path_types.Insert(another_file.Clone().GetValue(), false);
         REQUIRE(CreateFile(another_file) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_file));
         DynamicArray<DirectoryEntry> children;
-        children = CollectOrFail(path.Clone(), {.include_directories = false, .recursive = true});
+        children = CollectOrFail(path.Clone().GetValue(), {.include_directories = false, .recursive = true});
         REQUIRE(children.GetSize() == 2);
         for (const DirectoryEntry& e : children)
         {
@@ -511,7 +511,7 @@ TEST_CASE("WriteStringToFile", "[FileSystem]")
     SECTION("Path is read only up to the end of the view")
     {
         StringUtf8 file_path = temp.Path(path, "write-view.txt");
-        StringUtf8 padded = file_path.Clone();
+        StringUtf8 padded = file_path.Clone().GetValue();
         REQUIRE(padded.Append("-not-part-of-the-path") == ErrorCode::Success);
         const StringViewUtf8 view(padded.GetData(), file_path.GetSize());
 
@@ -735,7 +735,7 @@ TEST_CASE("File system reports a failed allocation", "[FileSystem]")
     {
         NullAllocator allocator;
         PushDefault pd(&allocator);
-        REQUIRE(CollectDirectoryContents(cwd.Clone()).GetError() == ErrorCode::OutOfMemory);
+        REQUIRE(CollectDirectoryContents(cwd.Clone().GetValue()).GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Exists reports false rather than failing")
     {
@@ -809,7 +809,7 @@ TEST_CASE("CollectDirectoryContents reports entry status", "[FileSystem]")
     const StringUtf8 file_path = CombineOrFail(root, "five.txt");
     REQUIRE(WriteStringToFile(file_path, "12345") == ErrorCode::Success);
 
-    const DynamicArray<DirectoryEntry> entries = CollectOrFail(root.Clone());
+    const DynamicArray<DirectoryEntry> entries = CollectOrFail(root.Clone().GetValue());
     REQUIRE(entries.GetSize() == 2);
     for (const DirectoryEntry& entry : entries)
     {

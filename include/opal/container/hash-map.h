@@ -28,24 +28,11 @@ struct Pair
     KeyType key;
     ValueType value;
 
-    Pair Clone(AllocatorBase* allocator = nullptr) const
+    [[nodiscard]] Expected<Pair, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const
     {
-        return Pair{Opal::Clone(key, allocator), Opal::Clone(value, allocator)};
-    }
-
-    Expected<Pair, ErrorCode> TryClone(AllocatorBase* allocator = nullptr) const
-    {
-        Expected<KeyType, ErrorCode> key_copy = Opal::TryClone(key, allocator);
-        if (!key_copy.HasValue()) [[unlikely]]
-        {
-            return Expected<Pair, ErrorCode>(key_copy.GetError());
-        }
-        Expected<ValueType, ErrorCode> value_copy = Opal::TryClone(value, allocator);
-        if (!value_copy.HasValue()) [[unlikely]]
-        {
-            return Expected<Pair, ErrorCode>(value_copy.GetError());
-        }
-        return Expected<Pair, ErrorCode>(Pair{Move(key_copy).GetValue(), Move(value_copy).GetValue()});
+        OPAL_TRY_LET(KeyType key_copy, Opal::Clone(key, allocator));
+        OPAL_TRY_LET(ValueType value_copy, Opal::Clone(value, allocator));
+        return Expected<Pair, ErrorCode>(Pair{Move(key_copy), Move(value_copy)});
     }
 };
 
@@ -229,22 +216,13 @@ public:
     HashMap& operator=(HashMap&& other) noexcept;
 
     /**
-     * Creates a map holding a copy of every pair in this one.
-     * @param allocator Allocator the copy should use, or nullptr to use the same one as this map. Copied keys and values are given the
-     * same allocator.
-     * @return The new map.
-     * @throw OutOfMemoryException when the copy could not be allocated. Use TryClone to get a code instead.
-     */
-    HashMap Clone(AllocatorBase* allocator = nullptr) const;
-
-    /**
-     * Creates a map holding a copy of every pair in this one, reporting a failed allocation instead of throwing it. Keys and values are
-     * copied with Opal::TryClone, so one that fails to copy is reported too.
+     * Creates a map holding a copy of every pair in this one. Keys and values are copied with Opal::Clone, so one that fails to copy
+     * is reported too.
      * @param allocator Allocator the copy should use, or nullptr to use the same one as this map. Copied keys and values are given the
      * same allocator.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] Expected<HashMap, ErrorCode> TryClone(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<HashMap, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
 
     /**
      * Makes room for at least `capacity` pairs. Never makes the map smaller than what it already holds, and does nothing useful when the
@@ -358,11 +336,12 @@ public:
 
     /**
      * Copies the contents into an array. The order is unspecified, and is the same for all three.
-     * @return Array holding a copy of every pair, key or value.
+     * @return Array holding a copy of every pair, key or value, or ErrorCode::OutOfMemory when the array or a copy could not be
+     * allocated.
      */
-    DynamicArray<pair_type> ToArray() const;
-    DynamicArray<key_type> ToArrayOfKeys() const;
-    DynamicArray<value_type> ToArrayOfValues() const;
+    [[nodiscard]] Expected<DynamicArray<pair_type>, ErrorCode> ToArray() const;
+    [[nodiscard]] Expected<DynamicArray<key_type>, ErrorCode> ToArrayOfKeys() const;
+    [[nodiscard]] Expected<DynamicArray<value_type>, ErrorCode> ToArrayOfValues() const;
 
     iterator begin() { return FindFirstIterator(); }
     const_iterator begin() const { return FindFirstIterator(); }
@@ -444,34 +423,24 @@ template <typename KeyType, typename ValueType>
 Opal::HashMap<KeyType, ValueType>::HashMap(const ArrayView<Pair<KeyType, ValueType>>& pairs, AllocatorBase* allocator)
     : m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
 {
-    if (Reserve(pairs.GetSize()) != ErrorCode::Success)
+    Expected<HashMap, ErrorCode> map = Create(pairs, m_allocator);
+    if (!map.HasValue()) [[unlikely]]
     {
         OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), pairs.GetSize() * sizeof(pair_type)));
     }
-    for (const auto& pair : pairs)
-    {
-        if (Insert(Opal::Clone(pair.key, m_allocator), Opal::Clone(pair.value, m_allocator)) != ErrorCode::Success)
-        {
-            OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), pairs.GetSize() * sizeof(pair_type)));
-        }
-    }
+    *this = Move(map).GetValue();
 }
 
 template <typename KeyType, typename ValueType>
 Opal::HashMap<KeyType, ValueType>::HashMap(std::initializer_list<pair_type> pairs, AllocatorBase* allocator)
     : m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
 {
-    if (Reserve(pairs.size()) != ErrorCode::Success)
+    Expected<HashMap, ErrorCode> map = Create(pairs, m_allocator);
+    if (!map.HasValue()) [[unlikely]]
     {
         OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), pairs.size() * sizeof(pair_type)));
     }
-    for (const auto& pair : pairs)
-    {
-        if (Insert(Opal::Clone(pair.key, m_allocator), Opal::Clone(pair.value, m_allocator)) != ErrorCode::Success)
-        {
-            OPAL_RAISE(OutOfMemoryException(m_allocator->GetName(), pairs.size() * sizeof(pair_type)));
-        }
-    }
+    *this = Move(map).GetValue();
 }
 
 template <typename KeyType, typename ValueType>
@@ -501,11 +470,9 @@ Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap
     }
     for (const auto& pair : pairs)
     {
-        error = map.Insert(Opal::Clone(pair.key, map.m_allocator), Opal::Clone(pair.value, map.m_allocator));
-        if (error != ErrorCode::Success) [[unlikely]]
-        {
-            return Result(error);
-        }
+        OPAL_TRY_LET(key_type key, Opal::Clone(pair.key, map.m_allocator));
+        OPAL_TRY_LET(value_type value, Opal::Clone(pair.value, map.m_allocator));
+        OPAL_TRY(map.Insert(Move(key), Move(value)));
     }
     return Result(Move(map));
 }
@@ -523,11 +490,9 @@ Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap
     }
     for (const auto& pair : pairs)
     {
-        error = map.Insert(Opal::Clone(pair.key, map.m_allocator), Opal::Clone(pair.value, map.m_allocator));
-        if (error != ErrorCode::Success) [[unlikely]]
-        {
-            return Result(error);
-        }
+        OPAL_TRY_LET(key_type key, Opal::Clone(pair.key, map.m_allocator));
+        OPAL_TRY_LET(value_type value, Opal::Clone(pair.value, map.m_allocator));
+        OPAL_TRY(map.Insert(Move(key), Move(value)));
     }
     return Result(Move(map));
 }
@@ -604,19 +569,7 @@ void Opal::HashMap<KeyType, ValueType>::DestroyAllPairs()
 }
 
 template <typename KeyType, typename ValueType>
-Opal::HashMap<KeyType, ValueType> Opal::HashMap<KeyType, ValueType>::Clone(AllocatorBase* allocator) const
-{
-    // Clone hands back the copy itself, so it has nowhere to put a code and reports a failed allocation the way the constructors do.
-    Expected<HashMap, ErrorCode> clone = TryClone(allocator);
-    if (!clone.HasValue()) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(allocator == nullptr ? m_allocator->GetName() : allocator->GetName(), m_capacity * sizeof(pair_type)));
-    }
-    return Move(clone).GetValue();
-}
-
-template <typename KeyType, typename ValueType>
-Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::TryClone(AllocatorBase* allocator) const
+Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::Clone(AllocatorBase* allocator) const
 {
     using Result = Expected<HashMap, ErrorCode>;
     allocator = allocator == nullptr ? m_allocator : allocator;
@@ -643,12 +596,7 @@ Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap
         for (const_iterator it = cbegin(); it != cend(); ++it)
         {
             const u64 index = it.GetIndex();
-            Expected<pair_type, ErrorCode> pair = Opal::TryClone(m_slots[index], allocator);
-            if (!pair.HasValue()) [[unlikely]]
-            {
-                return Result(pair.GetError());
-            }
-            new (&clone.m_slots[index]) pair_type(Move(pair).GetValue());
+            OPAL_TRY(CloneAt(&clone.m_slots[index], m_slots[index], allocator));
             Impl::SetControlByte(index, m_control_bytes[index], clone.m_control_bytes, m_capacity);
             clone.m_size++;
         }
@@ -1165,37 +1113,40 @@ void Opal::HashMap<KeyType, ValueType>::Clear()
 }
 
 template <typename KeyType, typename ValueType>
-Opal::DynamicArray<Opal::Pair<KeyType, ValueType>> Opal::HashMap<KeyType, ValueType>::ToArray() const
+Opal::Expected<Opal::DynamicArray<Opal::Pair<KeyType, ValueType>>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::ToArray() const
 {
     DynamicArray<pair_type> result;
-    result.Reserve(m_size);
+    OPAL_TRY(result.Reserve(m_size));
     for (const auto& pair : *this)
     {
-        result.PushBack(Opal::Clone(pair, m_allocator));
+        OPAL_TRY_LET(pair_type copy, Opal::Clone(pair, m_allocator));
+        OPAL_TRY(result.PushBack(Move(copy)));
     }
     return result;
 }
 
 template <typename KeyType, typename ValueType>
-Opal::DynamicArray<KeyType> Opal::HashMap<KeyType, ValueType>::ToArrayOfKeys() const
+Opal::Expected<Opal::DynamicArray<KeyType>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::ToArrayOfKeys() const
 {
     DynamicArray<key_type> result;
-    result.Reserve(m_size);
+    OPAL_TRY(result.Reserve(m_size));
     for (const auto& pair : *this)
     {
-        result.PushBack(Opal::Clone(pair.key, m_allocator));
+        OPAL_TRY_LET(key_type copy, Opal::Clone(pair.key, m_allocator));
+        OPAL_TRY(result.PushBack(Move(copy)));
     }
     return result;
 }
 
 template <typename KeyType, typename ValueType>
-Opal::DynamicArray<ValueType> Opal::HashMap<KeyType, ValueType>::ToArrayOfValues() const
+Opal::Expected<Opal::DynamicArray<ValueType>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::ToArrayOfValues() const
 {
     DynamicArray<value_type> result;
-    result.Reserve(m_size);
+    OPAL_TRY(result.Reserve(m_size));
     for (const auto& pair : *this)
     {
-        result.PushBack(Opal::Clone(pair.value, m_allocator));
+        OPAL_TRY_LET(value_type copy, Opal::Clone(pair.value, m_allocator));
+        OPAL_TRY(result.PushBack(Move(copy)));
     }
     return result;
 }

@@ -30,7 +30,7 @@ TEST_CASE("Create a hash map", "[HashMap]")
         map.Insert(2, 7);
         map.Insert(5, 14);
 
-        const HashMap<i32, i32> clone = map.Clone();
+        const HashMap<i32, i32> clone = map.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(map.Contains(2));
         REQUIRE(map.GetValue(2) == 7);
@@ -242,7 +242,7 @@ TEST_CASE("Hash map reports failures through error codes", "[HashMap]")
     }
 }
 
-TEST_CASE("TryClone a hash map", "[HashMap]")
+TEST_CASE("Clone a hash map on a budgeted allocator", "[HashMap]")
 {
     HashMap<StringUtf8, i32> source;
     REQUIRE(source.Insert(StringUtf8("one"), 1) == ErrorCode::Success);
@@ -250,7 +250,7 @@ TEST_CASE("TryClone a hash map", "[HashMap]")
 
     SECTION("Copies the pairs")
     {
-        auto clone = source.TryClone();
+        auto clone = source.Clone();
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetSize() == 2);
         REQUIRE(clone.GetValue().GetValue(StringUtf8("two")) == 2);
@@ -261,14 +261,14 @@ TEST_CASE("TryClone a hash map", "[HashMap]")
     SECTION("Reports a failed allocation instead of throwing")
     {
         NullAllocator null_allocator;
-        auto clone = source.TryClone(&null_allocator);
+        auto clone = source.Clone(&null_allocator);
         REQUIRE_FALSE(clone.HasValue());
         REQUIRE(clone.GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Clone still throws for the same input")
     {
         NullAllocator null_allocator;
-        REQUIRE_THROWS_AS(source.Clone(&null_allocator), OutOfMemoryException);
+        REQUIRE(source.Clone(&null_allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
 }
 
@@ -303,7 +303,7 @@ TEST_CASE("Hash map default constructor does not allocate", "[HashMap]")
     {
         NullAllocator null_allocator;
         HashMap<i32, i32> map(&null_allocator);
-        HashMap<i32, i32> clone = map.Clone();
+        HashMap<i32, i32> clone = map.Clone().GetValue();
         REQUIRE(clone.IsEmpty());
         REQUIRE(clone.GetCapacity() == 0);
     }
@@ -540,7 +540,7 @@ TEST_CASE("Hash map clone", "[HashMap]")
         map.Insert("Hello", "World");
         map.Insert("name", "Marko");
 
-        HashMap<StringUtf8, StringUtf8> clone = map.Clone();
+        HashMap<StringUtf8, StringUtf8> clone = map.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(clone.GetValue("Hello") == "World");
         REQUIRE(clone.GetValue("name") == "Marko");
@@ -554,7 +554,7 @@ TEST_CASE("Hash map clone", "[HashMap]")
     SECTION("Empty map")
     {
         HashMap<StringUtf8, StringUtf8> map;
-        HashMap<StringUtf8, StringUtf8> clone = map.Clone();
+        HashMap<StringUtf8, StringUtf8> clone = map.Clone().GetValue();
         REQUIRE(clone.GetSize() == 0);
         REQUIRE(clone.begin() == clone.end());
     }
@@ -564,7 +564,7 @@ TEST_CASE("Hash map clone", "[HashMap]")
         HashMap<StringUtf8, StringUtf8> map;
         map.Insert("Hello", "World");
 
-        HashMap<StringUtf8, StringUtf8> clone = map.Clone(&allocator);
+        HashMap<StringUtf8, StringUtf8> clone = map.Clone(&allocator).GetValue();
         REQUIRE(clone.GetSize() == 1);
         REQUIRE(clone.GetValue("Hello") == "World");
     }
@@ -576,7 +576,7 @@ TEST_CASE("Hash map to array with non-POD pairs", "[HashMap]")
     map.Insert("Hello", "World");
     map.Insert("name", "Marko");
 
-    DynamicArray<Pair<StringUtf8, StringUtf8>> pairs = map.ToArray();
+    DynamicArray<Pair<StringUtf8, StringUtf8>> pairs = map.ToArray().GetValue();
     REQUIRE(pairs.GetSize() == 2);
 
     map.Clear();
@@ -601,7 +601,7 @@ TEST_CASE("Convert to array", "[HashMap]")
         HashMap<i32, i32> map;
         map.Insert(2, 7);
         map.Insert(5, 14);
-        auto arr = map.ToArray();
+        auto arr = map.ToArray().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (auto& pair : arr)
         {
@@ -615,7 +615,7 @@ TEST_CASE("Convert to array", "[HashMap]")
         HashMap<i32, i32> map;
         map.Insert(2, 7);
         map.Insert(5, 14);
-        auto arr = map.ToArrayOfKeys();
+        auto arr = map.ToArrayOfKeys().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (auto& key : arr)
         {
@@ -629,7 +629,7 @@ TEST_CASE("Convert to array", "[HashMap]")
         HashMap<i32, i32> map;
         map.Insert(2, 7);
         map.Insert(5, 14);
-        auto arr = map.ToArrayOfKeys();
+        auto arr = map.ToArrayOfKeys().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (auto& key : arr)
         {
@@ -643,7 +643,7 @@ TEST_CASE("Convert to array", "[HashMap]")
         HashMap<StringUtf8, StringUtf8> map;
         map.Insert("Hello", "World");
         map.Insert("name", "Marko");
-        auto arr = map.ToArrayOfKeys();
+        auto arr = map.ToArrayOfKeys().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (auto& value : arr)
         {
@@ -663,7 +663,7 @@ TEST_CASE("Convert to array", "[HashMap]")
         HashMap<StringUtf8, StringUtf8> map;
         map.Insert("Hello", "World");
         map.Insert("name", "Marko");
-        auto arr = map.ToArrayOfValues();
+        auto arr = map.ToArrayOfValues().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (auto& value : arr)
         {
@@ -702,7 +702,7 @@ TEST_CASE("Clonable interface for pair", "[HashMap]")
     first.a = {1, 2};
     first.b = 3;
     first.c = {{Color::Red, 5}};
-    Data second = first.Clone();
+    Data second = first.Clone().GetValue();
     REQUIRE(second.a.key == 1);
     REQUIRE(second.a.value == 2);
     REQUIRE(second.b == 3);
@@ -723,7 +723,7 @@ TEST_CASE("Clonable deep copy for pair", "[HashMap]")
     Data original;
     original.a = {"Hello", 1};
     original.b = {{"World", 2}, {"Foo", 3}};
-    Data cloned = original.Clone();
+    Data cloned = original.Clone().GetValue();
 
     // Mutating the original should not affect the clone.
     original.a.key = "Changed";
@@ -749,7 +749,7 @@ TEST_CASE("Clonable with user-defined constructor for pair", "[HashMap]")
     };
 
     Data original("Rectangle", 10, 20);
-    Data cloned = original.Clone();
+    Data cloned = original.Clone().GetValue();
     REQUIRE(cloned.name == "Rectangle");
     REQUIRE(cloned.dimensions.key == 10);
     REQUIRE(cloned.dimensions.value == 20);
@@ -857,7 +857,7 @@ TEST_CASE("HashMap Clone after erasures", "[hash-map]")
             map.Erase(i * 3);
         }
 
-        HashMap<i32, i32> clone = map.Clone();
+        HashMap<i32, i32> clone = map.Clone().GetValue();
         REQUIRE(clone.GetSize() == 150);
         for (i32 i = 0; i < 300; i++)
         {
@@ -887,7 +887,7 @@ TEST_CASE("HashMap Clone after erasures", "[hash-map]")
             map.Erase(StringUtf8(buffer));
         }
 
-        HashMap<StringUtf8, StringUtf8> clone = map.Clone();
+        HashMap<StringUtf8, StringUtf8> clone = map.Clone().GetValue();
         REQUIRE(clone.GetSize() == map.GetSize());
         for (i32 i = 0; i < 200; i++)
         {

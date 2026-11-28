@@ -499,7 +499,7 @@ TEST_CASE("Const iterator", "[InPlaceArray]")
 TEST_CASE("Clone with POD elements", "[InPlaceArray][Clone]")
 {
     InPlaceArray<i32, 3> original = {10, 20, 30};
-    InPlaceArray<i32, 3> cloned = original.Clone();
+    InPlaceArray<i32, 3> cloned = original.Clone().GetValue();
     REQUIRE(cloned[0] == 10);
     REQUIRE(cloned[1] == 20);
     REQUIRE(cloned[2] == 30);
@@ -513,7 +513,7 @@ TEST_CASE("Clone is a deep copy with Clonable elements", "[InPlaceArray][Clone]"
     original[1].name = "Bob";
     original[1].value = 2;
 
-    InPlaceArray<ClonableData, 2> cloned = original.Clone();
+    InPlaceArray<ClonableData, 2> cloned = original.Clone().GetValue();
     REQUIRE(cloned[0].name == "Alice");
     REQUIRE(cloned[0].value == 1);
     REQUIRE(cloned[1].name == "Bob");
@@ -626,7 +626,7 @@ TEST_CASE("Comparison with Clonable elements", "[InPlaceArray][Comparison]")
     a[1].name = "Y";
     a[1].value = 2;
 
-    InPlaceArray<ClonableData, 2> b = a.Clone();
+    InPlaceArray<ClonableData, 2> b = a.Clone().GetValue();
     REQUIRE(a == b);
 
     b[0].value = 99;

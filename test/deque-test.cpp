@@ -100,7 +100,7 @@ TEST_CASE("Constructor", "[Deque]")
     SECTION("Clone")
     {
         Deque<i32> deque(5, 10);
-        Deque<i32> copy = deque.Clone();
+        Deque<i32> copy = deque.Clone().GetValue();
         REQUIRE(copy.GetCapacity() == 8);
         REQUIRE(copy.GetSize() == 5);
         REQUIRE(copy[0] == 10);
@@ -113,7 +113,7 @@ TEST_CASE("Constructor", "[Deque]")
     {
         MallocAllocator allocator;
         Deque<i32> deque(5, 10);
-        Deque<i32> copy = deque.Clone(&allocator);
+        Deque<i32> copy = deque.Clone(&allocator).GetValue();
         REQUIRE(copy.GetCapacity() == 8);
         REQUIRE(copy.GetSize() == 5);
         REQUIRE(copy[0] == 10);
@@ -125,7 +125,7 @@ TEST_CASE("Constructor", "[Deque]")
     SECTION("Clone empty")
     {
         Deque<i32> deque;
-        Deque<i32> copy = deque.Clone();
+        Deque<i32> copy = deque.Clone().GetValue();
         REQUIRE(copy.GetCapacity() == 0);
         REQUIRE(copy.GetSize() == 0);
     }
@@ -152,7 +152,7 @@ TEST_CASE("Assignment", "[Deque]")
         deque.PushBack(1);
         deque.PushBack(2);
         deque.PushBack(3);
-        Deque<i32> copy = deque.Clone();
+        Deque<i32> copy = deque.Clone().GetValue();
         REQUIRE(copy.GetSize() == 3);
         REQUIRE(copy[0] == 1);
         REQUIRE(copy[1] == 2);
@@ -1539,13 +1539,13 @@ TEST_CASE("Create a deque out of memory", "[Deque]")
     }
 }
 
-TEST_CASE("TryClone a deque", "[Deque]")
+TEST_CASE("Clone a deque on a budgeted allocator", "[Deque]")
 {
     Deque<i32> source(3, 5);
 
     SECTION("Copies the elements")
     {
-        auto clone = source.TryClone();
+        auto clone = source.Clone();
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetSize() == 3);
         REQUIRE(clone.GetValue()[1] == 5);
@@ -1553,7 +1553,7 @@ TEST_CASE("TryClone a deque", "[Deque]")
     SECTION("Reports a failed allocation instead of writing through a null pointer")
     {
         NullAllocator null_allocator;
-        auto clone = source.TryClone(&null_allocator);
+        auto clone = source.Clone(&null_allocator);
         REQUIRE_FALSE(clone.HasValue());
         REQUIRE(clone.GetError() == ErrorCode::OutOfMemory);
     }

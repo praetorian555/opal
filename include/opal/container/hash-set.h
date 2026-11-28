@@ -181,20 +181,12 @@ public:
     ErrorCode Reserve(size_type capacity);
 
     /**
-     * Creates a set holding a copy of every key in this one.
-     * @param allocator Allocator the copy should use, or nullptr to use the same one as this set. Copied keys are given the same allocator.
-     * @return The new set.
-     * @throw OutOfMemoryException when the copy could not be allocated. Use TryClone to get a code instead.
-     */
-    HashSet Clone(AllocatorBase* allocator = nullptr) const;
-
-    /**
-     * Creates a set holding a copy of every key in this one, reporting a failed allocation instead of throwing it. Keys are copied with
-     * Opal::TryClone, so one that fails to copy is reported too.
+     * Creates a set holding a copy of every key in this one. Keys are copied with Opal::Clone, so one that fails to copy is reported
+     * too.
      * @param allocator Allocator the copy should use, or nullptr to use the same one as this set. Copied keys are given the same allocator.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] Expected<HashSet, ErrorCode> TryClone(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<HashSet, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
 
     /** @return Number of keys in the set. */
     [[nodiscard]] u64 GetSize() const { return m_size; }
@@ -279,9 +271,9 @@ public:
 
     /**
      * Copies every key into an array. The order is unspecified.
-     * @return Array holding a copy of every key.
+     * @return Array holding a copy of every key, or ErrorCode::OutOfMemory when the array or a copy could not be allocated.
      */
-    DynamicArray<key_type> ToArray() const;
+    [[nodiscard]] Expected<DynamicArray<key_type>, ErrorCode> ToArray() const;
 
     iterator begin() { return FindFirstIterator(); }
     const_iterator begin() const { return FindFirstIterator(); }
@@ -514,19 +506,7 @@ Opal::ErrorCode Opal::HashSet<KeyType>::Grow()
 }
 
 template <typename KeyType>
-Opal::HashSet<KeyType> Opal::HashSet<KeyType>::Clone(AllocatorBase* allocator) const
-{
-    // Clone hands back the copy itself, so it has nowhere to put a code and reports a failed allocation the way the constructors do.
-    Expected<HashSet, ErrorCode> clone = TryClone(allocator);
-    if (!clone.HasValue()) [[unlikely]]
-    {
-        OPAL_RAISE(OutOfMemoryException(allocator == nullptr ? m_allocator->GetName() : allocator->GetName(), m_capacity * sizeof(key_type)));
-    }
-    return Move(clone).GetValue();
-}
-
-template <typename KeyType>
-Opal::Expected<Opal::HashSet<KeyType>, Opal::ErrorCode> Opal::HashSet<KeyType>::TryClone(AllocatorBase* allocator) const
+Opal::Expected<Opal::HashSet<KeyType>, Opal::ErrorCode> Opal::HashSet<KeyType>::Clone(AllocatorBase* allocator) const
 {
     using Result = Expected<HashSet, ErrorCode>;
     allocator = allocator == nullptr ? m_allocator : allocator;
@@ -553,12 +533,7 @@ Opal::Expected<Opal::HashSet<KeyType>, Opal::ErrorCode> Opal::HashSet<KeyType>::
         for (const_iterator it = cbegin(); it != cend(); ++it)
         {
             const u64 index = it.GetIndex();
-            Expected<key_type, ErrorCode> key = Opal::TryClone(m_slots[index], allocator);
-            if (!key.HasValue()) [[unlikely]]
-            {
-                return Result(key.GetError());
-            }
-            new (&clone.m_slots[index]) key_type(Move(key).GetValue());
+            OPAL_TRY(CloneAt(&clone.m_slots[index], m_slots[index], allocator));
             Impl::SetControlByte(index, m_control_bytes[index], clone.m_control_bytes, m_capacity);
             clone.m_size++;
         }
@@ -923,13 +898,14 @@ const typename Opal::HashSet<KeyType>::key_type& Opal::HashSet<KeyType>::GetKey(
 }
 
 template <typename KeyType>
-Opal::DynamicArray<KeyType> Opal::HashSet<KeyType>::ToArray() const
+Opal::Expected<Opal::DynamicArray<KeyType>, Opal::ErrorCode> Opal::HashSet<KeyType>::ToArray() const
 {
     DynamicArray<key_type> result;
-    result.Reserve(m_size);
+    OPAL_TRY(result.Reserve(m_size));
     for (const key_type& key : *this)
     {
-        result.PushBack(Opal::Clone(key, m_allocator));
+        OPAL_TRY_LET(key_type copy, Opal::Clone(key, m_allocator));
+        OPAL_TRY(result.PushBack(Move(copy)));
     }
     return result;
 }

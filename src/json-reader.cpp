@@ -133,7 +133,7 @@ void JsonValue::Insert(StringViewUtf8 key, JsonValue&& value)
 JsonValue JsonValue::Clone(AllocatorBase* allocator) const
 {
     JsonValue result;
-    result.m_data = m_data.Clone(allocator);
+    result.m_data = m_data.Clone(allocator).GetValue();
     return result;
 }
 

@@ -687,7 +687,7 @@ returns an `Expected<Future<R>, ErrorCode>` for what the callable returns - see 
 auto pool = Opal::ThreadPool::Create(4).GetValue();   // Check HasValue in real code
 Opal::TaskQueue ui_queue;
 
-auto image = pool->Submit([path = path.Clone()] { return DecodeImage(path); });
+auto image = pool->Submit([path = path.Clone().GetValue()] { return DecodeImage(path); });
 Opal::Future<void> shown = image.GetValue().Then(ui_queue, [](Opal::Expected<Image, Opal::ErrorCode>&& decoded)
 {
     ShowImage(decoded);   // Runs on the UI thread
@@ -910,7 +910,7 @@ nothing gives a `Future<void>`, one that returns `Expected<R, ErrorCode>` gives 
 
 ```cpp
 Opal::ThreadPool& pool = *created.GetValue();
-auto image = pool.Submit([path = path.Clone()] { return DecodeImage(path); });   // Future<Image>
+auto image = pool.Submit([path = path.Clone().GetValue()] { return DecodeImage(path); });   // Future<Image>
 auto saved = pool.Submit([] { return SaveSettings(); });                         // Future<void>, or Future<R> from an Expected
 ```
 

@@ -153,7 +153,7 @@ struct TypedProgramArgumentDefinitionBase : ProgramArgumentDefinition
             {
                 if constexpr (SameAs<T, StringUtf8>)
                 {
-                    result.PushBack(Clone(val));
+                    result.PushBack(Clone(val).GetValue());
                 }
                 else if constexpr (Integral<T>)
                 {
@@ -165,7 +165,7 @@ struct TypedProgramArgumentDefinitionBase : ProgramArgumentDefinition
         {
             for (const auto& pair : m_possible_value_mappings)
             {
-                result.PushBack(Clone(pair.key));
+                result.PushBack(Clone(pair.key).GetValue());
             }
         }
         return result;
@@ -239,7 +239,8 @@ struct TypedProgramArgumentDefinition<T> final : TypedProgramArgumentDefinitionB
         {
             return ErrorCode::InvalidArgument;
         }
-        TypedProgramArgumentDefinitionBase<T>::SetDestinationValue(Opal::Clone(*value));
+        OPAL_TRY_LET(T copy, Opal::Clone(*value));
+        TypedProgramArgumentDefinitionBase<T>::SetDestinationValue(Move(copy));
         return ErrorCode::Success;
     }
 };
@@ -379,7 +380,7 @@ struct TypedProgramArgumentDefinition<StringUtf8> final : TypedProgramArgumentDe
 
     ErrorCode SetValue(const StringUtf8& str) override
     {
-        StringUtf8 trimmed = str.Clone();
+        OPAL_TRY_LET(StringUtf8 trimmed, str.Clone());
         if (!str.IsEmpty() && str[0] == '\"')
         {
             trimmed = std::move(GetSubString(str, 1, str.GetSize() - 2).GetValue());
@@ -400,7 +401,8 @@ struct TypedProgramArgumentDefinition<StringUtf8> final : TypedProgramArgumentDe
             {
                 return ErrorCode::InvalidArgument;
             }
-            SetDestinationValue(Clone(*mapping));
+            OPAL_TRY_LET(StringUtf8 copy, Clone(*mapping));
+            SetDestinationValue(Move(copy));
             return ErrorCode::Success;
         }
         SetDestinationValue(std::move(trimmed));
@@ -487,7 +489,7 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
             for (const E& val : m_possible_values)
             {
                 if constexpr (SameAs<E, StringUtf8>)
-                    result.PushBack(Opal::Clone(val));
+                    result.PushBack(Opal::Clone(val).GetValue());
                 else if constexpr (Integral<E>)
                     result.PushBack(NumberToString(val).GetValue());
             }
@@ -495,14 +497,14 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
         else if (m_possible_value_mappings.GetSize() != 0)
         {
             for (const auto& pair : m_possible_value_mappings)
-                result.PushBack(Opal::Clone(pair.key));
+                result.PushBack(Opal::Clone(pair.key).GetValue());
         }
         return result;
     }
 
     ErrorCode SetValue(const StringUtf8& str) override
     {
-        StringUtf8 trimmed = str.Clone();
+        OPAL_TRY_LET(StringUtf8 trimmed, str.Clone());
         if (!str.IsEmpty() && str[0] == '\"')
         {
             trimmed = std::move(GetSubString(str, 1, str.GetSize() - 2).GetValue());
@@ -519,11 +521,8 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
                     {
                         return ErrorCode::InvalidArgument;
                     }
-                    const ErrorCode error = m_dest_value->PushBack(Opal::Clone(element));
-                    if (error != ErrorCode::Success) [[unlikely]]
-                    {
-                        return error;
-                    }
+                    OPAL_TRY_LET(auto copy, Opal::Clone(element));
+                    OPAL_TRY(m_dest_value->PushBack(Move(copy)));
                 }
                 else if (HasPossibleValueMappings())
                 {
@@ -532,19 +531,13 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
                     {
                         return ErrorCode::InvalidArgument;
                     }
-                    const ErrorCode error = m_dest_value->PushBack(Opal::Clone(*mapping));
-                    if (error != ErrorCode::Success) [[unlikely]]
-                    {
-                        return error;
-                    }
+                    OPAL_TRY_LET(auto copy, Opal::Clone(*mapping));
+                    OPAL_TRY(m_dest_value->PushBack(Move(copy)));
                 }
                 else
                 {
-                    const ErrorCode error = m_dest_value->PushBack(Opal::Clone(element));
-                    if (error != ErrorCode::Success) [[unlikely]]
-                    {
-                        return error;
-                    }
+                    OPAL_TRY_LET(auto copy, Opal::Clone(element));
+                    OPAL_TRY(m_dest_value->PushBack(Move(copy)));
                 }
             }
             else if constexpr (IsEnum<E>)
@@ -554,11 +547,8 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
                 {
                     return ErrorCode::InvalidArgument;
                 }
-                const ErrorCode error = m_dest_value->PushBack(Opal::Clone(*value));
-                if (error != ErrorCode::Success) [[unlikely]]
-                {
-                    return error;
-                }
+                OPAL_TRY_LET(auto copy, Opal::Clone(*value));
+                OPAL_TRY(m_dest_value->PushBack(Move(copy)));
             }
             else if constexpr (Integral<E>)
             {
@@ -567,11 +557,8 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
                 {
                     return ErrorCode::InvalidArgument;
                 }
-                const ErrorCode error = m_dest_value->PushBack(Opal::Clone(value));
-                if (error != ErrorCode::Success) [[unlikely]]
-                {
-                    return error;
-                }
+                OPAL_TRY_LET(auto copy, Opal::Clone(value));
+                OPAL_TRY(m_dest_value->PushBack(Move(copy)));
             }
         }
         return ErrorCode::Success;

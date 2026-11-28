@@ -67,9 +67,11 @@ What is listed here is known and meant to change. It is not a reason to add more
 
 - Most functions that return `ErrorCode` are not `[[nodiscard]]`, so their result can be dropped without a word, and the library
   drops some itself. `Expected` is `[[nodiscard]]` as a type; `ErrorCode` is not.
-- Allocating constructors, `Clone`, `operator+`, `operator+=` and the older argument checks raise exceptions, each with a returning
-  twin (`Create`, `TryClone`). Removing exceptions from the library is planned. A failed allocation in a constructor then goes to
-  the contract violation handler in every build, and `exceptions.h` and the `OPAL_EXCEPTIONS` option go.
+- Allocating constructors, `operator+`, `operator+=` and the older argument checks raise exceptions, the constructors with a
+  returning twin (`Create`). Removing exceptions from the library is planned. A failed allocation in a constructor then goes to the
+  contract violation handler in every build, and `exceptions.h` and the `OPAL_EXCEPTIONS` option go.
+- Copying a value through an `Expected` moves it once or twice on the way to where it is kept, which a copy made in place did not.
+  `Expected` has no way yet to build its value where it stands.
 - `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
   from the global allocator. `Logger` formats the same way. A formatter of Opal's own is planned.
 - `OPAL_TRY` and `OPAL_TRY_LET` pass a failure up in one line, but the library itself still spells nearly every one out as a
@@ -79,8 +81,8 @@ What is listed here is known and meant to change. It is not a reason to add more
 
 **A bug stops the program**
 
-- Many checks are `OPAL_ASSERT`, which a release build leaves out: `Expected::GetValue` and `GetError`, `Optional::GetValue`,
-  `String::At`, `StringView::At`. What they guard is then undefined.
+- Many checks are `OPAL_ASSERT`, which a release build leaves out: `Optional::GetValue`, `String::At`, `StringView::At`. What they
+  guard is then undefined. `Expected::GetValue` and `GetError` check in every build.
 - `At` is the access that skips the check and `operator[]` the one that makes it. Neither name says so, and it is the reverse of
   the standard library.
 
@@ -124,7 +126,7 @@ budgeted - a `LinearAllocator` per frame, a `NullAllocator` around code that mus
 ordinary outcome to branch on, not an exceptional one.
 
 - An operation with nothing to hand back returns `ErrorCode`: `Reserve`, `Insert`, `PushBack`, `Erase`.
-- An operation that hands back a value returns `Expected<T, ErrorCode>`: `TryAt`, `Front`, `Create`, `TryClone`.
+- An operation that hands back a value returns `Expected<T, ErrorCode>`: `TryAt`, `Front`, `Create`, `Clone`.
 - `AllocatorBase::Alloc` returns `nullptr`. It never throws.
 
 ```cpp
@@ -297,46 +299,51 @@ made by accident:
 
 ```cpp
 Opal::DynamicArray<Opal::i32> moved = Opal::Move(original);   // Transfers ownership, no allocation
-Opal::DynamicArray<Opal::i32> copy = moved.Clone();            // Deep copy, same allocator
-Opal::DynamicArray<Opal::i32> copy2 = moved.Clone(&allocator); // Deep copy, given allocator
+auto copy = moved.Clone();                                    // Deep copy, same allocator
+auto copy2 = moved.Clone(&allocator);                         // Deep copy, given allocator
 ```
 
 The allocator passed to `Clone` is used for the copy and handed down to every element it clones, so a cloned
 `DynamicArray<StringUtf8>` keeps all of its strings in the same allocator.
 
-### Clone or TryClone
+### Clone returns the copy or why there is none
 
-`Clone` follows the allocating constructors: a failed allocation is fatal. `TryClone` reports it instead, and stops at the first
-element that fails to copy, destroying what it had already copied:
+A copy needs memory, so `Clone` returns `Expected<T, ErrorCode>`. It stops at the first element that fails to copy and destroys
+what it had already copied:
 
 ```cpp
-auto snapshot = world.entities.TryClone(&snapshot_allocator);
-if (!snapshot.HasValue())
-{
-    return snapshot.GetError();
-}
+OPAL_TRY_LET(Opal::DynamicArray<Entity> snapshot, world.entities.Clone(&snapshot_allocator));
+```
+
+Where the copy cannot fail, or the program has nothing to do but stop if it does, take the value. `GetValue` on an `Expected`
+that holds an error is a broken contract and ends the program, in a release build too:
+
+```cpp
+Opal::DynamicArray<Opal::i32> defaults = k_defaults.Clone().GetValue();
 ```
 
 `Deque`, `DynamicArray`, `String`, `HashMap`, `HashSet`, `InPlaceArray`, `Optional`, `Variant`, `Pair` and every `ClonableBase`
-type have both. `SharedPtr` and `JsonValue` have only `Clone`, which shares what they point to instead of copying it, so it cannot
-fail.
+type copy this way. `SharedPtr`, `JsonValue`, `Function` and the ends of a channel have a `Clone` that hands back the object
+itself: it shares what they hold instead of copying it, so it cannot fail.
 
-### Opal::Clone and Opal::TryClone
+### Opal::Clone and Opal::CloneAt
 
-The free functions in `opal/common.h` copy any value the way the containers do:
+The free functions in `opal/common.h` copy a value of any type:
 
-| Type | `Opal::Clone(value, allocator)` | `Opal::TryClone(value, allocator)` |
-|------|---------------------------------|------------------------------------|
-| POD | Copies it | Copies it |
-| Has `TryClone` | Calls `Clone` | Calls `TryClone` |
-| Has only `Clone` | Calls `Clone` | Calls `Clone`, which can still raise |
+| Type | `Opal::Clone(value, allocator)` |
+|------|---------------------------------|
+| POD | Copies it |
+| `Clone` returns an `Expected` | Returns what it returned |
+| `Clone` returns the object | Returns it; never an error |
 
-Generic code that copies values of a type it does not know should call these rather than the members.
+`Opal::CloneAt(destination, value, allocator)` builds the copy in storage that holds no object yet and returns an `ErrorCode`,
+which is what a container wants when it fills its own memory. Generic code that copies values of a type it does not know should
+call these rather than the members.
 
 ### Making your own type clonable
 
-Inherit `ClonableBase` and list the fields. It deletes the copy operations and provides `Clone` and `TryClone`, which copy each
-field with `Opal::Clone` and `Opal::TryClone`:
+Inherit `ClonableBase` and list the fields. It deletes the copy operations and provides `Clone`, which copies each field with
+`Opal::Clone` and stops at the first one that fails:
 
 ```cpp
 #include "opal/clonable-base.h"
@@ -353,18 +360,15 @@ struct Player : Opal::ClonableBase<Player>
 
 The type has to be default constructible, which costs nothing when its members follow the construction rules above.
 
-A type that writes its own `Clone` should write `TryClone` next to it and have `Clone` call it:
+A type that writes its own `Clone` returns an `Expected` from it and passes on what its members report:
 
 ```cpp
-Mesh Mesh::Clone(Opal::AllocatorBase* allocator) const
+Opal::Expected<Mesh, Opal::ErrorCode> Mesh::Clone(Opal::AllocatorBase* allocator) const
 {
-    Opal::AllocatorBase* target = allocator != nullptr ? allocator : m_allocator;
-    auto clone = TryClone(target);
-    if (!clone.HasValue())
-    {
-        OPAL_RAISE(Opal::OutOfMemoryException(target->GetName(), GetByteSize()));
-    }
-    return Opal::Move(clone).GetValue();
+    Mesh copy(allocator != nullptr ? allocator : m_allocator);
+    OPAL_TRY_LET(copy.m_vertices, m_vertices.Clone(allocator));
+    OPAL_TRY_LET(copy.m_indices, m_indices.Clone(allocator));
+    return copy;
 }
 ```
 
@@ -401,8 +405,8 @@ private:
 ### Catching allocations that should not happen
 
 To prove a hot path does not allocate, make a `NullAllocator` the default around it. Anything that allocates through the
-default allocator then fails: a call that returns a code returns `ErrorCode::OutOfMemory`, and an allocating constructor or
-`Clone` raises with the allocator's name in the message.
+default allocator then fails: a call that returns a code or an `Expected`, `Clone` included, returns
+`ErrorCode::OutOfMemory`, and an allocating constructor raises with the allocator's name in the message.
 
 ```cpp
 void UpdateParticles(ParticleSystem& system)
@@ -424,19 +428,19 @@ Building Opal with `OPAL_EXCEPTIONS=OFF` adds `-fno-exceptions` (`/EHs-c-` on MS
 `PUBLIC`, so your library is compiled the same way as the Opal it links. Nothing in the public API is removed:
 
 - Everything that returns `ErrorCode` or `Expected` behaves the same.
-- What would have raised an exception - an allocating constructor or `Clone` that ran out, a broken contract - goes to the
+- What would have raised an exception - an allocating constructor that ran out, a broken contract - goes to the
   contract violation handler and the program ends.
 
 Code that follows this guide does not need to change between the two builds: anything it means to recover from goes through
-`Create`, `TryClone` and calls that return a code, and those never raise.
+`Create`, `Clone` and calls that return a code, and those never raise.
 
 ## Checklist for a New Type
 
 - [ ] Default constructor is `noexcept`, takes an optional `AllocatorBase*` and does not allocate.
 - [ ] Move constructor and move assignment are `noexcept` and leave the source in the default-constructed state.
 - [ ] Copy constructor and copy assignment are deleted.
-- [ ] `Clone(AllocatorBase* = nullptr)` and `TryClone(AllocatorBase* = nullptr)` exist, with `Clone` calling `TryClone`.
-  `ClonableBase` with `OPAL_CLONE_FIELDS` gives both.
+- [ ] `Clone(AllocatorBase* = nullptr)` exists and returns `Expected<T, ErrorCode>`. `ClonableBase` with `OPAL_CLONE_FIELDS`
+  gives it.
 - [ ] Every constructor that allocates has a static `Create` with the same arguments returning `Expected<T, ErrorCode>`.
 - [ ] Operations that can run out of memory return `ErrorCode` or `Expected`. They do not throw.
 - [ ] A broken precondition goes through `OPAL_VERIFY` (every build) or `OPAL_ASSERT` (debug only), not an error code.

@@ -381,7 +381,7 @@ TEST_CASE("SPSC queue Push with move", "[Thread]")
         },
         Ref(queue), Ref(data), Ref(mismatches));
 
-    DynamicArray<Data> data_for_init = data.Clone();
+    DynamicArray<Data> data_for_init = data.Clone().GetValue();
     for (Data& value : data_for_init)
     {
         queue.Push(Move(value));
@@ -1500,7 +1500,7 @@ TEST_CASE("Thread pool captures string", "[Thread]")
     ScopePtr<ThreadPool> pool_owner = CreatePoolOrFail(8);
     ThreadPool& pool = *pool_owner;
     StringUtf8 value = "Hello";
-    auto task = pool.Submit([moved_value = value.Clone()] { return moved_value == "Hello"; });
+    auto task = pool.Submit([moved_value = value.Clone().GetValue()] { return moved_value == "Hello"; });
     REQUIRE(task.HasValue());
     REQUIRE(task.GetValue().Get().GetValue());
     REQUIRE(value == "Hello");

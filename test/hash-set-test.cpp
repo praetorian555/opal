@@ -228,7 +228,7 @@ TEST_CASE("Hash set use after move", "[hash-set]")
         REQUIRE(!set.Contains("Hello"));
         REQUIRE(set.Find("Hello") == set.end());
         REQUIRE(set.begin() == set.end());
-        REQUIRE(set.ToArray().GetSize() == 0);
+        REQUIRE(set.ToArray().GetValue().GetSize() == 0);
         set.Clear();
         REQUIRE(set.GetSize() == 0);
     }
@@ -655,7 +655,7 @@ TEST_CASE("HashSet Clone", "[hash-set]")
             set.Insert(i);
         }
 
-        HashSet<i32> clone = set.Clone();
+        HashSet<i32> clone = set.Clone().GetValue();
         REQUIRE(clone.GetSize() == set.GetSize());
         for (i32 i = 0; i < 20; i++)
         {
@@ -673,7 +673,7 @@ TEST_CASE("HashSet Clone", "[hash-set]")
         set.Insert("Hello");
         set.Insert("World");
 
-        HashSet<StringUtf8> clone = set.Clone();
+        HashSet<StringUtf8> clone = set.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(clone.Contains("Hello"));
         REQUIRE(clone.Contains("World"));
@@ -687,7 +687,7 @@ TEST_CASE("HashSet Clone", "[hash-set]")
     SECTION("Empty set")
     {
         HashSet<StringUtf8> set;
-        HashSet<StringUtf8> clone = set.Clone();
+        HashSet<StringUtf8> clone = set.Clone().GetValue();
         REQUIRE(clone.GetSize() == 0);
         REQUIRE(clone.begin() == clone.end());
     }
@@ -697,7 +697,7 @@ TEST_CASE("HashSet Clone", "[hash-set]")
         HashSet<StringUtf8> set;
         set.Insert("Hello");
 
-        HashSet<StringUtf8> clone = set.Clone(&allocator);
+        HashSet<StringUtf8> clone = set.Clone(&allocator).GetValue();
         REQUIRE(clone.GetSize() == 1);
         REQUIRE(clone.Contains("Hello"));
     }
@@ -711,7 +711,7 @@ TEST_CASE("HashSet ToArray", "[hash-set]")
         set.Insert(1);
         set.Insert(2);
         set.Insert(3);
-        DynamicArray<i32> arr = set.ToArray();
+        DynamicArray<i32> arr = set.ToArray().GetValue();
         REQUIRE(arr.GetSize() == 3);
         for (u64 i = 0; i < arr.GetSize(); i++)
         {
@@ -721,7 +721,7 @@ TEST_CASE("HashSet ToArray", "[hash-set]")
     SECTION("Empty set")
     {
         HashSet<i32> set;
-        DynamicArray<i32> arr = set.ToArray();
+        DynamicArray<i32> arr = set.ToArray().GetValue();
         REQUIRE(arr.GetSize() == 0);
     }
     SECTION("Non-POD type")
@@ -729,7 +729,7 @@ TEST_CASE("HashSet ToArray", "[hash-set]")
         HashSet<StringUtf8> set;
         set.Insert("Hello");
         set.Insert("World");
-        DynamicArray<StringUtf8> arr = set.ToArray();
+        DynamicArray<StringUtf8> arr = set.ToArray().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (u64 i = 0; i < arr.GetSize(); i++)
         {
@@ -759,7 +759,7 @@ TEST_CASE("Create a hash set without throwing", "[hash-set]")
     }
 }
 
-TEST_CASE("HashSet TryClone", "[hash-set]")
+TEST_CASE("HashSet Clone on a budgeted allocator", "[hash-set]")
 {
     HashSet<StringUtf8> source;
     REQUIRE(source.Insert(StringUtf8("one")) == ErrorCode::Success);
@@ -767,7 +767,7 @@ TEST_CASE("HashSet TryClone", "[hash-set]")
 
     SECTION("Copies the keys")
     {
-        auto clone = source.TryClone();
+        auto clone = source.Clone();
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetSize() == 2);
         REQUIRE(clone.GetValue().Contains(StringUtf8("two")));
@@ -778,14 +778,14 @@ TEST_CASE("HashSet TryClone", "[hash-set]")
     SECTION("Reports a failed allocation instead of throwing")
     {
         NullAllocator null_allocator;
-        auto clone = source.TryClone(&null_allocator);
+        auto clone = source.Clone(&null_allocator);
         REQUIRE_FALSE(clone.HasValue());
         REQUIRE(clone.GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Clone still throws for the same input")
     {
         NullAllocator null_allocator;
-        REQUIRE_THROWS_AS(source.Clone(&null_allocator), OutOfMemoryException);
+        REQUIRE(source.Clone(&null_allocator).GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
     }
 }
 
@@ -819,7 +819,7 @@ TEST_CASE("HashSet default constructor does not allocate", "[hash-set]")
     {
         NullAllocator null_allocator;
         HashSet<i32> set(&null_allocator);
-        HashSet<i32> clone = set.Clone();
+        HashSet<i32> clone = set.Clone().GetValue();
         REQUIRE(clone.IsEmpty());
         REQUIRE(clone.GetCapacity() == 0);
     }
@@ -900,7 +900,7 @@ TEST_CASE("HashSet Clone after erasures", "[hash-set]")
             set.Erase(i * 3);
         }
 
-        HashSet<i32> clone = set.Clone();
+        HashSet<i32> clone = set.Clone().GetValue();
         REQUIRE(clone.GetSize() == 150);
         for (i32 i = 0; i < 300; i++)
         {
@@ -929,7 +929,7 @@ TEST_CASE("HashSet Clone after erasures", "[hash-set]")
             set.Erase(StringUtf8(buffer));
         }
 
-        HashSet<StringUtf8> clone = set.Clone();
+        HashSet<StringUtf8> clone = set.Clone().GetValue();
         REQUIRE(clone.GetSize() == set.GetSize());
         for (i32 i = 0; i < 200; i++)
         {

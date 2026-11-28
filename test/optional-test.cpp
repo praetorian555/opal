@@ -116,13 +116,13 @@ TEST_CASE("Optional", "[Optional]")
         SECTION("Clone of empty stays empty")
         {
             Optional<i32> opt;
-            Optional<i32> clone = opt.Clone();
+            Optional<i32> clone = opt.Clone().GetValue();
             REQUIRE(clone.HasValue() == false);
         }
         SECTION("Clone of POD copies value")
         {
             Optional<i32> opt(99);
-            Optional<i32> clone = opt.Clone();
+            Optional<i32> clone = opt.Clone().GetValue();
             REQUIRE(clone.HasValue() == true);
             REQUIRE(clone.GetValue() == 99);
         }
@@ -132,7 +132,7 @@ TEST_CASE("Optional", "[Optional]")
             arr.PushBack(1);
             arr.PushBack(2);
             Optional<DynamicArray<i32>> opt(Move(arr));
-            Optional<DynamicArray<i32>> clone = opt.Clone();
+            Optional<DynamicArray<i32>> clone = opt.Clone().GetValue();
             REQUIRE(clone.HasValue() == true);
             REQUIRE(clone.GetValue().GetSize() == 2);
             REQUIRE(clone.GetValue()[0] == 1);
@@ -208,7 +208,7 @@ TEST_CASE("Optional", "[Optional]")
         {
             i32 value = 7;
             Optional<i32&> opt(value);
-            Optional<i32&> clone = opt.Clone();
+            Optional<i32&> clone = opt.Clone().GetValue();
             REQUIRE(clone.HasValue() == true);
             REQUIRE(&clone.GetValue() == &value);
         }

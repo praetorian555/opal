@@ -93,9 +93,9 @@ arr.SetAllocator(&new_alloc);      // Change allocator (moves data), returns Err
 ```
 
 Mutators that can allocate return `ErrorCode`, or `Expected<..., ErrorCode>` when they also have a
-value to hand back. Constructors, `Clone` and `operator=` have nowhere to put a code and still throw
-`OutOfMemoryException`. Out-of-range access throws, since that is a caller bug rather than a
-recoverable condition.
+value to hand back, `Clone` among them. Constructors and `operator=` have nowhere to put a code and
+still throw `OutOfMemoryException`. Out-of-range access throws, since that is a caller bug rather than
+a recoverable condition.
 
 ---
 
@@ -206,7 +206,7 @@ arr.At(0);               // Returns Expected<T&, ErrorCode>
 arr.Front();
 arr.Back();
 arr.GetData();           // Raw pointer
-arr.Fill(0);             // Set all elements to a value
+arr.Fill(0);             // Set all elements to a value, returns ErrorCode
 ```
 
 ---
@@ -244,7 +244,7 @@ b == Opal::k_null_opt;   // false
 b.Emplace(7);            // Destroys current value, constructs new one in place, returns T&
 b.Reset();               // Destroys value, becomes empty
 b = Opal::k_null_opt;    // Same as Reset()
-auto clone = b.Clone();  // Deep copy (POD copies, non-POD calls .Clone())
+auto clone = b.Clone();  // Deep copy, returns Expected (POD copies, non-POD calls .Clone())
 ```
 
 ### Reference Specialization
@@ -312,9 +312,9 @@ str.Clear();
 ```
 
 Mutators that can allocate return `ErrorCode`, or `Expected<..., ErrorCode>` when they also have a
-value to hand back. Constructors, `Clone`, `operator=` from an initializer list and `operator+=` have
-nowhere to put a code and still throw `OutOfMemoryException`. Out-of-range access throws, since that
-is a caller bug rather than a recoverable condition.
+value to hand back, `Clone` among them. Constructors, `operator=` from an initializer list and
+`operator+=` have nowhere to put a code and still throw `OutOfMemoryException`. Out-of-range access
+throws, since that is a caller bug rather than a recoverable condition.
 
 ### Access
 
@@ -589,16 +589,16 @@ map.IsEmpty();
 ### Copying
 
 ```cpp
-auto clone = map.Clone();          // Deep copy, same allocator
+auto clone = map.Clone();          // Deep copy, same allocator; Expected<HashMap, ErrorCode>
 auto clone = map.Clone(&alloc);    // Deep copy onto another allocator
 ```
 
 ### Conversion
 
 ```cpp
-map.ToArray();                     // DynamicArray<Pair<K, V>>
-map.ToArrayOfKeys();               // DynamicArray<K>
-map.ToArrayOfValues();             // DynamicArray<V>
+map.ToArray();                     // Expected<DynamicArray<Pair<K, V>>, ErrorCode>
+map.ToArrayOfKeys();               // Expected<DynamicArray<K>, ErrorCode>
+map.ToArrayOfValues();             // Expected<DynamicArray<V>, ErrorCode>
 ```
 
 ### Iteration
@@ -666,14 +666,14 @@ set.IsEmpty();
 ### Copying
 
 ```cpp
-auto clone = set.Clone();          // Deep copy, same allocator
+auto clone = set.Clone();          // Deep copy, same allocator; Expected<HashSet, ErrorCode>
 auto clone = set.Clone(&alloc);    // Deep copy onto another allocator
 ```
 
 ### Conversion
 
 ```cpp
-set.ToArray();                     // DynamicArray<KeyType>
+set.ToArray();                     // Expected<DynamicArray<KeyType>, ErrorCode>
 ```
 
 ### Iteration
@@ -970,7 +970,7 @@ happens, since they have nothing to return. See the error handling section of `C
 
 `DynamicArray` and `String` throw exceptions on out-of-bounds access, while `Deque` and `ArrayView` return `Expected<T&, ErrorCode>`. That part is deliberate: an out-of-range index is a caller bug, not a recoverable condition.
 
-Allocation failure is where they used to disagree, and no longer do. `Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all return `ErrorCode::OutOfMemory`. What is left throwing is what has nowhere to put a code: constructors, `Clone`, `operator=` from an initializer list, and `String::operator+=`.
+Allocation failure is where they used to disagree, and no longer do. `Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all return `ErrorCode::OutOfMemory`. What is left throwing is what has nowhere to put a code: constructors, `operator=` from an initializer list, and `String::operator+=`. `Clone` returns `Expected`.
 
 **2. Inconsistent naming conventions.**
 

@@ -196,20 +196,11 @@ public:
     constexpr InPlaceArray(std::initializer_list<T> list);
 
     /**
-     * Create a deep copy of this array. For POD types, elements are copied directly. For non-POD types,
-     * elements are cloned via their own Clone() method.
-     * @param allocator Optional allocator to pass to the Clone() call of each non-POD element.
-     * @return A new InPlaceArray that is a deep copy of this array.
-     */
-    InPlaceArray Clone(AllocatorBase* allocator = nullptr) const;
-
-    /**
-     * Create a deep copy of this array the way Clone does, reporting a failed allocation instead of throwing it. Elements are copied
-     * with Opal::TryClone, and the first one that fails stops the copy.
-     * @param allocator Optional allocator to pass to the TryClone() call of each non-POD element.
+     * Create a deep copy of this array. Elements are copied with Opal::Clone, and the first one that fails stops the copy.
+     * @param allocator Optional allocator to pass to the Clone call of each element that is not plain data.
      * @return The copy, or the error the failing element reported.
      */
-    [[nodiscard]] Expected<InPlaceArray, ErrorCode> TryClone(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<InPlaceArray, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
 
     ~InPlaceArray() = default;
 
@@ -268,10 +259,12 @@ public:
     const T& Back() const;
 
     /**
-     * Fill the array with the given value.
+     * Fill the array with copies of the given value.
      * @param value The value to fill the array with.
+     * @return ErrorCode::Success, or the error copying the value reported, in which case the elements before the one that failed
+     * hold the copies and the rest are as they were. Plain data cannot fail.
      */
-    void Fill(const T& value);
+    ErrorCode Fill(const T& value);
 
     /**
      * Get an iterator to the beginning of the array.
@@ -328,7 +321,14 @@ constexpr Opal::InPlaceArray<T, N>::InPlaceArray(std::initializer_list<T> list)
 
     for (u64 i = 0; i < size; ++i)
     {
-        m_data[i] = Opal::Clone(start[i]);
+        if constexpr (IsPOD<T>)
+        {
+            m_data[i] = start[i];
+        }
+        else
+        {
+            m_data[i] = Opal::Clone(start[i]).GetValue();
+        }
     }
     for (u64 i = size; i < N; ++i)
     {
@@ -431,38 +431,22 @@ void Opal::Swap(InPlaceArray<T, N>& lhs, InPlaceArray<T, N>& rhs)
 }
 
 template <typename T, Opal::u64 N>
-Opal::InPlaceArray<T, N> Opal::InPlaceArray<T, N>::Clone(AllocatorBase* allocator) const
+Opal::Expected<Opal::InPlaceArray<T, N>, Opal::ErrorCode> Opal::InPlaceArray<T, N>::Clone(AllocatorBase* allocator) const
 {
     InPlaceArray result;
     for (u64 i = 0; i < N; ++i)
     {
-        result.m_data[i] = Opal::Clone(m_data[i], allocator);
+        OPAL_TRY_LET(result.m_data[i], Opal::Clone(m_data[i], allocator));
     }
-    return result;
+    return Expected<InPlaceArray, ErrorCode>(Move(result));
 }
 
 template <typename T, Opal::u64 N>
-Opal::Expected<Opal::InPlaceArray<T, N>, Opal::ErrorCode> Opal::InPlaceArray<T, N>::TryClone(AllocatorBase* allocator) const
-{
-    using Result = Expected<InPlaceArray, ErrorCode>;
-    InPlaceArray result;
-    for (u64 i = 0; i < N; ++i)
-    {
-        Expected<T, ErrorCode> element = Opal::TryClone(m_data[i], allocator);
-        if (!element.HasValue()) [[unlikely]]
-        {
-            return Result(element.GetError());
-        }
-        result.m_data[i] = Move(element).GetValue();
-    }
-    return Result(Move(result));
-}
-
-template <typename T, Opal::u64 N>
-void Opal::InPlaceArray<T, N>::Fill(const T& value)
+Opal::ErrorCode Opal::InPlaceArray<T, N>::Fill(const T& value)
 {
     for (u64 i = 0; i < N; ++i)
     {
-        m_data[i] = Opal::Clone(value);
+        OPAL_TRY_LET(m_data[i], Opal::Clone(value));
     }
+    return ErrorCode::Success;
 }

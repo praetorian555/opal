@@ -4,6 +4,7 @@
 
 #include "opal/allocator.h"
 #include "opal/common.h"
+#include "opal/try.h"
 
 /**
  * Helper macro that generates const and non-const GetFields() methods returning a tuple of references
@@ -64,8 +65,8 @@ namespace Opal
  *   Config original;
  *   original.name = "hello";
  *   original.id = 42;
- *   Config copy = original.Clone();          // Deep clone with default allocator
- *   Config copy2 = original.Clone(&myAlloc); // Deep clone with custom allocator
+ *   Config copy = original.Clone().GetValue();          // Deep clone with default allocator
+ *   auto copy2 = original.Clone(&myAlloc);              // Deep clone with custom allocator, or its error
  *
  *   // With user-defined constructors.
  *   struct Player : ClonableBase<Player>
@@ -80,7 +81,7 @@ namespace Opal
  *   };
  *
  *   Player p("Alice", 100);
- *   Player p2 = p.Clone();
+ *   Player p2 = p.Clone().GetValue();
  * @endcode
  *
  * @tparam Derived The concrete type that inherits from this base (CRTP pattern).
@@ -97,69 +98,37 @@ public:
     ~ClonableBase() = default;
 
     /**
-     * Creates a deep clone of the derived object. A new instance is default-constructed and then
-     * each field listed in OPAL_CLONE_FIELDS is cloned and move-assigned into it. POD types are
-     * copied directly, and non-POD types are cloned via their own Clone() method.
-     * @param allocator Optional allocator to pass to the Clone() call of each non-POD field.
-     *                  When nullptr, the default allocator is used.
-     * @return A new instance of Derived with all listed fields deep-cloned.
-     */
-    Derived Clone(AllocatorBase* allocator = nullptr) const
-        requires requires(const Derived& d) { d.GetFields(); }
-    {
-        Derived result;
-        auto src = static_cast<const Derived*>(this)->GetFields();
-        auto dst = result.GetFields();
-        CloneFields(src, dst, allocator, std::make_index_sequence<std::tuple_size_v<decltype(src)>>{});
-        return result;
-    }
-
-    /**
-     * Creates a deep clone of the derived object the way Clone does, reporting a failed allocation instead of throwing it. Fields are
-     * copied with Opal::TryClone, in the order OPAL_CLONE_FIELDS lists them, and the first one that fails stops the copy.
-     * @param allocator Optional allocator to pass to the TryClone call of each non-POD field. When nullptr, the default allocator is
-     *                  used.
+     * Creates a deep clone of the derived object. A new instance is default-constructed, then each field listed in
+     * OPAL_CLONE_FIELDS is copied with Opal::Clone, in the order they are listed, and move-assigned into it. The first field
+     * that fails to copy stops the clone.
+     * @param allocator Optional allocator to pass to the Clone call of each field that is not plain data. When nullptr, the
+     *                  default allocator is used.
      * @return The clone, or the error the failing field reported.
      */
-    Expected<Derived, ErrorCode> TryClone(AllocatorBase* allocator = nullptr) const
+    [[nodiscard]] Expected<Derived, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const
         requires requires(const Derived& d) { d.GetFields(); }
     {
         Derived result;
         auto src = static_cast<const Derived*>(this)->GetFields();
         auto dst = result.GetFields();
-        const ErrorCode error = TryCloneFields(src, dst, allocator, std::make_index_sequence<std::tuple_size_v<decltype(src)>>{});
-        if (error != ErrorCode::Success) [[unlikely]]
-        {
-            return Expected<Derived, ErrorCode>(error);
-        }
-        return Expected<Derived, ErrorCode>(Move(result));
+        OPAL_TRY(CloneFields(src, dst, allocator, std::make_index_sequence<std::tuple_size_v<decltype(src)>>{}));
+        return result;
     }
 
 private:
     template <typename SrcTuple, typename DstTuple, size_t... Is>
-    static void CloneFields(const SrcTuple& src, DstTuple& dst, AllocatorBase* allocator, std::index_sequence<Is...>)
-    {
-        ((std::get<Is>(dst) = Opal::Clone(std::get<Is>(src), allocator)), ...);
-    }
-
-    template <typename SrcTuple, typename DstTuple, size_t... Is>
-    static ErrorCode TryCloneFields(const SrcTuple& src, DstTuple& dst, AllocatorBase* allocator, std::index_sequence<Is...>)
+    static ErrorCode CloneFields(const SrcTuple& src, DstTuple& dst, AllocatorBase* allocator, std::index_sequence<Is...>)
     {
         ErrorCode error = ErrorCode::Success;
         // The && fold stops at the first field that fails; its value is read through `error`.
-        static_cast<void>(((error = TryCloneField(std::get<Is>(src), std::get<Is>(dst), allocator), error == ErrorCode::Success) && ...));
+        static_cast<void>(((error = CloneField(std::get<Is>(src), std::get<Is>(dst), allocator), error == ErrorCode::Success) && ...));
         return error;
     }
 
     template <typename T>
-    static ErrorCode TryCloneField(const T& src, T& dst, AllocatorBase* allocator)
+    static ErrorCode CloneField(const T& src, T& dst, AllocatorBase* allocator)
     {
-        Expected<T, ErrorCode> copy = Opal::TryClone(src, allocator);
-        if (!copy.HasValue()) [[unlikely]]
-        {
-            return copy.GetError();
-        }
-        dst = Move(copy).GetValue();
+        OPAL_TRY_LET(dst, Opal::Clone(src, allocator));
         return ErrorCode::Success;
     }
 };

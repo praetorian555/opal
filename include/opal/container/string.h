@@ -287,17 +287,15 @@ public:
     [[nodiscard]] static Expected<String, ErrorCode> Create(InputIt start, InputIt end, allocator_type* allocator = nullptr);
 
     /**
-     * Create a deep copy of this string, reporting a failed allocation instead of throwing it.
+     * Create a deep copy of this string.
      * @param allocator Allocator to be used for the copy. If nullptr, the source string's allocator will be used.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] Expected<String, ErrorCode> TryClone(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<String, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
 
     /** The string does not copy. Use Clone to make an owning copy, or move it. */
     String(const String& other) = delete;
     String& operator=(const String& other) = delete;
-
-    String Clone(AllocatorBase* allocator = nullptr) const;
 
     ~String();
 
@@ -1106,7 +1104,7 @@ Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass:
 
 /**
  * @brief Join two operands into a new string. The result uses the allocator of the string among them, the left one when both are
- * strings. An operator has nothing to return a code through, so use TryClone and Append when the failure matters.
+ * strings. An operator has nothing to return a code through, so use Clone and Append when the failure matters.
  * @throw OutOfMemoryException when there is no more memory.
  */
 template <OwningStringLike StringClass>
@@ -1655,15 +1653,7 @@ CLASS_HEADER::String(InputIt start, InputIt end, allocator_type* allocator)
 }
 
 TEMPLATE_HEADER
-Opal::String<CodeUnitType, EncodingType> CLASS_HEADER::Clone(AllocatorBase* allocator) const
-{
-    allocator = allocator == nullptr ? GetAllocatorPtr() : allocator;
-    String out(GetData(), GetSize(), allocator);
-    return out;
-}
-
-TEMPLATE_HEADER
-Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::TryClone(AllocatorBase* allocator) const
+Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Clone(AllocatorBase* allocator) const
 {
     return Create(GetData(), GetSize(), allocator == nullptr ? GetAllocatorPtr() : allocator);
 }
@@ -3630,7 +3620,7 @@ Opal::Expected<Opal::i32, Opal::ErrorCode> Opal::Compare(const StringClass& firs
 template <Opal::OwningStringLike StringClass>
 StringClass Opal::operator+(const StringClass& lhs, typename StringClass::view_type rhs)
 {
-    StringClass result = lhs.Clone();
+    StringClass result(lhs.GetData(), lhs.GetSize(), &lhs.GetAllocator());
     result += rhs;
     return result;
 }
@@ -3638,7 +3628,7 @@ StringClass Opal::operator+(const StringClass& lhs, typename StringClass::view_t
 template <Opal::OwningStringLike StringClass>
 StringClass Opal::operator+(const StringClass& lhs, const typename StringClass::value_type* rhs)
 {
-    StringClass result = lhs.Clone();
+    StringClass result(lhs.GetData(), lhs.GetSize(), &lhs.GetAllocator());
     result += rhs;
     return result;
 }
@@ -3646,7 +3636,7 @@ StringClass Opal::operator+(const StringClass& lhs, const typename StringClass::
 template <Opal::OwningStringLike StringClass>
 StringClass Opal::operator+(const StringClass& lhs, typename StringClass::value_type ch)
 {
-    StringClass result = lhs.Clone();
+    StringClass result(lhs.GetData(), lhs.GetSize(), &lhs.GetAllocator());
     result += ch;
     return result;
 }
@@ -3954,7 +3944,7 @@ bool Opal::Split(const StringClass& str, typename StringClass::view_type delimit
         }
         else
         {
-            auto whole = str.TryClone(allocator == nullptr ? GetDefaultAllocator() : allocator);
+            auto whole = str.Clone(allocator == nullptr ? GetDefaultAllocator() : allocator);
             if (whole.HasValue())
             {
                 first = std::move(whole.GetValue());
