@@ -203,57 +203,75 @@ TEST_CASE("Normalize path", "[Paths]")
 
 TEST_CASE("Get parent path", "[Paths]")
 {
-    SECTION("No memory")
-    {
-        NullAllocator allocator;
-        Expected<StringUtf8, ErrorCode> parent = Paths::GetParentPath("aaaaaaaaaaaa/bbbbbbbbbbbb/cccccccccccc/d", &allocator);
-        REQUIRE(!parent.HasValue());
-        REQUIRE(parent.GetError() == ErrorCode::OutOfMemory);
-    }
     SECTION("Parent of empty path")
     {
-        auto parent = Paths::GetParentPath("", nullptr);
-        REQUIRE(parent.HasValue());
-        REQUIRE(parent.GetValue() == "");
+        auto parent = Paths::GetParentPath("");
+        REQUIRE(parent == "");
     }
     SECTION("Parent of root")
     {
-        auto parent = Paths::GetParentPath("/", nullptr);
-        REQUIRE(parent.HasValue());
-        REQUIRE(parent.GetValue() == "/");
+        auto parent = Paths::GetParentPath("/");
+        REQUIRE(parent == "/");
 
 #if defined(OPAL_PLATFORM_WINDOWS)
-        parent = Paths::GetParentPath("C:/", nullptr);
-        REQUIRE(parent.HasValue());
-        REQUIRE(parent.GetValue() == "C:/");
+        parent = Paths::GetParentPath("C:/");
+        REQUIRE(parent == "C:/");
 #endif
+    }
+    SECTION("Parent of an entry in the root")
+    {
+        auto parent = Paths::GetParentPath("/Users");
+        REQUIRE(parent == "/");
+
+        parent = Paths::GetParentPath("\\Users");
+        REQUIRE(parent == "\\");
+
+#if defined(OPAL_PLATFORM_WINDOWS)
+        parent = Paths::GetParentPath("C:/Users");
+        REQUIRE(parent == "C:/");
+
+        parent = Paths::GetParentPath("C:\\Users");
+        REQUIRE(parent == "C:\\");
+#else
+        parent = Paths::GetParentPath("C:/Users");
+        REQUIRE(parent == "C:");
+#endif
+    }
+    SECTION("Views the text it is given")
+    {
+        const StringUtf8 path = StringUtf8::Create("some/directory/file.txt").GetValue();
+        const StringViewUtf8 parent = Paths::GetParentPath(path);
+        const StringViewUtf8 file_name = Paths::GetFileName(path);
+        const StringViewUtf8 stem = Paths::GetStem(path);
+        const StringViewUtf8 extension = Paths::GetExtension(path);
+        REQUIRE(parent.GetData() == path.GetData());
+        REQUIRE(parent.GetSize() == 14);
+        REQUIRE(file_name.GetData() == path.GetData() + 15);
+        REQUIRE(stem.GetData() == file_name.GetData());
+        REQUIRE(stem.GetSize() == 4);
+        REQUIRE(extension.GetData() == path.GetData() + 19);
+        REQUIRE(extension.GetSize() == 4);
     }
     SECTION("Parent of a file")
     {
 #if defined(OPAL_PLATFORM_WINDOWS)
-        auto parent = Paths::GetParentPath("C:/Users/test.txt", nullptr);
-        REQUIRE(parent.HasValue());
-        REQUIRE(parent.GetValue() == "C:/Users");
+        auto parent = Paths::GetParentPath("C:/Users/test.txt");
+        REQUIRE(parent == "C:/Users");
 
-        parent = Paths::GetParentPath("C:/Users/test", nullptr);
-        REQUIRE(parent.HasValue());
-        REQUIRE(parent.GetValue() == "C:/Users");
+        parent = Paths::GetParentPath("C:/Users/test");
+        REQUIRE(parent == "C:/Users");
 
-        parent = Paths::GetParentPath("C:/Users/test/", nullptr);
-        REQUIRE(parent.HasValue());
-        REQUIRE(parent.GetValue() == "C:/Users/test");
+        parent = Paths::GetParentPath("C:/Users/test/");
+        REQUIRE(parent == "C:/Users/test");
 #else
-        auto parent = Paths::GetParentPath("/Users/test.txt", nullptr);
-        REQUIRE(parent.HasValue());
-        REQUIRE(parent.GetValue() == "/Users");
+        auto parent = Paths::GetParentPath("/Users/test.txt");
+        REQUIRE(parent == "/Users");
 
-        parent = Paths::GetParentPath("/Users/test", nullptr);
-        REQUIRE(parent.HasValue());
-        REQUIRE(parent.GetValue() == "/Users");
+        parent = Paths::GetParentPath("/Users/test");
+        REQUIRE(parent == "/Users");
 
-        parent = Paths::GetParentPath("/Users/test/", nullptr);
-        REQUIRE(parent.HasValue());
-        REQUIRE(parent.GetValue() == "/Users/test");
+        parent = Paths::GetParentPath("/Users/test/");
+        REQUIRE(parent == "/Users/test");
 #endif
     }
 }
@@ -289,190 +307,127 @@ TEST_CASE("Get file name", "[Paths]")
     {
         const StringViewUtf8 path("dir/file.txt/more");
         auto file_name = Paths::GetFileName(StringViewUtf8(path.GetData(), 12));
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "file.txt");
+        REQUIRE(file_name == "file.txt");
 
         auto parent = Paths::GetParentPath(StringViewUtf8(path.GetData(), 12));
-        REQUIRE(parent.HasValue());
-        REQUIRE(parent.GetValue() == "dir");
-    }
-    SECTION("No memory for a path without a separator")
-    {
-        NullAllocator allocator;
-        Expected<StringUtf8, ErrorCode> file_name = Paths::GetFileName("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", &allocator);
-        REQUIRE(!file_name.HasValue());
-        REQUIRE(file_name.GetError() == ErrorCode::OutOfMemory);
-    }
-    SECTION("No memory")
-    {
-        NullAllocator allocator;
-        Expected<StringUtf8, ErrorCode> file_name = Paths::GetFileName("a/bbbbbbbbbbbbbbbbbbbbbbbbbb", &allocator);
-        REQUIRE(!file_name.HasValue());
-        REQUIRE(file_name.GetError() == ErrorCode::OutOfMemory);
+        REQUIRE(parent == "dir");
     }
     SECTION("Relative paths")
     {
         auto file_name = Paths::GetFileName("test");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "test");
+        REQUIRE(file_name == "test");
 
         file_name = Paths::GetFileName("test/test2");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "test2");
+        REQUIRE(file_name == "test2");
 
         file_name = Paths::GetFileName("test/");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "");
+        REQUIRE(file_name == "");
 
         file_name = Paths::GetFileName("test/..");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "..");
+        REQUIRE(file_name == "..");
 
         file_name = Paths::GetFileName("test/.");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == ".");
+        REQUIRE(file_name == ".");
     }
     SECTION("Absolute paths")
     {
 #if defined(OPAL_PLATFORM_WINDOWS)
         auto file_name = Paths::GetFileName("C:/Users/test.txt");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "test.txt");
+        REQUIRE(file_name == "test.txt");
 
         file_name = Paths::GetFileName("C:/Users/test");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "test");
+        REQUIRE(file_name == "test");
 
         file_name = Paths::GetFileName("C:/Users/test/");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "");
+        REQUIRE(file_name == "");
 
         file_name = Paths::GetFileName("C:/Users/test/..");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "..");
+        REQUIRE(file_name == "..");
 
         file_name = Paths::GetFileName("C:/Users/test/.");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == ".");
+        REQUIRE(file_name == ".");
 #else
         auto file_name = Paths::GetFileName("/Users/test.txt");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "test.txt");
+        REQUIRE(file_name == "test.txt");
 
         file_name = Paths::GetFileName("/Users/test");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "test");
+        REQUIRE(file_name == "test");
 
         file_name = Paths::GetFileName("/Users/test/");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "");
+        REQUIRE(file_name == "");
 
         file_name = Paths::GetFileName("/Users/test/..");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == "..");
+        REQUIRE(file_name == "..");
 
         file_name = Paths::GetFileName("/Users/test/.");
-        REQUIRE(file_name.HasValue());
-        REQUIRE(file_name.GetValue() == ".");
+        REQUIRE(file_name == ".");
 #endif
     }
 }
 
 TEST_CASE("Get stem", "[Paths]")
 {
-    SECTION("No memory")
-    {
-        NullAllocator allocator;
-        Expected<StringUtf8, ErrorCode> stem = Paths::GetStem("a/bbbbbbbbbbbbbbbbbbbbbbbbbb", &allocator);
-        REQUIRE(!stem.HasValue());
-        REQUIRE(stem.GetError() == ErrorCode::OutOfMemory);
-    }
     SECTION("Normal file names")
     {
         auto stem = Paths::GetStem("test.txt");
-        REQUIRE(stem.HasValue());
-        REQUIRE(stem.GetValue() == "test");
+        REQUIRE(stem == "test");
 
         stem = Paths::GetStem("test");
-        REQUIRE(stem.HasValue());
-        REQUIRE(stem.GetValue() == "test");
+        REQUIRE(stem == "test");
 
         stem = Paths::GetStem("test/test2");
-        REQUIRE(stem.HasValue());
-        REQUIRE(stem.GetValue() == "test2");
+        REQUIRE(stem == "test2");
 
         stem = Paths::GetStem("test/");
-        REQUIRE(stem.HasValue());
-        REQUIRE(stem.GetValue() == "");
+        REQUIRE(stem == "");
 
         stem = Paths::GetStem("test/..");
-        REQUIRE(stem.HasValue());
-        REQUIRE(stem.GetValue() == "..");
+        REQUIRE(stem == "..");
 
         stem = Paths::GetStem("test/..txt");
-        REQUIRE(stem.HasValue());
-        REQUIRE(stem.GetValue() == ".");
+        REQUIRE(stem == ".");
 
         stem = Paths::GetStem("test/.");
-        REQUIRE(stem.HasValue());
-        REQUIRE(stem.GetValue() == ".");
+        REQUIRE(stem == ".");
 
         stem = Paths::GetStem("test/.ignore");
-        REQUIRE(stem.HasValue());
-        REQUIRE(stem.GetValue() == ".ignore");
+        REQUIRE(stem == ".ignore");
 
         stem = Paths::GetStem("test/foo.bar.baz");
-        REQUIRE(stem.HasValue());
-        REQUIRE(stem.GetValue() == "foo.bar");
+        REQUIRE(stem == "foo.bar");
     }
 }
 
 TEST_CASE("Get extension", "[Paths]")
 {
-    SECTION("No memory")
-    {
-        NullAllocator allocator;
-        Expected<StringUtf8, ErrorCode> extension = Paths::GetExtension("a/bbbbbbbbbbbbbbbbbbbbbbbbbb", &allocator);
-        REQUIRE(!extension.HasValue());
-        REQUIRE(extension.GetError() == ErrorCode::OutOfMemory);
-    }
     SECTION("Normal paths")
     {
         auto extension = Paths::GetExtension("test.txt");
-        REQUIRE(extension.HasValue());
-        REQUIRE(extension.GetValue() == ".txt");
+        REQUIRE(extension == ".txt");
 
         extension = Paths::GetExtension("test");
-        REQUIRE(extension.HasValue());
-        REQUIRE(extension.GetValue() == "");
+        REQUIRE(extension == "");
 
         extension = Paths::GetExtension("test/test2");
-        REQUIRE(extension.HasValue());
-        REQUIRE(extension.GetValue() == "");
+        REQUIRE(extension == "");
 
         extension = Paths::GetExtension("test/");
-        REQUIRE(extension.HasValue());
-        REQUIRE(extension.GetValue() == "");
+        REQUIRE(extension == "");
 
         extension = Paths::GetExtension("test/..");
-        REQUIRE(extension.HasValue());
-        REQUIRE(extension.GetValue() == "");
+        REQUIRE(extension == "");
 
         extension = Paths::GetExtension("test/..txt");
-        REQUIRE(extension.HasValue());
-        REQUIRE(extension.GetValue() == ".txt");
+        REQUIRE(extension == ".txt");
 
         extension = Paths::GetExtension("test/.");
-        REQUIRE(extension.HasValue());
-        REQUIRE(extension.GetValue() == "");
+        REQUIRE(extension == "");
 
         extension = Paths::GetExtension("test/.ignore");
-        REQUIRE(extension.HasValue());
-        REQUIRE(extension.GetValue() == "");
+        REQUIRE(extension == "");
 
         extension = Paths::GetExtension("test/foo.bar.baz");
-        REQUIRE(extension.HasValue());
-        REQUIRE(extension.GetValue() == ".baz");
+        REQUIRE(extension == ".baz");
     }
 }
 

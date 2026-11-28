@@ -480,10 +480,11 @@ TEST_CASE("Paths recover from every failed allocation", "[AllocationFailure]")
     CheckEachAllocationFailing(
         [](AllocatorBase& allocator)
         {
-            Expected<StringUtf8, ErrorCode> normalized = Paths::NormalizePath("some/long/path/../with/./parts/to/remove/../file.txt");
-            Expected<StringUtf8, ErrorCode> combined = Paths::Combine("a directory with a long name", "another one", "file.txt");
-            Expected<StringUtf8, ErrorCode> parent = Paths::GetParentPath("a directory with a long name/file.txt", &allocator);
-            return normalized.HasValue() && combined.HasValue() && parent.HasValue();
+            Expected<StringUtf8, ErrorCode> normalized =
+                Paths::NormalizePath("some/long/path/../with/./parts/to/remove/../file.txt", &allocator);
+            Expected<StringUtf8, ErrorCode> combined =
+                Paths::Combine(&allocator, "a directory with a long name", "another one", "file.txt");
+            return normalized.HasValue() && combined.HasValue();
         });
 }
 

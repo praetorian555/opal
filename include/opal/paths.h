@@ -48,39 +48,39 @@ namespace Opal::Paths
  */
 bool IsPathAbsolute(StringViewUtf8 path);
 
+/*
+ * GetFileName, GetStem, GetExtension and GetParentPath return a part of the path they are given, as a view of its text. The view is
+ * valid as long as that text is. Both separators are recognised on every platform.
+ */
+
 /**
  * @brief Get name of the file with the extension from the path.
- * @param allocator Allocator to use for allocating the result. If nullptr, the default allocator will be used.
  * @param path Path to the file.
- * @return Name of the file with the extension in case of a success. ErrorCode::OutOfMemory in case that it can't allocate memory for the
- * result.
+ * @return Everything after the last separator, the whole path when it has none, or an empty view when it ends in one.
  */
-Expected<StringUtf8, ErrorCode> GetFileName(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
+[[nodiscard]] StringViewUtf8 GetFileName(StringViewUtf8 path);
 
 /**
  * @brief Get name of the file without the extension from the path.
- * @param allocator Allocator to use for allocating the result. If nullptr, the default allocator will be used.
  * @param path Path to the file.
- * @return Name of the file without the extension in case of a success. ErrorCode::OutOfMemory in case that it can't allocate memory for
- * the result.
+ * @return The file name up to its last dot. A name with no dot, a name whose only dot starts it, and ".." are returned whole.
  */
-Expected<StringUtf8, ErrorCode> GetStem(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
+[[nodiscard]] StringViewUtf8 GetStem(StringViewUtf8 path);
 
 /**
  * @brief Get extension of the file from the path.
- * @param allocator Allocator to use for allocating the result. If nullptr, the default allocator will be used.
  * @param path Path to the file.
- * @return Extension of the file in case of a success. ErrorCode::OutOfMemory in case that it can't allocate memory for the result.
+ * @return The file name from its last dot on, the dot included, or an empty view where GetStem returns the whole name.
  */
-Expected<StringUtf8, ErrorCode> GetExtension(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
+[[nodiscard]] StringViewUtf8 GetExtension(StringViewUtf8 path);
 
 /**
  * @brief Get parent path of the file from the path.
- * @param allocator Allocator to use for allocating the result. If nullptr, the default allocator will be used.
  * @param path Path to the file.
- * @return Parent path of the file in case of a success. ErrorCode::OutOfMemory in case that it can't allocate memory for the result.
+ * @return Everything before the last separator, the separator included when it is the root's ("/", "C:/"), or an empty view when
+ *         the path has no separator.
  */
-Expected<StringUtf8, ErrorCode> GetParentPath(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
+[[nodiscard]] StringViewUtf8 GetParentPath(StringViewUtf8 path);
 
 /**
  * @brief Combine paths, inserting a separator between components that do not already have one.

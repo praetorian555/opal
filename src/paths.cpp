@@ -33,6 +33,17 @@ Opal::Optional<Opal::StringViewUtf8::size_type> FindLastSeparator(Opal::StringVi
     return backslash.GetValue() > slash.GetValue() ? Opal::Move(backslash) : Opal::Move(slash);
 }
 
+// Index of the dot that starts the extension of a file name, or its size when it has none.
+Opal::StringViewUtf8::size_type FindExtensionDot(Opal::StringViewUtf8 file_name)
+{
+    const Opal::Optional<Opal::StringViewUtf8::size_type> found = Opal::ReverseFind(file_name, '.');
+    if (!found.HasValue() || found.GetValue() == 0 || file_name == "..")
+    {
+        return file_name.GetSize();
+    }
+    return found.GetValue();
+}
+
 }  // namespace
 
 Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorkingDirectory(AllocatorBase* allocator)
@@ -345,94 +356,45 @@ bool Opal::Paths::IsPathAbsolute(StringViewUtf8 path)
 #error "Platform not supported"
 #endif
 }
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetFileName(StringViewUtf8 path, AllocatorBase* allocator)
+Opal::StringViewUtf8 Opal::Paths::GetFileName(StringViewUtf8 path)
 {
     const Optional<StringViewUtf8::size_type> found = FindLastSeparator(path);
     if (!found.HasValue())
     {
-        return path.ToString(allocator);
+        return path;
     }
-    const StringViewUtf8::size_type last_separator = found.GetValue();
-    if (last_separator == path.GetSize() - 1)
-    {
-        return Expected<StringUtf8, ErrorCode>(StringUtf8(allocator));
-    }
-    StringUtf8 result(allocator);
-    const ErrorCode err = result.Append(path.GetData() + last_separator + 1, path.GetSize() - last_separator - 1);
-    if (err != ErrorCode::Success)
-    {
-        return Expected<StringUtf8, ErrorCode>(err);
-    }
-    return Expected<StringUtf8, ErrorCode>(std::move(result));
+    const StringViewUtf8::size_type start = found.GetValue() + 1;
+    return StringViewUtf8(path.GetData() + start, path.GetSize() - start);
 }
 
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetStem(StringViewUtf8 path, AllocatorBase* allocator)
+Opal::StringViewUtf8 Opal::Paths::GetStem(StringViewUtf8 path)
 {
-    Expected<StringUtf8, ErrorCode> file_name = GetFileName(path, allocator);
-    if (!file_name.HasValue())
-    {
-        return Expected<StringUtf8, ErrorCode>(file_name.GetError());
-    }
-    // No dot and a dot that starts the name both leave the name whole.
-    const StringUtf8::size_type last_dot = ReverseFind(file_name.GetValue(), '.').GetValueOr(0);
-    if (last_dot == 0 || (last_dot == 1 && file_name.GetValue().GetUnchecked(0) == '.' && file_name.GetValue().GetSize() == 2))
-    {
-        return Expected<StringUtf8, ErrorCode>(std::move(file_name.GetValue()));
-    }
-    StringUtf8 result(allocator);
-    const ErrorCode err = result.Append(file_name.GetValue(), 0, last_dot);
-    if (err != ErrorCode::Success)
-    {
-        return Expected<StringUtf8, ErrorCode>(err);
-    }
-    return Expected<StringUtf8, ErrorCode>(std::move(result));
+    const StringViewUtf8 file_name = GetFileName(path);
+    const StringViewUtf8::size_type dot = FindExtensionDot(file_name);
+    return StringViewUtf8(file_name.GetData(), dot);
 }
 
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExtension(StringViewUtf8 path, AllocatorBase* allocator)
+Opal::StringViewUtf8 Opal::Paths::GetExtension(StringViewUtf8 path)
 {
-    Expected<StringUtf8, ErrorCode> file_name = GetFileName(path, allocator);
-    if (!file_name.HasValue())
-    {
-        return Expected<StringUtf8, ErrorCode>(file_name.GetError());
-    }
-    // No dot and a dot that starts the name both mean no extension.
-    const StringUtf8::size_type last_dot = ReverseFind(file_name.GetValue(), '.').GetValueOr(0);
-    if (last_dot == 0 || (last_dot == 1 && file_name.GetValue().GetUnchecked(0) == '.' && file_name.GetValue().GetSize() == 2))
-    {
-        return Expected<StringUtf8, ErrorCode>(StringUtf8(allocator));
-    }
-    StringUtf8 result(allocator);
-    const ErrorCode err = result.Append(file_name.GetValue(), last_dot, StringUtf8::k_npos);
-    if (err != ErrorCode::Success)
-    {
-        return Expected<StringUtf8, ErrorCode>(err);
-    }
-    return Expected<StringUtf8, ErrorCode>(std::move(result));
+    const StringViewUtf8 file_name = GetFileName(path);
+    const StringViewUtf8::size_type dot = FindExtensionDot(file_name);
+    return StringViewUtf8(file_name.GetData() + dot, file_name.GetSize() - dot);
 }
 
-Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetParentPath(StringViewUtf8 path, AllocatorBase* allocator)
+Opal::StringViewUtf8 Opal::Paths::GetParentPath(StringViewUtf8 path)
 {
     const Optional<StringViewUtf8::size_type> found = FindLastSeparator(path);
     if (!found.HasValue())
     {
-        return Expected<StringUtf8, ErrorCode>(StringUtf8(allocator));
+        return StringViewUtf8(path.GetData(), 0);
     }
     const StringViewUtf8::size_type last_separator = found.GetValue();
-    if (last_separator == 0)
-    {
-        return path.ToString(allocator);
-    }
-    if (last_separator == 2 && path.GetUnchecked(1) == ':')
-    {
-        return path.ToString(allocator);
-    }
-    StringUtf8 result(allocator);
-    const ErrorCode err = result.Append(path.GetData(), last_separator);
-    if (err != ErrorCode::Success)
-    {
-        return Expected<StringUtf8, ErrorCode>(err);
-    }
-    return Expected<StringUtf8, ErrorCode>(std::move(result));
+#if defined(OPAL_PLATFORM_WINDOWS)
+    const bool is_root = last_separator == 0 || (last_separator == 2 && path.GetUnchecked(1) == ':');
+#else
+    const bool is_root = last_separator == 0;
+#endif
+    return StringViewUtf8(path.GetData(), is_root ? last_separator + 1 : last_separator);
 }
 
 Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath(AllocatorBase* allocator)

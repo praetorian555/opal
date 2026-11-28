@@ -39,15 +39,11 @@ StringUtf8 FindHelperNextToTests()
     {
         return {};
     }
-    Expected<StringUtf8, ErrorCode> directory = Paths::GetParentPath(executable.GetValue());
-    if (!directory.HasValue())
-    {
-        return {};
-    }
+    const StringViewUtf8 directory = Paths::GetParentPath(executable.GetValue());
 #if defined(OPAL_PLATFORM_WINDOWS)
-    Expected<StringUtf8, ErrorCode> path = Paths::Combine(directory.GetValue(), "opal_test_process_helper.exe");
+    Expected<StringUtf8, ErrorCode> path = Paths::Combine(directory, "opal_test_process_helper.exe");
 #else
-    Expected<StringUtf8, ErrorCode> path = Paths::Combine(directory.GetValue(), "opal_test_process_helper");
+    Expected<StringUtf8, ErrorCode> path = Paths::Combine(directory, "opal_test_process_helper");
 #endif
     return path.HasValue() ? Move(path).GetValue() : StringUtf8();
 }
@@ -427,22 +423,18 @@ TEST_CASE("Process executable lookup", "[Process]")
         Expected<StringUtf8, ErrorCode> direct = LocateExecutable(g_helper);
         REQUIRE(direct.HasValue());
 
-        Expected<StringUtf8, ErrorCode> directory = Paths::GetParentPath(g_helper);
-        Expected<StringUtf8, ErrorCode> file_name = Paths::GetStem(g_helper);
-        REQUIRE(directory.HasValue());
-        REQUIRE(file_name.HasValue());
-        Expected<StringUtf8, ErrorCode> found = LocateExecutable(file_name.GetValue(), directory.GetValue());
+        const StringViewUtf8 directory = Paths::GetParentPath(g_helper);
+        const StringViewUtf8 file_name = Paths::GetStem(g_helper);
+        Expected<StringUtf8, ErrorCode> found = LocateExecutable(file_name, directory);
         REQUIRE(found.HasValue());
         REQUIRE(IsFile(found.GetValue()));
     }
     SECTION("the child's PATH is searched")
     {
-        Expected<StringUtf8, ErrorCode> directory = Paths::GetParentPath(g_helper);
-        Expected<StringUtf8, ErrorCode> file_name = Paths::GetStem(g_helper);
-        REQUIRE(directory.HasValue());
-        REQUIRE(file_name.HasValue());
+        const StringViewUtf8 directory = Paths::GetParentPath(g_helper);
+        const StringViewUtf8 file_name = Paths::GetStem(g_helper);
         StringUtf8 path_entry("PATH=");
-        REQUIRE(path_entry.Append(directory.GetValue()) == ErrorCode::Success);
+        REQUIRE(path_entry.Append(directory) == ErrorCode::Success);
 #if defined(OPAL_PLATFORM_WINDOWS)
         REQUIRE(path_entry.Append(';') == ErrorCode::Success);
 #else
@@ -453,7 +445,7 @@ TEST_CASE("Process executable lookup", "[Process]")
         const StringViewUtf8 environment[] = {path_entry};
         const StringViewUtf8 arguments[] = {"exit", "5"};
         ProcessDesc desc;
-        desc.executable = file_name.GetValue();
+        desc.executable = file_name;
         desc.arguments = arguments;
         desc.environment = environment;
         REQUIRE(RunOrFail(desc).exit_code == 5);
