@@ -72,8 +72,6 @@ What is listed here is known and meant to change. It is not a reason to add more
 
 **Failure is a value**
 
-- An allocator the system refused memory is left invalid for the caller to ask about, since it cannot move and so has no
-  `Create` to return a failure from.
 - `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
   from the global allocator. `Logger` formats the same way. A formatter of Opal's own is planned.
 
@@ -180,7 +178,9 @@ stack to give. `CaptureStackTrace` and `DescribeStackFrame` in `opal/stack-trace
 that wants a call stack of its own.
 
 Owning pointers have an empty state of their own, so they use it. `MakeScoped`, `MakeShared`, `ScopePtr` and `SharedPtr`
-come back invalid when an allocation fails, and the caller checks `IsValid()`.
+come back invalid when an allocation fails, and the caller checks `IsValid()`. So does an allocator the system refuses memory:
+`SystemMemoryAllocator` and `LinearAllocator` cannot move, so there is no `Create` to return one from, and the caller checks
+`IsValid()` on the allocator before using it.
 
 ## Construction
 
