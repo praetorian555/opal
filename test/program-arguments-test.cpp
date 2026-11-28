@@ -800,8 +800,8 @@ TEST_CASE("A command stops the parse and leaves its arguments to its own parser"
     SECTION("The help text lists the commands")
     {
         const StringUtf8 help = builder.GetHelpText().GetValue();
-        REQUIRE(Find(help, "Commands:") != StringUtf8::k_npos);
-        REQUIRE(Find(help, "Remove what was built") != StringUtf8::k_npos);
+        REQUIRE(Find(help, "Commands:").HasValue());
+        REQUIRE(Find(help, "Remove what was built").HasValue());
     }
 
     SetLogger(nullptr);
@@ -873,11 +873,11 @@ TEST_CASE("The help text lists every kind of argument", "[ProgramArguments]")
         .AddPrefixArgument("-D", "Option values", Ref{settings})
         .AddPassthrough("Program arguments", Ref{rest});
     const StringUtf8 help = builder.GetHelpText().GetValue();
-    REQUIRE(Find(help, "Builds things") != StringUtf8::k_npos);
-    REQUIRE(Find(help, "--clean") != StringUtf8::k_npos);
-    REQUIRE(Find(help, "<target>...") != StringUtf8::k_npos);
-    REQUIRE(Find(help, "-D...") != StringUtf8::k_npos);
-    REQUIRE(Find(help, "-- <argument>...") != StringUtf8::k_npos);
+    REQUIRE(Find(help, "Builds things").HasValue());
+    REQUIRE(Find(help, "--clean").HasValue());
+    REQUIRE(Find(help, "<target>...").HasValue());
+    REQUIRE(Find(help, "-D...").HasValue());
+    REQUIRE(Find(help, "-- <argument>...").HasValue());
 }
 
 TEST_CASE("Integer arguments take whole numbers only", "[ProgramArguments]")

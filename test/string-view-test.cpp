@@ -444,7 +444,7 @@ TEST_CASE("Free function compatibility", "[StringView]")
         StringViewUtf8 haystack("Hello World");
         StringViewUtf8 needle("Foo");
         auto pos = Find(haystack, needle);
-        REQUIRE(pos == StringViewUtf8::k_npos);
+        REQUIRE(pos == k_null_opt);
     }
 
     SECTION("ReverseFind")

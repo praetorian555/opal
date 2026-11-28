@@ -617,7 +617,7 @@ TEST_CASE("ProgramArgumentsBuilder reports invalid input or running out of memor
                 return false;
             }
             CHECK(result == ProgramArgumentsResult::InvalidArgument);
-            return Find(builder.GetError(), "an-argument-nobody-defined") != StringUtf8::k_npos;
+            return Find(builder.GetError(), "an-argument-nobody-defined").HasValue();
         });
 }
 
@@ -636,7 +636,7 @@ TEST_CASE("ProgramArgumentsBuilder help text recovers from every failed allocati
                 .AddArgument("count", "How many, with a description long enough to take memory", Ref(count), true)
                 .AddPositional("rest", "Everything else, described at enough length to take memory", Ref(rest), true);
             Expected<StringUtf8, ErrorCode> help = builder.GetHelpText();
-            return help.HasValue() && Find(help.GetValue(), "How many") != StringUtf8::k_npos;
+            return help.HasValue() && Find(help.GetValue(), "How many").HasValue();
         });
 }
 

@@ -1062,13 +1062,12 @@ Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass:
  * @param haystack String to search in.
  * @param needle String or view to search for, in the encoding of the haystack.
  * @param start_pos Position in the haystack to start searching from.
- * @return Position of the first occurrence of the needle in the haystack. If the needle is not found, returns StringClass::k_npos. If
- * start_pos is greater than the size of the haystack, returns StringClass::k_npos. If needle is empty and start_pos is not greater than
- * the size of the haystack, returns start_pos, so an empty needle matches at the end of the haystack.
+ * @return Position of the first occurrence of the needle in the haystack, or nothing if there is none at or after start_pos. An empty
+ * needle matches at start_pos, also when that is the end of the haystack, and nowhere when start_pos is past the end.
  */
 template <StringLike StringClass>
-typename StringClass::size_type Find(const StringClass& haystack, typename StringClass::view_type needle,
-                                     typename StringClass::size_type start_pos = 0);
+[[nodiscard]] Optional<typename StringClass::size_type> Find(const StringClass& haystack, typename StringClass::view_type needle,
+                                                             typename StringClass::size_type start_pos = 0);
 
 /**
  * @brief Find the first occurrence of a string in another string.
@@ -1078,14 +1077,14 @@ typename StringClass::size_type Find(const StringClass& haystack, typename Strin
  * @param start_pos Position in the haystack to start searching from.
  * @param needle_count Number of code units to search for in the needle. Includes the null-terminator characters. If needle_count is
  * equal to StringClass::k_npos, the entire needle will be searched for until the first null-terminator character.
- * @return Position of the first occurrence of the needle in the haystack. If the needle is not found, returns StringClass::k_npos. If
- * start_pos is greater than the size of the haystack, returns StringClass::k_npos. If needle is empty and start_pos is not greater than
- * the size of the haystack, returns start_pos, so an empty needle matches at the end of the haystack.
+ * @return Position of the first occurrence of the needle in the haystack, or nothing if there is none at or after start_pos or the
+ * needle is nullptr. An empty needle matches at start_pos, also when that is the end of the haystack, and nowhere when start_pos is
+ * past the end.
  */
 template <StringLike StringClass>
-typename StringClass::size_type Find(const StringClass& haystack, const typename StringClass::value_type* needle,
-                                     typename StringClass::size_type start_pos = 0,
-                                     typename StringClass::size_type needle_count = StringClass::k_npos);
+[[nodiscard]] Optional<typename StringClass::size_type> Find(const StringClass& haystack, const typename StringClass::value_type* needle,
+                                                             typename StringClass::size_type start_pos = 0,
+                                                             typename StringClass::size_type needle_count = StringClass::k_npos);
 
 /**
  * @brief Find the first occurrence of a character in another string.
@@ -1093,12 +1092,11 @@ typename StringClass::size_type Find(const StringClass& haystack, const typename
  * @param haystack String to search in.
  * @param ch Character to search for.
  * @param start_pos Position in the haystack to start searching from.
- * @return Position of the first occurrence of the character in the haystack. If the character is not found, returns StringClass::k_npos. If
- * start_pos is greater than the size of the haystack, returns StringClass::k_npos. If haystack is empty, returns StringClass::k_npos.
+ * @return Position of the first occurrence of the character in the haystack, or nothing if there is none at or after start_pos.
  */
 template <StringLike StringClass>
-typename StringClass::size_type Find(const StringClass& haystack, const typename StringClass::value_type& ch,
-                                     typename StringClass::size_type start_pos = 0);
+[[nodiscard]] Optional<typename StringClass::size_type> Find(const StringClass& haystack, const typename StringClass::value_type& ch,
+                                                             typename StringClass::size_type start_pos = 0);
 
 /**
  * @brief Find the last occurrence of a string in another string.
@@ -1107,12 +1105,12 @@ typename StringClass::size_type Find(const StringClass& haystack, const typename
  * @param needle String or view to search for, in the encoding of the haystack.
  * @param start_pos Last position in the haystack at which a match may begin. Searching goes from there towards the front. If it is
  * past the last position a match could begin at, the entire haystack will be searched.
- * @return Position of the last occurrence of the needle in the haystack. If the needle is not found, returns StringClass::k_npos. If needle
- * is empty, returns start_pos or if start_pos is larger than or equal to the size of the string the size of haystack will be returned.
+ * @return Position of the last occurrence of the needle in the haystack, or nothing if there is none. An empty needle matches at
+ * start_pos, or at the end of the haystack when start_pos is past it.
  */
 template <StringLike StringClass>
-typename StringClass::size_type ReverseFind(const StringClass& haystack, typename StringClass::view_type needle,
-                                            typename StringClass::size_type start_pos = StringClass::k_npos);
+[[nodiscard]] Optional<typename StringClass::size_type> ReverseFind(const StringClass& haystack, typename StringClass::view_type needle,
+                                                                    typename StringClass::size_type start_pos = StringClass::k_npos);
 
 /**
  * @brief Find the last occurrence of a string in another string.
@@ -1123,13 +1121,14 @@ typename StringClass::size_type ReverseFind(const StringClass& haystack, typenam
  * past the last position a match could begin at, the entire haystack will be searched.
  * @param needle_count Number of code units to search for in the needle. Includes the null-terminator characters. If needle_count is
  * equal to StringClass::k_npos, the entire needle will be searched for until the first null-terminator character.
- * @return Position of the last occurrence of the needle in the haystack. If the needle is not found, returns StringClass::k_npos. If needle
- * is empty, returns start_pos or if start_pos is larger than or equal to the size of the string the size of haystack will be returned.
+ * @return Position of the last occurrence of the needle in the haystack, or nothing if there is none or the needle is nullptr. An
+ * empty needle matches at start_pos, or at the end of the haystack when start_pos is past it.
  */
 template <StringLike StringClass>
-typename StringClass::size_type ReverseFind(const StringClass& haystack, const typename StringClass::value_type* needle,
-                                            typename StringClass::size_type start_pos = StringClass::k_npos,
-                                            typename StringClass::size_type needle_count = StringClass::k_npos);
+[[nodiscard]] Optional<typename StringClass::size_type> ReverseFind(const StringClass& haystack,
+                                                                    const typename StringClass::value_type* needle,
+                                                                    typename StringClass::size_type start_pos = StringClass::k_npos,
+                                                                    typename StringClass::size_type needle_count = StringClass::k_npos);
 
 /**
  * @brief Find the last occurrence of a character in another string.
@@ -1138,12 +1137,11 @@ typename StringClass::size_type ReverseFind(const StringClass& haystack, const t
  * @param ch Character to search for.
  * @param start_pos Last position in the haystack at which a match may begin. Searching goes from there towards the front. If it is
  * past the last position a match could begin at, the entire haystack will be searched.
- * @return Position of the last occurrence of the character in the haystack. If the character is not found, returns StringClass::k_npos. If
- * haystack is empty, returns StringClass::k_npos.
+ * @return Position of the last occurrence of the character in the haystack, or nothing if there is none.
  */
 template <StringLike StringClass>
-typename StringClass::size_type ReverseFind(const StringClass& haystack, const typename StringClass::value_type& ch,
-                                            typename StringClass::size_type start_pos = StringClass::k_npos);
+[[nodiscard]] Optional<typename StringClass::size_type> ReverseFind(const StringClass& haystack, const typename StringClass::value_type& ch,
+                                                                    typename StringClass::size_type start_pos = StringClass::k_npos);
 
 /** What Transcode does with input that does not decode, or a code point the output encoding cannot hold. */
 enum class InvalidSequencePolicy : u8
@@ -2101,11 +2099,12 @@ Opal::Expected<typename CLASS_HEADER::size_type, Opal::ErrorCode> CLASS_HEADER::
     size_type start_pos = 0;
     while (true)
     {
-        const size_type pos = Find(view_type(*this), needle, start_pos);
-        if (pos == k_npos)
+        const Optional<size_type> found = Find(view_type(*this), needle, start_pos);
+        if (!found.HasValue())
         {
             return ReturnType(replaced);
         }
+        const size_type pos = found.GetValue();
         const auto result = Replace(pos, needle_size, replacement);
         if (!result.HasValue()) [[unlikely]]
         {
@@ -2134,12 +2133,12 @@ Opal::Expected<bool, Opal::ErrorCode> CLASS_HEADER::ReplaceFirst(view_type needl
         }
         return ReplaceFirst(needle_copy, replacement_copy);
     }
-    const size_type pos = Find(view_type(*this), needle);
-    if (pos == k_npos)
+    const Optional<size_type> pos = Find(view_type(*this), needle);
+    if (!pos.HasValue())
     {
         return ReturnType(false);
     }
-    const auto result = Replace(pos, needle.GetSize(), replacement);
+    const auto result = Replace(pos.GetValue(), needle.GetSize(), replacement);
     if (!result.HasValue()) [[unlikely]]
     {
         return ReturnType(result.GetError());
@@ -2157,19 +2156,19 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::GetSubString(size_ty
 TEMPLATE_HEADER
 bool CLASS_HEADER::Contains(view_type needle) const
 {
-    return Find(*this, needle) != k_npos;
+    return Find(*this, needle).HasValue();
 }
 
 TEMPLATE_HEADER
 bool CLASS_HEADER::Contains(const CodeUnitType* needle) const
 {
-    return Find(*this, needle) != k_npos;
+    return Find(*this, needle).HasValue();
 }
 
 TEMPLATE_HEADER
 bool CLASS_HEADER::Contains(CodeUnitType ch) const
 {
-    return Find(*this, ch) != k_npos;
+    return Find(*this, ch).HasValue();
 }
 
 TEMPLATE_HEADER
@@ -3286,14 +3285,14 @@ Opal::Expected<Opal::i32, Opal::ErrorCode> Opal::Compare(const StringClass& firs
 }
 
 template <Opal::StringLike StringClass>
-typename StringClass::size_type Opal::Find(const StringClass& haystack, typename StringClass::view_type needle,
-                                           typename StringClass::size_type start_pos)
+Opal::Optional<typename StringClass::size_type> Opal::Find(const StringClass& haystack, typename StringClass::view_type needle,
+                                                           typename StringClass::size_type start_pos)
 {
     if (needle.IsEmpty())
     {
         if (start_pos > haystack.GetSize())
         {
-            return StringClass::k_npos;
+            return k_null_opt;
         }
         return start_pos;
     }
@@ -3301,12 +3300,13 @@ typename StringClass::size_type Opal::Find(const StringClass& haystack, typename
 }
 
 template <Opal::StringLike StringClass>
-typename StringClass::size_type Opal::Find(const StringClass& haystack, const typename StringClass::value_type* needle,
-                                           typename StringClass::size_type start_pos, typename StringClass::size_type needle_count)
+Opal::Optional<typename StringClass::size_type> Opal::Find(const StringClass& haystack, const typename StringClass::value_type* needle,
+                                                           typename StringClass::size_type start_pos,
+                                                           typename StringClass::size_type needle_count)
 {
     if (needle == nullptr)
     {
-        return StringClass::k_npos;
+        return k_null_opt;
     }
     if (needle_count == StringClass::k_npos)
     {
@@ -3320,13 +3320,13 @@ typename StringClass::size_type Opal::Find(const StringClass& haystack, const ty
     {
         if (start_pos > haystack.GetSize())
         {
-            return StringClass::k_npos;
+            return k_null_opt;
         }
         return start_pos;
     }
     if (start_pos >= haystack.GetSize() || needle_count > haystack.GetSize() - start_pos)
     {
-        return StringClass::k_npos;
+        return k_null_opt;
     }
     for (typename StringClass::size_type haystack_pos = start_pos; haystack_pos < haystack.GetSize(); ++haystack_pos)
     {
@@ -3346,21 +3346,13 @@ typename StringClass::size_type Opal::Find(const StringClass& haystack, const ty
             return haystack_pos;
         }
     }
-    return StringClass::k_npos;
+    return k_null_opt;
 }
 
 template <Opal::StringLike StringClass>
-typename StringClass::size_type Opal::Find(const StringClass& haystack, const typename StringClass::value_type& ch,
-                                           typename StringClass::size_type start_pos)
+Opal::Optional<typename StringClass::size_type> Opal::Find(const StringClass& haystack, const typename StringClass::value_type& ch,
+                                                           typename StringClass::size_type start_pos)
 {
-    if (haystack.IsEmpty())
-    {
-        return StringClass::k_npos;
-    }
-    if (start_pos >= haystack.GetSize())
-    {
-        return StringClass::k_npos;
-    }
     for (typename StringClass::size_type haystack_pos = start_pos; haystack_pos < haystack.GetSize(); ++haystack_pos)
     {
         if (haystack.GetUnchecked(haystack_pos) == ch)
@@ -3368,12 +3360,12 @@ typename StringClass::size_type Opal::Find(const StringClass& haystack, const ty
             return haystack_pos;
         }
     }
-    return StringClass::k_npos;
+    return k_null_opt;
 }
 
 template <Opal::StringLike StringClass>
-typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, typename StringClass::view_type needle,
-                                                  typename StringClass::size_type start_pos)
+Opal::Optional<typename StringClass::size_type> Opal::ReverseFind(const StringClass& haystack, typename StringClass::view_type needle,
+                                                                  typename StringClass::size_type start_pos)
 {
     if (needle.IsEmpty())
     {
@@ -3383,12 +3375,14 @@ typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, t
 }
 
 template <Opal::StringLike StringClass>
-typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, const typename StringClass::value_type* needle,
-                                                  typename StringClass::size_type start_pos, typename StringClass::size_type needle_count)
+Opal::Optional<typename StringClass::size_type> Opal::ReverseFind(const StringClass& haystack,
+                                                                  const typename StringClass::value_type* needle,
+                                                                  typename StringClass::size_type start_pos,
+                                                                  typename StringClass::size_type needle_count)
 {
     if (needle == nullptr)
     {
-        return StringClass::k_npos;
+        return k_null_opt;
     }
     if (needle_count == StringClass::k_npos)
     {
@@ -3404,7 +3398,7 @@ typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, c
     }
     if (needle_count > haystack.GetSize())
     {
-        return StringClass::k_npos;
+        return k_null_opt;
     }
     const typename StringClass::size_type last_start = haystack.GetSize() - needle_count;
     for (typename StringClass::size_type haystack_pos = start_pos < last_start ? start_pos : last_start;
@@ -3424,16 +3418,17 @@ typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, c
             return haystack_pos;
         }
     }
-    return StringClass::k_npos;
+    return k_null_opt;
 }
 
 template <Opal::StringLike StringClass>
-typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, const typename StringClass::value_type& ch,
-                                                  typename StringClass::size_type start_pos)
+Opal::Optional<typename StringClass::size_type> Opal::ReverseFind(const StringClass& haystack,
+                                                                  const typename StringClass::value_type& ch,
+                                                                  typename StringClass::size_type start_pos)
 {
     if (haystack.IsEmpty())
     {
-        return StringClass::k_npos;
+        return k_null_opt;
     }
     if (start_pos >= haystack.GetSize())
     {
@@ -3446,7 +3441,7 @@ typename StringClass::size_type Opal::ReverseFind(const StringClass& haystack, c
             return haystack_pos;
         }
     }
-    return StringClass::k_npos;
+    return k_null_opt;
 }
 
 template <Opal::StringLike StringClass>
@@ -3543,19 +3538,19 @@ bool Opal::EndsWith(const StringClass& str, const typename StringClass::value_ty
 template <Opal::StringLike StringClass>
 bool Opal::Contains(const StringClass& str, typename StringClass::view_type needle)
 {
-    return Find(str, needle) != StringClass::k_npos;
+    return Find(str, needle).HasValue();
 }
 
 template <Opal::StringLike StringClass>
 bool Opal::Contains(const StringClass& str, const typename StringClass::value_type* needle)
 {
-    return Find(str, needle) != StringClass::k_npos;
+    return Find(str, needle).HasValue();
 }
 
 template <Opal::StringLike StringClass>
 bool Opal::Contains(const StringClass& str, const typename StringClass::value_type& ch)
 {
-    return Find(str, ch) != StringClass::k_npos;
+    return Find(str, ch).HasValue();
 }
 
 template <Opal::StringLike StringClass>
@@ -3565,13 +3560,17 @@ Opal::Expected<Opal::Optional<Opal::SplitParts<StringClass>>, Opal::ErrorCode> O
 {
     using Parts = SplitParts<StringClass>;
     using Result = Expected<Optional<Parts>, ErrorCode>;
-    const typename StringClass::size_type pos = delimiter.IsEmpty() ? StringClass::k_npos : Opal::Find(str, delimiter);
-    if (pos == StringClass::k_npos)
+    if (delimiter.IsEmpty())
     {
         return Result(Optional<Parts>());
     }
-    OPAL_TRY_LET(StringClass before, Opal::GetSubString(str, 0, pos, allocator));
-    OPAL_TRY_LET(StringClass after, Opal::GetSubString(str, pos + delimiter.GetSize(), StringClass::k_npos, allocator));
+    const Optional<typename StringClass::size_type> pos = Opal::Find(str, delimiter);
+    if (!pos.HasValue())
+    {
+        return Result(Optional<Parts>());
+    }
+    OPAL_TRY_LET(StringClass before, Opal::GetSubString(str, 0, pos.GetValue(), allocator));
+    OPAL_TRY_LET(StringClass after, Opal::GetSubString(str, pos.GetValue() + delimiter.GetSize(), StringClass::k_npos, allocator));
     return Result(Optional<Parts>(Parts{Move(before), Move(after)}));
 }
 
@@ -3584,15 +3583,19 @@ Opal::Expected<Opal::DynamicArray<StringClass>, Opal::ErrorCode> Opal::SplitToAr
     typename StringClass::size_type start_pos = 0;
     while (true)
     {
-        const typename StringClass::size_type pos = delimiter.IsEmpty() ? StringClass::k_npos : Find(str, delimiter, start_pos);
-        const typename StringClass::size_type count = pos == StringClass::k_npos ? StringClass::k_npos : pos - start_pos;
+        Optional<typename StringClass::size_type> pos;
+        if (!delimiter.IsEmpty())
+        {
+            pos = Find(str, delimiter, start_pos);
+        }
+        const typename StringClass::size_type count = pos.HasValue() ? pos.GetValue() - start_pos : StringClass::k_npos;
         OPAL_TRY_LET(StringClass part, GetSubString(str, start_pos, count, allocator));
         OPAL_TRY(result.PushBack(Move(part)));
-        if (pos == StringClass::k_npos)
+        if (!pos.HasValue())
         {
             return result;
         }
-        start_pos = pos + delimiter.GetSize();
+        start_pos = pos.GetValue() + delimiter.GetSize();
     }
 }
 

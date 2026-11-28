@@ -78,10 +78,6 @@ What is listed here is known and meant to change. It is not a reason to add more
 - `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
   from the global allocator. `Logger` formats the same way. A formatter of Opal's own is planned.
 
-**An access returns an Expected, a search an Optional**
-
-- `Find` and `ReverseFind` return a position, with `k_npos` for no match.
-
 **Memory is asked for by name**
 
 - `SharedPtr::Clone` and `JsonValue::Clone` share what they point to. They are named like a deep copy and are not one.

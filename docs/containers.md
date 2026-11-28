@@ -419,6 +419,7 @@ Opal::StringViewUtf8 extension(".png");
 Opal::Find(path, extension);                 // 21
 Opal::Find(path, "textures");                // 7
 Opal::ReverseFind(path, "/");                // 15
+Opal::Find(path, "models");                  // empty Optional
 Opal::StartsWith(path, "assets/");           // true
 Opal::EndsWith(path, extension);             // true
 Opal::Contains(Opal::StringViewUtf8(path), path);   // true
@@ -430,7 +431,7 @@ if (parts.HasValue() && parts->HasValue())
 }
 ```
 
-`Find` and `ReverseFind` return `k_npos` of the string type when there is no match. `Split` returns an `Expected` holding an
+`Find` and `ReverseFind` return an `Optional` position, empty when there is no match. `Split` returns an `Expected` holding an
 `Optional<SplitParts>`: empty when the delimiter is not in the string, and `ErrorCode::OutOfMemory` when a part could not be
 built. `SplitToArray` returns `Expected<DynamicArray<...>, ErrorCode>`, with the whole string as the only part when the delimiter
 is not in it.

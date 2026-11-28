@@ -2625,28 +2625,28 @@ TEST_CASE("Find", "[String]")
             const StringLocale str("Hello there");
             const StringLocale search("");
             auto result = Find(str, search, 12);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Bad start position")
         {
             const StringLocale str("Hello there");
             const StringLocale search("there");
             auto result = Find(str, search, 12);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Not enough string is left for search")
         {
             const StringLocale str("Hello there");
             const StringLocale search("there");
             auto result = Find(str, search, 8);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Main string is empty")
         {
             const StringLocale str;
             const StringLocale search("there");
             auto result = Find(str, search);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Search success")
         {
@@ -2660,7 +2660,7 @@ TEST_CASE("Find", "[String]")
             const StringLocale str("Hello there");
             const StringLocale search("world");
             auto result = Find(str, search);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
     }
     SECTION("Find with char pointer")
@@ -2669,7 +2669,7 @@ TEST_CASE("Find", "[String]")
         {
             const StringLocale str("Hello there");
             auto result = Find(str, nullptr);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Search string is empty and start position is valid")
         {
@@ -2681,31 +2681,31 @@ TEST_CASE("Find", "[String]")
         {
             const StringLocale str("Hello there");
             auto result = Find(str, "ema");
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Search string is empty and start position is not valid")
         {
             const StringLocale str("Hello there");
             auto result = Find(str, "", 12);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Bad start position")
         {
             const StringLocale str("Hello there");
             auto result = Find(str, "there", 12);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Not enough string is left for search")
         {
             const StringLocale str("Hello there");
             auto result = Find(str, "there", 8);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Main string is empty")
         {
             const StringLocale str;
             auto result = Find(str, "there");
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Search success")
         {
@@ -2723,7 +2723,7 @@ TEST_CASE("Find", "[String]")
         {
             const StringLocale str("Hello there");
             auto result = Find(str, "world");
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
     }
     SECTION("Find a character")
@@ -2732,13 +2732,13 @@ TEST_CASE("Find", "[String]")
         {
             const StringLocale str;
             auto result = Find(str, 'a');
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Start position is out of bounds")
         {
             const StringLocale str("Hello there");
             auto result = Find(str, 'a', 12);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Search success")
         {
@@ -2750,7 +2750,7 @@ TEST_CASE("Find", "[String]")
         {
             const StringLocale str("Hello there");
             auto result = Find(str, 'w');
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
     }
 }
@@ -2799,7 +2799,7 @@ TEST_CASE("Reverse Find", "[String]")
             const StringLocale str("Hello there");
             const StringLocale search("world");
             auto result = ReverseFind(str, search);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Match ending on the last code unit")
         {
@@ -2812,7 +2812,7 @@ TEST_CASE("Reverse Find", "[String]")
         {
             const StringLocale str;
             const StringLocale search("a");
-            REQUIRE(ReverseFind(str, search) == StringLocale::k_npos);
+            REQUIRE(ReverseFind(str, search) == k_null_opt);
         }
     }
     SECTION("With char pointer")
@@ -2821,7 +2821,7 @@ TEST_CASE("Reverse Find", "[String]")
         {
             const StringLocale str("Hello there");
             auto result = ReverseFind(str, nullptr);
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Search string is empty and start position is valid")
         {
@@ -2857,7 +2857,7 @@ TEST_CASE("Reverse Find", "[String]")
         {
             const StringLocale str("Hello there");
             auto result = ReverseFind(str, "world");
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Match ending on the last code unit")
         {
@@ -2869,7 +2869,7 @@ TEST_CASE("Reverse Find", "[String]")
         SECTION("Main string is empty")
         {
             const StringLocale str;
-            REQUIRE(ReverseFind(str, "a") == StringLocale::k_npos);
+            REQUIRE(ReverseFind(str, "a") == k_null_opt);
         }
         SECTION("Same result as the string object overload")
         {
@@ -2885,7 +2885,7 @@ TEST_CASE("Reverse Find", "[String]")
         {
             const StringLocale str;
             auto result = ReverseFind(str, 'a');
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
         SECTION("Success search")
         {
@@ -2897,7 +2897,7 @@ TEST_CASE("Reverse Find", "[String]")
         {
             const StringLocale str("Hello there");
             auto result = ReverseFind(str, 'w');
-            REQUIRE(result == StringLocale::k_npos);
+            REQUIRE(result == k_null_opt);
         }
     }
 }
@@ -5461,14 +5461,14 @@ TEST_CASE("Empty range operations at the end of a string", "[String]")
         const StringUtf8 str("Hello");
         REQUIRE(Find(str, StringUtf8("")) == 0);
         REQUIRE(Find(str, StringUtf8(""), str.GetSize()) == str.GetSize());
-        REQUIRE(Find(str, StringUtf8(""), str.GetSize() + 1) == StringUtf8::k_npos);
+        REQUIRE(Find(str, StringUtf8(""), str.GetSize() + 1) == k_null_opt);
         REQUIRE(Find<StringUtf8>(str, "", str.GetSize()) == str.GetSize());
     }
     SECTION("An empty needle in an empty haystack")
     {
         const StringUtf8 str;
         REQUIRE(Find(str, StringUtf8("")) == 0);
-        REQUIRE(Find(str, StringUtf8(""), 1) == StringUtf8::k_npos);
+        REQUIRE(Find(str, StringUtf8(""), 1) == k_null_opt);
     }
 }
 
@@ -5597,7 +5597,7 @@ TEST_CASE("Find long string", "[String]")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         StringUtf8 needle("xyz");
-        REQUIRE(Find(str, needle) == StringUtf8::k_npos);
+        REQUIRE(Find(str, needle) == k_null_opt);
     }
 }
 
@@ -6507,13 +6507,13 @@ TEST_CASE("String free functions take a string, a view or a literal as their sec
         REQUIRE(Find(view, needle_view) == 6);
         REQUIRE(Find(str, "right") == 6);
         REQUIRE(Find(view, "right") == 6);
-        REQUIRE(Find(str, needle_view, 7) == StringUtf8::k_npos);
+        REQUIRE(Find(str, needle_view, 7) == k_null_opt);
         REQUIRE(Find(view, left, 1) == 13);
     }
     SECTION("Find with a view that stops before a terminator")
     {
         REQUIRE(Find(str, StringViewUtf8("rightmost", 5)) == 6);
-        REQUIRE(Find(str, StringViewUtf8("rightmost", 6)) == StringUtf8::k_npos);
+        REQUIRE(Find(str, StringViewUtf8("rightmost", 6)) == k_null_opt);
     }
     SECTION("ReverseFind")
     {
@@ -6524,7 +6524,7 @@ TEST_CASE("String free functions take a string, a view or a literal as their sec
         REQUIRE(ReverseFind(str, "left") == 13);
         REQUIRE(ReverseFind(str, StringViewUtf8("leftover", 4)) == 13);
         REQUIRE(ReverseFind(str, StringViewUtf8("left"), 5) == 0);
-        REQUIRE(ReverseFind(str, StringViewUtf8("middle")) == StringUtf8::k_npos);
+        REQUIRE(ReverseFind(str, StringViewUtf8("middle")) == k_null_opt);
         REQUIRE(ReverseFind(str, StringViewUtf8()) == str.GetSize());
         REQUIRE(ReverseFind(str, StringViewUtf8(), 3) == 3);
     }
@@ -6653,7 +6653,7 @@ TEST_CASE("ReverseFind start position is the last place a match may begin", "[St
         REQUIRE(ReverseFind(str, "e", 8) == 8);
         REQUIRE(ReverseFind(str, "e", 7) == 1);
         REQUIRE(ReverseFind(str, "e", 1) == 1);
-        REQUIRE(ReverseFind(str, "e", 0) == StringUtf8::k_npos);
+        REQUIRE(ReverseFind(str, "e", 0) == k_null_opt);
     }
     SECTION("String, view and code unit agree at every start position")
     {
@@ -6661,7 +6661,7 @@ TEST_CASE("ReverseFind start position is the last place a match may begin", "[St
         const StringViewUtf8 view(str);
         for (u64 start_pos = 0; start_pos <= str.GetSize() + 2; ++start_pos)
         {
-            const u64 expected = ReverseFind(str, 'e', start_pos);
+            const Optional<u64> expected = ReverseFind(str, 'e', start_pos);
             REQUIRE(ReverseFind(str, "e", start_pos) == expected);
             REQUIRE(ReverseFind(str, StringViewUtf8("e"), start_pos) == expected);
             REQUIRE(ReverseFind(view, StringUtf8("e"), start_pos) == expected);
@@ -6676,31 +6676,32 @@ TEST_CASE("ReverseFind start position is the last place a match may begin", "[St
         REQUIRE(ReverseFind(str, "Hello", 0) == 0);
         REQUIRE(ReverseFind(str, "there", 20) == 12);
         REQUIRE(ReverseFind(str, "there", 12) == 12);
-        REQUIRE(ReverseFind(str, "there", 11) == StringUtf8::k_npos);
+        REQUIRE(ReverseFind(str, "there", 11) == k_null_opt);
     }
     SECTION("Needle as long as the haystack, or longer")
     {
         const StringUtf8 str("Hello");
         REQUIRE(ReverseFind(str, "Hello") == 0);
         REQUIRE(ReverseFind(str, "Hello", 0) == 0);
-        REQUIRE(ReverseFind(str, "Hello!") == StringUtf8::k_npos);
-        REQUIRE(ReverseFind(str, "Hello!", 0) == StringUtf8::k_npos);
-        REQUIRE(ReverseFind(StringUtf8(), "a", 0) == StringUtf8::k_npos);
+        REQUIRE(ReverseFind(str, "Hello!") == k_null_opt);
+        REQUIRE(ReverseFind(str, "Hello!", 0) == k_null_opt);
+        REQUIRE(ReverseFind(StringUtf8(), "a", 0) == k_null_opt);
     }
     SECTION("Same answer as the standard string gives")
     {
         const std::string reference("Hello Hello there, hello");
         const StringUtf8 str = StringUtf8::Create(reference.c_str()).GetValue();
         const char8* needles[] = {"Hello", "hello", "e", "lo H", "there", "x", "Hello Hello there, hello", ""};
+        const auto to_position = [](size_t pos) { return pos == std::string::npos ? Optional<u64>() : Optional<u64>(static_cast<u64>(pos)); };
         for (const char8* needle : needles)
         {
             for (u64 start_pos = 0; start_pos <= str.GetSize() + 2; ++start_pos)
             {
-                const u64 expected = static_cast<u64>(reference.rfind(needle, static_cast<size_t>(start_pos)));
+                const Optional<u64> expected = to_position(reference.rfind(needle, static_cast<size_t>(start_pos)));
                 REQUIRE(ReverseFind(str, needle, start_pos) == expected);
                 REQUIRE(ReverseFind(str, StringViewUtf8(needle), start_pos) == expected);
             }
-            REQUIRE(ReverseFind(str, needle) == static_cast<u64>(reference.rfind(needle)));
+            REQUIRE(ReverseFind(str, needle) == to_position(reference.rfind(needle)));
         }
     }
 }

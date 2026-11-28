@@ -92,8 +92,8 @@ TEST_CASE("Set current working directory", "[Paths]")
         REQUIRE(new_path.Append("\\..") == ErrorCode::Success);
         REQUIRE(Paths::SetCurrentWorkingDirectory(new_path) == ErrorCode::Success);
 
-        (void)new_path.Erase(ReverseFind(new_path, "\\"));
-        (void)new_path.Erase(ReverseFind(new_path, PATH_SEPARATOR));
+        (void)new_path.Erase(ReverseFind(new_path, "\\").GetValue());
+        (void)new_path.Erase(ReverseFind(new_path, PATH_SEPARATOR).GetValue());
         StringUtf8 new_cwd;
         new_cwd = CwdOrFail();
         REQUIRE(new_cwd.GetSize() > 0);

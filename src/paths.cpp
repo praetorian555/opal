@@ -17,20 +17,20 @@
 namespace
 {
 
-// Index of the last separator of either kind, or k_npos when the path has none.
-Opal::StringViewUtf8::size_type FindLastSeparator(Opal::StringViewUtf8 path)
+// Index of the last separator of either kind, or nothing when the path has none.
+Opal::Optional<Opal::StringViewUtf8::size_type> FindLastSeparator(Opal::StringViewUtf8 path)
 {
-    const Opal::StringViewUtf8::size_type backslash = Opal::ReverseFind(path, '\\');
-    const Opal::StringViewUtf8::size_type slash = Opal::ReverseFind(path, '/');
-    if (backslash == Opal::StringViewUtf8::k_npos)
+    Opal::Optional<Opal::StringViewUtf8::size_type> backslash = Opal::ReverseFind(path, '\\');
+    Opal::Optional<Opal::StringViewUtf8::size_type> slash = Opal::ReverseFind(path, '/');
+    if (!backslash.HasValue())
     {
         return slash;
     }
-    if (slash == Opal::StringViewUtf8::k_npos)
+    if (!slash.HasValue())
     {
         return backslash;
     }
-    return backslash > slash ? backslash : slash;
+    return backslash.GetValue() > slash.GetValue() ? Opal::Move(backslash) : Opal::Move(slash);
 }
 
 }  // namespace
@@ -238,9 +238,9 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
     {
         return Result(append_error);
     }
-    const StringUtf8::size_type pos = Find(relative, pattern);
-    if (pos != StringUtf8::k_npos)
+    if (const Optional<StringUtf8::size_type> found = Find(relative, pattern); found.HasValue())
     {
+        const StringUtf8::size_type pos = found.GetValue();
         // Remove ./
         if (pos + 3 < relative.GetSize())
         {
@@ -275,11 +275,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
     while (end != 0)
     {
         // component_start either points to the separator or to the first element in the relative path
-        StringUtf8::size_type component_start = ReverseFind(relative, k_preferred_separator, end - 1);
-        if (component_start == StringUtf8::k_npos)
-        {
-            component_start = 0;
-        }
+        const StringUtf8::size_type component_start = ReverseFind(relative, k_preferred_separator, end - 1).GetValueOr(0);
         const bool is_not_first_char = component_start != 0;
 
         // Here we want to compare from the first char after the separator to the end of the component, which is either
@@ -351,11 +347,12 @@ bool Opal::Paths::IsPathAbsolute(StringViewUtf8 path)
 }
 Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetFileName(StringViewUtf8 path, AllocatorBase* allocator)
 {
-    const StringViewUtf8::size_type last_separator = FindLastSeparator(path);
-    if (last_separator == StringViewUtf8::k_npos)
+    const Optional<StringViewUtf8::size_type> found = FindLastSeparator(path);
+    if (!found.HasValue())
     {
         return path.ToString(allocator);
     }
+    const StringViewUtf8::size_type last_separator = found.GetValue();
     if (last_separator == path.GetSize() - 1)
     {
         return Expected<StringUtf8, ErrorCode>(StringUtf8(allocator));
@@ -376,9 +373,9 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetStem(StringVie
     {
         return Expected<StringUtf8, ErrorCode>(file_name.GetError());
     }
-    const StringUtf8::size_type last_dot = ReverseFind(file_name.GetValue(), '.');
-    if (last_dot == StringUtf8::k_npos || last_dot == 0 ||
-        (last_dot == 1 && file_name.GetValue().GetUnchecked(0) == '.' && file_name.GetValue().GetSize() == 2))
+    // No dot and a dot that starts the name both leave the name whole.
+    const StringUtf8::size_type last_dot = ReverseFind(file_name.GetValue(), '.').GetValueOr(0);
+    if (last_dot == 0 || (last_dot == 1 && file_name.GetValue().GetUnchecked(0) == '.' && file_name.GetValue().GetSize() == 2))
     {
         return Expected<StringUtf8, ErrorCode>(std::move(file_name.GetValue()));
     }
@@ -398,9 +395,9 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExtension(Stri
     {
         return Expected<StringUtf8, ErrorCode>(file_name.GetError());
     }
-    const StringUtf8::size_type last_dot = ReverseFind(file_name.GetValue(), '.');
-    if (last_dot == StringUtf8::k_npos || last_dot == 0 ||
-        (last_dot == 1 && file_name.GetValue().GetUnchecked(0) == '.' && file_name.GetValue().GetSize() == 2))
+    // No dot and a dot that starts the name both mean no extension.
+    const StringUtf8::size_type last_dot = ReverseFind(file_name.GetValue(), '.').GetValueOr(0);
+    if (last_dot == 0 || (last_dot == 1 && file_name.GetValue().GetUnchecked(0) == '.' && file_name.GetValue().GetSize() == 2))
     {
         return Expected<StringUtf8, ErrorCode>(StringUtf8(allocator));
     }
@@ -415,11 +412,12 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExtension(Stri
 
 Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetParentPath(StringViewUtf8 path, AllocatorBase* allocator)
 {
-    const StringViewUtf8::size_type last_separator = FindLastSeparator(path);
-    if (last_separator == StringViewUtf8::k_npos)
+    const Optional<StringViewUtf8::size_type> found = FindLastSeparator(path);
+    if (!found.HasValue())
     {
         return Expected<StringUtf8, ErrorCode>(StringUtf8(allocator));
     }
+    const StringViewUtf8::size_type last_separator = found.GetValue();
     if (last_separator == 0)
     {
         return path.ToString(allocator);

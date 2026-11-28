@@ -882,7 +882,7 @@ TEST_CASE("WriteStringToFileIfChanged", "[FileSystem]")
     const DynamicArray<DirectoryEntry> entries = CollectOrFail(CwdOrFail());
     for (const DirectoryEntry& entry : entries)
     {
-        REQUIRE(Find(entry.path, "write-if-changed.txt.tmp") == StringUtf8::k_npos);
+        REQUIRE_FALSE(Find(entry.path, "write-if-changed.txt.tmp").HasValue());
     }
 
     Expected<bool, ErrorCode> missing_parent =
