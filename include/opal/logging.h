@@ -97,7 +97,11 @@ public:
 
     void SetLogLevel(LogLevel level) { m_log_level = level; }
 
-    void AddSink(const SharedPtr<LogSink>& sink);
+    /**
+     * Add a sink that every message is written to. The logger keeps its own reference to it.
+     * @return ErrorCode::Success, or ErrorCode::OutOfMemory, in which case the sink was not added.
+     */
+    ErrorCode AddSink(const SharedPtr<LogSink>& sink);
     void RemoveSink(const SharedPtr<LogSink>& sink);
     void ClearSinks();
 

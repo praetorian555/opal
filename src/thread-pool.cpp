@@ -117,7 +117,7 @@ Opal::ErrorCode Opal::ThreadPool::StartWorkers(const ThreadPoolDesc& desc)
             return thread_handle.GetError();
         }
         const ThreadHandle handle = thread_handle.GetValue();
-        m_threads.PushBack(std::move(thread_handle).GetValue());
+        OPAL_VERIFY(m_threads.PushBack(std::move(thread_handle).GetValue()) == ErrorCode::Success, "Room for every thread was reserved");
         if (!desc.worker_cores.IsEmpty())
         {
             SetThreadAffinity(handle, desc.worker_cores[i]);
@@ -127,7 +127,7 @@ Opal::ErrorCode Opal::ThreadPool::StartWorkers(const ThreadPoolDesc& desc)
             Expected<StringUtf8, ErrorCode> name = Format("{} {}", std::string_view(desc.name.GetData(), desc.name.GetSize()), i);
             if (name.HasValue())
             {
-                SetThreadName(handle, name.GetValue());
+                (void)SetThreadName(handle, name.GetValue());
             }
         }
     }

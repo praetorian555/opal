@@ -89,7 +89,7 @@ TEST_CASE("Set current working directory", "[Paths]")
         SkipOnWindowsHost(cwd);
 
         auto new_path = std::move(cwd);
-        new_path.Append("\\..");
+        REQUIRE(new_path.Append("\\..") == ErrorCode::Success);
         REQUIRE(Paths::SetCurrentWorkingDirectory(new_path) == ErrorCode::Success);
 
         (void)new_path.Erase(ReverseFind(new_path, "\\"));

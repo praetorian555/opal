@@ -35,9 +35,9 @@ struct SetOps<Opal::HashSet<K>>
     using Set = Opal::HashSet<K>;
 
     static Set Make() { return Set(); }
-    static void Reserve(Set& set, size_t count) { set.Reserve(count); }
-    static void Insert(Set& set, const K& key) { set.Insert(key); }
-    static void Erase(Set& set, const K& key) { set.Erase(key); }
+    static void Reserve(Set& set, size_t count) { (void)set.Reserve(count); }
+    static void Insert(Set& set, const K& key) { (void)set.Insert(key); }
+    static void Erase(Set& set, const K& key) { (void)set.Erase(key); }
     static bool Contains(const Set& set, const K& key) { return set.Contains(key); }
     static Set Copy(const Set& set) { return set.Clone().GetValue(); }
     static size_t Size(const Set& set) { return set.GetSize(); }

@@ -105,9 +105,9 @@ TEST_CASE("MakeObject with explicit allocator", "[JsonValue]")
 TEST_CASE("PushBack adds elements to array", "[JsonValue]")
 {
     JsonValue arr = JsonValue::MakeArray().GetValue();
-    arr.PushBack(JsonValue::MakeNumber(1));
-    arr.PushBack(JsonValue::MakeNumber(2));
-    arr.PushBack(JsonValue::MakeNumber(3));
+    REQUIRE(arr.PushBack(JsonValue::MakeNumber(1)) == ErrorCode::Success);
+    REQUIRE(arr.PushBack(JsonValue::MakeNumber(2)) == ErrorCode::Success);
+    REQUIRE(arr.PushBack(JsonValue::MakeNumber(3)) == ErrorCode::Success);
 
     REQUIRE(arr.GetSize() == 3);
     REQUIRE(arr[0].GetNumberAs<i32>() == 1);
@@ -128,8 +128,8 @@ TEST_CASE("Insert adds key-value pairs to object", "[JsonValue]")
     StringUtf8 name_value("Alice");
 
     JsonValue obj = JsonValue::MakeObject().GetValue();
-    obj.Insert(key_name, JsonValue::MakeString(name_value));
-    obj.Insert(key_score, JsonValue::MakeNumber(100));
+    REQUIRE(obj.Insert(key_name, JsonValue::MakeString(name_value)) == ErrorCode::Success);
+    REQUIRE(obj.Insert(key_score, JsonValue::MakeNumber(100)) == ErrorCode::Success);
 
     REQUIRE(obj.GetSize() == 2);
     REQUIRE(obj[StringViewUtf8("name")].GetString() == StringViewUtf8("Alice"));
@@ -149,12 +149,12 @@ TEST_CASE("Insert on non-object is a contract violation", "[JsonValue]")
 TEST_CASE("Build nested array", "[JsonValue]")
 {
     JsonValue inner = JsonValue::MakeArray().GetValue();
-    inner.PushBack(JsonValue::MakeNumber(1));
-    inner.PushBack(JsonValue::MakeNumber(2));
+    REQUIRE(inner.PushBack(JsonValue::MakeNumber(1)) == ErrorCode::Success);
+    REQUIRE(inner.PushBack(JsonValue::MakeNumber(2)) == ErrorCode::Success);
 
     JsonValue outer = JsonValue::MakeArray().GetValue();
-    outer.PushBack(std::move(inner));
-    outer.PushBack(JsonValue::MakeNumber(3));
+    REQUIRE(outer.PushBack(std::move(inner)) == ErrorCode::Success);
+    REQUIRE(outer.PushBack(JsonValue::MakeNumber(3)) == ErrorCode::Success);
 
     REQUIRE(outer.GetSize() == 2);
     REQUIRE(outer[0].IsArray());
@@ -171,12 +171,12 @@ TEST_CASE("Build object with nested array", "[JsonValue]")
     StringUtf8 name_value("Bob");
 
     JsonValue scores = JsonValue::MakeArray().GetValue();
-    scores.PushBack(JsonValue::MakeNumber(90));
-    scores.PushBack(JsonValue::MakeNumber(85));
+    REQUIRE(scores.PushBack(JsonValue::MakeNumber(90)) == ErrorCode::Success);
+    REQUIRE(scores.PushBack(JsonValue::MakeNumber(85)) == ErrorCode::Success);
 
     JsonValue obj = JsonValue::MakeObject().GetValue();
-    obj.Insert(key_name, JsonValue::MakeString(name_value));
-    obj.Insert(key_scores, std::move(scores));
+    REQUIRE(obj.Insert(key_name, JsonValue::MakeString(name_value)) == ErrorCode::Success);
+    REQUIRE(obj.Insert(key_scores, std::move(scores)) == ErrorCode::Success);
 
     REQUIRE(obj[StringViewUtf8("name")].GetString() == StringViewUtf8("Bob"));
     REQUIRE(obj[StringViewUtf8("scores")].GetSize() == 2);
@@ -191,9 +191,9 @@ TEST_CASE("Build object with nested array", "[JsonValue]")
 TEST_CASE("Serialize programmatically built array", "[JsonValue]")
 {
     JsonValue arr = JsonValue::MakeArray().GetValue();
-    arr.PushBack(JsonValue::MakeNumber(1));
-    arr.PushBack(JsonValue::MakeNumber(2));
-    arr.PushBack(JsonValue::MakeNumber(3));
+    REQUIRE(arr.PushBack(JsonValue::MakeNumber(1)) == ErrorCode::Success);
+    REQUIRE(arr.PushBack(JsonValue::MakeNumber(2)) == ErrorCode::Success);
+    REQUIRE(arr.PushBack(JsonValue::MakeNumber(3)) == ErrorCode::Success);
 
     Expected<StringUtf8, ErrorCode> serialized = JsonWriter::Serialize(arr);
     REQUIRE(serialized.HasValue());
@@ -206,7 +206,7 @@ TEST_CASE("Serialize programmatically built object", "[JsonValue]")
     StringUtf8 key_a("a");
 
     JsonValue obj = JsonValue::MakeObject().GetValue();
-    obj.Insert(key_a, JsonValue::MakeNumber(1));
+    REQUIRE(obj.Insert(key_a, JsonValue::MakeNumber(1)) == ErrorCode::Success);
 
     Expected<StringUtf8, ErrorCode> serialized = JsonWriter::Serialize(obj);
     REQUIRE(serialized.HasValue());
@@ -219,11 +219,11 @@ TEST_CASE("Build and serialize mixed types", "[JsonValue]")
     StringUtf8 str_hello("hello");
 
     JsonValue arr = JsonValue::MakeArray().GetValue();
-    arr.PushBack(JsonValue::MakeNull());
-    arr.PushBack(JsonValue::MakeBool(true));
-    arr.PushBack(JsonValue::MakeBool(false));
-    arr.PushBack(JsonValue::MakeNumber(42));
-    arr.PushBack(JsonValue::MakeString(str_hello));
+    REQUIRE(arr.PushBack(JsonValue::MakeNull()) == ErrorCode::Success);
+    REQUIRE(arr.PushBack(JsonValue::MakeBool(true)) == ErrorCode::Success);
+    REQUIRE(arr.PushBack(JsonValue::MakeBool(false)) == ErrorCode::Success);
+    REQUIRE(arr.PushBack(JsonValue::MakeNumber(42)) == ErrorCode::Success);
+    REQUIRE(arr.PushBack(JsonValue::MakeString(str_hello)) == ErrorCode::Success);
 
     Expected<StringUtf8, ErrorCode> serialized = JsonWriter::Serialize(arr);
     REQUIRE(serialized.HasValue());

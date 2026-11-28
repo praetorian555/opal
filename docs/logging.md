@@ -19,7 +19,7 @@ To use a custom logger instead:
 ```cpp
 Opal::Logger logger;
 auto console_sink = Opal::MakeShared<Opal::LogSink, Opal::ConsoleSink>(nullptr);
-logger.AddSink(console_sink);
+OPAL_TRY(logger.AddSink(console_sink));
 Opal::SetLogger(&logger);
 
 Opal::GetLogger().Info("General", "Using custom logger");
@@ -48,9 +48,9 @@ Each log message belongs to a category. Categories must be registered before use
 auto& logger = Opal::GetLogger();
 
 // Register categories with specific levels
-logger.RegisterCategory("Rendering", Opal::LogLevel::Verbose);
-logger.RegisterCategory("Physics", Opal::LogLevel::Warning);
-logger.RegisterCategory("Audio");  // Defaults to LogLevel::Info
+OPAL_TRY(logger.RegisterCategory("Rendering", Opal::LogLevel::Verbose));
+OPAL_TRY(logger.RegisterCategory("Physics", Opal::LogLevel::Warning));
+OPAL_TRY(logger.RegisterCategory("Audio"));  // Defaults to LogLevel::Info
 
 // Log to a category
 logger.Verbose("Rendering", "Draw calls: {}", draw_call_count);    // Passes (Verbose >= Verbose)
@@ -115,10 +115,10 @@ The logger formats each log line according to a configurable pattern before pass
 auto& logger = Opal::GetLogger();
 
 // Compact format with only time and message
-logger.SetPattern("[<time>][<level>] <message>\n");
+OPAL_TRY(logger.SetPattern("[<time>][<level>] <message>\n"));
 
 // Custom separators
-logger.SetPattern("<time> | <level> | <category> | <message>\n");
+OPAL_TRY(logger.SetPattern("<time> | <level> | <category> | <message>\n"));
 
 // Query the current pattern
 Opal::StringViewUtf8 pattern = logger.GetPattern();
@@ -146,7 +146,7 @@ to push them out.
 
 ```cpp
 auto console_sink = Opal::MakeShared<Opal::LogSink, Opal::ConsoleSink>(nullptr);
-logger.AddSink(console_sink);
+OPAL_TRY(logger.AddSink(console_sink));
 ```
 
 ### Custom Sinks
@@ -185,7 +185,7 @@ struct FileSink : public Opal::LogSink
 
 // Usage
 auto file_sink = Opal::MakeShared<Opal::LogSink, FileSink>(nullptr, "game.log");
-Opal::GetLogger().AddSink(file_sink);
+OPAL_TRY(Opal::GetLogger().AddSink(file_sink));
 ```
 
 ### Managing Sinks
@@ -193,13 +193,14 @@ Opal::GetLogger().AddSink(file_sink);
 ```cpp
 auto sink = Opal::MakeShared<Opal::LogSink, Opal::ConsoleSink>(nullptr);
 
-logger.AddSink(sink);       // Clones the SharedPtr internally
-logger.RemoveSink(sink);    // Removes by pointer equality
-logger.ClearSinks();        // Removes all sinks
-logger.Flush();             // Flushes all sinks
+OPAL_TRY(logger.AddSink(sink));  // Clones the SharedPtr internally
+logger.RemoveSink(sink);         // Removes by pointer equality
+logger.ClearSinks();             // Removes all sinks
+logger.Flush();                  // Flushes all sinks
 ```
 
-`AddSink` clones the `SharedPtr`, so the caller retains ownership of the original.
+`AddSink` clones the `SharedPtr`, so the caller retains ownership of the original. It returns `ErrorCode::OutOfMemory` when
+there is no room for the sink, which is then not added.
 
 ## Fatal Behavior
 
@@ -237,9 +238,9 @@ Opal::GetLogger().Info("General", "Using the default logger");
 
 // Replace with a custom logger.
 Opal::Logger logger;
-logger.RegisterCategory("MyApp", Opal::LogLevel::Verbose);
+OPAL_TRY(logger.RegisterCategory("MyApp", Opal::LogLevel::Verbose));
 auto sink = Opal::MakeShared<Opal::LogSink, Opal::ConsoleSink>(nullptr);
-logger.AddSink(sink);
+OPAL_TRY(logger.AddSink(sink));
 Opal::SetLogger(&logger);
 
 Opal::GetLogger().Info("MyApp", "Using a custom logger");
@@ -283,7 +284,7 @@ struct LogSink
 | `SetLogLevel(level)` | Set the global minimum log level (default: `Info`) |
 | `SetPattern(pattern)` | Set the output format pattern (see [Output Format](#output-format)). Returns `ErrorCode` |
 | `GetPattern()` | Get the current output format pattern |
-| `AddSink(sink)` | Add a sink (clones the SharedPtr) |
+| `AddSink(sink)` | Add a sink (clones the SharedPtr). Returns `ErrorCode` |
 | `RemoveSink(sink)` | Remove a sink by pointer equality |
 | `ClearSinks()` | Remove all sinks |
 | `Flush()` | Flush all sinks |

@@ -152,8 +152,8 @@ TEST_CASE("String argument with possible values", "[ProgramArguments]")
         StringUtf8 mode;
         ProgramArgumentsBuilder builder;
         DynamicArray<StringUtf8> possible_values;
-        possible_values.PushBack("debug");
-        possible_values.PushBack("release");
+        REQUIRE(possible_values.PushBack("debug") == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack("release") == ErrorCode::Success);
         builder.AddArgument("mode", "Build mode", Ref{mode}, false, std::move(possible_values));
 
         const char* arguments[] = {"program-name", "mode=release"};
@@ -165,8 +165,8 @@ TEST_CASE("String argument with possible values", "[ProgramArguments]")
         StringUtf8 mode;
         ProgramArgumentsBuilder builder;
         DynamicArray<StringUtf8> possible_values;
-        possible_values.PushBack("debug");
-        possible_values.PushBack("release");
+        REQUIRE(possible_values.PushBack("debug") == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack("release") == ErrorCode::Success);
         builder.AddArgument("mode", "Build mode", Ref{mode}, false, std::move(possible_values));
 
         const char* arguments[] = {"program-name", "mode=profile"};
@@ -216,7 +216,7 @@ TEST_CASE("String argument with both possible values and mappings is a contract 
     StringUtf8 value;
     ProgramArgumentsBuilder builder;
     DynamicArray<StringUtf8> possible_values;
-    possible_values.PushBack("a");
+    REQUIRE(possible_values.PushBack("a") == ErrorCode::Success);
     HashMap<StringUtf8, StringUtf8> mappings = HashMap<StringUtf8, StringUtf8>::Create({{"b", "c"}}).GetValue();
     REQUIRE_CONTRACT_VIOLATION(
         (MakeScoped<Impl::TypedProgramArgumentDefinition<StringUtf8>>(GetDefaultAllocator(), Ref{value}, StringUtf8("name"),
@@ -256,9 +256,9 @@ TEST_CASE("Integer argument types", "[ProgramArguments]")
         i32 value = 0;
         ProgramArgumentsBuilder builder;
         DynamicArray<i32> possible_values;
-        possible_values.PushBack(1);
-        possible_values.PushBack(2);
-        possible_values.PushBack(3);
+        REQUIRE(possible_values.PushBack(1) == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack(2) == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack(3) == ErrorCode::Success);
         builder.AddArgument("val", "An integer with constraints", Ref{value}, false, std::move(possible_values));
 
         const char* arguments[] = {"program-name", "val=2"};
@@ -270,9 +270,9 @@ TEST_CASE("Integer argument types", "[ProgramArguments]")
         i32 value = 0;
         ProgramArgumentsBuilder builder;
         DynamicArray<i32> possible_values;
-        possible_values.PushBack(1);
-        possible_values.PushBack(2);
-        possible_values.PushBack(3);
+        REQUIRE(possible_values.PushBack(1) == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack(2) == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack(3) == ErrorCode::Success);
         builder.AddArgument("val", "An integer with constraints", Ref{value}, false, std::move(possible_values));
 
         const char* arguments[] = {"program-name", "val=7"};
@@ -302,7 +302,7 @@ TEST_CASE("Integer argument with both possible values and mappings is a contract
 
     i32 value = 0;
     DynamicArray<i32> possible_values;
-    possible_values.PushBack(1);
+    REQUIRE(possible_values.PushBack(1) == ErrorCode::Success);
     HashMap<StringUtf8, i32> mappings = HashMap<StringUtf8, i32>::Create({{"one", 1}}).GetValue();
     REQUIRE_CONTRACT_VIOLATION(
         (MakeScoped<Impl::TypedProgramArgumentDefinition<i32>>(GetDefaultAllocator(), Ref{value}, StringUtf8("val"), StringUtf8("desc"),
@@ -411,9 +411,9 @@ TEST_CASE("DynamicArray<i32> argument", "[ProgramArguments]")
         DynamicArray<i32> values;
         ProgramArgumentsBuilder builder;
         DynamicArray<i32> possible_values;
-        possible_values.PushBack(1);
-        possible_values.PushBack(2);
-        possible_values.PushBack(3);
+        REQUIRE(possible_values.PushBack(1) == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack(2) == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack(3) == ErrorCode::Success);
         builder.AddArgument("vals", "Integer values", Ref{values}, false, std::move(possible_values));
 
         const char* arguments[] = {"program-name", "vals=1,3"};
@@ -427,8 +427,8 @@ TEST_CASE("DynamicArray<i32> argument", "[ProgramArguments]")
         DynamicArray<i32> values;
         ProgramArgumentsBuilder builder;
         DynamicArray<i32> possible_values;
-        possible_values.PushBack(1);
-        possible_values.PushBack(2);
+        REQUIRE(possible_values.PushBack(1) == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack(2) == ErrorCode::Success);
         builder.AddArgument("vals", "Integer values", Ref{values}, false, std::move(possible_values));
 
         const char* arguments[] = {"program-name", "vals=1,5"};
@@ -491,8 +491,8 @@ TEST_CASE("DynamicArray<StringUtf8> argument", "[ProgramArguments]")
         DynamicArray<StringUtf8> values;
         ProgramArgumentsBuilder builder;
         DynamicArray<StringUtf8> possible_values;
-        possible_values.PushBack("foo");
-        possible_values.PushBack("bar");
+        REQUIRE(possible_values.PushBack("foo") == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack("bar") == ErrorCode::Success);
         builder.AddArgument("names", "Name values", Ref{values}, false, std::move(possible_values));
 
         const char* arguments[] = {"program-name", "names=foo,bar"};
@@ -506,8 +506,8 @@ TEST_CASE("DynamicArray<StringUtf8> argument", "[ProgramArguments]")
         DynamicArray<StringUtf8> values;
         ProgramArgumentsBuilder builder;
         DynamicArray<StringUtf8> possible_values;
-        possible_values.PushBack("foo");
-        possible_values.PushBack("bar");
+        REQUIRE(possible_values.PushBack("foo") == ErrorCode::Success);
+        REQUIRE(possible_values.PushBack("bar") == ErrorCode::Success);
         builder.AddArgument("names", "Name values", Ref{values}, false, std::move(possible_values));
 
         const char* arguments[] = {"program-name", "names=foo,baz"};
@@ -590,7 +590,7 @@ TEST_CASE("DynamicArray argument with both possible values and mappings is a con
 
     DynamicArray<StringUtf8> values;
     DynamicArray<StringUtf8> possible_values;
-    possible_values.PushBack("a");
+    REQUIRE(possible_values.PushBack("a") == ErrorCode::Success);
     HashMap<StringUtf8, StringUtf8> mappings = HashMap<StringUtf8, StringUtf8>::Create({{"b", "c"}}).GetValue();
     REQUIRE_CONTRACT_VIOLATION(
         (MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<StringUtf8>>>(

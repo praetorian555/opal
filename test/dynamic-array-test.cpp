@@ -610,7 +610,7 @@ TEST_CASE("Assign with POD data", "[Array]")
     SECTION("Assign count less then current size")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 25).GetValue();
-        int_arr.Assign(3, 42);
+        REQUIRE(int_arr.Assign(3, 42) == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 5);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -621,7 +621,7 @@ TEST_CASE("Assign with POD data", "[Array]")
     SECTION("Assign count larger then current size")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-        int_arr.Assign(5, 25);
+        REQUIRE(int_arr.Assign(5, 25) == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 5);
         REQUIRE(int_arr.GetSize() == 5);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -634,7 +634,7 @@ TEST_CASE("Assign with POD data", "[Array]")
     SECTION("Assign 0 elements")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-        int_arr.Assign(0, 25);
+        REQUIRE(int_arr.Assign(0, 25) == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 3);
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetData() != nullptr);
@@ -703,7 +703,7 @@ TEST_CASE("Assign with non-POD data", "[Array]")
         g_destroy_call_count = 0;
         {
             DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(5, NonPod(42)).GetValue();
-            non_pod_arr.Assign(3, NonPod(24));
+            REQUIRE(non_pod_arr.Assign(3, NonPod(24)) == ErrorCode::Success);
             REQUIRE(non_pod_arr.GetCapacity() == 5);
             REQUIRE(non_pod_arr.GetSize() == 3);
             REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -722,7 +722,7 @@ TEST_CASE("Assign with non-POD data", "[Array]")
         g_destroy_call_count = 0;
         {
             DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-            non_pod_arr.Assign(5, NonPod(24));
+            REQUIRE(non_pod_arr.Assign(5, NonPod(24)) == ErrorCode::Success);
             REQUIRE(non_pod_arr.GetCapacity() == 5);
             REQUIRE(non_pod_arr.GetSize() == 5);
             REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1006,7 +1006,7 @@ TEST_CASE("Reverse iterator", "[Array]")
         DynamicArray<i32> seen;
         for (DynamicArray<i32>::reverse_iterator it = int_arr.rbegin(); it != int_arr.rend(); ++it)
         {
-            seen.PushBack(*it);
+            REQUIRE(seen.PushBack(*it) == ErrorCode::Success);
         }
         REQUIRE(seen.GetSize() == 4);
         REQUIRE(seen[0] == 4);
@@ -1073,8 +1073,8 @@ TEST_CASE("Reverse iterator", "[Array]")
     SECTION("Arrow reaches the element")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.PushBack(OwnedCopy(1));
-        arr.PushBack(OwnedCopy(2));
+        REQUIRE(arr.PushBack(OwnedCopy(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
         REQUIRE(*arr.rbegin()->ptr == 2);
     }
 }
@@ -1114,9 +1114,9 @@ TEST_CASE("Emplace at a position", "[Array]")
     SECTION("From an element of the array, at the capacity boundary")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(2);
-        arr.PushBack(OwnedCopy(7));
-        arr.PushBack(OwnedCopy(8));
+        REQUIRE(arr.Reserve(2) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(7)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(8)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 2);
         REQUIRE(arr.Emplace(arr.cbegin(), arr[1]).HasValue());
         REQUIRE(arr.GetSize() == 3);
@@ -1131,7 +1131,7 @@ TEST_CASE("Assign from an initializer list", "[Array]")
     SECTION("Replaces the contents")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 42).GetValue();
-        int_arr.Assign({1, 2, 3});
+        REQUIRE(int_arr.Assign({1, 2, 3}) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr.GetCapacity() == 5);
         REQUIRE(int_arr[0] == 1);
@@ -1140,7 +1140,7 @@ TEST_CASE("Assign from an initializer list", "[Array]")
     SECTION("Grows when the list is longer")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(2, 42).GetValue();
-        int_arr.Assign({1, 2, 3, 4});
+        REQUIRE(int_arr.Assign({1, 2, 3, 4}) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 4);
         REQUIRE(int_arr.GetCapacity() == 4);
         REQUIRE(int_arr[0] == 1);
@@ -1149,7 +1149,7 @@ TEST_CASE("Assign from an initializer list", "[Array]")
     SECTION("An empty list empties the array")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-        int_arr.Assign({});
+        REQUIRE(int_arr.Assign({}) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetCapacity() == 3);
     }
@@ -1158,7 +1158,7 @@ TEST_CASE("Assign from an initializer list", "[Array]")
         g_live_count = 0;
         {
             DynamicArray<ClonableCopy> arr = DynamicArray<ClonableCopy>::Create({ClonableCopy(1), ClonableCopy(2)}).GetValue();
-            arr.Assign({ClonableCopy(3)});
+            REQUIRE(arr.Assign({ClonableCopy(3)}) == ErrorCode::Success);
             REQUIRE(arr.GetSize() == 1);
             REQUIRE(arr[0].value == 3);
         }
@@ -1251,11 +1251,11 @@ TEST_CASE("Remove if", "[Array]")
         g_live_count = 0;
         {
             DynamicArray<CountedLive> arr;
-            arr.Reserve(4);
-            arr.PushBack(CountedLive(1));
-            arr.PushBack(CountedLive(2));
-            arr.PushBack(CountedLive(3));
-            arr.PushBack(CountedLive(4));
+            REQUIRE(arr.Reserve(4) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(CountedLive(1)) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(CountedLive(2)) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(CountedLive(3)) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(CountedLive(4)) == ErrorCode::Success);
             REQUIRE(arr.RemoveIf([](const CountedLive& element) { return element.value % 2 == 0; }) == 2);
             REQUIRE(g_live_count == 2);
             REQUIRE(arr[0].value == 1);
@@ -1270,11 +1270,11 @@ TEST_CASE("Shrink to fit", "[Array]")
     SECTION("Gives up the spare room")
     {
         DynamicArray<i32> int_arr;
-        int_arr.Reserve(16);
-        int_arr.PushBack(1);
-        int_arr.PushBack(2);
+        REQUIRE(int_arr.Reserve(16) == ErrorCode::Success);
+        REQUIRE(int_arr.PushBack(1) == ErrorCode::Success);
+        REQUIRE(int_arr.PushBack(2) == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 16);
-        int_arr.ShrinkToFit();
+        REQUIRE(int_arr.ShrinkToFit() == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 2);
         REQUIRE(int_arr.GetSize() == 2);
         REQUIRE(int_arr[0] == 1);
@@ -1285,7 +1285,7 @@ TEST_CASE("Shrink to fit", "[Array]")
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
         const i32* data_before = int_arr.GetData();
         REQUIRE(int_arr.GetCapacity() == 3);
-        int_arr.ShrinkToFit();
+        REQUIRE(int_arr.ShrinkToFit() == ErrorCode::Success);
         REQUIRE(int_arr.GetData() == data_before);
         REQUIRE(int_arr.GetCapacity() == 3);
     }
@@ -1293,12 +1293,12 @@ TEST_CASE("Shrink to fit", "[Array]")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(8, 42).GetValue();
         int_arr.Clear();
-        int_arr.ShrinkToFit();
+        REQUIRE(int_arr.ShrinkToFit() == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 0);
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetData() == nullptr);
         // Still usable afterwards.
-        int_arr.PushBack(7);
+        REQUIRE(int_arr.PushBack(7) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 1);
         REQUIRE(int_arr[0] == 7);
     }
@@ -1307,10 +1307,10 @@ TEST_CASE("Shrink to fit", "[Array]")
         g_live_count = 0;
         {
             DynamicArray<CountedLive> arr;
-            arr.Reserve(16);
-            arr.PushBack(CountedLive(1));
-            arr.PushBack(CountedLive(2));
-            arr.ShrinkToFit();
+            REQUIRE(arr.Reserve(16) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(CountedLive(1)) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(CountedLive(2)) == ErrorCode::Success);
+            REQUIRE(arr.ShrinkToFit() == ErrorCode::Success);
             REQUIRE(g_live_count == 2);
             REQUIRE(arr.GetCapacity() == 2);
             REQUIRE(arr[0].value == 1);
@@ -1328,11 +1328,11 @@ TEST_CASE("Swap two arrays", "[Array]")
     {
         MallocAllocator allocator;
         DynamicArray<i32> left(&allocator);
-        left.Reserve(8);
-        left.PushBack(1);
+        REQUIRE(left.Reserve(8) == ErrorCode::Success);
+        REQUIRE(left.PushBack(1) == ErrorCode::Success);
         DynamicArray<i32> right;
-        right.PushBack(2);
-        right.PushBack(3);
+        REQUIRE(right.PushBack(2) == ErrorCode::Success);
+        REQUIRE(right.PushBack(3) == ErrorCode::Success);
 
         Swap(left, right);
 
@@ -1350,9 +1350,9 @@ TEST_CASE("Swap two arrays", "[Array]")
         g_live_count = 0;
         {
             DynamicArray<CountedLive> left;
-            left.PushBack(CountedLive(1));
+            REQUIRE(left.PushBack(CountedLive(1)) == ErrorCode::Success);
             DynamicArray<CountedLive> right;
-            right.PushBack(CountedLive(2));
+            REQUIRE(right.PushBack(CountedLive(2)) == ErrorCode::Success);
             const i32 live_before = g_live_count;
             Swap(left, right);
             REQUIRE(g_live_count == live_before);
@@ -1375,11 +1375,11 @@ TEST_CASE("Set allocator", "[Array]")
     {
         MallocAllocator allocator;
         DynamicArray<i32> int_arr;
-        int_arr.Reserve(16);
-        int_arr.PushBack(1);
-        int_arr.PushBack(2);
+        REQUIRE(int_arr.Reserve(16) == ErrorCode::Success);
+        REQUIRE(int_arr.PushBack(1) == ErrorCode::Success);
+        REQUIRE(int_arr.PushBack(2) == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 16);
-        int_arr.SetAllocator(&allocator);
+        REQUIRE(int_arr.SetAllocator(&allocator) == ErrorCode::Success);
         REQUIRE(int_arr.GetAllocator() == &allocator);
         REQUIRE(int_arr.GetCapacity() == 2);
         REQUIRE(int_arr.GetSize() == 2);
@@ -1390,8 +1390,8 @@ TEST_CASE("Set allocator", "[Array]")
     {
         MallocAllocator allocator;
         DynamicArray<i32> int_arr(&allocator);
-        int_arr.PushBack(1);
-        int_arr.SetAllocator(nullptr);
+        REQUIRE(int_arr.PushBack(1) == ErrorCode::Success);
+        REQUIRE(int_arr.SetAllocator(nullptr) == ErrorCode::Success);
         REQUIRE(int_arr.GetAllocator() == GetDefaultAllocator());
         REQUIRE(int_arr.GetSize() == 1);
         REQUIRE(int_arr[0] == 1);
@@ -1400,10 +1400,10 @@ TEST_CASE("Set allocator", "[Array]")
     {
         MallocAllocator allocator;
         DynamicArray<i32> int_arr(&allocator);
-        int_arr.Reserve(16);
-        int_arr.PushBack(1);
+        REQUIRE(int_arr.Reserve(16) == ErrorCode::Success);
+        REQUIRE(int_arr.PushBack(1) == ErrorCode::Success);
         const i32* data_before = int_arr.GetData();
-        int_arr.SetAllocator(&allocator);
+        REQUIRE(int_arr.SetAllocator(&allocator) == ErrorCode::Success);
         REQUIRE(int_arr.GetData() == data_before);
         REQUIRE(int_arr.GetCapacity() == 16);
         REQUIRE(int_arr[0] == 1);
@@ -1485,7 +1485,7 @@ TEST_CASE("Reserve", "[Array]")
         SECTION("Less then current capacity")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 25).GetValue();
-            int_arr.Reserve(3);
+            REQUIRE(int_arr.Reserve(3) == ErrorCode::Success);
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 5);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -1498,7 +1498,7 @@ TEST_CASE("Reserve", "[Array]")
         SECTION("More then current capacity")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            int_arr.Reserve(5);
+            REQUIRE(int_arr.Reserve(5) == ErrorCode::Success);
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -1516,7 +1516,7 @@ TEST_CASE("Reserve", "[Array]")
             g_destroy_call_count = 0;
             {
                 DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(5, NonPod(42)).GetValue();
-                non_pod_arr.Reserve(3);
+                REQUIRE(non_pod_arr.Reserve(3) == ErrorCode::Success);
                 REQUIRE(non_pod_arr.GetCapacity() == 5);
                 REQUIRE(non_pod_arr.GetSize() == 5);
                 REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1537,7 +1537,7 @@ TEST_CASE("Reserve", "[Array]")
             g_destroy_call_count = 0;
             {
                 DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-                non_pod_arr.Reserve(5);
+                REQUIRE(non_pod_arr.Reserve(5) == ErrorCode::Success);
                 REQUIRE(non_pod_arr.GetCapacity() == 5);
                 REQUIRE(non_pod_arr.GetSize() == 3);
                 REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1562,11 +1562,11 @@ TEST_CASE("Moving to a new buffer destroys the elements it moved from", "[Array]
         g_live_count = 0;
         {
             DynamicArray<CountedLive> arr;
-            arr.Reserve(2);
-            arr.PushBack(CountedLive(1));
-            arr.PushBack(CountedLive(2));
+            REQUIRE(arr.Reserve(2) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(CountedLive(1)) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(CountedLive(2)) == ErrorCode::Success);
             REQUIRE(g_live_count == 2);
-            arr.Reserve(8);
+            REQUIRE(arr.Reserve(8) == ErrorCode::Success);
             REQUIRE(g_live_count == 2);
             REQUIRE(arr.GetCapacity() == 8);
             REQUIRE(arr[0].value == 1);
@@ -1580,11 +1580,11 @@ TEST_CASE("Moving to a new buffer destroys the elements it moved from", "[Array]
         g_live_count = 0;
         {
             DynamicArray<CountedLive> arr;
-            arr.Reserve(4);
-            arr.PushBack(CountedLive(1));
-            arr.PushBack(CountedLive(2));
+            REQUIRE(arr.Reserve(4) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(CountedLive(1)) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(CountedLive(2)) == ErrorCode::Success);
             REQUIRE(g_live_count == 2);
-            arr.SetAllocator(&allocator);
+            REQUIRE(arr.SetAllocator(&allocator) == ErrorCode::Success);
             REQUIRE(g_live_count == 2);
             REQUIRE(arr.GetAllocator() == &allocator);
             REQUIRE(arr[0].value == 1);
@@ -1601,7 +1601,7 @@ TEST_CASE("Resize", "[Array]")
         SECTION("To new size which is same as old size")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            int_arr.Resize(3);
+            REQUIRE(int_arr.Resize(3) == ErrorCode::Success);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -1612,7 +1612,7 @@ TEST_CASE("Resize", "[Array]")
         SECTION("To new size which is less then old size")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(5, 25).GetValue();
-            int_arr.Resize(3);
+            REQUIRE(int_arr.Resize(3) == ErrorCode::Success);
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -1623,8 +1623,8 @@ TEST_CASE("Resize", "[Array]")
         SECTION("To new size which is greater then old size and smaller then capacity")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 5).GetValue();
-            int_arr.Reserve(5);
-            int_arr.Resize(4);
+            REQUIRE(int_arr.Reserve(5) == ErrorCode::Success);
+            REQUIRE(int_arr.Resize(4) == ErrorCode::Success);
             REQUIRE(int_arr.GetCapacity() == 5);
             REQUIRE(int_arr.GetSize() == 4);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -1636,7 +1636,7 @@ TEST_CASE("Resize", "[Array]")
         SECTION("To new size which is greater then capacity")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 5).GetValue();
-            int_arr.Resize(6);
+            REQUIRE(int_arr.Resize(6) == ErrorCode::Success);
             REQUIRE(int_arr.GetCapacity() == 6);
             REQUIRE(int_arr.GetSize() == 6);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -1657,7 +1657,7 @@ TEST_CASE("Resize", "[Array]")
             g_destroy_call_count = 0;
             {
                 DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-                non_pod_arr.Resize(3);
+                REQUIRE(non_pod_arr.Resize(3) == ErrorCode::Success);
                 REQUIRE(non_pod_arr.GetCapacity() == 3);
                 REQUIRE(non_pod_arr.GetSize() == 3);
                 REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1676,7 +1676,7 @@ TEST_CASE("Resize", "[Array]")
             g_destroy_call_count = 0;
             {
                 DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(5, NonPod(42)).GetValue();
-                non_pod_arr.Resize(3);
+                REQUIRE(non_pod_arr.Resize(3) == ErrorCode::Success);
                 REQUIRE(non_pod_arr.GetCapacity() == 5);
                 REQUIRE(non_pod_arr.GetSize() == 3);
                 REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1695,8 +1695,8 @@ TEST_CASE("Resize", "[Array]")
             g_destroy_call_count = 0;
             {
                 DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-                non_pod_arr.Reserve(5);
-                non_pod_arr.Resize(4);
+                REQUIRE(non_pod_arr.Reserve(5) == ErrorCode::Success);
+                REQUIRE(non_pod_arr.Resize(4) == ErrorCode::Success);
                 REQUIRE(non_pod_arr.GetCapacity() == 5);
                 REQUIRE(non_pod_arr.GetSize() == 4);
                 REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1717,7 +1717,7 @@ TEST_CASE("Resize", "[Array]")
             g_destroy_call_count = 0;
             {
                 DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-                non_pod_arr.Resize(6);
+                REQUIRE(non_pod_arr.Resize(6) == ErrorCode::Success);
                 REQUIRE(non_pod_arr.GetCapacity() == 6);
                 REQUIRE(non_pod_arr.GetSize() == 6);
                 REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1774,7 +1774,7 @@ TEST_CASE("Push back", "[Array]")
             {
                 DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
                 const i32 val = 25;
-                int_arr.PushBack(val);
+                REQUIRE(int_arr.PushBack(val) == ErrorCode::Success);
                 REQUIRE(int_arr.GetCapacity() == 5);
                 REQUIRE(int_arr.GetSize() == 4);
                 REQUIRE(int_arr.GetData() != nullptr);
@@ -1787,7 +1787,7 @@ TEST_CASE("Push back", "[Array]")
             {
                 DynamicArray<i32> int_arr = DynamicArray<i32>::Create(4, 42).GetValue();
                 const i32 val = 25;
-                int_arr.PushBack(val);
+                REQUIRE(int_arr.PushBack(val) == ErrorCode::Success);
                 REQUIRE(int_arr.GetCapacity() == 7);
                 REQUIRE(int_arr.GetSize() == 5);
                 REQUIRE(int_arr.GetData() != nullptr);
@@ -1803,7 +1803,7 @@ TEST_CASE("Push back", "[Array]")
             SECTION("With enough capacity")
             {
                 DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-                int_arr.PushBack(25);
+                REQUIRE(int_arr.PushBack(25) == ErrorCode::Success);
                 REQUIRE(int_arr.GetCapacity() == 5);
                 REQUIRE(int_arr.GetSize() == 4);
                 REQUIRE(int_arr.GetData() != nullptr);
@@ -1815,7 +1815,7 @@ TEST_CASE("Push back", "[Array]")
             SECTION("Without enough capacity")
             {
                 DynamicArray<i32> int_arr = DynamicArray<i32>::Create(4, 42).GetValue();
-                int_arr.PushBack(25);
+                REQUIRE(int_arr.PushBack(25) == ErrorCode::Success);
                 REQUIRE(int_arr.GetCapacity() == 7);
                 REQUIRE(int_arr.GetSize() == 5);
                 REQUIRE(int_arr.GetData() != nullptr);
@@ -1839,7 +1839,7 @@ TEST_CASE("Push back", "[Array]")
                 {
                     DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
                     NonPod val(25);
-                    non_pod_arr.PushBack(std::move(val));
+                    REQUIRE(non_pod_arr.PushBack(std::move(val)) == ErrorCode::Success);
                     REQUIRE(non_pod_arr.GetCapacity() == 5);
                     REQUIRE(non_pod_arr.GetSize() == 4);
                     REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1862,7 +1862,7 @@ TEST_CASE("Push back", "[Array]")
                 {
                     DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(4, NonPod(42)).GetValue();
                     NonPod val(25);
-                    non_pod_arr.PushBack(std::move(val));
+                    REQUIRE(non_pod_arr.PushBack(std::move(val)) == ErrorCode::Success);
                     REQUIRE(non_pod_arr.GetCapacity() == 7);
                     REQUIRE(non_pod_arr.GetSize() == 5);
                     REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1888,7 +1888,7 @@ TEST_CASE("Push back", "[Array]")
                 g_destroy_call_count = 0;
                 {
                     DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-                    non_pod_arr.PushBack(NonPod(25));
+                    REQUIRE(non_pod_arr.PushBack(NonPod(25)) == ErrorCode::Success);
                     REQUIRE(non_pod_arr.GetCapacity() == 5);
                     REQUIRE(non_pod_arr.GetSize() == 4);
                     REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1910,7 +1910,7 @@ TEST_CASE("Push back", "[Array]")
                 g_destroy_call_count = 0;
                 {
                     DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(4, NonPod(42)).GetValue();
-                    non_pod_arr.PushBack(NonPod(25));
+                    REQUIRE(non_pod_arr.PushBack(NonPod(25)) == ErrorCode::Success);
                     REQUIRE(non_pod_arr.GetCapacity() == 7);
                     REQUIRE(non_pod_arr.GetSize() == 5);
                     REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -1937,11 +1937,11 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
     SECTION("PushBack a copy at the capacity boundary")
     {
         DynamicArray<i32> int_arr;
-        int_arr.Reserve(2);
-        int_arr.PushBack(7);
-        int_arr.PushBack(8);
+        REQUIRE(int_arr.Reserve(2) == ErrorCode::Success);
+        REQUIRE(int_arr.PushBack(7) == ErrorCode::Success);
+        REQUIRE(int_arr.PushBack(8) == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 2);
-        int_arr.PushBack(int_arr[0]);
+        REQUIRE(int_arr.PushBack(int_arr[0]) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr[0] == 7);
         REQUIRE(int_arr[1] == 8);
@@ -1950,11 +1950,11 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
     SECTION("PushBack a move at the capacity boundary")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(2);
-        arr.PushBack(OwnedCopy(7));
-        arr.PushBack(OwnedCopy(8));
+        REQUIRE(arr.Reserve(2) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(7)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(8)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 2);
-        arr.PushBack(Move(arr[0]));
+        REQUIRE(arr.PushBack(Move(arr[0])) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 3);
         REQUIRE(arr[2].ptr != nullptr);
         REQUIRE(*arr[1].ptr == 8);
@@ -1963,9 +1963,9 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
     SECTION("EmplaceBack from an element at the capacity boundary")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(2);
-        arr.PushBack(OwnedCopy(7));
-        arr.PushBack(OwnedCopy(8));
+        REQUIRE(arr.Reserve(2) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(7)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(8)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 2);
         REQUIRE(arr.EmplaceBack(arr[0]).HasValue());
         REQUIRE(arr.GetSize() == 3);
@@ -1976,9 +1976,9 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
     SECTION("Insert a copy at the capacity boundary")
     {
         DynamicArray<i32> int_arr;
-        int_arr.Reserve(2);
-        int_arr.PushBack(7);
-        int_arr.PushBack(8);
+        REQUIRE(int_arr.Reserve(2) == ErrorCode::Success);
+        REQUIRE(int_arr.PushBack(7) == ErrorCode::Success);
+        REQUIRE(int_arr.PushBack(8) == ErrorCode::Success);
         REQUIRE(int_arr.GetCapacity() == 2);
         REQUIRE(int_arr.Insert(int_arr.cbegin(), int_arr[1]).HasValue());
         REQUIRE(int_arr.GetSize() == 3);
@@ -1989,9 +1989,9 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
     SECTION("Insert several copies at the capacity boundary")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(2);
-        arr.PushBack(OwnedCopy(7));
-        arr.PushBack(OwnedCopy(8));
+        REQUIRE(arr.Reserve(2) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(7)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(8)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 2);
         REQUIRE(arr.Insert(arr.cbegin() + 1, 3, arr[0]).HasValue());
         REQUIRE(arr.GetSize() == 5);
@@ -2005,10 +2005,10 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
     {
         // No reallocation here, but opening the gap shifts the very element the value names.
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(8);
-        arr.PushBack(OwnedCopy(1));
-        arr.PushBack(OwnedCopy(2));
-        arr.PushBack(OwnedCopy(3));
+        REQUIRE(arr.Reserve(8) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
         REQUIRE(arr.Insert(arr.cbegin(), arr[2]).HasValue());
         REQUIRE(arr.GetSize() == 4);
         REQUIRE(*arr[0].ptr == 3);
@@ -2019,10 +2019,10 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
     SECTION("Insert several copies of a value from after the position, with room to spare")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(8);
-        arr.PushBack(OwnedCopy(1));
-        arr.PushBack(OwnedCopy(2));
-        arr.PushBack(OwnedCopy(3));
+        REQUIRE(arr.Reserve(8) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
         REQUIRE(arr.Insert(arr.cbegin(), 2, arr[2]).HasValue());
         REQUIRE(arr.GetSize() == 5);
         REQUIRE(*arr[0].ptr == 3);
@@ -2033,9 +2033,9 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
     SECTION("Assign from an element of the array")
     {
         DynamicArray<NonPod> arr;
-        arr.PushBack(NonPod(1));
-        arr.PushBack(NonPod(2));
-        arr.Assign(4, arr[1]);
+        REQUIRE(arr.PushBack(NonPod(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(NonPod(2)) == ErrorCode::Success);
+        REQUIRE(arr.Assign(4, arr[1]) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 4);
         REQUIRE(*arr[0].ptr == 2);
         REQUIRE(*arr[3].ptr == 2);
@@ -2043,10 +2043,10 @@ TEST_CASE("Adding an element of the array to itself", "[Array]")
     SECTION("Resize from an element of the array")
     {
         DynamicArray<NonPod> arr;
-        arr.PushBack(NonPod(1));
-        arr.PushBack(NonPod(2));
+        REQUIRE(arr.PushBack(NonPod(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(NonPod(2)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 2);
-        arr.Resize(5, arr[0]);
+        REQUIRE(arr.Resize(5, arr[0]) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 5);
         REQUIRE(*arr[0].ptr == 1);
         REQUIRE(*arr[1].ptr == 2);
@@ -2062,10 +2062,10 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
     SECTION("Insert a subrange at the front, at the capacity boundary")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(3);
-        arr.PushBack(OwnedCopy(1));
-        arr.PushBack(OwnedCopy(2));
-        arr.PushBack(OwnedCopy(3));
+        REQUIRE(arr.Reserve(3) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 3);
         REQUIRE(arr.Insert(arr.cbegin(), arr.cbegin() + 1, arr.cbegin() + 3).HasValue());
         REQUIRE(arr.GetSize() == 5);
@@ -2079,10 +2079,10 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
     {
         // No reallocation, so the shift is what would clobber the source.
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(16);
-        arr.PushBack(OwnedCopy(1));
-        arr.PushBack(OwnedCopy(2));
-        arr.PushBack(OwnedCopy(3));
+        REQUIRE(arr.Reserve(16) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
         REQUIRE(arr.Insert(arr.cbegin(), arr.cbegin() + 1, arr.cbegin() + 3).HasValue());
         REQUIRE(arr.GetSize() == 5);
         REQUIRE(*arr[0].ptr == 2);
@@ -2094,10 +2094,10 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
     SECTION("Insert a subrange from before the position")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(16);
-        arr.PushBack(OwnedCopy(1));
-        arr.PushBack(OwnedCopy(2));
-        arr.PushBack(OwnedCopy(3));
+        REQUIRE(arr.Reserve(16) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
         REQUIRE(arr.Insert(arr.cend(), arr.cbegin(), arr.cbegin() + 2).HasValue());
         REQUIRE(arr.GetSize() == 5);
         REQUIRE(*arr[0].ptr == 1);
@@ -2108,10 +2108,10 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
     SECTION("Assign from a subrange of the array")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(4);
-        arr.PushBack(OwnedCopy(1));
-        arr.PushBack(OwnedCopy(2));
-        arr.PushBack(OwnedCopy(3));
+        REQUIRE(arr.Reserve(4) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(3)) == ErrorCode::Success);
         REQUIRE(arr.Assign(arr.cbegin() + 1, arr.cbegin() + 3) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 2);
         REQUIRE(*arr[0].ptr == 2);
@@ -2120,9 +2120,9 @@ TEST_CASE("Inserting and assigning a range of the array into itself", "[Array]")
     SECTION("Assign from the whole array")
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(4);
-        arr.PushBack(OwnedCopy(1));
-        arr.PushBack(OwnedCopy(2));
+        REQUIRE(arr.Reserve(4) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(OwnedCopy(2)) == ErrorCode::Success);
         REQUIRE(arr.Assign(arr.cbegin(), arr.cend()) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 2);
         REQUIRE(*arr[0].ptr == 1);
@@ -3153,20 +3153,20 @@ TEST_CASE("Insert of an owning element type", "[Array]")
     const auto make = [](i32 count)
     {
         DynamicArray<NonPod> arr;
-        arr.Reserve(16);  // room for every insert below, so no reallocation moves anything
+        REQUIRE(arr.Reserve(16) == ErrorCode::Success);  // room for every insert below, so no reallocation moves anything
         for (i32 i = 0; i < count; ++i)
         {
-            arr.PushBack(NonPod(i + 1));
+            REQUIRE(arr.PushBack(NonPod(i + 1)) == ErrorCode::Success);
         }
         return arr;
     };
     const auto make_copyable = [](i32 count)
     {
         DynamicArray<OwnedCopy> arr;
-        arr.Reserve(16);
+        REQUIRE(arr.Reserve(16) == ErrorCode::Success);
         for (i32 i = 0; i < count; ++i)
         {
-            arr.PushBack(OwnedCopy(i + 1));
+            REQUIRE(arr.PushBack(OwnedCopy(i + 1)) == ErrorCode::Success);
         }
         return arr;
     };
@@ -3264,10 +3264,10 @@ TEST_CASE("Insert of an owning element type", "[Array]")
         // it owns.
         DynamicArray<SelfMoveUnsafe> source;
         DynamicArray<SelfMoveUnsafe> arr;
-        arr.Reserve(4);
+        REQUIRE(arr.Reserve(4) == ErrorCode::Success);
         for (i32 i = 0; i < 4; ++i)
         {
-            arr.PushBack(SelfMoveUnsafe(i + 1));
+            REQUIRE(arr.PushBack(SelfMoveUnsafe(i + 1)) == ErrorCode::Success);
         }
         REQUIRE(arr.Insert(arr.cbegin() + 1, source.begin(), source.end()).HasValue());
         REQUIRE(arr.GetSize() == 4);
@@ -3290,10 +3290,10 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     const auto make = []()
     {
         DynamicArray<NonPod> arr;
-        arr.Reserve(3);  // no reallocation, so the destructor count below counts only erases
-        arr.PushBack(NonPod(1));
-        arr.PushBack(NonPod(2));
-        arr.PushBack(NonPod(3));
+        REQUIRE(arr.Reserve(3) == ErrorCode::Success);  // no reallocation, so the destructor count below counts only erases
+        REQUIRE(arr.PushBack(NonPod(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(NonPod(2)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(NonPod(3)) == ErrorCode::Success);
         g_destroy_call_count = 0;
         return arr;
     };
@@ -3364,7 +3364,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("EraseWithSwap on the only element")
     {
         DynamicArray<NonPod> arr;
-        arr.PushBack(NonPod(1));
+        REQUIRE(arr.PushBack(NonPod(1)) == ErrorCode::Success);
         g_destroy_call_count = 0;
         arr.EraseWithSwap(arr.begin());
         REQUIRE(g_destroy_call_count == 1);
@@ -3429,9 +3429,9 @@ TEST_CASE("Erase of an owning element type", "[Array]")
 TEST_CASE("Remove", "[Array]")
 {
     Opal::DynamicArray<i32> arr;
-    arr.PushBack(5);
-    arr.PushBack(10);
-    arr.PushBack(20);
+    REQUIRE(arr.PushBack(5) == ErrorCode::Success);
+    REQUIRE(arr.PushBack(10) == ErrorCode::Success);
+    REQUIRE(arr.PushBack(20) == ErrorCode::Success);
     SECTION("With swap")
     {
         SECTION("From start")
@@ -3504,7 +3504,7 @@ TEST_CASE("Append multiple elements", "[Array]")
     {
         std::array arr = {3, 5, 6};
         DynamicArray<i32> int_arr;
-        int_arr.Append(arr);
+        REQUIRE(int_arr.Append(arr) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr[0] == 3);
         REQUIRE(int_arr[1] == 5);
@@ -3515,7 +3515,7 @@ TEST_CASE("Append multiple elements", "[Array]")
     {
         std::array arr = {3, 5, 6};
         DynamicArray<i32> int_arr;
-        int_arr.Append(std::move(arr));
+        REQUIRE(int_arr.Append(std::move(arr)) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 3);
         REQUIRE(int_arr[0] == 3);
         REQUIRE(int_arr[1] == 5);
@@ -3526,10 +3526,10 @@ TEST_CASE("Append multiple elements", "[Array]")
         // An owning element type, so a source that was moved out of rather than cloned shows up
         // as a null of its own.
         DynamicArray<NonPod> source;
-        source.PushBack(NonPod(1));
-        source.PushBack(NonPod(2));
+        REQUIRE(source.PushBack(NonPod(1)) == ErrorCode::Success);
+        REQUIRE(source.PushBack(NonPod(2)) == ErrorCode::Success);
         DynamicArray<NonPod> non_pod_arr;
-        non_pod_arr.Append(source);
+        REQUIRE(non_pod_arr.Append(source) == ErrorCode::Success);
         REQUIRE(non_pod_arr.GetSize() == 2);
         REQUIRE(*non_pod_arr[0].ptr == 1);
         REQUIRE(*non_pod_arr[1].ptr == 2);
@@ -3544,11 +3544,11 @@ TEST_CASE("Append multiple elements", "[Array]")
         // Every element is read after the array has already grown once, so without room taken up
         // front the loop walks a buffer PushBack has freed.
         DynamicArray<NonPod> arr;
-        arr.PushBack(NonPod(1));
-        arr.PushBack(NonPod(2));
-        arr.PushBack(NonPod(3));
+        REQUIRE(arr.PushBack(NonPod(1)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(NonPod(2)) == ErrorCode::Success);
+        REQUIRE(arr.PushBack(NonPod(3)) == ErrorCode::Success);
         REQUIRE(arr.GetCapacity() == 4);
-        arr.Append(arr);
+        REQUIRE(arr.Append(arr) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 6);
         REQUIRE(*arr[0].ptr == 1);
         REQUIRE(*arr[1].ptr == 2);
@@ -3563,7 +3563,7 @@ TEST_CASE("Append multiple elements", "[Array]")
         // PushBack grow on its own would take four more, and the budget would run out.
         BudgetedAllocator allocator(2);
         DynamicArray<i32> int_arr(&allocator);
-        int_arr.PushBack(1);
+        REQUIRE(int_arr.PushBack(1) == ErrorCode::Success);
         const DynamicArray<i32> source = DynamicArray<i32>::Create(16, 7).GetValue();
         REQUIRE_NOTHROW(int_arr.Append(source));
         REQUIRE(allocator.allowed == 0);
@@ -3574,10 +3574,10 @@ TEST_CASE("Append multiple elements", "[Array]")
     SECTION("Append consumes an rvalue source")
     {
         DynamicArray<NonPod> source;
-        source.PushBack(NonPod(1));
-        source.PushBack(NonPod(2));
+        REQUIRE(source.PushBack(NonPod(1)) == ErrorCode::Success);
+        REQUIRE(source.PushBack(NonPod(2)) == ErrorCode::Success);
         DynamicArray<NonPod> non_pod_arr;
-        non_pod_arr.Append(Move(source));
+        REQUIRE(non_pod_arr.Append(Move(source)) == ErrorCode::Success);
         REQUIRE(non_pod_arr.GetSize() == 2);
         REQUIRE(*non_pod_arr[0].ptr == 1);
         REQUIRE(*non_pod_arr[1].ptr == 2);
@@ -3624,8 +3624,8 @@ TEST_CASE("Clone", "[Array]")
     SECTION("Clone non-POD array with nullptr allocator")
     {
         DynamicArray<NonPod> src;
-        src.PushBack(NonPod(1));
-        src.PushBack(NonPod(2));
+        REQUIRE(src.PushBack(NonPod(1)) == ErrorCode::Success);
+        REQUIRE(src.PushBack(NonPod(2)) == ErrorCode::Success);
         DynamicArray<NonPod> clone = src.Clone(nullptr).GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(*clone[0].ptr == 1);
@@ -3638,8 +3638,8 @@ TEST_CASE("Clone", "[Array]")
     {
         MallocAllocator allocator;
         DynamicArray<NonPod> src;
-        src.PushBack(NonPod(3));
-        src.PushBack(NonPod(4));
+        REQUIRE(src.PushBack(NonPod(3)) == ErrorCode::Success);
+        REQUIRE(src.PushBack(NonPod(4)) == ErrorCode::Success);
         DynamicArray<NonPod> clone = src.Clone(&allocator).GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(*clone[0].ptr == 3);
@@ -3661,8 +3661,8 @@ TEST_CASE("Clone", "[Array]")
     SECTION("Cloning an array of arrays copies each one deeply")
     {
         DynamicArray<DynamicArray<i32>> src;
-        src.PushBack(DynamicArray<i32>::Create({1, 2}).GetValue());
-        src.PushBack(DynamicArray<i32>::Create({3}).GetValue());
+        REQUIRE(src.PushBack(DynamicArray<i32>::Create({1, 2}).GetValue()) == ErrorCode::Success);
+        REQUIRE(src.PushBack(DynamicArray<i32>::Create({3}).GetValue()) == ErrorCode::Success);
         DynamicArray<DynamicArray<i32>> clone = src.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
         REQUIRE(clone[0].GetSize() == 2);

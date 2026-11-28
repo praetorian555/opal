@@ -19,7 +19,7 @@ TEST_CASE("Create a hash map", "[HashMap]")
         REQUIRE(map.GetSize() == 0);
         REQUIRE(map.GetCapacity() == 7);
 
-        map.Insert(2, 7);
+        REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
         REQUIRE(map.GetSize() == 1);
         REQUIRE(map.Contains(2));
         REQUIRE(map.GetValue(2) == 7);
@@ -27,8 +27,8 @@ TEST_CASE("Create a hash map", "[HashMap]")
     SECTION("Clone")
     {
         HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
-        map.Insert(2, 7);
-        map.Insert(5, 14);
+        REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
+        REQUIRE(map.Insert(5, 14) == ErrorCode::Success);
 
         const HashMap<i32, i32> clone = map.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
@@ -40,8 +40,8 @@ TEST_CASE("Create a hash map", "[HashMap]")
     SECTION("Move")
     {
         HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
-        map.Insert(2, 7);
-        map.Insert(5, 14);
+        REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
+        REQUIRE(map.Insert(5, 14) == ErrorCode::Success);
 
         auto moved_map = Move(map);
         REQUIRE(moved_map.GetSize() == 2);
@@ -57,11 +57,11 @@ TEST_CASE("Create a hash map", "[HashMap]")
     SECTION("Move Assignment")
     {
         HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
-        map.Insert(2, 7);
-        map.Insert(5, 14);
+        REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
+        REQUIRE(map.Insert(5, 14) == ErrorCode::Success);
 
         HashMap<i32, i32> second_map = HashMap<i32, i32>::Create(15).GetValue();
-        second_map.Insert(4, 12);
+        REQUIRE(second_map.Insert(4, 12) == ErrorCode::Success);
 
         second_map = Move(map);
         REQUIRE(second_map.GetSize() == 2);
@@ -88,8 +88,8 @@ TEST_CASE("Create a hash map", "[HashMap]")
 TEST_CASE("Hash map self move assignment", "[HashMap]")
 {
     HashMap<StringUtf8, StringUtf8> map = HashMap<StringUtf8, StringUtf8>::Create(4).GetValue();
-    map.Insert("Hello", "World");
-    map.Insert("name", "Marko");
+    REQUIRE(map.Insert("Hello", "World") == ErrorCode::Success);
+    REQUIRE(map.Insert("name", "Marko") == ErrorCode::Success);
 
     HashMap<StringUtf8, StringUtf8>& alias = map;
     map = Move(alias);
@@ -104,7 +104,7 @@ TEST_CASE("Hash map self move assignment", "[HashMap]")
 TEST_CASE("Hash map use after move", "[HashMap]")
 {
     HashMap<StringUtf8, StringUtf8> map = HashMap<StringUtf8, StringUtf8>::Create(4).GetValue();
-    map.Insert("Hello", "World");
+    REQUIRE(map.Insert("Hello", "World") == ErrorCode::Success);
     const HashMap<StringUtf8, StringUtf8> moved(Move(map));
 
     SECTION("Queries on a moved from map are well defined")
@@ -119,7 +119,7 @@ TEST_CASE("Hash map use after move", "[HashMap]")
     }
     SECTION("A moved from map can be filled again")
     {
-        map.Insert("Again", "Value");
+        REQUIRE(map.Insert("Again", "Value") == ErrorCode::Success);
         REQUIRE(map.GetSize() == 1);
         REQUIRE(map.GetValue("Again") == "Value");
         // The map must not come back as a degenerate table that cannot hold a pair.
@@ -130,14 +130,14 @@ TEST_CASE("Hash map use after move", "[HashMap]")
 TEST_CASE("Hash map insert", "[HashMap]")
 {
     HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
-    map.Insert(2, 7);
+    REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
     REQUIRE(map.GetSize() == 1);
     REQUIRE(map.Contains(2));
     REQUIRE(map.GetValue(2) == 7);
 
     i32 key = 5;
     i32 value = 14;
-    map.Insert(key, value);
+    REQUIRE(map.Insert(key, value) == ErrorCode::Success);
     REQUIRE(map.GetSize() == 2);
     REQUIRE(map.Contains(key));
     REQUIRE(map.GetValue(key) == value);
@@ -177,14 +177,14 @@ TEST_CASE("Hash map reports failures through error codes", "[HashMap]")
     }
     SECTION("Erasing a key that is not there is reported")
     {
-        map.Insert(1, 10);
+        REQUIRE(map.Insert(1, 10) == ErrorCode::Success);
         REQUIRE(map.Erase(1) == ErrorCode::Success);
         REQUIRE(map.Erase(1) == ErrorCode::InvalidArgument);
         REQUIRE(map.Erase(99) == ErrorCode::InvalidArgument);
     }
     SECTION("Erasing outside the map is reported")
     {
-        map.Insert(1, 10);
+        REQUIRE(map.Insert(1, 10) == ErrorCode::Success);
         REQUIRE(map.Erase(map.end()) == ErrorCode::OutOfBounds);
         REQUIRE(map.Erase(map.cend()) == ErrorCode::OutOfBounds);
         REQUIRE(map.Erase(map.end(), map.begin()) == ErrorCode::OutOfBounds);
@@ -322,14 +322,14 @@ TEST_CASE("Hash map emptiness", "[HashMap]")
     REQUIRE(map.IsEmpty());
     REQUIRE(map.empty());
 
-    map.Insert(5, 10);
+    REQUIRE(map.Insert(5, 10) == ErrorCode::Success);
     REQUIRE(!map.IsEmpty());
     REQUIRE(!map.empty());
 
-    map.Erase(5);
+    REQUIRE(map.Erase(5) == ErrorCode::Success);
     REQUIRE(map.IsEmpty());
 
-    map.Insert(5, 10);
+    REQUIRE(map.Insert(5, 10) == ErrorCode::Success);
     map.Clear();
     REQUIRE(map.IsEmpty());
 }
@@ -339,36 +339,36 @@ TEST_CASE("Hash map erase by range", "[HashMap]")
     SECTION("Erasing the whole range empties the map")
     {
         HashMap<i32, i32> map;
-        map.Insert(1, 10);
-        map.Insert(2, 20);
-        map.Insert(3, 30);
+        REQUIRE(map.Insert(1, 10) == ErrorCode::Success);
+        REQUIRE(map.Insert(2, 20) == ErrorCode::Success);
+        REQUIRE(map.Insert(3, 30) == ErrorCode::Success);
 
-        map.Erase(map.begin(), map.end());
+        REQUIRE(map.Erase(map.begin(), map.end()) == ErrorCode::Success);
         REQUIRE(map.IsEmpty());
         REQUIRE(!map.Contains(1));
         REQUIRE(!map.Contains(2));
         REQUIRE(!map.Contains(3));
 
         // Erasing an already empty range is not an error.
-        map.Erase(map.begin(), map.end());
+        REQUIRE(map.Erase(map.begin(), map.end()) == ErrorCode::Success);
         REQUIRE(map.IsEmpty());
     }
     SECTION("An inverted range leaves the map alone")
     {
         HashMap<i32, i32> map;
-        map.Insert(1, 10);
-        map.Insert(2, 20);
+        REQUIRE(map.Insert(1, 10) == ErrorCode::Success);
+        REQUIRE(map.Insert(2, 20) == ErrorCode::Success);
 
-        map.Erase(map.end(), map.begin());
+        REQUIRE(map.Erase(map.end(), map.begin()) == ErrorCode::OutOfBounds);
         REQUIRE(map.GetSize() == 2);
     }
     SECTION("Through const iterators")
     {
         HashMap<i32, i32> map;
-        map.Insert(1, 10);
-        map.Insert(2, 20);
+        REQUIRE(map.Insert(1, 10) == ErrorCode::Success);
+        REQUIRE(map.Insert(2, 20) == ErrorCode::Success);
 
-        map.Erase(map.cbegin(), map.cend());
+        REQUIRE(map.Erase(map.cbegin(), map.cend()) == ErrorCode::Success);
         REQUIRE(map.IsEmpty());
     }
 }
@@ -380,7 +380,7 @@ TEST_CASE("Hash map with pairs aligned more strictly than the block", "[HashMap]
     HashMap<CacheLineAlignedMapKey, i32> map;
     for (i32 i = 0; i < 100; i++)
     {
-        map.Insert(CacheLineAlignedMapKey{i}, i * 2);
+        REQUIRE(map.Insert(CacheLineAlignedMapKey{i}, i * 2) == ErrorCode::Success);
     }
     REQUIRE(map.GetSize() == 100);
 
@@ -396,12 +396,12 @@ TEST_CASE("Hash map reserve never drops below what the map holds", "[HashMap]")
     HashMap<i32, i32> map = HashMap<i32, i32>::Create(100).GetValue();
     for (i32 i = 0; i < 100; i++)
     {
-        map.Insert(i, i * 2);
+        REQUIRE(map.Insert(i, i * 2) == ErrorCode::Success);
     }
     REQUIRE(map.GetSize() == 100);
 
     // Asking for less room than the map already uses must not lose pairs.
-    map.Reserve(4);
+    REQUIRE(map.Reserve(4) == ErrorCode::Success);
     REQUIRE(map.GetSize() == 100);
     REQUIRE(map.GetCapacity() > 100);
     for (i32 i = 0; i < 100; i++)
@@ -410,7 +410,7 @@ TEST_CASE("Hash map reserve never drops below what the map holds", "[HashMap]")
     }
 
     // The map is still usable afterwards.
-    map.Insert(100, 200);
+    REQUIRE(map.Insert(100, 200) == ErrorCode::Success);
     REQUIRE(map.GetValue(100) == 200);
 }
 
@@ -420,13 +420,13 @@ TEST_CASE("Hash map capacity survives insert and erase churn", "[HashMap]")
     HashMap<i32, i32> map;
     for (i32 i = 0; i < k_live_keys; i++)
     {
-        map.Insert(i, i * 2);
+        REQUIRE(map.Insert(i, i * 2) == ErrorCode::Success);
     }
 
     for (i32 i = k_live_keys; i < 10000; i++)
     {
-        map.Insert(i, i * 2);
-        map.Erase(i - k_live_keys);
+        REQUIRE(map.Insert(i, i * 2) == ErrorCode::Success);
+        REQUIRE(map.Erase(i - k_live_keys) == ErrorCode::Success);
     }
 
     REQUIRE(map.GetSize() == k_live_keys);
@@ -443,16 +443,16 @@ TEST_CASE("Hash map erase", "[HashMap]")
     SECTION("Erase with key and iterator")
     {
         HashMap<i32, i32> map = HashMap<i32, i32>::Create(5).GetValue();
-        map.Insert(2, 7);
-        map.Insert(5, 14);
+        REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
+        REQUIRE(map.Insert(5, 14) == ErrorCode::Success);
 
-        map.Erase(2);
+        REQUIRE(map.Erase(2) == ErrorCode::Success);
         REQUIRE(map.GetSize() == 1);
         REQUIRE(!map.Contains(2));
 
         HashMap<i32, i32>::iterator it = map.Find(5);
         REQUIRE(it != map.end());
-        map.Erase(it);
+        REQUIRE(map.Erase(it) == ErrorCode::Success);
         REQUIRE(map.GetSize() == 0);
         REQUIRE(!map.Contains(5));
     }
@@ -476,7 +476,7 @@ TEST_CASE("Hash map erase", "[HashMap]")
 TEST_CASE("Hash map iterator member access", "[HashMap]")
 {
     HashMap<StringUtf8, StringUtf8> map;
-    map.Insert("Hello", "World");
+    REQUIRE(map.Insert("Hello", "World") == ErrorCode::Success);
 
     SECTION("Through a mutable iterator")
     {
@@ -532,8 +532,8 @@ TEST_CASE("Hash map clone", "[HashMap]")
     SECTION("Non-POD key and value")
     {
         HashMap<StringUtf8, StringUtf8> map;
-        map.Insert("Hello", "World");
-        map.Insert("name", "Marko");
+        REQUIRE(map.Insert("Hello", "World") == ErrorCode::Success);
+        REQUIRE(map.Insert("name", "Marko") == ErrorCode::Success);
 
         HashMap<StringUtf8, StringUtf8> clone = map.Clone().GetValue();
         REQUIRE(clone.GetSize() == 2);
@@ -557,7 +557,7 @@ TEST_CASE("Hash map clone", "[HashMap]")
     {
         MallocAllocator allocator;
         HashMap<StringUtf8, StringUtf8> map;
-        map.Insert("Hello", "World");
+        REQUIRE(map.Insert("Hello", "World") == ErrorCode::Success);
 
         HashMap<StringUtf8, StringUtf8> clone = map.Clone(&allocator).GetValue();
         REQUIRE(clone.GetSize() == 1);
@@ -568,8 +568,8 @@ TEST_CASE("Hash map clone", "[HashMap]")
 TEST_CASE("Hash map to array with non-POD pairs", "[HashMap]")
 {
     HashMap<StringUtf8, StringUtf8> map;
-    map.Insert("Hello", "World");
-    map.Insert("name", "Marko");
+    REQUIRE(map.Insert("Hello", "World") == ErrorCode::Success);
+    REQUIRE(map.Insert("name", "Marko") == ErrorCode::Success);
 
     DynamicArray<Pair<StringUtf8, StringUtf8>> pairs = map.ToArray().GetValue();
     REQUIRE(pairs.GetSize() == 2);
@@ -594,50 +594,50 @@ TEST_CASE("Convert to array", "[HashMap]")
     SECTION("To array")
     {
         HashMap<i32, i32> map;
-        map.Insert(2, 7);
-        map.Insert(5, 14);
+        REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
+        REQUIRE(map.Insert(5, 14) == ErrorCode::Success);
         auto arr = map.ToArray().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (auto& pair : arr)
         {
             REQUIRE(pair.value == map.Find(pair.key).GetValue());
-            map.Erase(pair.key);
+            REQUIRE(map.Erase(pair.key) == ErrorCode::Success);
         }
         REQUIRE(map.GetSize() == 0);
     }
     SECTION("To array of keys")
     {
         HashMap<i32, i32> map;
-        map.Insert(2, 7);
-        map.Insert(5, 14);
+        REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
+        REQUIRE(map.Insert(5, 14) == ErrorCode::Success);
         auto arr = map.ToArrayOfKeys().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (auto& key : arr)
         {
             REQUIRE(map.Contains(key));
-            map.Erase(key);
+            REQUIRE(map.Erase(key) == ErrorCode::Success);
         }
         REQUIRE(map.GetSize() == 0);
     }
     SECTION("To array of keys - string")
     {
         HashMap<i32, i32> map;
-        map.Insert(2, 7);
-        map.Insert(5, 14);
+        REQUIRE(map.Insert(2, 7) == ErrorCode::Success);
+        REQUIRE(map.Insert(5, 14) == ErrorCode::Success);
         auto arr = map.ToArrayOfKeys().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (auto& key : arr)
         {
             REQUIRE(map.Contains(key));
-            map.Erase(key);
+            REQUIRE(map.Erase(key) == ErrorCode::Success);
         }
         REQUIRE(map.GetSize() == 0);
     }
     SECTION("To array of values")
     {
         HashMap<StringUtf8, StringUtf8> map;
-        map.Insert("Hello", "World");
-        map.Insert("name", "Marko");
+        REQUIRE(map.Insert("Hello", "World") == ErrorCode::Success);
+        REQUIRE(map.Insert("name", "Marko") == ErrorCode::Success);
         auto arr = map.ToArrayOfKeys().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (auto& value : arr)
@@ -646,7 +646,7 @@ TEST_CASE("Convert to array", "[HashMap]")
             {
                 if (pair.key == value)
                 {
-                    map.Erase(pair.key);
+                    REQUIRE(map.Erase(pair.key) == ErrorCode::Success);
                     break;
                 }
             }
@@ -656,8 +656,8 @@ TEST_CASE("Convert to array", "[HashMap]")
     SECTION("To array of values - strings")
     {
         HashMap<StringUtf8, StringUtf8> map;
-        map.Insert("Hello", "World");
-        map.Insert("name", "Marko");
+        REQUIRE(map.Insert("Hello", "World") == ErrorCode::Success);
+        REQUIRE(map.Insert("name", "Marko") == ErrorCode::Success);
         auto arr = map.ToArrayOfValues().GetValue();
         REQUIRE(arr.GetSize() == 2);
         for (auto& value : arr)
@@ -666,7 +666,7 @@ TEST_CASE("Convert to array", "[HashMap]")
             {
                 if (pair.value == value)
                 {
-                    map.Erase(pair.key);
+                    REQUIRE(map.Erase(pair.key) == ErrorCode::Success);
                     break;
                 }
             }
@@ -796,7 +796,7 @@ TEST_CASE("HashMap iteration across many groups", "[hash-map]")
     HashMap<i32, i32> map;
     for (i32 i = 0; i < 1000; i++)
     {
-        map.Insert(i * 7, i);
+        REQUIRE(map.Insert(i * 7, i) == ErrorCode::Success);
     }
     SECTION("Every pair is visited exactly once")
     {
@@ -806,7 +806,7 @@ TEST_CASE("HashMap iteration across many groups", "[hash-map]")
         {
             REQUIRE(pair.key == pair.value * 7);
             REQUIRE_FALSE(seen.Contains(pair.key));
-            seen.Insert(pair.key);
+            REQUIRE(seen.Insert(pair.key) == ErrorCode::Success);
             count++;
         }
         REQUIRE(count == map.GetSize());
@@ -821,12 +821,12 @@ TEST_CASE("HashMap iteration across many groups", "[hash-map]")
             {
                 REQUIRE(pair.value % 2 == 0);
             }
-            seen.Insert(pair.key);
+            REQUIRE(seen.Insert(pair.key) == ErrorCode::Success);
             if (!erased)
             {
                 for (i32 i = 1; i < 1000; i += 2)
                 {
-                    map.Erase(i * 7);
+                    REQUIRE(map.Erase(i * 7) == ErrorCode::Success);
                 }
                 erased = true;
             }
@@ -845,11 +845,11 @@ TEST_CASE("HashMap Clone after erasures", "[hash-map]")
         HashMap<i32, i32> map;
         for (i32 i = 0; i < 300; i++)
         {
-            map.Insert(i * 3, i);
+            REQUIRE(map.Insert(i * 3, i) == ErrorCode::Success);
         }
         for (i32 i = 0; i < 300; i += 2)
         {
-            map.Erase(i * 3);
+            REQUIRE(map.Erase(i * 3) == ErrorCode::Success);
         }
 
         HashMap<i32, i32> clone = map.Clone().GetValue();
@@ -874,12 +874,12 @@ TEST_CASE("HashMap Clone after erasures", "[hash-map]")
         for (i32 i = 0; i < 200; i++)
         {
             const char8 buffer[3] = {static_cast<char8>('a' + i / 26), static_cast<char8>('a' + i % 26), 0};
-            map.Insert(StringUtf8(buffer), StringUtf8(buffer));
+            REQUIRE(map.Insert(StringUtf8(buffer), StringUtf8(buffer)) == ErrorCode::Success);
         }
         for (i32 i = 0; i < 200; i += 3)
         {
             const char8 buffer[3] = {static_cast<char8>('a' + i / 26), static_cast<char8>('a' + i % 26), 0};
-            map.Erase(StringUtf8(buffer));
+            REQUIRE(map.Erase(StringUtf8(buffer)) == ErrorCode::Success);
         }
 
         HashMap<StringUtf8, StringUtf8> clone = map.Clone().GetValue();

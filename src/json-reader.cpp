@@ -493,13 +493,12 @@ public:
 
             // Deliver value to the current container frame.
             ParseFrame& frame = m_stack.Back();
-            if (frame.is_object)
+            const ErrorCode delivered =
+                frame.is_object ? frame.obj->Insert(frame.key, std::move(value)) : frame.arr->PushBack(std::move(value));
+            if (delivered != ErrorCode::Success) [[unlikely]]
             {
-                frame.obj->Insert(frame.key, std::move(value));
-            }
-            else
-            {
-                frame.arr->PushBack(std::move(value));
+                FailOutOfMemory();
+                return {};
             }
 
             SkipWhitespace();

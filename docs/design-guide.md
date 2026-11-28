@@ -65,8 +65,6 @@ What is listed here is known and meant to change. It is not a reason to add more
 
 **Failure is a value**
 
-- Most functions that return `ErrorCode` are not `[[nodiscard]]`, so their result can be dropped without a word, and the library
-  drops some itself. `Expected` is `[[nodiscard]]` as a type; `ErrorCode` is not.
 - A few places still drop a failure because they have nowhere to put one: `Logger`'s constructor registers its first category
   and goes on without it when there is no memory, and an allocator the system refused is left invalid for the caller to ask
   about.
@@ -128,6 +126,10 @@ ordinary outcome to branch on, not an exceptional one.
 - An operation with nothing to hand back returns `ErrorCode`: `Reserve`, `Insert`, `PushBack`, `Erase`.
 - An operation that hands back a value returns `Expected<T, ErrorCode>`: `TryAt`, `Front`, `Create`, `Clone`.
 - `AllocatorBase::Alloc` returns `nullptr`. It never throws.
+
+`ErrorCode` and `Expected` are both `[[nodiscard]]` as types, so a call whose result is dropped is a warning wherever it is
+made, and an error under warnings as errors. Where a failure really changes nothing, such as naming a thread, say so with a
+cast to `void`.
 
 ```cpp
 if (Opal::ErrorCode error = names.PushBack(Opal::Move(name)); error != Opal::ErrorCode::Success)

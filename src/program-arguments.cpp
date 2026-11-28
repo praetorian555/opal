@@ -191,7 +191,10 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
     m_provided.Clear();
     m_command.Clear();
     m_command_index = 0;
-    GetLogger().RegisterCategory("ProgramArguments", LogLevel::Info);
+    if (GetLogger().RegisterCategory("ProgramArguments", LogLevel::Info) != ErrorCode::Success) [[unlikely]]
+    {
+        return ProgramArgumentsResult::OutOfMemory;
+    }
 
     const auto is_command = [this](const StringUtf8& argument)
     {
@@ -318,7 +321,12 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
             {
                 StringUtf8 message;
                 (void)AppendFormat(message, "value '{}' is not valid for argument '{}'", SafeCStr(value), SafeCStr(name));
-                const DynamicArray<StringUtf8> allowed = arg_def->GetAllowedValues();
+                const Expected<DynamicArray<StringUtf8>, ErrorCode> allowed_values = arg_def->GetAllowedValues();
+                if (!allowed_values.HasValue()) [[unlikely]]
+                {
+                    return ProgramArgumentsResult::OutOfMemory;
+                }
+                const DynamicArray<StringUtf8>& allowed = allowed_values.GetValue();
                 for (u64 k = 0; k < allowed.GetSize(); ++k)
                 {
                     (void)AppendFormat(message, "{}{}", k == 0 ? "; allowed values: " : ", ", SafeCStr(allowed[k]));
@@ -440,7 +448,9 @@ Opal::StringUtf8 Opal::ProgramArgumentsBuilder::GetHelpText() const
         {
             if (def->m_is_optional == optional)
             {
-                line(def->m_name, def->m_description, def->GetAllowedValues());
+                const Expected<DynamicArray<StringUtf8>, ErrorCode> allowed = def->GetAllowedValues();
+                const DynamicArray<StringUtf8> none;
+                line(def->m_name, def->m_description, allowed.HasValue() ? allowed.GetValue() : none);
             }
         }
         if (m_positional_destination != nullptr && m_positional_is_optional == optional)

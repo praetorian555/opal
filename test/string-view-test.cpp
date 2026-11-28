@@ -347,9 +347,9 @@ TEST_CASE("Ordering", "[StringView]")
     SECTION("Sorting a range of views")
     {
         DynamicArray<StringViewUtf8> views;
-        views.PushBack(StringViewUtf8("pear"));
-        views.PushBack(StringViewUtf8("apple"));
-        views.PushBack(StringViewUtf8("orange"));
+        REQUIRE(views.PushBack(StringViewUtf8("pear")) == ErrorCode::Success);
+        REQUIRE(views.PushBack(StringViewUtf8("apple")) == ErrorCode::Success);
+        REQUIRE(views.PushBack(StringViewUtf8("orange")) == ErrorCode::Success);
         for (u64 i = 0; i < views.GetSize(); ++i)
         {
             for (u64 j = i + 1; j < views.GetSize(); ++j)

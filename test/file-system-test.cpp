@@ -275,18 +275,18 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         REQUIRE(CreateDirectory(path) == ErrorCode::Success);
         REQUIRE(Opal::Exists(path));
         StringUtf8 first_file = temp.Path(path, "test-file");
-        dir_paths.Insert(first_file.Clone().GetValue());
-        path_types.Insert(first_file.Clone().GetValue(), false);
+        REQUIRE(dir_paths.Insert(first_file.Clone().GetValue()) == ErrorCode::Success);
+        REQUIRE(path_types.Insert(first_file.Clone().GetValue(), false) == ErrorCode::Success);
         REQUIRE(!Opal::Exists(first_file));
         REQUIRE(CreateFile(first_file) == ErrorCode::Success);
         StringUtf8 another_dir = temp.Path( path, "another-dir");
-        dir_paths.Insert(another_dir.Clone().GetValue());
-        path_types.Insert(another_dir.Clone().GetValue(), true);
+        REQUIRE(dir_paths.Insert(another_dir.Clone().GetValue()) == ErrorCode::Success);
+        REQUIRE(path_types.Insert(another_dir.Clone().GetValue(), true) == ErrorCode::Success);
         REQUIRE(CreateDirectory(another_dir) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_dir));
         const StringUtf8 another_file = temp.Path(another_dir, "another-file");
-        dir_paths.Insert(another_file.Clone().GetValue());
-        path_types.Insert(another_file.Clone().GetValue(), false);
+        REQUIRE(dir_paths.Insert(another_file.Clone().GetValue()) == ErrorCode::Success);
+        REQUIRE(path_types.Insert(another_file.Clone().GetValue(), false) == ErrorCode::Success);
         REQUIRE(CreateFile(another_file) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_file));
         DynamicArray<DirectoryEntry> children;
@@ -296,8 +296,8 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         {
             REQUIRE(dir_paths.Contains(e.path));
             REQUIRE(path_types.GetValue(e.path) == e.is_directory);
-            dir_paths.Erase(e.path);
-            path_types.Erase(e.path);
+            REQUIRE(dir_paths.Erase(e.path) == ErrorCode::Success);
+            REQUIRE(path_types.Erase(e.path) == ErrorCode::Success);
         }
         REQUIRE(DeleteFile(first_file) == ErrorCode::Success);
         REQUIRE(DeleteFile(another_file) == ErrorCode::Success);
@@ -314,18 +314,18 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         REQUIRE(CreateDirectory(path) == ErrorCode::Success);
         REQUIRE(Opal::Exists(path));
         StringUtf8 first_file = temp.Path(path, "test-file");
-        dir_paths.Insert(first_file.Clone().GetValue());
-        path_types.Insert(first_file.Clone().GetValue(), false);
+        REQUIRE(dir_paths.Insert(first_file.Clone().GetValue()) == ErrorCode::Success);
+        REQUIRE(path_types.Insert(first_file.Clone().GetValue(), false) == ErrorCode::Success);
         REQUIRE(!Opal::Exists(first_file));
         REQUIRE(CreateFile(first_file) == ErrorCode::Success);
         StringUtf8 another_dir = temp.Path(path, "another-dir");
-        dir_paths.Insert(another_dir.Clone().GetValue());
-        path_types.Insert(another_dir.Clone().GetValue(), true);
+        REQUIRE(dir_paths.Insert(another_dir.Clone().GetValue()) == ErrorCode::Success);
+        REQUIRE(path_types.Insert(another_dir.Clone().GetValue(), true) == ErrorCode::Success);
         REQUIRE(CreateDirectory(another_dir) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_dir));
         const StringUtf8 another_file = temp.Path( another_dir, "another-file");
-        dir_paths.Insert(another_file.Clone().GetValue());
-        path_types.Insert(another_file.Clone().GetValue(), false);
+        REQUIRE(dir_paths.Insert(another_file.Clone().GetValue()) == ErrorCode::Success);
+        REQUIRE(path_types.Insert(another_file.Clone().GetValue(), false) == ErrorCode::Success);
         REQUIRE(CreateFile(another_file) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_file));
         DynamicArray<DirectoryEntry> children;
@@ -335,8 +335,8 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         {
             REQUIRE(dir_paths.Contains(e.path));
             REQUIRE(path_types.GetValue(e.path) == e.is_directory);
-            dir_paths.Erase(e.path);
-            path_types.Erase(e.path);
+            REQUIRE(dir_paths.Erase(e.path) == ErrorCode::Success);
+            REQUIRE(path_types.Erase(e.path) == ErrorCode::Success);
         }
         REQUIRE(DeleteFile(first_file) == ErrorCode::Success);
         REQUIRE(DeleteFile(another_file) == ErrorCode::Success);
@@ -353,18 +353,18 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         REQUIRE(CreateDirectory(path) == ErrorCode::Success);
         REQUIRE(Opal::Exists(path));
         StringUtf8 first_file = temp.Path(path, "test-file");
-        dir_paths.Insert(first_file.Clone().GetValue());
-        path_types.Insert(first_file.Clone().GetValue(), false);
+        REQUIRE(dir_paths.Insert(first_file.Clone().GetValue()) == ErrorCode::Success);
+        REQUIRE(path_types.Insert(first_file.Clone().GetValue(), false) == ErrorCode::Success);
         REQUIRE(!Opal::Exists(first_file));
         REQUIRE(CreateFile(first_file) == ErrorCode::Success);
         StringUtf8 another_dir = temp.Path(path, "another-dir");
-        dir_paths.Insert(another_dir.Clone().GetValue());
-        path_types.Insert(another_dir.Clone().GetValue(), true);
+        REQUIRE(dir_paths.Insert(another_dir.Clone().GetValue()) == ErrorCode::Success);
+        REQUIRE(path_types.Insert(another_dir.Clone().GetValue(), true) == ErrorCode::Success);
         REQUIRE(CreateDirectory(another_dir) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_dir));
         const StringUtf8 another_file = temp.Path(another_dir, "another-file");
-        dir_paths.Insert(another_file.Clone().GetValue());
-        path_types.Insert(another_file.Clone().GetValue(), false);
+        REQUIRE(dir_paths.Insert(another_file.Clone().GetValue()) == ErrorCode::Success);
+        REQUIRE(path_types.Insert(another_file.Clone().GetValue(), false) == ErrorCode::Success);
         REQUIRE(CreateFile(another_file) == ErrorCode::Success);
         REQUIRE(Opal::Exists(another_file));
         DynamicArray<DirectoryEntry> children;
@@ -374,8 +374,8 @@ TEST_CASE("Iterate over directory contents", "[FileSystem]")
         {
             REQUIRE(dir_paths.Contains(e.path));
             REQUIRE(path_types.GetValue(e.path) == e.is_directory);
-            dir_paths.Erase(e.path);
-            path_types.Erase(e.path);
+            REQUIRE(dir_paths.Erase(e.path) == ErrorCode::Success);
+            REQUIRE(path_types.Erase(e.path) == ErrorCode::Success);
         }
         REQUIRE(DeleteFile(first_file) == ErrorCode::Success);
         REQUIRE(DeleteFile(another_file) == ErrorCode::Success);

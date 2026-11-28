@@ -37,9 +37,9 @@ struct MapOps<Opal::HashMap<K, V>>
     using Map = Opal::HashMap<K, V>;
 
     static Map Make() { return Map(); }
-    static void Reserve(Map& map, size_t count) { map.Reserve(count); }
-    static void Insert(Map& map, const K& key, const V& value) { map.Insert(key, value); }
-    static void Erase(Map& map, const K& key) { map.Erase(key); }
+    static void Reserve(Map& map, size_t count) { (void)map.Reserve(count); }
+    static void Insert(Map& map, const K& key, const V& value) { (void)map.Insert(key, value); }
+    static void Erase(Map& map, const K& key) { (void)map.Erase(key); }
     static bool Contains(const Map& map, const K& key) { return map.Contains(key); }
     static V Lookup(const Map& map, const K& key)
     {

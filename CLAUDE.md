@@ -322,6 +322,10 @@ A failure the caller can act on is returned. A failure that means the caller bro
 
 1. **`ErrorCode`** when the operation has no value to hand back - `Reserve`, `Insert`, `Erase`.
 2. **`Expected<T, ErrorCode>`** when it does - `TryAt`, `Front`, `Back`, an `Insert` that yields an iterator.
+
+   Both are `[[nodiscard]]` as types, so a dropped result is a warning, and an error on MSVC (`/WX`) and builder. Where a
+   failure really changes nothing, discard it with `(void)`. Tests check it with `REQUIRE(... == ErrorCode::Success)`, or
+   `OPAL_VERIFY` inside a thread body, where Catch2 cannot be used.
 3. **Contract violations** are not reported back. `OPAL_VERIFY` sends them to the contract violation handler in every build (`GetValue` on a key that is not in the map, `operator[]` out of bounds, a JSON value read as the wrong type, an argument defined with no name).
 
 Some types report a failed allocation through an empty state they already have instead of a code. `ScopePtr`, `SharedPtr`, `MakeScoped` and `MakeShared` come back invalid, and so does a `SystemMemoryAllocator` or `LinearAllocator` the system refused memory: neither can move, so there is no `Create` to return one from. The caller checks `IsValid()`. A `ThreadSafe` `SharedPtr` given an allocator that is not thread-safe is a contract violation, since that is a bug rather than a shortage.

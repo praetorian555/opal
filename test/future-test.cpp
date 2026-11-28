@@ -329,7 +329,7 @@ TEST_CASE("ThreadPool Submit returns a future", "[Future]")
     {
         auto submitted = pool.Submit([i] { return i * i; });
         REQUIRE(submitted.HasValue());
-        futures.PushBack(std::move(submitted.GetValue()));
+        REQUIRE(futures.PushBack(std::move(submitted.GetValue())) == ErrorCode::Success);
     }
     i64 sum = 0;
     for (Future<i32>& future : futures)

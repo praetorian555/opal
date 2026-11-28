@@ -1471,7 +1471,7 @@ Opal::ErrorCode CLASS_HEADER::Append(ContainerClass&& container)
     }
     for (auto& element : container)
     {
-        PushBack(Move(element));
+        OPAL_TRY(PushBack(Move(element)));
     }
     return ErrorCode::Success;
 }

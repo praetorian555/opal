@@ -1147,7 +1147,7 @@ TEST_CASE("Reserve", "[String]")
         SECTION("Reserve larger then current capacity")
         {
             StringUtf8 str("Hello there");
-            str.Reserve(20);
+            REQUIRE(str.Reserve(20) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
             REQUIRE(str.GetSize() == 11);
             for (u64 i = 0; i < str.GetSize(); i++)
@@ -1158,7 +1158,7 @@ TEST_CASE("Reserve", "[String]")
         SECTION("Reserve smaller then current capacity")
         {
             StringUtf8 str("Hello there");
-            str.Reserve(5);
+            REQUIRE(str.Reserve(5) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
             REQUIRE(str.GetSize() == 11);
             for (u64 i = 0; i < str.GetSize(); i++)
@@ -1194,7 +1194,7 @@ TEST_CASE("Reserve", "[String]")
         {
 
             StringUtf8 str = StringUtf8::Create(ref_str).GetValue();
-            str.Reserve(600);
+            REQUIRE(str.Reserve(600) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 600);
             REQUIRE(str.GetSize() == 574);
             for (u64 i = 0; i < str.GetSize(); i++)
@@ -1205,7 +1205,7 @@ TEST_CASE("Reserve", "[String]")
         SECTION("Reserve smaller then current capacity")
         {
             StringUtf8 str = StringUtf8::Create(ref_str).GetValue();
-            str.Reserve(500);
+            REQUIRE(str.Reserve(500) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 575);
             REQUIRE(str.GetSize() == 574);
             for (u64 i = 0; i < str.GetSize(); i++)
@@ -1217,9 +1217,9 @@ TEST_CASE("Reserve", "[String]")
     SECTION("Capacity counts the null terminator")
     {
         StringUtf8 str;
-        str.Reserve(100);
+        REQUIRE(str.Reserve(100) == ErrorCode::Success);
         REQUIRE(str.GetCapacity() == 100);
-        str.Append(99, 'a');
+        REQUIRE(str.Append(99, 'a') == ErrorCode::Success);
         REQUIRE(str.GetSize() == 99);
         REQUIRE(str.GetCapacity() == 100);
     }
@@ -1232,7 +1232,7 @@ TEST_CASE("Resize", "[String]")
         SECTION("Resize to zero")
         {
             StringLocale str("Hello there");
-            str.Resize(0);
+            REQUIRE(str.Resize(0) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetSize() == 0);
             REQUIRE(str.GetData() != nullptr);
@@ -1241,7 +1241,7 @@ TEST_CASE("Resize", "[String]")
         SECTION("New size smaller then old")
         {
             StringLocale str("Hello there");
-            str.Resize(5);
+            REQUIRE(str.Resize(5) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetSize() == 5);
             REQUIRE(str.GetData() != nullptr);
@@ -1250,7 +1250,7 @@ TEST_CASE("Resize", "[String]")
         SECTION("New size larger then old")
         {
             StringLocale str("Hello there");
-            str.Resize(20);
+            REQUIRE(str.Resize(20) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetSize() == 20);
             REQUIRE(str.GetData() != nullptr);
@@ -1259,7 +1259,7 @@ TEST_CASE("Resize", "[String]")
         SECTION("New size larger then old with non-zero value")
         {
             StringLocale str("Hello there");
-            str.Resize(20, 'd');
+            REQUIRE(str.Resize(20, 'd') == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetSize() == 20);
             REQUIRE(str.GetData() != nullptr);
@@ -1276,7 +1276,7 @@ TEST_CASE("Append", "[String]")
         SECTION("Character")
         {
             StringLocale str("Hello");
-            str.Append(' ');
+            REQUIRE(str.Append(' ') == ErrorCode::Success);
             REQUIRE(str.GetSize() == 6);
             REQUIRE(strcmp(str.GetData(), "Hello ") == 0);
         }
@@ -1289,8 +1289,8 @@ TEST_CASE("Append", "[String]")
         SECTION("String literal no change to capacity")
         {
             StringLocale str("Hello");
-            str.Reserve(200);
-            str.Append(" there");
+            REQUIRE(str.Reserve(200) == ErrorCode::Success);
+            REQUIRE(str.Append(" there") == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 200);
             REQUIRE(str.GetSize() == 11);
             REQUIRE(strcmp(str.GetData(), "Hello there") == 0);
@@ -1325,8 +1325,8 @@ TEST_CASE("Append", "[String]")
         SECTION("Sub string literal no change to capacity")
         {
             StringLocale str("Hello");
-            str.Reserve(200);
-            str.Append(" there", 5);
+            REQUIRE(str.Reserve(200) == ErrorCode::Success);
+            REQUIRE(str.Append(" there", 5) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 200);
             REQUIRE(str.GetSize() == 10);
             REQUIRE(strcmp(str.GetData(), "Hello ther") == 0);
@@ -1349,8 +1349,8 @@ TEST_CASE("Append", "[String]")
         SECTION("Count and value")
         {
             StringLocale str("Hello");
-            str.Reserve(200);
-            str.Append(5, 'd');
+            REQUIRE(str.Reserve(200) == ErrorCode::Success);
+            REQUIRE(str.Append(5, 'd') == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 200);
             REQUIRE(str.GetSize() == 10);
             REQUIRE(strcmp(str.GetData(), "Helloddddd") == 0);
@@ -1358,8 +1358,8 @@ TEST_CASE("Append", "[String]")
         SECTION("Zero count and value")
         {
             StringLocale str("Hello");
-            str.Reserve(200);
-            str.Append(0, 'd');
+            REQUIRE(str.Reserve(200) == ErrorCode::Success);
+            REQUIRE(str.Append(0, 'd') == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 200);
             REQUIRE(str.GetSize() == 5);
             REQUIRE(strcmp(str.GetData(), "Hello") == 0);
@@ -1368,7 +1368,7 @@ TEST_CASE("Append", "[String]")
         {
             StringLocale str("Hello");
             StringLocale str2(" there");
-            str.Append(str2);
+            REQUIRE(str.Append(str2) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetSize() == 11);
             REQUIRE(strcmp(str.GetData(), "Hello there") == 0);
@@ -1377,7 +1377,7 @@ TEST_CASE("Append", "[String]")
         {
             StringLocale str("Hello");
             StringLocale str2("");
-            str.Append(str2);
+            REQUIRE(str.Append(str2) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetSize() == 5);
             REQUIRE(strcmp(str.GetData(), "Hello") == 0);
@@ -1393,7 +1393,7 @@ TEST_CASE("Append", "[String]")
         {
             StringLocale str("Hello");
             StringLocale str2(" there");
-            str.Append(str2, 0, 5);
+            REQUIRE(str.Append(str2, 0, 5) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetSize() == 10);
             REQUIRE(strcmp(str.GetData(), "Hello ther") == 0);
@@ -1412,7 +1412,7 @@ TEST_CASE("Append", "[String]")
         {
             StringLocale str("Hello");
             StringLocale str2(" there");
-            str.Append(str2, 0, 0);
+            REQUIRE(str.Append(str2, 0, 0) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetSize() == 5);
             REQUIRE(strcmp(str.GetData(), "Hello") == 0);
@@ -1435,7 +1435,7 @@ TEST_CASE("Append", "[String]")
         {
             StringLocale str("Hello");
             StringLocale str2(" there");
-            str.Append(str2, 0, StringLocale::k_npos);
+            REQUIRE(str.Append(str2, 0, StringLocale::k_npos) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == StringLocale::k_sso_capacity);
             REQUIRE(str.GetSize() == 11);
             REQUIRE(strcmp(str.GetData(), "Hello there") == 0);
@@ -1460,8 +1460,8 @@ TEST_CASE("Append", "[String]")
         SECTION("String literal no change to capacity")
         {
             StringLocale str = StringLocale::Create(ref).GetValue();
-            str.Reserve(1000);
-            str.Append(" there");
+            REQUIRE(str.Reserve(1000) == ErrorCode::Success);
+            REQUIRE(str.Append(" there") == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 1000);
             REQUIRE(str.GetSize() == 580);
             REQUIRE(strcmp(str.GetData(), ref_final) == 0);
@@ -1496,8 +1496,8 @@ TEST_CASE("Append", "[String]")
         SECTION("Sub string literal no change to capacity")
         {
             StringLocale str = StringLocale::Create(ref).GetValue();
-            str.Reserve(1000);
-            str.Append(" there", 5);
+            REQUIRE(str.Reserve(1000) == ErrorCode::Success);
+            REQUIRE(str.Append(" there", 5) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 1000);
             REQUIRE(str.GetSize() == 579);
         }
@@ -1521,16 +1521,16 @@ TEST_CASE("Append", "[String]")
         SECTION("Count and value")
         {
             StringLocale str = StringLocale::Create(ref).GetValue();
-            str.Reserve(1000);
-            str.Append(5, 'd');
+            REQUIRE(str.Reserve(1000) == ErrorCode::Success);
+            REQUIRE(str.Append(5, 'd') == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 1000);
             REQUIRE(str.GetSize() == 579);
         }
         SECTION("Zero count and value")
         {
             StringLocale str = StringLocale::Create(ref).GetValue();
-            str.Reserve(1000);
-            str.Append(0, 'd');
+            REQUIRE(str.Reserve(1000) == ErrorCode::Success);
+            REQUIRE(str.Append(0, 'd') == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 1000);
             REQUIRE(str.GetSize() == 574);
             REQUIRE(strcmp(str.GetData(), ref) == 0);
@@ -1539,7 +1539,7 @@ TEST_CASE("Append", "[String]")
         {
             StringLocale str = StringLocale::Create(ref).GetValue();
             StringLocale str2(" there");
-            str.Append(str2);
+            REQUIRE(str.Append(str2) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() >= 581);
             REQUIRE(str.GetSize() == 580);
             REQUIRE(strcmp(str.GetData(), ref_final) == 0);
@@ -1548,7 +1548,7 @@ TEST_CASE("Append", "[String]")
         {
             StringLocale str = StringLocale::Create(ref).GetValue();
             StringLocale str2("");
-            str.Append(str2);
+            REQUIRE(str.Append(str2) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 575);
             REQUIRE(str.GetSize() == 574);
             REQUIRE(strcmp(str.GetData(), ref) == 0);
@@ -1557,7 +1557,7 @@ TEST_CASE("Append", "[String]")
         {
             StringLocale str = StringLocale::Create(ref).GetValue();
             StringLocale str2(" there");
-            str.Append(str2, 0, 5);
+            REQUIRE(str.Append(str2, 0, 5) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() >= 580);
             REQUIRE(str.GetSize() == 579);
         }
@@ -1575,7 +1575,7 @@ TEST_CASE("Append", "[String]")
         {
             StringLocale str = StringLocale::Create(ref).GetValue();
             StringLocale str2(" there");
-            str.Append(str2, 0, 0);
+            REQUIRE(str.Append(str2, 0, 0) == ErrorCode::Success);
             REQUIRE(str.GetCapacity() == 575);
             REQUIRE(str.GetSize() == 574);
             REQUIRE(strcmp(str.GetData(), ref) == 0);
@@ -1715,7 +1715,7 @@ TEST_CASE("Iterator", "[String]")
         StringLocale dst;
         for (auto it = str.Begin(); it != str.End(); ++it)
         {
-            dst.Append(*it);
+            REQUIRE(dst.Append(*it) == ErrorCode::Success);
         }
         REQUIRE(dst.GetSize() == 11);
         REQUIRE(strcmp(dst.GetData(), "Hello there") == 0);
@@ -1726,7 +1726,7 @@ TEST_CASE("Iterator", "[String]")
         StringLocale dst;
         for (auto c : str)
         {
-            dst.Append(c);
+            REQUIRE(dst.Append(c) == ErrorCode::Success);
         }
         REQUIRE(dst.GetSize() == 11);
         REQUIRE(strcmp(dst.GetData(), "Hello there") == 0);
@@ -1865,7 +1865,7 @@ TEST_CASE("Const iterator", "[String]")
         StringLocale dst;
         for (auto it = str.Begin(); it != str.End(); ++it)
         {
-            dst.Append(*it);
+            REQUIRE(dst.Append(*it) == ErrorCode::Success);
         }
         REQUIRE(dst.GetSize() == 11);
         REQUIRE(strcmp(dst.GetData(), "Hello there") == 0);
@@ -1876,7 +1876,7 @@ TEST_CASE("Const iterator", "[String]")
         StringLocale dst;
         for (auto c : str)
         {
-            dst.Append(c);
+            REQUIRE(dst.Append(c) == ErrorCode::Success);
         }
         REQUIRE(dst.GetSize() == 11);
         REQUIRE(strcmp(dst.GetData(), "Hello there") == 0);
@@ -1889,7 +1889,7 @@ TEST_CASE("From UTF8 to UTF32", "[String]")
     StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringUtf32 utf32_result;
-    utf32_result.Resize(200);
+    REQUIRE(utf32_result.Resize(200) == ErrorCode::Success);
     ErrorCode error = Transcode(utf8, utf32_result);
     REQUIRE(error == ErrorCode::Success);
     REQUIRE(utf32_result == utf32);
@@ -1901,7 +1901,7 @@ TEST_CASE("From UTF32 to UTF8", "[String]")
     StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringUtf8 utf8_result;
-    utf8_result.Resize(200);
+    REQUIRE(utf8_result.Resize(200) == ErrorCode::Success);
     ErrorCode error = Transcode(utf32, utf8_result);
     REQUIRE(error == ErrorCode::Success);
     REQUIRE(utf8_result == utf8);
@@ -1917,7 +1917,7 @@ TEST_CASE("From native wide to UTF32", "[String]")
     StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringUtf32 utf32_result;
-    utf32_result.Resize(200);
+    REQUIRE(utf32_result.Resize(200) == ErrorCode::Success);
     ErrorCode error = Transcode(utf_wide, utf32_result);
     REQUIRE(error == ErrorCode::Success);
     REQUIRE(utf32_result == utf32);
@@ -1933,7 +1933,7 @@ TEST_CASE("From UTF32 to native wide", "[String]")
     const StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringWide wide_result;
-    wide_result.Resize(200);
+    REQUIRE(wide_result.Resize(200) == ErrorCode::Success);
     ErrorCode error = Transcode(utf32, wide_result);
     REQUIRE(error == ErrorCode::Success);
     REQUIRE(wide_result == wide);
@@ -1945,7 +1945,7 @@ TEST_CASE("From locale to UTF32", "[String][FromLocale]")
     StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringUtf32 utf32_result;
-    utf32_result.Resize(200);
+    REQUIRE(utf32_result.Resize(200) == ErrorCode::Success);
     ErrorCode error = Transcode(str_locale, utf32_result);
     REQUIRE(error == ErrorCode::Success);
     REQUIRE(utf32_result == utf32);
@@ -1958,7 +1958,7 @@ TEST_CASE("From UTF32 to locale", "[String]")
     const StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringLocale locale_result;
-    locale_result.Resize(300);
+    REQUIRE(locale_result.Resize(300) == ErrorCode::Success);
     ErrorCode error = Transcode(utf32, locale_result);
     REQUIRE(error == ErrorCode::Success);
     REQUIRE(locale_result == str_locale);
@@ -1974,7 +1974,7 @@ TEST_CASE("From wide to locale", "[String]")
     StringLocale str_locale = StringLocale::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringLocale locale_result;
-    locale_result.Resize(300);
+    REQUIRE(locale_result.Resize(300) == ErrorCode::Success);
     ErrorCode error = Transcode(wide, locale_result);
     REQUIRE(error == ErrorCode::Success);
     REQUIRE(locale_result == str_locale);
@@ -1986,7 +1986,7 @@ TEST_CASE("From const UTF8 to locale", "[String]")
     StringLocale str_locale = StringLocale::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
 
     StringLocale locale_result;
-    locale_result.Resize(300);
+    REQUIRE(locale_result.Resize(300) == ErrorCode::Success);
     ErrorCode error = Transcode(utf8, locale_result);
     REQUIRE(error == ErrorCode::Success);
     REQUIRE(locale_result == str_locale);
@@ -2081,7 +2081,7 @@ TEST_CASE("Transcode with empty destination", "[String]")
         const StringUtf32 utf32 = StringUtf32::Create(U"での日本語文字コードを扱うために使用されている従来の").GetValue();
         const StringUtf8 utf8 = StringUtf8::Create("での日本語文字コードを扱うために使用されている従来の").GetValue();
         StringUtf8 utf8_result;
-        utf8_result.Resize(3);
+        REQUIRE(utf8_result.Resize(3) == ErrorCode::Success);
         ErrorCode error = Transcode(utf32, utf8_result);
         REQUIRE(error == ErrorCode::Success);
         REQUIRE(utf8_result == utf8);
@@ -3615,8 +3615,8 @@ TEST_CASE("String length", "[String]")
 TEST_CASE("String key in map", "[String]")
 {
     Opal::HashMap<Opal::StringUtf8, uint64_t> map;
-    map.Insert("Hello", 1);
-    map.Insert("there", 2);
+    REQUIRE(map.Insert("Hello", 1) == ErrorCode::Success);
+    REQUIRE(map.Insert("there", 2) == ErrorCode::Success);
 
     REQUIRE(map.Find("Hello").GetValue() == 1);
     REQUIRE(map.Find("there").GetValue() == 2);
@@ -4381,7 +4381,7 @@ TEST_CASE("IsEmpty and empty", "[String]")
     SECTION("After clearing via Resize")
     {
         StringUtf8 str("Hello there");
-        str.Resize(0);
+        REQUIRE(str.Resize(0) == ErrorCode::Success);
         REQUIRE(str.IsEmpty());
         REQUIRE(str.empty());
     }
@@ -4401,7 +4401,7 @@ TEST_CASE("Trim", "[String]")
     SECTION("Short string")
     {
         StringUtf8 str("Hello there");
-        str.Resize(5);
+        REQUIRE(str.Resize(5) == ErrorCode::Success);
         str.Trim();
         REQUIRE(str.GetSize() == 5);
         REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
@@ -4424,7 +4424,7 @@ TEST_CASE("Trim", "[String]")
     SECTION("Long string resized smaller")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
-        str.Resize(5);
+        REQUIRE(str.Resize(5) == ErrorCode::Success);
         str.Trim();
         REQUIRE(str.GetSize() == 5);
         REQUIRE(str == "Hello");
@@ -4718,7 +4718,7 @@ TEST_CASE("Clone", "[String]")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         StringUtf8 cloned = str.Clone().GetValue();
-        str.Append(" extra");
+        REQUIRE(str.Append(" extra") == ErrorCode::Success);
         REQUIRE(cloned == "Hello there and then some more");
         REQUIRE(str == "Hello there and then some more extra");
     }
@@ -4785,7 +4785,7 @@ TEST_CASE("Resize long string", "[String]")
     SECTION("Resize to zero")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
-        str.Resize(0);
+        REQUIRE(str.Resize(0) == ErrorCode::Success);
         REQUIRE(str.GetSize() == 0);
         REQUIRE(str.GetData() != nullptr);
         REQUIRE(str.GetData()[0] == 0);
@@ -4793,14 +4793,14 @@ TEST_CASE("Resize long string", "[String]")
     SECTION("New size smaller than old")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
-        str.Resize(5);
+        REQUIRE(str.Resize(5) == ErrorCode::Success);
         REQUIRE(str.GetSize() == 5);
         REQUIRE(str == "Hello");
     }
     SECTION("New size larger than old")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
-        str.Resize(40);
+        REQUIRE(str.Resize(40) == ErrorCode::Success);
         REQUIRE(str.GetSize() == 40);
         REQUIRE(str.GetData() != nullptr);
         for (u64 i = 0; i < 30; i++)
@@ -4811,7 +4811,7 @@ TEST_CASE("Resize long string", "[String]")
     SECTION("New size larger than old with non-zero value")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
-        str.Resize(35, 'x');
+        REQUIRE(str.Resize(35, 'x') == ErrorCode::Success);
         REQUIRE(str.GetSize() == 35);
         for (u64 i = 0; i < 30; i++)
         {
@@ -5154,7 +5154,7 @@ TEST_CASE("Initializer list", "[String]")
     SECTION("Assign")
     {
         StringUtf8 str("Hello there");
-        str.Assign({'a', 'b'});
+        REQUIRE(str.Assign({'a', 'b'}) == ErrorCode::Success);
         REQUIRE(str.GetSize() == 2);
         REQUIRE(str == "ab");
     }
@@ -5168,7 +5168,7 @@ TEST_CASE("Reverse iterators", "[String]")
         StringUtf8 reversed;
         for (auto it = str.rbegin(); it != str.rend(); ++it)
         {
-            reversed.Append(*it);
+            REQUIRE(reversed.Append(*it) == ErrorCode::Success);
         }
         REQUIRE(reversed == "dcba");
     }
@@ -5178,7 +5178,7 @@ TEST_CASE("Reverse iterators", "[String]")
         StringUtf8 reversed;
         for (auto it = str.crbegin(); it != str.crend(); ++it)
         {
-            reversed.Append(*it);
+            REQUIRE(reversed.Append(*it) == ErrorCode::Success);
         }
         REQUIRE(reversed == "dcba");
         REQUIRE(str.rbegin() == str.crbegin());
@@ -5268,9 +5268,9 @@ TEST_CASE("String ordering", "[String]")
     SECTION("Sorting a range of strings")
     {
         DynamicArray<StringUtf8> strings;
-        strings.PushBack(StringUtf8("pear"));
-        strings.PushBack(StringUtf8("apple"));
-        strings.PushBack(StringUtf8("orange"));
+        REQUIRE(strings.PushBack(StringUtf8("pear")) == ErrorCode::Success);
+        REQUIRE(strings.PushBack(StringUtf8("apple")) == ErrorCode::Success);
+        REQUIRE(strings.PushBack(StringUtf8("orange")) == ErrorCode::Success);
         for (u64 i = 0; i < strings.GetSize(); ++i)
         {
             for (u64 j = i + 1; j < strings.GetSize(); ++j)
@@ -5308,7 +5308,7 @@ TEST_CASE("Clear", "[String]")
         str.Clear();
         REQUIRE(str.IsEmpty());
         REQUIRE(str.GetCapacity() == old_capacity);
-        str.Append("back again");
+        REQUIRE(str.Append("back again") == ErrorCode::Success);
         REQUIRE(str == StringUtf8("back again"));
     }
     SECTION("Already empty")
@@ -5357,9 +5357,9 @@ TEST_CASE("ShrinkToFit", "[String]")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more, long enough to be on the heap").GetValue();
         const u64 size = str.GetSize();
-        str.Reserve(500);
+        REQUIRE(str.Reserve(500) == ErrorCode::Success);
         REQUIRE(str.GetCapacity() == 500);
-        str.ShrinkToFit();
+        REQUIRE(str.ShrinkToFit() == ErrorCode::Success);
         REQUIRE(str.GetCapacity() == size + 1);
         REQUIRE(str.GetSize() == size);
         REQUIRE(str == StringUtf8::Create("Hello there and then some more, long enough to be on the heap").GetValue());
@@ -5367,16 +5367,16 @@ TEST_CASE("ShrinkToFit", "[String]")
     SECTION("Moves back to inline storage")
     {
         StringUtf8 str;
-        str.Reserve(500);
-        str.Append("abc");
-        str.ShrinkToFit();
+        REQUIRE(str.Reserve(500) == ErrorCode::Success);
+        REQUIRE(str.Append("abc") == ErrorCode::Success);
+        REQUIRE(str.ShrinkToFit() == ErrorCode::Success);
         REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
         REQUIRE(str == StringUtf8("abc"));
     }
     SECTION("Small string does nothing")
     {
         StringUtf8 str("abc");
-        str.ShrinkToFit();
+        REQUIRE(str.ShrinkToFit() == ErrorCode::Success);
         REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
         REQUIRE(str == StringUtf8("abc"));
     }
@@ -5384,7 +5384,7 @@ TEST_CASE("ShrinkToFit", "[String]")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more, long enough to be on the heap").GetValue();
         const u64 old_capacity = str.GetCapacity();
-        str.ShrinkToFit();
+        REQUIRE(str.ShrinkToFit() == ErrorCode::Success);
         REQUIRE(str.GetCapacity() == old_capacity);
     }
 }
@@ -5564,7 +5564,7 @@ TEST_CASE("SSO boundary", "[String]")
     {
         StringUtf8 str = StringUtf8::Create(StringUtf8::k_sso_capacity - 1, 'A').GetValue();
         REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
-        str.Append('B');
+        REQUIRE(str.Append('B') == ErrorCode::Success);
         REQUIRE(str.GetSize() == StringUtf8::k_sso_capacity);
         REQUIRE(str.GetCapacity() > StringUtf8::k_sso_capacity);
         REQUIRE(str.GetData()[StringUtf8::k_sso_capacity - 1] == 'B');
@@ -5581,7 +5581,7 @@ TEST_CASE("SSO boundary", "[String]")
     SECTION("Resize from SSO to heap")
     {
         StringUtf8 str("Hello");
-        str.Resize(StringUtf8::k_sso_capacity);
+        REQUIRE(str.Resize(StringUtf8::k_sso_capacity) == ErrorCode::Success);
         REQUIRE(str.GetSize() == StringUtf8::k_sso_capacity);
         REQUIRE(str.GetCapacity() > StringUtf8::k_sso_capacity);
     }
@@ -5589,7 +5589,7 @@ TEST_CASE("SSO boundary", "[String]")
     {
         StringUtf8 str("Hello");
         REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
-        str.Assign(StringUtf8::k_sso_capacity, 'X');
+        REQUIRE(str.Assign(StringUtf8::k_sso_capacity, 'X') == ErrorCode::Success);
         REQUIRE(str.GetSize() == StringUtf8::k_sso_capacity);
     }
 }
@@ -5727,7 +5727,7 @@ TEST_CASE("Append long string character", "[String]")
     SECTION("Character")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
-        str.Append('!');
+        REQUIRE(str.Append('!') == ErrorCode::Success);
         REQUIRE(str.GetSize() == 31);
         REQUIRE(str == "Hello there and then some more!");
     }
@@ -5735,8 +5735,8 @@ TEST_CASE("Append long string character", "[String]")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         u64 old_capacity = str.GetCapacity();
-        str.Resize(old_capacity - 1);
-        str.Append('!');
+        REQUIRE(str.Resize(old_capacity - 1) == ErrorCode::Success);
+        REQUIRE(str.Append('!') == ErrorCode::Success);
         REQUIRE(str.GetSize() == old_capacity);
     }
 }
@@ -5952,7 +5952,7 @@ TEST_CASE("Amortized growth", "[String]")
     SECTION("Reserve is still honoured exactly")
     {
         StringUtf8 str;
-        str.Reserve(1000);
+        REQUIRE(str.Reserve(1000) == ErrorCode::Success);
         REQUIRE(str.GetCapacity() == 1000);
     }
 }
@@ -6046,26 +6046,26 @@ TEST_CASE("Appending and inserting a string into itself", "[String]")
     {
         StringUtf8 str = StringUtf8::Create(k_long).GetValue();
         const StringUtf8::size_type old_capacity = str.GetCapacity();
-        str.Append(str.GetData(), str.GetSize());
+        REQUIRE(str.Append(str.GetData(), str.GetSize()) == ErrorCode::Success);
         REQUIRE(str.GetCapacity() > old_capacity);
         REQUIRE(str == k_long_twice);
     }
     SECTION("Append a suffix of the string to itself")
     {
         StringUtf8 str = StringUtf8::Create(k_long).GetValue();
-        str.Append(str.GetData() + 30, 10);
+        REQUIRE(str.Append(str.GetData() + 30, 10) == ErrorCode::Success);
         REQUIRE(str == "01234567890123456789012345678901234567890123456789");
     }
     SECTION("Append a null-terminated view of the string to itself")
     {
         StringUtf8 str = StringUtf8::Create(k_long).GetValue();
-        str.Append(str.GetData());
+        REQUIRE(str.Append(str.GetData()) == ErrorCode::Success);
         REQUIRE(str == k_long_twice);
     }
     SECTION("Append to a small string that does not reallocate")
     {
         StringUtf8 str("abc");
-        str.Append(str.GetData(), 3);
+        REQUIRE(str.Append(str.GetData(), 3) == ErrorCode::Success);
         REQUIRE(str == StringUtf8("abcabc"));
     }
     SECTION("Insert the whole string into itself at the front")

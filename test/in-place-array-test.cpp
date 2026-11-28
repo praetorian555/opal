@@ -158,7 +158,7 @@ TEST_CASE("Back", "[InPlaceArray]")
 TEST_CASE("Fill", "[InPlaceArray]")
 {
     InPlaceArray<int32_t, 3> array = {1, 2, 3};
-    array.Fill(42);
+    REQUIRE(array.Fill(42) == ErrorCode::Success);
     REQUIRE(array[0] == 42);
     REQUIRE(array[1] == 42);
     REQUIRE(array[2] == 42);
@@ -584,7 +584,7 @@ TEST_CASE("Fill with Clonable elements", "[InPlaceArray]")
     fill_value.value = 7;
 
     InPlaceArray<ClonableData, 3> array;
-    array.Fill(fill_value);
+    REQUIRE(array.Fill(fill_value) == ErrorCode::Success);
     REQUIRE(array[0].name == "Filled");
     REQUIRE(array[0].value == 7);
     REQUIRE(array[1].name == "Filled");

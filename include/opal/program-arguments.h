@@ -11,6 +11,7 @@
 #include "opal/container/hash-map.h"
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
+#include "opal/try.h"
 
 namespace Opal
 {
@@ -66,9 +67,10 @@ struct ProgramArgumentDefinition
     /**
      * @brief Return the list of allowed value strings for this argument. Used by ShowHelp to display possible values.
      *        Returns possible values converted to strings, or mapping keys for enum/mapped arguments.
-     * @return Array of allowed value strings, or empty array if any value is accepted.
+     * @return Array of allowed value strings, or empty array if any value is accepted. ErrorCode::OutOfMemory when the strings
+     *         could not be made.
      */
-    virtual DynamicArray<StringUtf8> GetAllowedValues() const { return {}; }
+    [[nodiscard]] virtual Expected<DynamicArray<StringUtf8>, ErrorCode> GetAllowedValues() const { return DynamicArray<StringUtf8>{}; }
 
     static bool IsValueAllowed(const StringUtf8& value, const ArrayView<StringUtf8>& values);
 };
@@ -138,7 +140,7 @@ struct TypedProgramArgumentDefinitionBase : ProgramArgumentDefinition
         return nullptr;
     }
 
-    DynamicArray<StringUtf8> GetAllowedValues() const override
+    [[nodiscard]] Expected<DynamicArray<StringUtf8>, ErrorCode> GetAllowedValues() const override
     {
         DynamicArray<StringUtf8> result;
         if (!m_possible_values.IsEmpty())
@@ -147,11 +149,13 @@ struct TypedProgramArgumentDefinitionBase : ProgramArgumentDefinition
             {
                 if constexpr (SameAs<T, StringUtf8>)
                 {
-                    result.PushBack(Clone(val).GetValue());
+                    OPAL_TRY_LET(StringUtf8 copy, Clone(val));
+                    OPAL_TRY(result.PushBack(Move(copy)));
                 }
                 else if constexpr (Integral<T>)
                 {
-                    result.PushBack(NumberToString(val).GetValue());
+                    OPAL_TRY_LET(StringUtf8 text, NumberToString(val));
+                    OPAL_TRY(result.PushBack(Move(text)));
                 }
             }
         }
@@ -159,7 +163,8 @@ struct TypedProgramArgumentDefinitionBase : ProgramArgumentDefinition
         {
             for (const auto& pair : m_possible_value_mappings)
             {
-                result.PushBack(Clone(pair.key).GetValue());
+                OPAL_TRY_LET(StringUtf8 copy, Clone(pair.key));
+                OPAL_TRY(result.PushBack(Move(copy)));
             }
         }
         return result;
@@ -456,7 +461,7 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
         return nullptr;
     }
 
-    DynamicArray<StringUtf8> GetAllowedValues() const override
+    [[nodiscard]] Expected<DynamicArray<StringUtf8>, ErrorCode> GetAllowedValues() const override
     {
         DynamicArray<StringUtf8> result;
         if (!m_possible_values.IsEmpty())
@@ -464,15 +469,24 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
             for (const E& val : m_possible_values)
             {
                 if constexpr (SameAs<E, StringUtf8>)
-                    result.PushBack(Opal::Clone(val).GetValue());
+                {
+                    OPAL_TRY_LET(StringUtf8 copy, Opal::Clone(val));
+                    OPAL_TRY(result.PushBack(Move(copy)));
+                }
                 else if constexpr (Integral<E>)
-                    result.PushBack(NumberToString(val).GetValue());
+                {
+                    OPAL_TRY_LET(StringUtf8 text, NumberToString(val));
+                    OPAL_TRY(result.PushBack(Move(text)));
+                }
             }
         }
         else if (m_possible_value_mappings.GetSize() != 0)
         {
             for (const auto& pair : m_possible_value_mappings)
-                result.PushBack(Opal::Clone(pair.key).GetValue());
+            {
+                OPAL_TRY_LET(StringUtf8 copy, Opal::Clone(pair.key));
+                OPAL_TRY(result.PushBack(Move(copy)));
+            }
         }
         return result;
     }

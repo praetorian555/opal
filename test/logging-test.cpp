@@ -27,7 +27,7 @@ struct TestSink : public LogSink
         entry.level = level;
         entry.category = StringUtf8::Create(category.GetData(), category.GetSize()).GetValue();
         entry.message = StringUtf8::Create(formatted_message.GetData(), formatted_message.GetSize()).GetValue();
-        m_entries.PushBack(Move(entry));
+        REQUIRE(m_entries.PushBack(Move(entry)) == ErrorCode::Success);
     }
 
     void Flush() override { ++m_flush_count; }
@@ -84,14 +84,14 @@ TEST_CASE("Categories", "[Logging]")
 
     SECTION("Register custom category")
     {
-        logger.RegisterCategory("Rendering", LogLevel::Verbose);
+        REQUIRE(logger.RegisterCategory("Rendering", LogLevel::Verbose) == ErrorCode::Success);
         REQUIRE(logger.IsCategoryRegistered("Rendering"));
         REQUIRE(logger.GetCategoryLevel("Rendering") == LogLevel::Verbose);
     }
 
     SECTION("Register category with default level")
     {
-        logger.RegisterCategory("Audio");
+        REQUIRE(logger.RegisterCategory("Audio") == ErrorCode::Success);
         REQUIRE(logger.IsCategoryRegistered("Audio"));
         REQUIRE(logger.GetCategoryLevel("Audio") == LogLevel::Info);
     }
@@ -103,7 +103,7 @@ TEST_CASE("Categories", "[Logging]")
 
     SECTION("Change category level at runtime")
     {
-        logger.RegisterCategory("Physics", LogLevel::Warning);
+        REQUIRE(logger.RegisterCategory("Physics", LogLevel::Warning) == ErrorCode::Success);
         REQUIRE(logger.GetCategoryLevel("Physics") == LogLevel::Warning);
 
         logger.SetCategoryLevel("Physics", LogLevel::Verbose);
@@ -124,7 +124,7 @@ TEST_CASE("Sink management", "[Logging]")
         auto sink = MakeShared<LogSink, TestSink>(nullptr);
         auto* test_sink = static_cast<TestSink*>(sink.Get());
 
-        logger.AddSink(sink);
+        REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
         logger.Info("General", "Hello {}", 42);
 
         REQUIRE(test_sink->m_entries.GetSize() == 1);
@@ -134,13 +134,13 @@ TEST_CASE("Sink management", "[Logging]")
     SECTION("Clear sinks")
     {
         auto sink = MakeShared<LogSink, TestSink>(nullptr);
-        logger.AddSink(sink);
+        REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
         logger.ClearSinks();
 
         // Add a new sink after clearing to verify old sinks are gone
         auto sink2 = MakeShared<LogSink, TestSink>(nullptr);
         auto* test_sink2 = static_cast<TestSink*>(sink2.Get());
-        logger.AddSink(sink2);
+        REQUIRE(logger.AddSink(sink2) == ErrorCode::Success);
 
         logger.Info("General", "Should only appear in sink2");
         REQUIRE(test_sink2->m_entries.GetSize() == 1);
@@ -151,7 +151,7 @@ TEST_CASE("Sink management", "[Logging]")
         auto sink = MakeShared<LogSink, TestSink>(nullptr);
         auto* test_sink = static_cast<TestSink*>(sink.Get());
 
-        logger.AddSink(sink);
+        REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
         logger.Flush();
 
         REQUIRE(test_sink->m_flush_count == 1);
@@ -168,11 +168,11 @@ TEST_CASE("Level filtering", "[Logging]")
     logger.SetLogLevel(LogLevel::Verbose);
     auto sink = MakeShared<LogSink, TestSink>(nullptr);
     auto* test_sink = static_cast<TestSink*>(sink.Get());
-    logger.AddSink(sink);
+    REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
 
     SECTION("Messages below category level are filtered")
     {
-        logger.RegisterCategory("Rendering", LogLevel::Warning);
+        REQUIRE(logger.RegisterCategory("Rendering", LogLevel::Warning) == ErrorCode::Success);
 
         logger.Verbose("Rendering", "Verbose message");
         logger.Info("Rendering", "Info message");
@@ -186,7 +186,7 @@ TEST_CASE("Level filtering", "[Logging]")
 
     SECTION("Category level Off disables all logging")
     {
-        logger.RegisterCategory("Silent", LogLevel::Off);
+        REQUIRE(logger.RegisterCategory("Silent", LogLevel::Off) == ErrorCode::Success);
 
         logger.Verbose("Silent", "msg");
         logger.Info("Silent", "msg");
@@ -198,7 +198,7 @@ TEST_CASE("Level filtering", "[Logging]")
 
     SECTION("Category level Verbose allows all messages")
     {
-        logger.RegisterCategory("Verbose", LogLevel::Verbose);
+        REQUIRE(logger.RegisterCategory("Verbose", LogLevel::Verbose) == ErrorCode::Success);
 
         logger.Verbose("Verbose", "msg");
         logger.Info("Verbose", "msg");
@@ -218,7 +218,7 @@ TEST_CASE("Message formatting", "[Logging]")
     Logger logger;
     auto sink = MakeShared<LogSink, TestSink>(nullptr);
     auto* test_sink = static_cast<TestSink*>(sink.Get());
-    logger.AddSink(sink);
+    REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
 
     SECTION("Format string with no arguments")
     {
@@ -265,7 +265,7 @@ TEST_CASE("Fatal behavior", "[Logging]")
     Logger logger;
     auto sink = MakeShared<LogSink, TestSink>(nullptr);
     auto* test_sink = static_cast<TestSink*>(sink.Get());
-    logger.AddSink(sink);
+    REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
 
     SECTION("Fatal ends the program through the contract violation handler")
     {
@@ -350,8 +350,8 @@ TEST_CASE("Multiple sinks", "[Logging]")
     auto* test_sink1 = static_cast<TestSink*>(sink1.Get());
     auto* test_sink2 = static_cast<TestSink*>(sink2.Get());
 
-    logger.AddSink(sink1);
-    logger.AddSink(sink2);
+    REQUIRE(logger.AddSink(sink1) == ErrorCode::Success);
+    REQUIRE(logger.AddSink(sink2) == ErrorCode::Success);
 
     logger.Info("General", "Broadcast message");
 
@@ -371,8 +371,8 @@ TEST_CASE("Remove sink", "[Logging]")
     auto* test_sink1 = static_cast<TestSink*>(sink1.Get());
     auto* test_sink2 = static_cast<TestSink*>(sink2.Get());
 
-    logger.AddSink(sink1);
-    logger.AddSink(sink2);
+    REQUIRE(logger.AddSink(sink1) == ErrorCode::Success);
+    REQUIRE(logger.AddSink(sink2) == ErrorCode::Success);
 
     logger.RemoveSink(sink1);
     logger.Info("General", "After removal");
@@ -390,7 +390,7 @@ TEST_CASE("Pattern", "[Logging]")
     Logger logger;
     auto sink = MakeShared<LogSink, TestSink>(nullptr);
     auto* test_sink = static_cast<TestSink*>(sink.Get());
-    logger.AddSink(sink);
+    REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
 
     SECTION("Default pattern")
     {
@@ -405,7 +405,7 @@ TEST_CASE("Pattern", "[Logging]")
 
     SECTION("SetPattern changes output format")
     {
-        logger.SetPattern("<level>: <message>\n");
+        REQUIRE(logger.SetPattern("<level>: <message>\n") == ErrorCode::Success);
         logger.Info("General", "Hello");
 
         StringViewUtf8 result(test_sink->m_entries[0].message);
@@ -415,7 +415,7 @@ TEST_CASE("Pattern", "[Logging]")
 
     SECTION("GetPattern returns current pattern")
     {
-        logger.SetPattern("<message>\n");
+        REQUIRE(logger.SetPattern("<message>\n") == ErrorCode::Success);
         StringViewUtf8 pattern = logger.GetPattern();
         std::string_view sv(pattern.GetData(), pattern.GetSize());
         REQUIRE(sv == "<message>\n");
@@ -431,11 +431,11 @@ TEST_CASE("Global log level filtering", "[Logging]")
     Logger logger;
     auto sink = MakeShared<LogSink, TestSink>(nullptr);
     auto* test_sink = static_cast<TestSink*>(sink.Get());
-    logger.AddSink(sink);
+    REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
 
     SECTION("Default log level is Info")
     {
-        logger.RegisterCategory("Test", LogLevel::Verbose);
+        REQUIRE(logger.RegisterCategory("Test", LogLevel::Verbose) == ErrorCode::Success);
 
         logger.Verbose("Test", "msg");
         logger.Info("Test", "msg");
@@ -447,7 +447,7 @@ TEST_CASE("Global log level filtering", "[Logging]")
     SECTION("SetLogLevel filters below global level")
     {
         logger.SetLogLevel(LogLevel::Warning);
-        logger.RegisterCategory("Test", LogLevel::Verbose);
+        REQUIRE(logger.RegisterCategory("Test", LogLevel::Verbose) == ErrorCode::Success);
 
         logger.Verbose("Test", "msg");
         logger.Info("Test", "msg");
@@ -490,7 +490,7 @@ TEST_CASE("Global logger", "[Logging]")
     SECTION("SetLogger replaces the global logger")
     {
         Logger custom_logger;
-        custom_logger.RegisterCategory("Custom", LogLevel::Info);
+        REQUIRE(custom_logger.RegisterCategory("Custom", LogLevel::Info) == ErrorCode::Success);
 
         SetLogger(&custom_logger);
         REQUIRE(GetLogger().IsCategoryRegistered("Custom"));
@@ -500,7 +500,7 @@ TEST_CASE("Global logger", "[Logging]")
     SECTION("SetLogger with nullptr restores the default logger")
     {
         Logger custom_logger;
-        custom_logger.RegisterCategory("Temporary", LogLevel::Info);
+        REQUIRE(custom_logger.RegisterCategory("Temporary", LogLevel::Info) == ErrorCode::Success);
 
         SetLogger(&custom_logger);
         REQUIRE(GetLogger().IsCategoryRegistered("Temporary"));
@@ -518,10 +518,10 @@ TEST_CASE("Global logger", "[Logging]")
 TEST_CASE("Message larger than 2048 bytes", "[Logging]")
 {
     Logger logger;
-    logger.SetPattern("<message>\n");
+    REQUIRE(logger.SetPattern("<message>\n") == ErrorCode::Success);
     auto sink = MakeShared<LogSink, TestSink>(nullptr);
     auto* test_sink = static_cast<TestSink*>(sink.Get());
-    logger.AddSink(sink);
+    REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
 
     SECTION("Large message without format arguments is truncated without corruption")
     {
@@ -592,7 +592,7 @@ TEST_CASE("Unregistered category still logs", "[Logging]")
     logger.SetLogLevel(LogLevel::Verbose);
     auto sink = MakeShared<LogSink, TestSink>(nullptr);
     auto* test_sink = static_cast<TestSink*>(sink.Get());
-    logger.AddSink(sink);
+    REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
 
     SECTION("Message is written instead of dropped")
     {
@@ -665,8 +665,8 @@ TEST_CASE("A failed contract check is written to the logger", "[Logging]")
 
     SECTION("As errors in the Contract category, flushed")
     {
-        logger.AddSink(sink);
-        logger.SetPattern("<message>");
+        REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
+        REQUIRE(logger.SetPattern("<message>") == ErrorCode::Success);
         REQUIRE_THROWS_AS(FailContractCheck(), ContractViolationThrown);
         REQUIRE(test_sink->m_entries.GetSize() >= 4);
         REQUIRE(test_sink->m_entries[0].message == "Opal contract violation: Logged violation");
@@ -680,15 +680,15 @@ TEST_CASE("A failed contract check is written to the logger", "[Logging]")
     }
     SECTION("Whatever level the logger is set to")
     {
-        logger.AddSink(sink);
+        REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
         logger.SetLogLevel(LogLevel::Off);
         REQUIRE_THROWS_AS(FailContractCheck(), ContractViolationThrown);
         REQUIRE(test_sink->m_entries.GetSize() >= 4);
     }
     SECTION("Whatever level the category is set to")
     {
-        logger.AddSink(sink);
-        logger.RegisterCategory("Contract", LogLevel::Off);
+        REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
+        REQUIRE(logger.RegisterCategory("Contract", LogLevel::Off) == ErrorCode::Success);
         REQUIRE_THROWS_AS(FailContractCheck(), ContractViolationThrown);
         REQUIRE(test_sink->m_entries.GetSize() >= 4);
     }

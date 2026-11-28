@@ -96,7 +96,7 @@ TEST_CASE("TaskQueue collects work posted from many threads", "[Executor]")
     DynamicArray<ThreadHandle> threads;
     for (i32 t = 0; t < k_thread_count; ++t)
     {
-        threads.PushBack(CreateThreadOrFail(
+        const ThreadHandle thread = CreateThreadOrFail(
             [](Ref<TaskQueue> in_queue, Ref<std::atomic<i32>> in_sum)
             {
                 for (i32 i = 0; i < k_posts_per_thread; ++i)
@@ -108,7 +108,8 @@ TEST_CASE("TaskQueue collects work posted from many threads", "[Executor]")
                     }
                 }
             },
-            Ref(queue), Ref(sum)));
+            Ref(queue), Ref(sum));
+        REQUIRE(threads.PushBack(thread) == ErrorCode::Success);
     }
 
     size_t ran = 0;

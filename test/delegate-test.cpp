@@ -228,7 +228,7 @@ TEST_CASE("MultiDelegate executes in bind order", "[MultiDelegate]")
     MultiDelegate<void()> delegate;
     for (i32 i = 0; i < 8; ++i)
     {
-        delegate.Bind([&order, i]() { order.PushBack(i); });
+        delegate.Bind([&order, i]() { REQUIRE(order.PushBack(i) == ErrorCode::Success); });
     }
     delegate.Execute();
 
@@ -239,9 +239,9 @@ TEST_CASE("MultiDelegate unbind preserves the order of the rest", "[MultiDelegat
 {
     DynamicArray<i32> order;
     MultiDelegate<void()> delegate;
-    DelegateHandle h0 = delegate.Bind([&order]() { order.PushBack(0); });
-    DelegateHandle h1 = delegate.Bind([&order]() { order.PushBack(1); });
-    DelegateHandle h2 = delegate.Bind([&order]() { order.PushBack(2); });
+    DelegateHandle h0 = delegate.Bind([&order]() { REQUIRE(order.PushBack(0) == ErrorCode::Success); });
+    DelegateHandle h1 = delegate.Bind([&order]() { REQUIRE(order.PushBack(1) == ErrorCode::Success); });
+    DelegateHandle h2 = delegate.Bind([&order]() { REQUIRE(order.PushBack(2) == ErrorCode::Success); });
 
     delegate.Unbind(h1);
     delegate.Execute();

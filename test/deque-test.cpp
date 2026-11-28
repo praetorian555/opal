@@ -149,9 +149,9 @@ TEST_CASE("Assignment", "[Deque]")
     SECTION("Clone after push")
     {
         Deque<i32> deque;
-        deque.PushBack(1);
-        deque.PushBack(2);
-        deque.PushBack(3);
+        REQUIRE(deque.PushBack(1) == ErrorCode::Success);
+        REQUIRE(deque.PushBack(2) == ErrorCode::Success);
+        REQUIRE(deque.PushBack(3) == ErrorCode::Success);
         Deque<i32> copy = deque.Clone().GetValue();
         REQUIRE(copy.GetSize() == 3);
         REQUIRE(copy[0] == 1);
@@ -303,15 +303,15 @@ TEST_CASE("TryAt", "[Deque]")
         Deque<i32> deque;
         for (i32 i = 0; i < 8; ++i)
         {
-            deque.PushBack(i);
+            REQUIRE(deque.PushBack(i) == ErrorCode::Success);
         }
         for (i32 i = 0; i < 6; ++i)
         {
-            deque.PopFront();
+            REQUIRE(deque.PopFront() == ErrorCode::Success);
         }
         for (i32 i = 0; i < 4; ++i)
         {
-            deque.PushBack(100 + i);
+            REQUIRE(deque.PushBack(100 + i) == ErrorCode::Success);
         }
         REQUIRE(deque.GetSize() == 6);
         for (u64 i = 0; i < deque.GetSize(); ++i)

@@ -80,12 +80,12 @@ TEST_CASE("JsonReader parse many short strings with escapes", "[JsonReader]")
     StringUtf8 input("[");
     for (i32 i = 0; i < 100; ++i)
     {
-        input.Append(i == 0 ? "" : ",");
-        input.Append("\"a\\/");
-        input.Append(static_cast<char8>('0' + i % 10));
-        input.Append("\"");
+        REQUIRE(input.Append(i == 0 ? "" : ",") == ErrorCode::Success);
+        REQUIRE(input.Append("\"a\\/") == ErrorCode::Success);
+        REQUIRE(input.Append(static_cast<char8>('0' + i % 10)) == ErrorCode::Success);
+        REQUIRE(input.Append("\"") == ErrorCode::Success);
     }
-    input.Append("]");
+    REQUIRE(input.Append("]") == ErrorCode::Success);
     JsonReader reader = ParseOrFail(input);
     REQUIRE(reader.GetRoot().GetSize() == 100);
     for (u64 i = 0; i < 100; ++i)
@@ -394,9 +394,9 @@ TEST_CASE("JsonReader Clone value", "[JsonReader]")
 TEST_CASE("JsonReader Parse with owned input", "[JsonReader]")
 {
     StringUtf8 input;
-    input.Append('[');
-    input.Append('1');
-    input.Append(']');
+    REQUIRE(input.Append('[') == ErrorCode::Success);
+    REQUIRE(input.Append('1') == ErrorCode::Success);
+    REQUIRE(input.Append(']') == ErrorCode::Success);
     JsonReader reader = ParseOrFail(Move(input));
     REQUIRE(reader.GetRoot().IsArray());
     REQUIRE(reader.GetRoot()[0].GetNumber() == 1.0);

@@ -251,7 +251,9 @@ public:
     {
         for (size_t i = 1; i < k_task_count; i++)
         {
-            m_pool->Post(Opal::SharedPtr<Opal::Runnable>(Opal::SharedPtr<EmptyTask>(m_pool->GetAllocator())));
+            const Opal::ErrorCode posted =
+                m_pool->Post(Opal::SharedPtr<Opal::Runnable>(Opal::SharedPtr<EmptyTask>(m_pool->GetAllocator())));
+            OPAL_VERIFY(posted == Opal::ErrorCode::Success, "The pool takes every task");
         }
     }
 
@@ -274,7 +276,9 @@ public:
         }
         for (int child = 0; child < 2; child++)
         {
-            m_pool->Post(Opal::SharedPtr<Opal::Runnable>(Opal::SharedPtr<TreeTask>(m_pool->GetAllocator(), *m_pool, m_depth - 1)));
+            const Opal::ErrorCode posted =
+                m_pool->Post(Opal::SharedPtr<Opal::Runnable>(Opal::SharedPtr<TreeTask>(m_pool->GetAllocator(), *m_pool, m_depth - 1)));
+            OPAL_VERIFY(posted == Opal::ErrorCode::Success, "The pool takes every task");
         }
     }
 

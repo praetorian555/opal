@@ -17,12 +17,12 @@ Opal provides a complete set of containers designed for game engine and real-tim
 
 // Dynamic array with default allocator
 Opal::DynamicArray<int> numbers = Opal::DynamicArray<int>::Create({1, 2, 3}).GetValue();
-numbers.PushBack(4);
+OPAL_TRY(numbers.PushBack(4));
 
 // Hash map
 Opal::HashMap<Opal::StringUtf8, int> scores;
-scores.Insert("Alice", 100);
-scores.Insert("Bob", 85);
+OPAL_TRY(scores.Insert("Alice", 100));
+OPAL_TRY(scores.Insert("Bob", 85));
 
 // Unique ownership pointer
 Opal::ScopePtr<Widget> widget = Opal::MakeScoped<Widget>(nullptr, "button", 32);

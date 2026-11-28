@@ -262,7 +262,7 @@ TEST_CASE("SPSC queue basic Push and Pop", "[Thread]")
     for (size_t i = 0; i < k_capacity; ++i)
     {
         i64 value = static_cast<i64>(rng.RandomI32()) << 32 | rng.RandomI32();
-        data.PushBack(value);
+        REQUIRE(data.PushBack(value) == ErrorCode::Success);
     }
     SharedPtr<Impl::QueueSPSC<i64>> queue_ptr = CreateQueueOrFail<i64>(32);
     Impl::QueueSPSC<i64>& queue = *queue_ptr.Get();
@@ -298,7 +298,7 @@ TEST_CASE("SPSC queue TryPush", "[Thread]")
     for (size_t i = 0; i < k_capacity; ++i)
     {
         i64 value = static_cast<i64>(rng.RandomI32()) << 32 | rng.RandomI32();
-        data.PushBack(value);
+        REQUIRE(data.PushBack(value) == ErrorCode::Success);
     }
     SharedPtr<Impl::QueueSPSC<i64>> queue_ptr = CreateQueueOrFail<i64>(32);
     Impl::QueueSPSC<i64>& queue = *queue_ptr.Get();
@@ -360,7 +360,7 @@ TEST_CASE("SPSC queue Push with move", "[Thread]")
     for (size_t i = 0; i < k_capacity; ++i)
     {
         i64 value = static_cast<i64>(rng.RandomI32()) << 32 | rng.RandomI32();
-        data.PushBack(value);
+        REQUIRE(data.PushBack(value) == ErrorCode::Success);
     }
     SharedPtr<Impl::QueueSPSC<Data>> queue_ptr = CreateQueueOrFail<Data>(32);
     Impl::QueueSPSC<Data>& queue = *queue_ptr.Get();
@@ -552,7 +552,7 @@ TEST_CASE("SPSC queue basic Push and Pop with spin wait", "[Thread]")
     for (size_t i = 0; i < k_capacity; ++i)
     {
         i64 value = static_cast<i64>(rng.RandomI32()) << 32 | rng.RandomI32();
-        data.PushBack(value);
+        REQUIRE(data.PushBack(value) == ErrorCode::Success);
     }
     SharedPtr<Impl::QueueSPSC<i64, false>> queue_ptr = CreateQueueOrFail<i64, false>(32);
     Impl::QueueSPSC<i64, false>& queue = *queue_ptr.Get();
@@ -1113,7 +1113,7 @@ void SendThenCloseWhileBlocked(i32 receiver_count, i32 item_count, i32& received
     DynamicArray<ThreadHandle> threads;
     for (i32 i = 0; i < receiver_count; ++i)
     {
-        threads.PushBack(CreateThreadOrFail(
+        const ThreadHandle thread = CreateThreadOrFail(
             [](ReceiverMPMC<i32, UseSignaling> receiver, Ref<std::atomic<i32>> in_started, Ref<std::atomic<i32>> in_received,
                Ref<std::atomic<i32>> in_closed, Ref<std::atomic<i32>> in_sum)
             {
@@ -1129,7 +1129,8 @@ void SendThenCloseWhileBlocked(i32 receiver_count, i32 item_count, i32& received
                     in_closed->fetch_add(1);
                 }
             },
-            channel.receiver.Clone(), Ref(started), Ref(received), Ref(closed), Ref(sum)));
+            channel.receiver.Clone(), Ref(started), Ref(received), Ref(closed), Ref(sum));
+        REQUIRE(threads.PushBack(thread) == ErrorCode::Success);
     }
     while (started.load() < receiver_count)
     {
@@ -1171,7 +1172,7 @@ void TransferThroughMPMC(size_t capacity)
     DynamicArray<ThreadHandle> threads;
     for (i32 p = 0; p < k_producer_count; ++p)
     {
-        threads.PushBack(CreateThreadOrFail(
+        const ThreadHandle thread = CreateThreadOrFail(
             [](TransmitterMPMC<i32, UseSignaling> transmitter, i32 first, Ref<std::atomic<i32>> in_producers_left)
             {
                 for (i32 i = first; i < first + k_items_per_producer; ++i)
@@ -1183,11 +1184,12 @@ void TransferThroughMPMC(size_t capacity)
                     transmitter.Close();
                 }
             },
-            channel.transmitter.Clone(), p * k_items_per_producer, Ref(producers_left)));
+            channel.transmitter.Clone(), p * k_items_per_producer, Ref(producers_left));
+        REQUIRE(threads.PushBack(thread) == ErrorCode::Success);
     }
     for (u64 r = 0; r < k_receiver_count; ++r)
     {
-        threads.PushBack(CreateThreadOrFail(
+        const ThreadHandle thread = CreateThreadOrFail(
             [](ReceiverMPMC<i32, UseSignaling> receiver, bool use_try, Ref<DynamicArray<i32>> out)
             {
                 if (use_try)
@@ -1201,7 +1203,7 @@ void TransferThroughMPMC(size_t capacity)
                     {
                         if (err == ErrorCode::Success)
                         {
-                            out->PushBack(value);
+                            OPAL_VERIFY(out->PushBack(value) == ErrorCode::Success, "Cannot fail in this test");
                             backoff = SpinBackoff();
                         }
                         else
@@ -1213,10 +1215,11 @@ void TransferThroughMPMC(size_t capacity)
                 }
                 for (auto result = receiver.Receive(); result.HasValue(); result = receiver.Receive())
                 {
-                    out->PushBack(result.GetValue());
+                    OPAL_VERIFY(out->PushBack(result.GetValue()) == ErrorCode::Success, "Cannot fail in this test");
                 }
             },
-            channel.receiver.Clone(), r % 2 == 1, Ref(received[r])));
+            channel.receiver.Clone(), r % 2 == 1, Ref(received[r]));
+        REQUIRE(threads.PushBack(thread) == ErrorCode::Success);
     }
     for (const ThreadHandle& t : threads)
     {
@@ -1388,7 +1391,7 @@ void TransferThroughMPSC(size_t capacity)
     DynamicArray<ThreadHandle> threads;
     for (i32 p = 0; p < k_producer_count; ++p)
     {
-        threads.PushBack(CreateThreadOrFail(
+        const ThreadHandle thread = CreateThreadOrFail(
             [](TransmitterMPSC<i32, UseSignaling> transmitter, i32 first, Ref<std::atomic<i32>> in_producers_left)
             {
                 for (i32 i = first; i < first + k_items_per_producer; ++i)
@@ -1400,7 +1403,8 @@ void TransferThroughMPSC(size_t capacity)
                     transmitter.Close();
                 }
             },
-            channel.transmitter.Clone(), p * k_items_per_producer, Ref(producers_left)));
+            channel.transmitter.Clone(), p * k_items_per_producer, Ref(producers_left));
+        REQUIRE(threads.PushBack(thread) == ErrorCode::Success);
     }
 
     DynamicArray<i32> next = DynamicArray<i32>::Create(k_producer_count, 0).GetValue();
@@ -1537,7 +1541,7 @@ TEST_CASE("Thread pool runs every task it accepted while closing", "[Thread]")
                     {
                         break;
                     }
-                    in_accepted->PushBack(Move(task.GetValue()));
+                    OPAL_VERIFY(in_accepted->PushBack(Move(task.GetValue())) == ErrorCode::Success, "Cannot fail in this test");
                 }
             },
             Ref(pool), Ref(accepted), Ref(started));
@@ -1749,7 +1753,9 @@ public:
         m_count->fetch_add(1);
         for (u32 child = 0; m_depth != 0 && child < 2; ++child)
         {
-            m_pool->Post(SharedPtr<Runnable>(SharedPtr<TreeTask>(m_pool->GetAllocator(), *m_pool, *m_count, *m_max_nesting, m_depth - 1)));
+            const ErrorCode posted =
+                m_pool->Post(SharedPtr<Runnable>(SharedPtr<TreeTask>(m_pool->GetAllocator(), *m_pool, *m_count, *m_max_nesting, m_depth - 1)));
+            OPAL_VERIFY(posted == ErrorCode::Success, "The pool takes every task");
         }
         --t_nesting;
     }
@@ -2128,8 +2134,8 @@ TEST_CASE("ReadWriteMutex reads what was written", "[Thread]")
     ReadWriteMutex<DynamicArray<i32>> mutex;
     {
         WriteGuard<DynamicArray<i32>> writer = mutex.LockWrite();
-        writer->PushBack(1);
-        writer->PushBack(2);
+        REQUIRE(writer->PushBack(1) == ErrorCode::Success);
+        REQUIRE(writer->PushBack(2) == ErrorCode::Success);
     }
     ReadGuard<DynamicArray<i32>> reader = mutex.LockRead();
     REQUIRE(reader->GetSize() == 2);
@@ -2195,7 +2201,7 @@ TEST_CASE("ReadWriteMutex readers never see a write half done", "[Thread]")
     DynamicArray<ThreadHandle> readers;
     for (i32 i = 0; i < k_reader_count; ++i)
     {
-        readers.PushBack(CreateThreadOrFail(
+        const ThreadHandle thread = CreateThreadOrFail(
             [](Ref<ReadWriteMutex<Pair>> in_mutex, Ref<std::atomic<bool>> in_done, Ref<std::atomic<i32>> in_torn)
             {
                 while (!in_done->load())
@@ -2207,11 +2213,12 @@ TEST_CASE("ReadWriteMutex readers never see a write half done", "[Thread]")
                     }
                 }
             },
-            Ref(mutex), Ref(writers_done), Ref(torn_reads)));
+            Ref(mutex), Ref(writers_done), Ref(torn_reads));
+        REQUIRE(readers.PushBack(thread) == ErrorCode::Success);
     }
     for (i32 i = 0; i < k_writer_count; ++i)
     {
-        writers.PushBack(CreateThreadOrFail(
+        const ThreadHandle thread = CreateThreadOrFail(
             [](Ref<ReadWriteMutex<Pair>> in_mutex)
             {
                 for (i64 n = 0; n < k_writes_per_writer; ++n)
@@ -2221,7 +2228,8 @@ TEST_CASE("ReadWriteMutex readers never see a write half done", "[Thread]")
                     writer->second++;
                 }
             },
-            Ref(mutex)));
+            Ref(mutex));
+        REQUIRE(writers.PushBack(thread) == ErrorCode::Success);
     }
     for (const ThreadHandle& t : writers)
     {

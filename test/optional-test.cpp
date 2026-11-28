@@ -129,8 +129,8 @@ TEST_CASE("Optional", "[Optional]")
         SECTION("Clone of non-POD deep-copies")
         {
             DynamicArray<i32> arr;
-            arr.PushBack(1);
-            arr.PushBack(2);
+            REQUIRE(arr.PushBack(1) == ErrorCode::Success);
+            REQUIRE(arr.PushBack(2) == ErrorCode::Success);
             Optional<DynamicArray<i32>> opt(Move(arr));
             Optional<DynamicArray<i32>> clone = opt.Clone().GetValue();
             REQUIRE(clone.HasValue() == true);

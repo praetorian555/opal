@@ -134,7 +134,7 @@ TEST_CASE("Atomic counts correctly under contention", "[Atomic]")
     DynamicArray<ThreadHandle> threads;
     for (u64 i = 0; i < k_thread_count; ++i)
     {
-        threads.PushBack(CreateThreadOrFail(
+        const ThreadHandle thread = CreateThreadOrFail(
             [](Atomic<u64>& value)
             {
                 for (u64 n = 0; n < k_increments_per_thread; ++n)
@@ -142,7 +142,8 @@ TEST_CASE("Atomic counts correctly under contention", "[Atomic]")
                     value.FetchAdd<MemoryOrder::Relaxed>(1);
                 }
             },
-            Ref(counter)));
+            Ref(counter));
+        REQUIRE(threads.PushBack(thread) == ErrorCode::Success);
     }
     for (const ThreadHandle& handle : threads)
     {

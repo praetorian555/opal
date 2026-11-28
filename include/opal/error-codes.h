@@ -5,7 +5,8 @@
 namespace Opal
 {
 
-enum class ErrorCode : u8
+/** What a failed operation reports. A function that returns one cannot have its result dropped without the compiler objecting. */
+enum class [[nodiscard]] ErrorCode : u8
 {
     Success = 0,
     OutOfBounds = 1,

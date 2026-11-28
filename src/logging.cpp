@@ -171,9 +171,9 @@ Opal::LogLevel Opal::Logger::GetCategoryLevel(StringViewUtf8 category) const
     return registered->level;
 }
 
-void Opal::Logger::AddSink(const SharedPtr<LogSink>& sink)
+Opal::ErrorCode Opal::Logger::AddSink(const SharedPtr<LogSink>& sink)
 {
-    m_sinks.PushBack(sink.Clone());
+    return m_sinks.PushBack(sink.Clone());
 }
 
 void Opal::Logger::RemoveSink(const SharedPtr<LogSink>& sink)
@@ -318,9 +318,8 @@ Opal::Logger& Opal::GetLogger()
     }
     // Here we intentionally leak, letting the OS reclaim the memory since it needs to live until the program dies.
     g_default_logger = new Logger();
-    g_default_logger->RegisterCategory("General");
     auto console_sink = MakeShared<LogSink, ConsoleSink>(nullptr);
-    g_default_logger->AddSink(console_sink);
+    (void)g_default_logger->AddSink(console_sink);
     g_logger = g_default_logger;
     Impl::SetDefaultContractReportWriter(&Logger::WriteContractReportLine);
     return *g_logger;
