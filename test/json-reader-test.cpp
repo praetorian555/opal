@@ -1,6 +1,11 @@
+#include <limits>
+#include <locale.h>
+#include <string>
+
 #include "test-helpers.h"
 
 #include "opal/container/json-reader.h"
+#include "opal/scope-guard.h"
 
 using namespace Opal;
 
@@ -459,6 +464,52 @@ TEST_CASE("JsonReader parses exponent number as f64", "[JsonReader]")
     JsonReader reader = ParseOrFail("1e10");
     REQUIRE(reader.GetRoot().IsNumber());
     REQUIRE_FALSE(reader.GetRoot().IsIntegerNumber());
+}
+
+TEST_CASE("JsonReader reads numbers the same under every locale", "[JsonReader]")
+{
+    const std::string previous_locale = setlocale(LC_NUMERIC, nullptr);
+    OPAL_DEFER { setlocale(LC_NUMERIC, previous_locale.c_str()); };
+    bool has_decimal_comma = false;
+    for (const char* name : {"de_DE.UTF-8", "de_DE", "de-DE", "German_Germany.1252"})
+    {
+        if (setlocale(LC_NUMERIC, name) != nullptr && localeconv()->decimal_point[0] == ',')
+        {
+            has_decimal_comma = true;
+            break;
+        }
+    }
+    if (!has_decimal_comma)
+    {
+        SKIP("No locale that writes the decimal point as a comma is installed");
+    }
+
+    JsonReader reader = ParseOrFail("[3.25, -0.5, 1.5e3]");
+    REQUIRE(*reader.GetRoot().GetUnchecked(0).GetNumber() == 3.25);
+    REQUIRE(*reader.GetRoot().GetUnchecked(1).GetNumber() == -0.5);
+    REQUIRE(*reader.GetRoot().GetUnchecked(2).GetNumber() == 1500.0);
+}
+
+TEST_CASE("JsonReader rejects a number outside the range of f64", "[JsonReader]")
+{
+    for (const char8* input : {"1e400", "-1e400", "1e-400", "-1E-400", "[1, 1e400]"})
+    {
+        INFO(input);
+        Expected<JsonReader, JsonParseError> result = JsonReader::Parse(input);
+        REQUIRE(!result.HasValue());
+        REQUIRE(result.GetError().code == ErrorCode::InvalidArgument);
+        REQUIRE(StringViewUtf8(result.GetError().GetMessage()) == "Number out of range");
+    }
+}
+
+TEST_CASE("JsonReader reads numbers at the limits of f64", "[JsonReader]")
+{
+    JsonReader reader = ParseOrFail("[1.7976931348623157e308, -1.7976931348623157e308, 2.2250738585072014e-308, 0e400, 0.0e-400]");
+    REQUIRE(*reader.GetRoot().GetUnchecked(0).GetNumber() == std::numeric_limits<f64>::max());
+    REQUIRE(*reader.GetRoot().GetUnchecked(1).GetNumber() == std::numeric_limits<f64>::lowest());
+    REQUIRE(*reader.GetRoot().GetUnchecked(2).GetNumber() == std::numeric_limits<f64>::min());
+    REQUIRE(*reader.GetRoot().GetUnchecked(3).GetNumber() == 0.0);
+    REQUIRE(*reader.GetRoot().GetUnchecked(4).GetNumber() == 0.0);
 }
 
 TEST_CASE("JsonReader large integer preserves precision", "[JsonReader]")

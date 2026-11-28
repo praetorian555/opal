@@ -112,6 +112,8 @@ The parser stores JSON numbers in two internal representations:
 
 `GetNumber()` always returns `f64`, converting from `i64` if needed (lossy for values beyond 2^53). `GetIntegerNumber()` returns `i64` directly, and a value stored as `f64` is `ErrorCode::TypeMismatch`.
 
+A number that an `f64` cannot hold, such as `1e400`, or one too small to tell from zero, such as `1e-400`, is a parse error. Numbers read the same under every locale.
+
 #### GetNumberAs
 
 `GetNumberAs<T>()` converts the number via `Opal::Narrow`, supporting any integral or floating-point type. When the value is stored as `i64`, it narrows directly from `i64` without going through `f64`, preserving full precision for large integers:
@@ -234,6 +236,7 @@ Both use `SingleThread` policy since JSON values are not designed for concurrent
 | What happened | How it is reported |
 |---------------|--------------------|
 | Malformed input | Returned from `Parse` as a `JsonParseError`. |
+| A number outside the range of `f64` | Returned from `Parse` as a `JsonParseError`. |
 | A value read as the wrong type | `ErrorCode::TypeMismatch` from the `Get...` accessors, `operator[]` and `GetPath`; contract violation from `GetSize`, `begin` and `Items`. |
 | Array index out of range | `ErrorCode::OutOfBounds` from `operator[]` and `GetPath`. |
 | Object key not found | `ErrorCode::KeyNotFound` from `operator[]` and `GetPath`. |

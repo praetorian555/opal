@@ -773,9 +773,14 @@ private:
             }
         }
 
-        char* end_ptr = nullptr;
-        const f64 result = strtod(buf.GetData(), &end_ptr);
-        if (end_ptr != buf.GetData() + len)
+        f64 result = 0.0;
+        const ErrorCode error = Impl::ParseFloat(buf.GetData(), len, result);
+        if (error == ErrorCode::OutOfBounds)
+        {
+            FailParse("Number out of range");
+            return {};
+        }
+        if (error != ErrorCode::Success)
         {
             FailParse("Invalid number");
             return {};
