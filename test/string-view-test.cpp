@@ -421,18 +421,14 @@ TEST_CASE("Free function compatibility", "[StringView]")
     {
         StringViewUtf8 view1("Hello");
         StringViewUtf8 view2("Hello");
-        auto result = Compare(view1, view2);
-        REQUIRE(result.HasValue());
-        REQUIRE(result.GetValue() == 0);
+        REQUIRE(Compare(view1, view2) == 0);
     }
 
     SECTION("Compare different views")
     {
         StringViewUtf8 view1("Hello");
         StringViewUtf8 view2("World");
-        auto result = Compare(view1, view2);
-        REQUIRE(result.HasValue());
-        REQUIRE(result.GetValue() < 0);
+        REQUIRE(Compare(view1, view2) < 0);
     }
 
     SECTION("Find string in view")

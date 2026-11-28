@@ -53,6 +53,7 @@ public:
     [[nodiscard]] bool HasValue() const;
     explicit operator bool() const;
 
+    /** The value. Taking it from an empty Optional, here or through * and ->, is a contract violation in every build. */
     T& GetValue() &;
     const T& GetValue() const&;
     T&& GetValue() &&;
@@ -250,21 +251,21 @@ Opal::Optional<T>::operator bool() const
 template <typename T>
 T& Opal::Optional<T>::GetValue() &
 {
-    OPAL_ASSERT(m_has_value, "Optional does not have a value");
+    OPAL_VERIFY(m_has_value, "Optional does not have a value");
     return m_value;
 }
 
 template <typename T>
 const T& Opal::Optional<T>::GetValue() const&
 {
-    OPAL_ASSERT(m_has_value, "Optional does not have a value");
+    OPAL_VERIFY(m_has_value, "Optional does not have a value");
     return m_value;
 }
 
 template <typename T>
 T&& Opal::Optional<T>::GetValue() &&
 {
-    OPAL_ASSERT(m_has_value, "Optional does not have a value");
+    OPAL_VERIFY(m_has_value, "Optional does not have a value");
     return Move(m_value);
 }
 
@@ -293,14 +294,14 @@ const T& Opal::Optional<T>::operator*() const&
 template <typename T>
 T* Opal::Optional<T>::operator->()
 {
-    OPAL_ASSERT(m_has_value, "Optional does not have a value");
+    OPAL_VERIFY(m_has_value, "Optional does not have a value");
     return &m_value;
 }
 
 template <typename T>
 const T* Opal::Optional<T>::operator->() const
 {
-    OPAL_ASSERT(m_has_value, "Optional does not have a value");
+    OPAL_VERIFY(m_has_value, "Optional does not have a value");
     return &m_value;
 }
 
@@ -425,7 +426,7 @@ Opal::Optional<T&>::operator bool() const
 template <typename T>
 T& Opal::Optional<T&>::GetValue() const
 {
-    OPAL_ASSERT(m_ptr != nullptr, "Optional does not have a value");
+    OPAL_VERIFY(m_ptr != nullptr, "Optional does not have a value");
     return *m_ptr;
 }
 
@@ -448,7 +449,7 @@ T& Opal::Optional<T&>::operator*() const
 template <typename T>
 T* Opal::Optional<T&>::operator->() const
 {
-    OPAL_ASSERT(m_ptr != nullptr, "Optional does not have a value");
+    OPAL_VERIFY(m_ptr != nullptr, "Optional does not have a value");
     return m_ptr;
 }
 

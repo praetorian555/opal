@@ -51,6 +51,21 @@ TEST_CASE("Optional", "[Optional]")
             Optional<std::string> opt(k_in_place, "hello");
             REQUIRE(opt->size() == 5);
         }
+        SECTION("Taking the value out of an empty Optional is a contract violation")
+        {
+            Optional<std::string> empty;
+            const Optional<std::string>& const_empty = empty;
+            REQUIRE_CONTRACT_VIOLATION(empty.GetValue());
+            REQUIRE_CONTRACT_VIOLATION(const_empty.GetValue());
+            REQUIRE_CONTRACT_VIOLATION(Move(empty).GetValue());
+            REQUIRE_CONTRACT_VIOLATION(*empty);
+            REQUIRE_CONTRACT_VIOLATION(empty->size());
+            REQUIRE_CONTRACT_VIOLATION(const_empty->size());
+
+            Optional<i32&> empty_reference;
+            REQUIRE_CONTRACT_VIOLATION(empty_reference.GetValue());
+            REQUIRE_CONTRACT_VIOLATION(empty_reference.operator->());
+        }
     }
 
     SECTION("Move semantics")

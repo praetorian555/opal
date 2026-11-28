@@ -31,7 +31,8 @@ struct FailingAllocator final : Opal::AllocatorBase
     void* Alloc(Opal::u64 size, Opal::u64 alignment) override
     {
         const Opal::u64 index = m_allocation_count.fetch_add(1);
-        if (index == m_fail_at || (m_failure == AllocationFailure::FromIndex && index > m_fail_at))
+        const Opal::u64 fail_at = m_fail_at.load();
+        if (index == fail_at || (m_failure == AllocationFailure::FromIndex && index > fail_at))
         {
             m_has_failed.store(true);
             return nullptr;
@@ -55,6 +56,9 @@ struct FailingAllocator final : Opal::AllocatorBase
 
     [[nodiscard]] bool IsThreadSafe() const override { return true; }
 
+    /** Lets the next `count` allocations through and refuses the one after them, as if a budget were topped up. */
+    void AllowNext(Opal::u64 count) { m_fail_at.store(m_allocation_count.load() + count); }
+
     /** @return How many allocations were asked for, failed ones included. */
     [[nodiscard]] Opal::u64 GetAllocationCount() const { return m_allocation_count.load(); }
 
@@ -66,7 +70,7 @@ struct FailingAllocator final : Opal::AllocatorBase
 
 private:
     Opal::MallocAllocator m_inner;
-    Opal::u64 m_fail_at = 0;
+    std::atomic<Opal::u64> m_fail_at = 0;
     AllocationFailure m_failure = AllocationFailure::FromIndex;
     std::atomic<Opal::u64> m_allocation_count = 0;
     std::atomic<Opal::i64> m_live_count = 0;

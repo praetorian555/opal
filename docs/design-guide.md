@@ -77,18 +77,10 @@ What is listed here is known and meant to change. It is not a reason to add more
   builds its copy in place with `Expected(k_in_place, ...)`; nothing yet copies an element straight into a container's storage.
 - `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
   from the global allocator. `Logger` formats the same way. A formatter of Opal's own is planned.
-- Some tests still write a failing allocator of their own instead of the shared `FailingAllocator` in
-  `test/allocation-failure.h`.
-
-**A bug stops the program**
-
-- `Optional::GetValue` is checked with `OPAL_ASSERT`, which a release build leaves out, so taking the value out of an empty
-  `Optional` is then undefined. `Expected::GetValue` and `GetError` check in every build.
 
 **An access returns an Expected, a search an Optional**
 
 - `Find` and `ReverseFind` return a position, with `k_npos` for no match.
-- `Compare` returns `Expected<i32, ErrorCode>` from the overload that compares two whole strings, which cannot fail.
 
 **Memory is asked for by name**
 
@@ -101,7 +93,6 @@ What is listed here is known and meant to change. It is not a reason to add more
   one code point at a time, or to ask whether a position falls between two.
 - `Strip` removes ASCII whitespace and `Trim` cuts at the first null. Neither name tells them apart, and there is no way to strip
   one end only.
-- `StringToNumber` reads the base from the text unless told otherwise, so `"0343"` is 227.
 - `EncodingLocale` is the locale's encoding on Linux and macOS and UTF-8 on Windows.
 
 ## Failure

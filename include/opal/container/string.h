@@ -986,7 +986,7 @@ concept OwningStringLike = k_is_string_value<T>;
  * @return 0 if strings are equal, negative value if first is less than second, positive value if first is greater than second.
  */
 template <StringLike StringClass>
-Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass::view_type second);
+[[nodiscard]] i32 Compare(const StringClass& first, typename StringClass::view_type second);
 
 /**
  * @brief Compare two strings lexicographically.
@@ -1348,17 +1348,17 @@ template <FloatingPoint T>
  * @tparam T Integral type to convert to.
  * @tparam StringClass String or view of 8-bit code units. It does not need to be null-terminated.
  * @param str Text to convert.
- * @param base Number base, from 2 to 36. If 0, the base comes from the text: hexadecimal after "0x", octal after a leading "0" and
- * decimal otherwise. Base 16 also allows the "0x".
+ * @param base Number base, from 2 to 36, decimal unless given. If 0, the base comes from the text: hexadecimal after "0x", octal
+ * after a leading "0" and decimal otherwise. Base 16 also allows the "0x".
  * @return The number. ErrorCode::InvalidArgument if the text is not a number in that base, or the base is not one of those above.
  * ErrorCode::OutOfBounds if the number does not fit in T.
  */
 template <Integral T, StringLike StringClass>
-[[nodiscard]] Expected<T, ErrorCode> StringToNumber(const StringClass& str, i32 base = 0);
+[[nodiscard]] Expected<T, ErrorCode> StringToNumber(const StringClass& str, i32 base = 10);
 
 /** As above, for a null-terminated string. A nullptr is ErrorCode::InvalidArgument. */
 template <Integral T>
-[[nodiscard]] Expected<T, ErrorCode> StringToNumber(const char8* str, i32 base = 0);
+[[nodiscard]] Expected<T, ErrorCode> StringToNumber(const char8* str, i32 base = 10);
 
 /**
  * Convert text to a floating point number. The whole text has to be the number: an optional '+' or '-', then decimal digits with
@@ -3231,7 +3231,7 @@ inline ErrorCode ResolveRange(u64 size, u64 pos, u64& in_out_count)
 }  // namespace Opal::Impl
 
 template <Opal::StringLike StringClass>
-Opal::Expected<Opal::i32, Opal::ErrorCode> Opal::Compare(const StringClass& first, typename StringClass::view_type second)
+Opal::i32 Opal::Compare(const StringClass& first, typename StringClass::view_type second)
 {
     return Impl::CompareCodeUnits(first.GetData(), first.GetSize(), second.GetData(), second.GetSize());
 }

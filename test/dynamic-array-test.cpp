@@ -12,6 +12,8 @@ OPAL_END_DISABLE_WARNINGS
 #include "opal/clonable-base.h"
 #include "opal/container/dynamic-array.h"
 
+#include "allocation-failure.h"
+
 using namespace Opal;
 
 namespace
@@ -156,28 +158,6 @@ static_assert(!IsPOD<ClonableCopy>);
 static_assert(k_is_same_value<decltype(*DynamicArray<i32>().cbegin()), const i32&>);
 static_assert(k_is_same_value<decltype(DynamicArray<i32>().cbegin().operator->()), const i32*>);
 static_assert(k_is_same_value<decltype(*DynamicArray<i32>().begin()), i32&>);
-
-// Passes the first `allowed` allocations through and reports failure for every one after that by
-// returning null, which is how malloc reports it.
-struct BudgetedAllocator final : public AllocatorBase
-{
-    explicit BudgetedAllocator(i32 allowed_count) : AllocatorBase("BudgetedAllocator"), allowed(allowed_count) {}
-
-    void* Alloc(u64 size, u64 alignment) override
-    {
-        if (allowed <= 0)
-        {
-            return nullptr;
-        }
-        allowed--;
-        return inner.Alloc(size, alignment);
-    }
-    void Free(void* ptr) override { inner.Free(ptr); }
-    [[nodiscard]] bool IsThreadSafe() const override { return false; }
-
-    MallocAllocator inner;
-    i32 allowed = 0;
-};
 
 i32 g_live_count = 0;
 struct CountedLive
@@ -1410,7 +1390,7 @@ TEST_CASE("Set allocator", "[Array]")
     SECTION("An empty array moves without allocating")
     {
         // Nothing to carry over, so the new allocator is not asked for anything.
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         DynamicArray<i32> int_arr;
         REQUIRE_NOTHROW(int_arr.SetAllocator(&allocator));
         REQUIRE(&int_arr.GetAllocator() == &allocator);
@@ -1423,7 +1403,7 @@ TEST_CASE("Allocation failure", "[Array]")
 {
     SECTION("Reserve reports an allocator that hands back nothing")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         DynamicArray<i32> int_arr(&allocator);
         REQUIRE(int_arr.Reserve(4) == ErrorCode::OutOfMemory);
         REQUIRE(int_arr.GetSize() == 0);
@@ -1431,14 +1411,14 @@ TEST_CASE("Allocation failure", "[Array]")
     }
     SECTION("PushBack reports an allocator that hands back nothing")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         DynamicArray<i32> int_arr(&allocator);
         REQUIRE(int_arr.PushBack(1) == ErrorCode::OutOfMemory);
         REQUIRE(int_arr.GetSize() == 0);
     }
     SECTION("Resize reports an allocator that hands back nothing")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         DynamicArray<i32> int_arr(&allocator);
         REQUIRE(int_arr.Resize(4) == ErrorCode::OutOfMemory);
         REQUIRE(int_arr.GetSize() == 0);
@@ -1446,7 +1426,7 @@ TEST_CASE("Allocation failure", "[Array]")
     SECTION("Assign holds on to a buffer it owns when the allocation fails")
     {
         // One allocation builds the array, leaving none for the Assign that has to grow it.
-        BudgetedAllocator allocator(1);
+        FailingAllocator allocator(1);
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(2, 42, &allocator).GetValue();
         REQUIRE(int_arr.GetSize() == 2);
         REQUIRE(int_arr.Assign(8, 7) == ErrorCode::OutOfMemory);
@@ -1454,7 +1434,7 @@ TEST_CASE("Allocation failure", "[Array]")
         REQUIRE(int_arr.GetCapacity() == 2);
         // The buffer it kept has to be one it still owns, so that growing again works and the
         // destructor frees live storage rather than storage already handed back.
-        allocator.allowed = 1;
+        allocator.AllowNext(1);
         REQUIRE(int_arr.Assign(8, 7) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 8);
         REQUIRE(int_arr.GetCapacity() == 8);
@@ -1463,13 +1443,13 @@ TEST_CASE("Allocation failure", "[Array]")
     }
     SECTION("Assign from a range holds on to a buffer it owns when the allocation fails")
     {
-        BudgetedAllocator allocator(1);
+        FailingAllocator allocator(1);
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(2, 42, &allocator).GetValue();
         const DynamicArray<i32> source = DynamicArray<i32>::Create(8, 7).GetValue();
         REQUIRE(int_arr.Assign(source.cbegin(), source.cend()) == ErrorCode::OutOfMemory);
         REQUIRE(int_arr.GetSize() == 0);
         REQUIRE(int_arr.GetCapacity() == 2);
-        allocator.allowed = 1;
+        allocator.AllowNext(1);
         REQUIRE(int_arr.Assign(source.cbegin(), source.cend()) == ErrorCode::Success);
         REQUIRE(int_arr.GetSize() == 8);
         REQUIRE(*int_arr[0] == 7);
@@ -3560,12 +3540,12 @@ TEST_CASE("Append multiple elements", "[Array]")
     {
         // Two allocations all told: one for the first element, one for the append. Letting each
         // PushBack grow on its own would take four more, and the budget would run out.
-        BudgetedAllocator allocator(2);
+        FailingAllocator allocator(2);
         DynamicArray<i32> int_arr(&allocator);
         REQUIRE(int_arr.PushBack(1) == ErrorCode::Success);
         const DynamicArray<i32> source = DynamicArray<i32>::Create(16, 7).GetValue();
         REQUIRE_NOTHROW(int_arr.Append(source));
-        REQUIRE(allocator.allowed == 0);
+        REQUIRE(allocator.GetAllocationCount() == 2);
         REQUIRE(int_arr.GetSize() == 17);
         REQUIRE(*int_arr[0] == 1);
         REQUIRE(*int_arr[16] == 7);
@@ -3649,10 +3629,10 @@ TEST_CASE("Clone", "[Array]")
     {
         // The sections above check the allocator the clone reports, which a Clone that recorded
         // the pointer without ever calling it would also pass. This asks the allocator itself.
-        BudgetedAllocator allocator(1);
+        FailingAllocator allocator(1);
         DynamicArray<i32> src = DynamicArray<i32>::Create({1, 2, 3}).GetValue();
         DynamicArray<i32> clone = src.Clone(&allocator).GetValue();
-        REQUIRE(allocator.allowed == 0);
+        REQUIRE(allocator.GetAllocationCount() == 1);
         REQUIRE(clone.GetSize() == 3);
         REQUIRE(*clone[0] == 1);
         REQUIRE(*clone[2] == 3);
@@ -3865,7 +3845,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
 
     SECTION("Resize within the room it has removes the copies made before the one that failed")
     {
-        BudgetedAllocator budget(3);
+        FailingAllocator budget(3);
         DynamicArray<StringUtf8> array(&budget);
         REQUIRE(array.PushBack(StringUtf8("old")) == ErrorCode::Success);
         REQUIRE(array.Reserve(8) == ErrorCode::Success);
@@ -3875,17 +3855,17 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     }
     SECTION("Resize that has to grow")
     {
-        BudgetedAllocator budget(2);
+        FailingAllocator budget(2);
         DynamicArray<StringUtf8> array(&budget);
         REQUIRE(array.Resize(4, value) == ErrorCode::OutOfMemory);
         REQUIRE(array.IsEmpty());
     }
     SECTION("Resize can go on once there is memory again")
     {
-        BudgetedAllocator budget(2);
+        FailingAllocator budget(2);
         DynamicArray<StringUtf8> array(&budget);
         REQUIRE(array.Resize(3, value) == ErrorCode::OutOfMemory);
-        budget.allowed = 8;
+        budget.AllowNext(8);
         REQUIRE(array.Resize(3, value) == ErrorCode::Success);
         REQUIRE(array.GetSize() == 3);
         REQUIRE(*array[2] == long_text);
@@ -3893,7 +3873,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     }
     SECTION("Assign with a count and a value")
     {
-        BudgetedAllocator budget(2);
+        FailingAllocator budget(2);
         DynamicArray<StringUtf8> array(&budget);
         REQUIRE(array.PushBack(StringUtf8("old")) == ErrorCode::Success);
         REQUIRE(array.Assign(3, value) == ErrorCode::OutOfMemory);
@@ -3901,7 +3881,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     }
     SECTION("Assign with a list")
     {
-        BudgetedAllocator budget(2);
+        FailingAllocator budget(2);
         DynamicArray<StringUtf8> array(&budget);
         REQUIRE(array.Assign({StringUtf8::Create(long_text).GetValue(), StringUtf8::Create(long_text).GetValue()}) ==
                 ErrorCode::OutOfMemory);
@@ -3909,14 +3889,14 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     }
     SECTION("Create with a count and a value")
     {
-        BudgetedAllocator budget(2);
+        FailingAllocator budget(2);
         Expected<DynamicArray<StringUtf8>, ErrorCode> array = DynamicArray<StringUtf8>::Create(3, value, &budget);
         REQUIRE_FALSE(array.HasValue());
         REQUIRE(array.GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Create with a list")
     {
-        BudgetedAllocator budget(2);
+        FailingAllocator budget(2);
         Expected<DynamicArray<StringUtf8>, ErrorCode> array =
             DynamicArray<StringUtf8>::Create({StringUtf8::Create(long_text).GetValue(), StringUtf8::Create(long_text).GetValue()}, &budget);
         REQUIRE_FALSE(array.HasValue());
@@ -3924,7 +3904,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     }
     SECTION("Append of another array")
     {
-        BudgetedAllocator budget(2);
+        FailingAllocator budget(2);
         DynamicArray<StringUtf8> source;
         REQUIRE(source.PushBack(StringUtf8::Create(long_text).GetValue()) == ErrorCode::Success);
         REQUIRE(source.PushBack(StringUtf8::Create(long_text).GetValue()) == ErrorCode::Success);
@@ -3935,7 +3915,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
     }
     SECTION("Clone")
     {
-        BudgetedAllocator budget(3);
+        FailingAllocator budget(3);
         DynamicArray<StringUtf8> source;
         REQUIRE(source.PushBack(StringUtf8::Create(long_text).GetValue()) == ErrorCode::Success);
         REQUIRE(source.PushBack(StringUtf8::Create(long_text).GetValue()) == ErrorCode::Success);
@@ -3943,7 +3923,7 @@ TEST_CASE("DynamicArray reports an element that could not be copied", "[DynamicA
         Expected<DynamicArray<StringUtf8>, ErrorCode> starved = source.Clone(&budget);
         REQUIRE_FALSE(starved.HasValue());
         REQUIRE(starved.GetError() == ErrorCode::OutOfMemory);
-        budget.allowed = 4;
+        budget.AllowNext(4);
         Expected<DynamicArray<StringUtf8>, ErrorCode> clone = source.Clone(&budget);
         REQUIRE(clone.HasValue());
         REQUIRE(clone.GetValue().GetSize() == 3);

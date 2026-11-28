@@ -240,7 +240,7 @@ Opal::Optional<std::string> c(Opal::k_in_place, 3, 'a');  // Constructs "aaa" in
 ```cpp
 b.HasValue();            // true
 static_cast<bool>(b);    // true
-b.GetValue();            // 42 (asserts if empty)
+b.GetValue();            // 42; on an empty Optional, a contract violation in every build, as are * and ->
 *b;                      // 42
 c->size();               // operator-> forwards to the value
 b.GetValueOr(0);         // 42 if present, otherwise 0
@@ -402,7 +402,7 @@ const Opal::ErrorCode error = Opal::Transcode(Opal::StringView<char8, Opal::Enco
 ### String Comparison
 
 ```cpp
-Opal::Compare(str1, str2);        // Returns Expected<i32, ErrorCode>
+Opal::Compare(str1, str2);        // Returns i32; the overloads taking a position return Expected<i32, ErrorCode>
 // Negative: str1 < str2, Zero: equal, Positive: str1 > str2
 ```
 
@@ -467,14 +467,15 @@ if (!bits)
 
 ```cpp
 Opal::StringToNumber<Opal::i32>("-5");        // -5
-Opal::StringToNumber<Opal::u32>("0xFF");      // 255, the base comes from the prefix
-Opal::StringToNumber<Opal::u32>("0343");      // 227, a leading 0 is octal
-Opal::StringToNumber<Opal::u32>("0343", 10);  // 343, with the base given
+Opal::StringToNumber<Opal::u32>("0343");      // 343, decimal unless a base is given
+Opal::StringToNumber<Opal::u32>("FF", 16);    // 255
+Opal::StringToNumber<Opal::u32>("0xFF", 0);   // 255, base 0 takes the base from the prefix
+Opal::StringToNumber<Opal::u32>("0343", 0);   // 227, and a leading 0 is then octal
 Opal::StringToNumber<Opal::f64>("2.5e3");     // 2500.0
 Opal::StringToNumber<Opal::u8>("300");        // ErrorCode::OutOfBounds
 Opal::StringToNumber<Opal::i32>("12abc");     // ErrorCode::InvalidArgument
 
-auto port = Opal::StringToNumber<Opal::u16>(text, 10);
+auto port = Opal::StringToNumber<Opal::u16>(text);
 if (!port)
 {
     return port.GetError();

@@ -5,6 +5,7 @@
 #include <limits>
 #include <string.h>
 
+#include "allocation-failure.h"
 #include "test-helpers.h"
 
 #include "opal/container/string.h"
@@ -18,28 +19,6 @@ using namespace Opal;
 
 namespace
 {
-// Passes the first `allowed` allocations through and reports failure for every one after that by
-// returning null, which is how malloc reports it.
-struct BudgetedAllocator final : public AllocatorBase
-{
-    explicit BudgetedAllocator(i32 allowed_count) : AllocatorBase("BudgetedAllocator"), allowed(allowed_count) {}
-
-    void* Alloc(u64 size, u64 alignment) override
-    {
-        if (allowed <= 0)
-        {
-            return nullptr;
-        }
-        allowed--;
-        return inner.Alloc(size, alignment);
-    }
-    void Free(void* ptr) override { inner.Free(ptr); }
-    [[nodiscard]] bool IsThreadSafe() const override { return false; }
-
-    MallocAllocator inner;
-    i32 allowed = 0;
-};
-
 // Longer than the inline buffer, so every string built from it has to allocate.
 const char8* k_heap_text = "0123456789012345678901234567890123456789";
 }  // namespace
@@ -720,8 +699,7 @@ TEST_CASE("Assign", "[String]")
             }
             SECTION("Resize fails")
             {
-                // NullAllocator throws from Alloc, so it cannot exercise the returned-error path.
-                BudgetedAllocator allocator(0);
+                FailingAllocator allocator(0);
                 StringUtf8 str(&allocator);
                 REQUIRE(str.Assign(50, 'd') == ErrorCode::OutOfMemory);
                 REQUIRE(str.IsEmpty());
@@ -2102,73 +2080,73 @@ TEST_CASE("Lexicographical compare", "[String]")
         {
             const StringLocale a("");
             const StringLocale b("");
-            REQUIRE(Compare(a, b).GetValue() == 0);
+            REQUIRE(Compare(a, b) == 0);
         }
         SECTION("First empty")
         {
             StringLocale a("");
             StringLocale b("aa");
-            REQUIRE(Compare(a, b).GetValue() == -1);
+            REQUIRE(Compare(a, b) == -1);
         }
         SECTION("Second empty")
         {
             StringLocale a("aa");
             StringLocale b("");
-            REQUIRE(Compare(a, b).GetValue() == 1);
+            REQUIRE(Compare(a, b) == 1);
         }
         SECTION("First shorter and equal")
         {
             StringLocale a("aaa");
             StringLocale b("aaabbb");
-            REQUIRE(Compare(a, b).GetValue() == -1);
+            REQUIRE(Compare(a, b) == -1);
         }
         SECTION("Second shorter and equal")
         {
             StringLocale a("aaabbb");
             StringLocale b("aaa");
-            REQUIRE(Compare(a, b).GetValue() == 1);
+            REQUIRE(Compare(a, b) == 1);
         }
         SECTION("First shorter and smaller")
         {
             StringLocale a("aaa");
             StringLocale b("bbbb");
-            REQUIRE(Compare(a, b).GetValue() == -1);
+            REQUIRE(Compare(a, b) == -1);
         }
         SECTION("First shorter and larger")
         {
             StringLocale a("bbb");
             StringLocale b("aaaa");
-            REQUIRE(Compare(a, b).GetValue() == 1);
+            REQUIRE(Compare(a, b) == 1);
         }
         SECTION("Second shorter and smaller")
         {
             StringLocale a("bbbb");
             StringLocale b("aaa");
-            REQUIRE(Compare(a, b).GetValue() == 1);
+            REQUIRE(Compare(a, b) == 1);
         }
         SECTION("Second shorter and larger")
         {
             StringLocale a("aaaa");
             StringLocale b("bbb");
-            REQUIRE(Compare(a, b).GetValue() == -1);
+            REQUIRE(Compare(a, b) == -1);
         }
         SECTION("Equal size and same")
         {
             StringLocale a("aaa");
             StringLocale b("aaa");
-            REQUIRE(Compare(a, b).GetValue() == 0);
+            REQUIRE(Compare(a, b) == 0);
         }
         SECTION("Equal size first smaller")
         {
             StringLocale a("aaa");
             StringLocale b("bbb");
-            REQUIRE(Compare(a, b).GetValue() == -1);
+            REQUIRE(Compare(a, b) == -1);
         }
         SECTION("Equal size second smaller")
         {
             StringLocale a("ccc");
             StringLocale b("bbb");
-            REQUIRE(Compare(a, b).GetValue() == 1);
+            REQUIRE(Compare(a, b) == 1);
         }
     }
     SECTION("First substring second string")
@@ -4034,14 +4012,14 @@ namespace
 {
 
 template <typename T, typename Text>
-bool ParsesTo(const Text& text, T expected, i32 base = 0)
+bool ParsesTo(const Text& text, T expected, i32 base = 10)
 {
     const Expected<T, ErrorCode> result = StringToNumber<T>(text, base);
     return result.HasValue() && result.GetValue() == expected;
 }
 
 template <typename T, typename Text>
-ErrorCode ParseError(const Text& text, i32 base = 0)
+ErrorCode ParseError(const Text& text, i32 base = 10)
 {
     return StringToNumber<T>(text, base).GetErrorOr(ErrorCode::Success);
 }
@@ -4065,7 +4043,7 @@ TEST_CASE("StringToNumber signed", "[String]")
 {
     REQUIRE(ParsesTo<i32>("-5", -5));
     REQUIRE(ParsesTo<i32>("+5", 5));
-    REQUIRE(ParsesTo<i32>("0343", 227));
+    REQUIRE(ParsesTo<i32>("0343", 343));
     REQUIRE(ParsesTo<i64>("2147483648", 2147483648LL));
     REQUIRE(ParsesTo<i16>("255", 255));
     REQUIRE(ParsesTo<i8>("127", 127));
@@ -4076,8 +4054,8 @@ TEST_CASE("StringToNumber signed", "[String]")
 TEST_CASE("StringToNumber unsigned", "[String]")
 {
     REQUIRE(ParsesTo<u32>("5", 5));
-    REQUIRE(ParsesTo<u32>("0xFF", 255));
-    REQUIRE(ParsesTo<u32>("0Xff", 255));
+    REQUIRE(ParsesTo<u32>("0xFF", 255, 0));
+    REQUIRE(ParsesTo<u32>("0Xff", 255, 0));
     REQUIRE(ParsesTo<u64>("4294967296", 4294967296ULL));
     REQUIRE(ParsesTo<u16>("65535", 65535));
     REQUIRE(ParsesTo<u8>("200", 200));
@@ -4095,6 +4073,22 @@ TEST_CASE("StringToNumber with explicit base", "[String]")
     REQUIRE(ParsesTo<u32>("zz", 1295, 36));
 }
 
+TEST_CASE("StringToNumber reads decimal unless given a base", "[String]")
+{
+    SECTION("Without a base the text is decimal")
+    {
+        REQUIRE(StringToNumber<u32>("0343").GetValue() == 343);
+        REQUIRE(StringToNumber<u32>(StringViewUtf8("010")).GetValue() == 10);
+        REQUIRE(StringToNumber<u32>("0xFF").GetError() == ErrorCode::InvalidArgument);
+    }
+    SECTION("Base 0 takes the base from the text")
+    {
+        REQUIRE(ParsesTo<u32>("0343", 227, 0));
+        REQUIRE(ParsesTo<u32>("0xFF", 255, 0));
+        REQUIRE(ParsesTo<u32>("343", 343, 0));
+    }
+}
+
 TEST_CASE("StringToNumber with StringUtf8", "[String]")
 {
     const StringUtf8 negative("-5");
@@ -4102,8 +4096,8 @@ TEST_CASE("StringToNumber with StringUtf8", "[String]")
     const StringUtf8 hex("0xFF");
     const StringUtf8 large("4294967296");
     REQUIRE(ParsesTo<i32>(negative, -5));
-    REQUIRE(ParsesTo<i32>(octal, 227));
-    REQUIRE(ParsesTo<u32>(hex, 255));
+    REQUIRE(ParsesTo<i32>(octal, 227, 0));
+    REQUIRE(ParsesTo<u32>(hex, 255, 0));
     REQUIRE(ParsesTo<u64>(large, 4294967296ULL));
     REQUIRE(ParsesTo<u32>(StringUtf8("FF"), 255, 16));
 }
@@ -4116,8 +4110,8 @@ TEST_CASE("StringToNumber with StringViewUtf8", "[String]")
     const StringViewUtf8 hex(*source + 8, 4);
     const StringViewUtf8 large(*source + 13, 10);
     REQUIRE(ParsesTo<i32>(negative, -5));
-    REQUIRE(ParsesTo<i32>(octal, 227));
-    REQUIRE(ParsesTo<u32>(hex, 255));
+    REQUIRE(ParsesTo<i32>(octal, 227, 0));
+    REQUIRE(ParsesTo<u32>(hex, 255, 0));
     REQUIRE(ParsesTo<u64>(large, 4294967296ULL));
 }
 
@@ -4156,7 +4150,7 @@ TEST_CASE("StringToNumber at the limits of the type", "[String]")
         REQUIRE(ParsesTo<i64>("-9223372036854775808", std::numeric_limits<i64>::min()));
         REQUIRE(ParsesTo<i64>("9223372036854775807", std::numeric_limits<i64>::max()));
         REQUIRE(ParsesTo<u64>("18446744073709551615", std::numeric_limits<u64>::max()));
-        REQUIRE(ParsesTo<u64>("0xFFFFFFFFFFFFFFFF", std::numeric_limits<u64>::max()));
+        REQUIRE(ParsesTo<u64>("0xFFFFFFFFFFFFFFFF", std::numeric_limits<u64>::max(), 0));
     }
     SECTION("One past the limits")
     {
@@ -4187,7 +4181,7 @@ TEST_CASE("StringToNumber rejects text that is not a number", "[String]")
         REQUIRE(ParseError<i32>(static_cast<const char8*>(nullptr)) == ErrorCode::InvalidArgument);
         REQUIRE(ParseError<i32>("-") == ErrorCode::InvalidArgument);
         REQUIRE(ParseError<i32>("+") == ErrorCode::InvalidArgument);
-        REQUIRE(ParseError<u32>("0x") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<u32>("0x", 0) == ErrorCode::InvalidArgument);
     }
     SECTION("Not digits")
     {
@@ -4209,7 +4203,7 @@ TEST_CASE("StringToNumber rejects text that is not a number", "[String]")
     SECTION("Digit the base does not have")
     {
         REQUIRE(ParseError<u32>("12", 2) == ErrorCode::InvalidArgument);
-        REQUIRE(ParseError<u32>("08") == ErrorCode::InvalidArgument);
+        REQUIRE(ParseError<u32>("08", 0) == ErrorCode::InvalidArgument);
         REQUIRE(ParseError<u32>("FF", 10) == ErrorCode::InvalidArgument);
         REQUIRE(ParseError<u32>("0xFF", 10) == ErrorCode::InvalidArgument);
     }
@@ -5240,9 +5234,7 @@ TEST_CASE("String ordering", "[String]")
     {
         const StringUtf8 first("apple");
         const StringUtf8 second("banana");
-        auto compare = Opal::Compare(first, second);
-        REQUIRE(compare.HasValue());
-        REQUIRE((compare.GetValue() < 0) == (first < second));
+        REQUIRE((Opal::Compare(first, second) < 0) == (first < second));
     }
     SECTION("Sorting a range of strings")
     {
@@ -6095,7 +6087,7 @@ TEST_CASE("Allocation failure is reported", "[String]")
 {
     SECTION("Reserve leaves the string as it was")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Append("abc") == ErrorCode::Success);
         REQUIRE(str.Reserve(1000) == ErrorCode::OutOfMemory);
@@ -6104,14 +6096,14 @@ TEST_CASE("Allocation failure is reported", "[String]")
     }
     SECTION("Append leaves the string as it was")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Append(k_heap_text) == ErrorCode::OutOfMemory);
         REQUIRE(str.IsEmpty());
     }
     SECTION("Resize leaves the string as it was")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Resize(100) == ErrorCode::OutOfMemory);
         REQUIRE(str.IsEmpty());
@@ -6119,14 +6111,14 @@ TEST_CASE("Allocation failure is reported", "[String]")
     SECTION("Assign from another string keeps a buffer it owns")
     {
         // One allocation builds the string, leaving none for the Assign that has to grow it.
-        BudgetedAllocator allocator(1);
+        FailingAllocator allocator(1);
         StringUtf8 str = StringUtf8::Create(k_heap_text, &allocator).GetValue();
         const StringUtf8 source = StringUtf8::Create(StringUtf8::k_sso_capacity * 4, 'x').GetValue();
         REQUIRE(str.Assign(source) == ErrorCode::OutOfMemory);
         REQUIRE(str == k_heap_text);
         // The buffer it kept has to be one it still owns, so assigning again works and the
         // destructor frees live storage rather than storage already handed back.
-        allocator.allowed = 1;
+        allocator.AllowNext(1);
         REQUIRE(str.Assign(source) == ErrorCode::Success);
         REQUIRE(str == source);
     }
@@ -6134,7 +6126,7 @@ TEST_CASE("Allocation failure is reported", "[String]")
     {
         const std::initializer_list<char8> letters = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
                                                       'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'};
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Assign(letters) == ErrorCode::OutOfMemory);
         REQUIRE(str.IsEmpty());
@@ -6144,7 +6136,7 @@ TEST_CASE("Allocation failure is reported", "[String]")
     }
     SECTION("ShrinkToFit keeps the buffer it has")
     {
-        BudgetedAllocator allocator(1);
+        FailingAllocator allocator(1);
         StringUtf8 str = StringUtf8::Create(k_heap_text, &allocator).GetValue();
         REQUIRE(str.Erase(30).HasValue());
         REQUIRE(str.GetSize() == 30);
@@ -6154,7 +6146,7 @@ TEST_CASE("Allocation failure is reported", "[String]")
     }
     SECTION("Insert leaves the string as it was")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Append("abc") == ErrorCode::Success);
         const auto result = str.Insert(1, StringUtf8::k_sso_capacity * 4, 'x');
@@ -6164,7 +6156,7 @@ TEST_CASE("Allocation failure is reported", "[String]")
     }
     SECTION("Replace leaves the string as it was")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Append("abc") == ErrorCode::Success);
         const StringUtf8 replacement = StringUtf8::Create(StringUtf8::k_sso_capacity * 4, 'x').GetValue();
@@ -6175,7 +6167,7 @@ TEST_CASE("Allocation failure is reported", "[String]")
     }
     SECTION("ReplaceAll reports the failure")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Append("a,b") == ErrorCode::Success);
         const StringUtf8 replacement = StringUtf8::Create(StringUtf8::k_sso_capacity * 4, 'x').GetValue();
@@ -6185,7 +6177,7 @@ TEST_CASE("Allocation failure is reported", "[String]")
     }
     SECTION("ReplaceFirst reports the failure")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         StringUtf8 str(&allocator);
         REQUIRE(str.Append("a,b") == ErrorCode::Success);
         const StringUtf8 replacement = StringUtf8::Create(StringUtf8::k_sso_capacity * 4, 'x').GetValue();
@@ -6195,7 +6187,7 @@ TEST_CASE("Allocation failure is reported", "[String]")
     }
     SECTION("Transcode reports the failure of the output string")
     {
-        BudgetedAllocator allocator(0);
+        FailingAllocator allocator(0);
         const StringUtf8 input = StringUtf8::Create(k_heap_text).GetValue();
         StringWide output(&allocator);
         REQUIRE(Transcode(input, output) == ErrorCode::OutOfMemory);
@@ -6583,14 +6575,14 @@ TEST_CASE("String free functions take a string, a view or a literal as their sec
     }
     SECTION("Compare")
     {
-        REQUIRE(Compare(str, view).GetValue() == 0);
-        REQUIRE(Compare(view, str).GetValue() == 0);
-        REQUIRE(Compare(str, "left::right::left").GetValue() == 0);
-        REQUIRE(Compare(str, needle_view).GetValue() < 0);
-        REQUIRE(Compare(view, needle_str).GetValue() < 0);
-        REQUIRE(Compare(needle_str, view).GetValue() > 0);
-        REQUIRE(Compare(left, view).GetValue() < 0);
-        REQUIRE(Compare(view, left).GetValue() > 0);
+        REQUIRE(Compare(str, view) == 0);
+        REQUIRE(Compare(view, str) == 0);
+        REQUIRE(Compare(str, "left::right::left") == 0);
+        REQUIRE(Compare(str, needle_view) < 0);
+        REQUIRE(Compare(view, needle_str) < 0);
+        REQUIRE(Compare(needle_str, view) > 0);
+        REQUIRE(Compare(left, view) < 0);
+        REQUIRE(Compare(view, left) > 0);
     }
     SECTION("Compare over part of each")
     {
