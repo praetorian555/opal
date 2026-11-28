@@ -361,6 +361,13 @@ was, or as its documentation says (`Assign` leaves it empty), never part done.
 
 A test checks that a contract is enforced with `REQUIRE_CONTRACT_VIOLATION(expression)` from `test/test-helpers.h`, which installs a handler that throws for the length of the check. It cannot see a check inside a `noexcept` function: the throw ends the program there.
 
+A test checks what running out of memory does with `CheckEachAllocationFailing` from `test/allocation-failure.h`: it reruns an
+operation with its first allocation failing, then its second, and so on until one run has none fail, once with every later
+allocation failing too and once with only that one. It checks that each such run reports failure, that the last succeeds, and that
+none leaves memory behind; the operation checks what a failure left its objects as. Use `FailingAllocator` from the same header
+rather than writing another failing allocator. `test/allocation-failure-test.cpp` holds the sweeps; add one there for new code that
+allocates.
+
 ### Construction
 
 Making an empty object never fails. Only filling it can.

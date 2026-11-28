@@ -1,11 +1,12 @@
 #pragma once
 
 #include "opal/allocator.h"
+#include "opal/assert.h"
 #include "opal/casts.h"
 #include "opal/common.h"
 #include "opal/container/expected.h"
-#include "opal/assert.h"
 #include "opal/error-codes.h"
+#include "opal/try.h"
 #include "opal/types.h"
 
 namespace Opal
@@ -418,11 +419,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(SizeType coun
     deque.m_allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
     deque.m_capacity = Max(k_default_capacity, NextPowerOf2(count));
     deque.m_size = count;
-    const ErrorCode error = deque.Initialize(value);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(deque.Initialize(value));
     return Result(Move(deque));
 }
 
@@ -741,11 +738,7 @@ Opal::ErrorCode CLASS_HEADER::Resize(SizeType count, const T& value)
     }
     if (count > m_capacity)
     {
-        ErrorCode err = Reserve(NextPowerOf2(count));
-        if (err != ErrorCode::Success)
-        {
-            return err;
-        }
+        OPAL_TRY(Reserve(NextPowerOf2(count)));
     }
     const SizeType first = (m_first + m_size) & (m_capacity - 1);
     for (SizeType i = first, iter_count = m_size; iter_count < count; iter_count++)
@@ -763,11 +756,7 @@ Opal::ErrorCode CLASS_HEADER::PushBack(const T& value)
 {
     if (m_size == m_capacity)
     {
-        ErrorCode err = Reserve(m_capacity > 0 ? m_capacity * 2 : 1);
-        if (err != ErrorCode::Success)
-        {
-            return err;
-        }
+        OPAL_TRY(Reserve(m_capacity > 0 ? m_capacity * 2 : 1));
     }
     const SizeType last = (m_first + m_size) & (m_capacity - 1);
     new (m_data + last) T(value);
@@ -780,11 +769,7 @@ Opal::ErrorCode CLASS_HEADER::PushBack(T&& value)
 {
     if (m_size == m_capacity)
     {
-        ErrorCode err = Reserve(m_capacity > 0 ? m_capacity * 2 : 1);
-        if (err != ErrorCode::Success)
-        {
-            return err;
-        }
+        OPAL_TRY(Reserve(m_capacity > 0 ? m_capacity * 2 : 1));
     }
     const SizeType last = (m_first + m_size) & (m_capacity - 1);
     new (m_data + last) T(Move(value));
@@ -797,11 +782,7 @@ Opal::ErrorCode CLASS_HEADER::PushFront(const T& value)
 {
     if (m_size == m_capacity)
     {
-        ErrorCode err = Reserve(m_capacity > 0 ? m_capacity * 2 : 1);
-        if (err != ErrorCode::Success)
-        {
-            return err;
-        }
+        OPAL_TRY(Reserve(m_capacity > 0 ? m_capacity * 2 : 1));
     }
     m_first = (m_first + m_capacity - 1) & (m_capacity - 1);
     new (m_data + m_first) T(value);
@@ -814,11 +795,7 @@ Opal::ErrorCode CLASS_HEADER::PushFront(T&& value)
 {
     if (m_size == m_capacity)
     {
-        ErrorCode err = Reserve(m_capacity > 0 ? m_capacity * 2 : 1);
-        if (err != ErrorCode::Success)
-        {
-            return err;
-        }
+        OPAL_TRY(Reserve(m_capacity > 0 ? m_capacity * 2 : 1));
     }
     m_first = (m_first + m_capacity - 1) & (m_capacity - 1);
     new (m_data + m_first) T(Move(value));

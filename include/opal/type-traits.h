@@ -600,4 +600,14 @@ concept IsPOD = IsTriviallyCopyable<T> && IsStandardLayout<T>;
 template <typename T>
 concept HasUniqueObjectRepresentations = __has_unique_object_representations(T);
 
+/**
+ * Asks a holder of one value - Optional, Expected - to construct it in place from the arguments that follow, rather than
+ * to take a value that was built elsewhere: Optional<T>(k_in_place, args...).
+ */
+struct InPlaceTag
+{
+    explicit InPlaceTag() = default;
+};
+inline constexpr InPlaceTag k_in_place{};
+
 }  // namespace Opal

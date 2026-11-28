@@ -477,3 +477,23 @@ TEST_CASE("Taking the side an Expected does not hold ends the program in every b
         REQUIRE(TakeError(error) == "Error");
     }
 }
+
+TEST_CASE("Expected constructs its value in place", "[Expected]")
+{
+    struct Counted
+    {
+        Counted(i32 in_a, i32 in_b) : a(in_a), b(in_b) {}
+        Counted(Counted&& other) noexcept : a(other.a), b(other.b), moves(other.moves + 1) {}
+        Counted(const Counted&) = delete;
+        Counted& operator=(Counted&&) = delete;
+        Counted& operator=(const Counted&) = delete;
+        i32 a;
+        i32 b;
+        i32 moves = 0;
+    };
+    const Expected<Counted, ErrorCode> value(k_in_place, 3, 4);
+    REQUIRE(value.HasValue());
+    REQUIRE(value->a == 3);
+    REQUIRE(value->b == 4);
+    REQUIRE(value->moves == 0);
+}

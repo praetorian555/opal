@@ -72,13 +72,13 @@ What is listed here is known and meant to change. It is not a reason to add more
 - A few places still drop a failure because they have nowhere to put one: `Logger`'s constructor registers its first category
   and goes on without it when there is no memory, and an allocator the system refused is left invalid for the caller to ask
   about.
-- Copying a value through an `Expected` moves it once or twice on the way to where it is kept, which a copy made in place did not.
-  `Expected` has no way yet to build its value where it stands.
+- A container's `Clone` builds the copy and then moves it into the `Expected` it returns, and copying an element into a container
+  moves it once more. For storage on the heap that is a pointer or two. `InPlaceArray`, whose elements a move copies one by one,
+  builds its copy in place with `Expected(k_in_place, ...)`; nothing yet copies an element straight into a container's storage.
 - `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
   from the global allocator. `Logger` formats the same way. A formatter of Opal's own is planned.
-- `OPAL_TRY` and `OPAL_TRY_LET` pass a failure up in one line, but the library itself still spells many out as a four-line `if`.
-- Allocation failures are tested one at a time, by hand, with an allocator written again in each test file. Nothing runs a
-  function with its first allocation failing, then its second, until it succeeds.
+- Some tests still write a failing allocator of their own instead of the shared `FailingAllocator` in
+  `test/allocation-failure.h`.
 
 **A bug stops the program**
 
@@ -88,8 +88,6 @@ What is listed here is known and meant to change. It is not a reason to add more
 **An access returns an Expected, a search an Optional**
 
 - `Find` and `ReverseFind` return a position, with `k_npos` for no match.
-- `Split` and `SplitToArray` return a `bool` that means both "no delimiter" and "could not allocate", and hand their result back
-  through parameters.
 - `Compare` returns `Expected<i32, ErrorCode>` from the overload that compares two whole strings, which cannot fail.
 
 **Memory is asked for by name**
@@ -99,8 +97,7 @@ What is listed here is known and meant to change. It is not a reason to add more
 - The default allocator is the top of a thread-local stack, so which allocator a line of code uses depends on what an earlier
   line pushed. What null should mean instead is not decided.
 - Several functions return a string and take no allocator: `ReadFileAsString`, `GetCurrentWorkingDirectory`, `GetExecutablePath`,
-  `NormalizePath`, `Combine`, `GetEnvironmentVariable`, `LocateExecutable`, `JsonWriter::Serialize`,
-  `ProgramArgumentsBuilder::GetHelpText`.
+  `NormalizePath`, `Combine`, `GetEnvironmentVariable`, `LocateExecutable`, `ProgramArgumentsBuilder::GetHelpText`.
 - `String` converts from a null-terminated string and from an allocator pointer without being asked, as do the other containers
   from an allocator pointer. A literal passed where a `const StringUtf8&` is taken allocates, and nothing at the call shows it.
 - `SharedPtr::Clone` and `JsonValue::Clone` share what they point to. They are named like a deep copy and are not one.

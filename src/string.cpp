@@ -9,6 +9,7 @@
 #endif
 
 #include "opal/container/string.h"
+#include "opal/try.h"
 
 template class Opal::String<Opal::char8, Opal::EncodingUtf8<Opal::char8>>;
 
@@ -130,11 +131,7 @@ ErrorCode ConvertDecimalNumber(const char8* begin, const char8* end, T& out_valu
     const u64 max_size = static_cast<u64>(end - begin) + locale_point_size + 1;
     if (max_size > k_stack_size)
     {
-        const ErrorCode error = heap_text.Resize(max_size);
-        if (error != ErrorCode::Success)
-        {
-            return error;
-        }
+        OPAL_TRY(heap_text.Resize(max_size));
         terminated = heap_text.GetData();
     }
     u64 size = 0;
@@ -198,11 +195,7 @@ ErrorCode ParseFloatText(const char8* text, u64 size, T& out_value)
         {
             return ErrorCode::InvalidArgument;
         }
-        const ErrorCode error = ConvertDecimalNumber(it, end, value);
-        if (error != ErrorCode::Success)
-        {
-            return error;
-        }
+        OPAL_TRY(ConvertDecimalNumber(it, end, value));
         if (std::isinf(value) || (value == T{} && !IsDecimalZero(it, end)))
         {
             return ErrorCode::OutOfBounds;

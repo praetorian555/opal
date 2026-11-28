@@ -7,6 +7,8 @@
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
+#include "opal/scope-guard.h"
+#include "opal/try.h"
 
 namespace Opal
 {
@@ -64,8 +66,8 @@ struct StringFormatIterator
  * @param output  String to append to.
  * @param fmt     Format string using std::format syntax (e.g., "{}", "{:.2f}", "{:#x}").
  * @param args    Values to format into the string.
- * @return ErrorCode::Success, or ErrorCode::OutOfMemory when the output string could not be grown. On failure the
- *         output holds however much was written before the string ran out of room.
+ * @return ErrorCode::Success, or ErrorCode::OutOfMemory when the output string could not be grown, in which case the output is
+ *         as it was.
  */
 template <typename... Args>
 [[nodiscard]] ErrorCode AppendFormat(StringUtf8& output, StringViewUtf8 fmt, Args&&... args)
@@ -76,9 +78,16 @@ template <typename... Args>
     }
     else
     {
+        const StringUtf8::size_type old_size = output.GetSize();
+        auto restore = MakeScopeGuard([&output, old_size]
+                                      { OPAL_VERIFY(output.Resize(old_size) == ErrorCode::Success, "Shrinking takes no memory"); });
         ErrorCode error = ErrorCode::Success;
         Impl::StringFormatIterator out(output, error);
         std::vformat_to(std::move(out), std::string_view(fmt.GetData(), fmt.GetSize()), std::make_format_args(args...));
+        if (error == ErrorCode::Success)
+        {
+            restore.Dismiss();
+        }
         return error;
     }
 }
@@ -96,11 +105,7 @@ template <typename... Args>
 Expected<StringUtf8, ErrorCode> Format(AllocatorBase* allocator, StringViewUtf8 fmt, Args&&... args)
 {
     StringUtf8 result(allocator);
-    const ErrorCode error = AppendFormat(result, fmt, std::forward<Args>(args)...);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(AppendFormat(result, fmt, std::forward<Args>(args)...));
     return result;
 }
 

@@ -409,12 +409,19 @@ void Opal::Swap(InPlaceArray<T, N>& lhs, InPlaceArray<T, N>& rhs)
 template <typename T, Opal::u64 N>
 Opal::Expected<Opal::InPlaceArray<T, N>, Opal::ErrorCode> Opal::InPlaceArray<T, N>::Clone(AllocatorBase* allocator) const
 {
-    InPlaceArray result;
+    using Result = Expected<InPlaceArray, ErrorCode>;
+    Result result(k_in_place);
     for (u64 i = 0; i < N; ++i)
     {
-        OPAL_TRY_LET(result.m_data[i], Opal::Clone(m_data[i], allocator));
+        Expected<T, ErrorCode> copy = Opal::Clone(m_data[i], allocator);
+        if (!copy.HasValue()) [[unlikely]]
+        {
+            result = Result(Unexpected(copy.GetError()));
+            return result;
+        }
+        result->m_data[i] = Move(copy.GetValue());
     }
-    return Expected<InPlaceArray, ErrorCode>(Move(result));
+    return result;
 }
 
 template <typename T, Opal::u64 N>

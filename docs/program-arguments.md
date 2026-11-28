@@ -361,7 +361,8 @@ program that prints in its own format or to its own stream:
   `value '...' is not valid for argument '...'` with the allowed values when there are some, or
   `required argument '...' not provided`, and for a program with commands `unknown command '...'` or
   `no command given`.
-- `GetHelpText()` gives the help text as a string.
+- `GetHelpText()` gives the help text as an `Expected<StringUtf8, ErrorCode>`, with `ErrorCode::OutOfMemory` when it could not
+  be built or when a call that defined the arguments ran out of memory.
 - `IsProvided(name)` tells whether the last `Build` was given an argument, by its name, a positional's name or a
   prefix, so a value given can be told from a default.
 
@@ -463,7 +464,7 @@ a programmer error: a contract violation at registration, which ends the program
 | `GetCommand()` | The command the last `Build` found |
 | `GetCommandIndex()` | Where the last `Build` found the command in its arguments |
 | `GetError()` | Why the last `Build` returned `InvalidArgument` |
-| `GetHelpText()` | The help text, as a string |
+| `GetHelpText()` | The help text, as `Expected<StringUtf8, ErrorCode>` |
 | `IsProvided(name)` | Whether the last `Build` was given the argument |
 
 Every `Add` and `Set` method returns a reference to the builder for method chaining.

@@ -3,6 +3,7 @@
 #include "opal/container/hash-map.h"
 #include "opal/container/string-format.h"
 #include "opal/logging.h"
+#include "opal/try.h"
 
 static const char* SafeCStr(const Opal::StringUtf8& str)
 {
@@ -224,9 +225,9 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         const bool bare_reserved = m_positional_destination == nullptr;
         if (argument == "--help" || (bare_reserved && argument == "help"))
         {
-            if (!m_silent)
+            if (!m_silent && ShowHelp() != ErrorCode::Success) [[unlikely]]
             {
-                ShowHelp();
+                return ProgramArgumentsResult::OutOfMemory;
             }
             return ProgramArgumentsResult::HelpRequested;
         }
@@ -240,15 +241,31 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         }
     }
 
-    const auto fail = [this](StringUtf8 message)
+    const auto report = [this]
     {
-        m_error = std::move(message);
         if (!m_silent)
         {
             GetLogger().Error("ProgramArguments", "{}, here is the information on how to use the program:\n\n", SafeCStr(m_error));
-            ShowHelp();
+            if (ShowHelp() != ErrorCode::Success) [[unlikely]]
+            {
+                return ProgramArgumentsResult::OutOfMemory;
+            }
         }
         return ProgramArgumentsResult::InvalidArgument;
+    };
+    const auto out_of_memory = [this]
+    {
+        m_error.Clear();
+        return ProgramArgumentsResult::OutOfMemory;
+    };
+    const auto fail = [&]<typename... Args>(StringViewUtf8 format, Args&&... args)
+    {
+        m_error.Clear();
+        if (AppendFormat(m_error, format, Forward<Args>(args)...) != ErrorCode::Success) [[unlikely]]
+        {
+            return out_of_memory();
+        }
+        return report();
     };
     const auto provide = [this](const StringUtf8& name) -> ErrorCode
     {
@@ -304,7 +321,25 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
 
         StringUtf8 name;
         StringUtf8 value;
-        Split<StringUtf8>(argument, "=", name, value);
+        Expected<Optional<SplitParts<StringUtf8>>, ErrorCode> split = Split<StringUtf8>(argument, "=");
+        if (!split.HasValue()) [[unlikely]]
+        {
+            return ProgramArgumentsResult::OutOfMemory;
+        }
+        if (split->HasValue())
+        {
+            name = Move((*split)->before);
+            value = Move((*split)->after);
+        }
+        else
+        {
+            Expected<StringUtf8, ErrorCode> whole = argument.Clone();
+            if (!whole.HasValue()) [[unlikely]]
+            {
+                return ProgramArgumentsResult::OutOfMemory;
+            }
+            name = Move(whole.GetValue());
+        }
         for (u32 j = 0; j < m_argument_definitions.GetSize(); ++j)
         {
             Impl::ProgramArgumentDefinition* arg_def = m_argument_definitions.GetUnchecked(j).Get();
@@ -319,19 +354,27 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
             }
             if (error != ErrorCode::Success)
             {
-                StringUtf8 message;
-                (void)AppendFormat(message, "value '{}' is not valid for argument '{}'", SafeCStr(value), SafeCStr(name));
                 const Expected<DynamicArray<StringUtf8>, ErrorCode> allowed_values = arg_def->GetAllowedValues();
                 if (!allowed_values.HasValue()) [[unlikely]]
                 {
-                    return ProgramArgumentsResult::OutOfMemory;
+                    return out_of_memory();
                 }
                 const DynamicArray<StringUtf8>& allowed = allowed_values.GetValue();
+                m_error.Clear();
+                if (AppendFormat(m_error, "value '{}' is not valid for argument '{}'", SafeCStr(value), SafeCStr(name)) !=
+                    ErrorCode::Success) [[unlikely]]
+                {
+                    return out_of_memory();
+                }
                 for (u64 k = 0; k < allowed.GetSize(); ++k)
                 {
-                    (void)AppendFormat(message, "{}{}", k == 0 ? "; allowed values: " : ", ", SafeCStr(allowed.GetUnchecked(k)));
+                    if (AppendFormat(m_error, "{}{}", k == 0 ? "; allowed values: " : ", ", SafeCStr(allowed.GetUnchecked(k))) !=
+                        ErrorCode::Success) [[unlikely]]
+                    {
+                        return out_of_memory();
+                    }
                 }
-                return fail(std::move(message));
+                return report();
             }
             if (provide(arg_def->m_name) != ErrorCode::Success) [[unlikely]]
             {
@@ -349,9 +392,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         {
             if (!is_command(argument))
             {
-                StringUtf8 message;
-                (void)AppendFormat(message, "unknown command '{}'", SafeCStr(argument));
-                return fail(std::move(message));
+                return fail("unknown command '{}'", SafeCStr(argument));
             }
             Expected<StringUtf8, ErrorCode> command = argument.Clone();
             if (!command.HasValue()) [[unlikely]]
@@ -374,9 +415,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         }
         if (!m_allow_unknown_arguments)
         {
-            StringUtf8 message;
-            (void)AppendFormat(message, "unknown argument '{}'", SafeCStr(argument));
-            return fail(std::move(message));
+            return fail("unknown argument '{}'", SafeCStr(argument));
         }
     }
 
@@ -384,58 +423,59 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
     {
         if (!def->m_is_optional && !IsProvided(def->m_name))
         {
-            StringUtf8 message;
-            (void)AppendFormat(message, "required argument '{}' not provided", SafeCStr(def->m_name));
-            return fail(std::move(message));
+            return fail("required argument '{}' not provided", SafeCStr(def->m_name));
         }
     }
     if (m_positional_destination != nullptr && !m_positional_is_optional && !IsProvided(m_positional_name))
     {
-        StringUtf8 message;
-        (void)AppendFormat(message, "required argument '{}' not provided", SafeCStr(m_positional_name));
-        return fail(std::move(message));
+        return fail("required argument '{}' not provided", SafeCStr(m_positional_name));
     }
     if (!m_commands.IsEmpty() && m_command.IsEmpty())
     {
-        return fail(StringUtf8("no command given"));
+        return fail("no command given");
     }
     return ProgramArgumentsResult::Success;
 }
 
-Opal::StringUtf8 Opal::ProgramArgumentsBuilder::GetHelpText() const
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ProgramArgumentsBuilder::GetHelpText() const
 {
+    if (m_out_of_memory) [[unlikely]]
+    {
+        return ErrorCode::OutOfMemory;
+    }
     StringUtf8 text;
-    (void)AppendFormat(text, "{}\n", SafeCStr(m_program_description));
+    OPAL_TRY(AppendFormat(text, "{}\n", SafeCStr(m_program_description)));
     if (!m_usage_examples.IsEmpty())
     {
-        (void)AppendFormat(text, "Usage examples:\n");
+        OPAL_TRY(AppendFormat(text, "Usage examples:\n"));
         for (const StringUtf8& example : m_usage_examples)
         {
-            (void)AppendFormat(text, "\t{}\n", SafeCStr(example));
+            OPAL_TRY(AppendFormat(text, "\t{}\n", SafeCStr(example)));
         }
     }
-    const auto line = [&text](const StringUtf8& name, const StringUtf8& description, const DynamicArray<StringUtf8>& allowed)
+    const auto line = [&text](const StringUtf8& name, const StringUtf8& description, const DynamicArray<StringUtf8>& allowed) -> ErrorCode
     {
-        (void)AppendFormat(text, "\t{:<30}{}", SafeCStr(name), SafeCStr(description));
+        OPAL_TRY(AppendFormat(text, "\t{:<30}{}", SafeCStr(name), SafeCStr(description)));
         for (u64 i = 0; i < allowed.GetSize(); ++i)
         {
-            (void)AppendFormat(text, "{}{}", i == 0 ? " (allowed values: " : ", ", SafeCStr(allowed.GetUnchecked(i)));
+            OPAL_TRY(AppendFormat(text, "{}{}", i == 0 ? " (allowed values: " : ", ", SafeCStr(allowed.GetUnchecked(i))));
         }
-        (void)AppendFormat(text, "{}\n", allowed.IsEmpty() ? "" : ")");
+        return AppendFormat(text, "{}\n", allowed.IsEmpty() ? "" : ")");
     };
+    const DynamicArray<StringUtf8> none;
     if (!m_commands.IsEmpty())
     {
-        (void)AppendFormat(text, "Commands:\n");
+        OPAL_TRY(AppendFormat(text, "Commands:\n"));
         for (const Command& command : m_commands)
         {
-            line(command.name, command.description, {});
+            OPAL_TRY(line(command.name, command.description, none));
         }
-        (void)AppendFormat(text, "\n");
+        OPAL_TRY(AppendFormat(text, "\n"));
     }
     StringUtf8 positional_label;
     if (m_positional_destination != nullptr)
     {
-        (void)AppendFormat(positional_label, "<{}>...", SafeCStr(m_positional_name));
+        OPAL_TRY(AppendFormat(positional_label, "<{}>...", SafeCStr(m_positional_name)));
     }
     for (const bool optional : {false, true})
     {
@@ -443,44 +483,43 @@ Opal::StringUtf8 Opal::ProgramArgumentsBuilder::GetHelpText() const
         {
             continue;
         }
-        (void)AppendFormat(text, "{}", optional ? "Optional arguments:\n" : "Required arguments:\n");
+        OPAL_TRY(AppendFormat(text, "{}", optional ? "Optional arguments:\n" : "Required arguments:\n"));
         for (const auto& def : m_argument_definitions)
         {
             if (def->m_is_optional == optional)
             {
-                const Expected<DynamicArray<StringUtf8>, ErrorCode> allowed = def->GetAllowedValues();
-                const DynamicArray<StringUtf8> none;
-                line(def->m_name, def->m_description, allowed.HasValue() ? allowed.GetValue() : none);
+                OPAL_TRY_LET(const DynamicArray<StringUtf8> allowed, def->GetAllowedValues());
+                OPAL_TRY(line(def->m_name, def->m_description, allowed));
             }
         }
         if (m_positional_destination != nullptr && m_positional_is_optional == optional)
         {
-            line(positional_label, m_positional_description, {});
+            OPAL_TRY(line(positional_label, m_positional_description, none));
         }
         if (optional)
         {
             for (const PrefixArgument& prefix : m_prefix_arguments)
             {
                 StringUtf8 label;
-                (void)AppendFormat(label, "{}...", SafeCStr(prefix.prefix));
-                line(label, prefix.description, {});
+                OPAL_TRY(AppendFormat(label, "{}...", SafeCStr(prefix.prefix)));
+                OPAL_TRY(line(label, prefix.description, none));
             }
             if (m_passthrough_destination != nullptr)
             {
-                line(StringUtf8("-- <argument>..."), m_passthrough_description, {});
+                OPAL_TRY(line(StringUtf8("-- <argument>..."), m_passthrough_description, none));
             }
         }
         if (!optional)
         {
-            (void)AppendFormat(text, "\n");
+            OPAL_TRY(AppendFormat(text, "\n"));
         }
     }
     return text;
 }
 
-void Opal::ProgramArgumentsBuilder::ShowHelp()
+Opal::ErrorCode Opal::ProgramArgumentsBuilder::ShowHelp()
 {
-    const StringUtf8 text = GetHelpText();
+    OPAL_TRY_LET(const StringUtf8 text, GetHelpText());
     StringUtf8 line;
     for (u64 i = 0; i < text.GetSize(); ++i)
     {
@@ -489,11 +528,12 @@ void Opal::ProgramArgumentsBuilder::ShowHelp()
             GetLogger().Info("ProgramArguments", "{}", SafeCStr(line));
             line.Clear();
         }
-        else if (line.Append(text.GetUnchecked(i)) != ErrorCode::Success)
+        else
         {
-            return;
+            OPAL_TRY(line.Append(text.GetUnchecked(i)));
         }
     }
+    return ErrorCode::Success;
 }
 
 void Opal::ProgramArgumentsBuilder::ShowVersion(const char* program_name)

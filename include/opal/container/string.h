@@ -11,9 +11,11 @@
 #include "opal/allocator.h"
 #include "opal/container/array-view.h"
 #include "opal/container/dynamic-array.h"
+#include "opal/container/optional.h"
 #include "opal/container/string-encoding.h"
 #include "opal/error-codes.h"
 #include "opal/hash.h"
+#include "opal/try.h"
 #include "opal/type-traits.h"
 #include "opal/types.h"
 
@@ -1253,40 +1255,40 @@ bool Contains(const StringClass& str, const typename StringClass::value_type* ne
 template <StringLike StringClass>
 bool Contains(const StringClass& str, const typename StringClass::value_type& ch);
 
-/**
- * @brief Split string into two parts around the specified delimiter.
- * @tparam StringClass Type of the string used. Defines code unit type, encoding and allocator.
- * @param str String to split.
- * @param delimiter Pattern to find for the split: a string, a view or a null-terminated string in the encoding of str.
- * @note When StringClass is a view, both parts are views into the buffer of str.
- * @param first String contents before the delimiter.
- * @param second String contents after the delimiter.
- * @param allocator Allocator the two parts are built on, whatever allocator first and second had before. If nullptr, the default
- * allocator will be used. Ignored when StringClass is a view.
- * @return Returns true if delimiter is found and there are no errors extracting two parts of the string,
- * false otherwise. An empty delimiter never matches, in which case first receives the whole string. A part that could not be
- * allocated is such an error, and leaves first or second as it was.
- */
+/** The parts of a string before and after the delimiter Split found in it. */
 template <StringLike StringClass>
-bool Split(const StringClass& str, typename StringClass::view_type delimiter, StringClass& first, StringClass& second,
-           AllocatorBase* allocator = nullptr);
+struct SplitParts
+{
+    StringClass before;
+    StringClass after;
+};
 
 /**
- * @brief Split string into multiple parts around the delimiter. Useful when delimiter occurs multiple times in the
- * input string.
- * @tparam StringClass Type of the string used. Defines code unit type, encoding and allocator.
+ * Split a string into the parts before and after the first occurrence of a delimiter.
  * @param str String to split.
- * @param delimiter Pattern to find for the split: a string, a view or a null-terminated string in the encoding of str.
- * @note When StringClass is a view, the parts are views into the buffer of str.
- * @param result Array of string parts after the splitting.
- * @param allocator Allocator each part is built on. The array keeps its own. If nullptr, the default allocator will be used.
- * Ignored when StringClass is a view.
- * @return Returns true if delimiter is found at least once and there are no errors extracting the parts or adding them to
- * result, false otherwise. An empty delimiter never matches, in which case result receives the whole string as a single part.
+ * @param delimiter Pattern to find: a string, a view or a null-terminated string in the encoding of str. An empty delimiter never
+ * matches.
+ * @param allocator Allocator the parts are built on. If nullptr, the default allocator is used. Ignored when StringClass is a view,
+ * whose parts are views into the buffer of str.
+ * @return The two parts, nothing when the delimiter is not in str, or ErrorCode::OutOfMemory.
  */
 template <StringLike StringClass>
-bool SplitToArray(const StringClass& str, typename StringClass::view_type delimiter, DynamicArray<StringClass>& result,
-                  AllocatorBase* allocator = nullptr);
+[[nodiscard]] Expected<Optional<SplitParts<StringClass>>, ErrorCode> Split(const StringClass& str,
+                                                                           typename StringClass::view_type delimiter,
+                                                                           AllocatorBase* allocator = nullptr);
+
+/**
+ * Split a string around every occurrence of a delimiter.
+ * @param str String to split.
+ * @param delimiter Pattern to find: a string, a view or a null-terminated string in the encoding of str. An empty delimiter never
+ * matches.
+ * @param allocator Allocator the array and the parts are built on. If nullptr, the default allocator is used. The parts ignore it
+ * when StringClass is a view, and are views into the buffer of str.
+ * @return The parts in order, which is str alone when the delimiter is not in it, or ErrorCode::OutOfMemory.
+ */
+template <StringLike StringClass>
+[[nodiscard]] Expected<DynamicArray<StringClass>, ErrorCode> SplitToArray(const StringClass& str, typename StringClass::view_type delimiter,
+                                                                          AllocatorBase* allocator = nullptr);
 
 /*************************************************************************************************/
 /** Most common String specializations. **********************************************************/
@@ -1387,11 +1389,7 @@ CLASS_HEADER::String(allocator_type* allocator) noexcept
 TEMPLATE_HEADER
 Opal::ErrorCode CLASS_HEADER::Construct(allocator_type* alloc, size_type count, CodeUnitType value)
 {
-    const ErrorCode error = InitStorage(alloc, count);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(InitStorage(alloc, count));
     value_type* buf = GetData();
     for (size_type i = 0; i < count; i++)
     {
@@ -1407,11 +1405,7 @@ Opal::ErrorCode CLASS_HEADER::Construct(allocator_type* alloc, const CodeUnitTyp
     {
         return ErrorCode::InvalidArgument;
     }
-    const ErrorCode error = InitStorage(alloc, count);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(InitStorage(alloc, count));
     value_type* buf = GetData();
     for (size_type i = 0; i < count; i++)
     {
@@ -1424,11 +1418,7 @@ TEMPLATE_HEADER
 Opal::ErrorCode CLASS_HEADER::Construct(allocator_type* alloc, std::initializer_list<CodeUnitType> init_list)
 {
     const size_type count = init_list.size();
-    const ErrorCode error = InitStorage(alloc, count);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(InitStorage(alloc, count));
     value_type* buf = GetData();
     for (size_type i = 0; i < count; i++)
     {
@@ -1474,11 +1464,7 @@ Opal::ErrorCode CLASS_HEADER::ConstructFromRange(allocator_type* alloc, InputIt 
         return ErrorCode::InvalidArgument;
     }
     const size_type count = static_cast<size_type>(end - start);
-    const ErrorCode error = InitStorage(alloc, count);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(InitStorage(alloc, count));
     value_type* buf = GetData();
     for (size_type i = 0; i < count; ++i)
     {
@@ -1499,11 +1485,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(size_type cou
 {
     using Result = Expected<String, ErrorCode>;
     String out(allocator);
-    const ErrorCode error = out.Construct(out.GetAllocatorPtr(), count, value);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(out.Construct(out.GetAllocatorPtr(), count, value));
     return Result(Move(out));
 }
 
@@ -1512,11 +1494,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(const CodeUni
 {
     using Result = Expected<String, ErrorCode>;
     String out(allocator);
-    const ErrorCode error = out.Construct(out.GetAllocatorPtr(), str, count);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(out.Construct(out.GetAllocatorPtr(), str, count));
     return Result(Move(out));
 }
 
@@ -1542,11 +1520,7 @@ template <typename InputIt>
 Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(InputIt start, InputIt end, allocator_type* allocator)
 {
     String out(allocator);
-    const ErrorCode error = out.ConstructFromRange(out.GetAllocatorPtr(), start, end);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(out.ConstructFromRange(out.GetAllocatorPtr(), start, end));
     return out;
 }
 
@@ -1556,11 +1530,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(std::initiali
 {
     using Result = Expected<String, ErrorCode>;
     String out(allocator);
-    const ErrorCode error = out.Construct(out.GetAllocatorPtr(), init_list);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(out.Construct(out.GetAllocatorPtr(), init_list));
     return Result(Move(out));
 }
 
@@ -1694,11 +1664,7 @@ std::strong_ordering CLASS_HEADER::operator<=>(const CodeUnitType* other) const
 TEMPLATE_HEADER
 Opal::ErrorCode CLASS_HEADER::Assign(size_type count, CodeUnitType value)
 {
-    const ErrorCode error = PrepareForOverwrite(count);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(PrepareForOverwrite(count));
     value_type* data = GetData();
     for (size_type i = 0; i < count; i++)
     {
@@ -1715,11 +1681,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(view_type other)
     const size_type other_size = other.GetSize();
     // A view into this string fits the buffer it views, so the buffer is not replaced and the offset stays valid.
     const size_type alias_offset = GetInternalOffset(other.GetData());
-    const ErrorCode error = PrepareForOverwrite(other_size);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(PrepareForOverwrite(other_size));
     value_type* data = GetData();
     if (other_size > 0)
     {
@@ -1760,11 +1722,7 @@ TEMPLATE_HEADER
 Opal::ErrorCode CLASS_HEADER::Assign(std::initializer_list<CodeUnitType> init_list)
 {
     const size_type count = init_list.size();
-    const ErrorCode error = PrepareForOverwrite(count);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(PrepareForOverwrite(count));
     value_type* data = GetData();
     for (size_type i = 0; i < count; i++)
     {
@@ -1810,11 +1768,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(InputIt start_it, InputIt end_it)
         return ErrorCode::SelfNotAllowed;
     }
     u64 count = static_cast<u64>(end_it - start_it);
-    const ErrorCode error = PrepareForOverwrite(count);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(PrepareForOverwrite(count));
     value_type* data = GetData();
     for (size_type i = 0; i < count; i++)
     {
@@ -1969,11 +1923,7 @@ Opal::ErrorCode CLASS_HEADER::Resize(size_type new_size, CodeUnitType value)
     {
         return ErrorCode::OutOfMemory;
     }
-    const ErrorCode error = Grow(new_size + 1);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return error;
-    }
+    OPAL_TRY(Grow(new_size + 1));
     value_type* data = GetData();
     for (size_type i = old_size; i < new_size; i++)
     {
@@ -2065,21 +2015,13 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::R
     if (GetInternalOffset(other) != k_npos)
     {
         String source(GetAllocatorPtr());
-        const ErrorCode error = source.Append(other, other_count);
-        if (error != ErrorCode::Success) [[unlikely]]
-        {
-            return ReturnType(error);
-        }
+        OPAL_TRY(source.Append(other, other_count));
         return Replace(start_pos, count, source.GetData(), other_count);
     }
     const size_type tail = sz - start_pos - count;
     if (other_count > count)
     {
-        const ErrorCode error = GrowForAppend(sz, other_count - count);
-        if (error != ErrorCode::Success) [[unlikely]]
-        {
-            return ReturnType(error);
-        }
+        OPAL_TRY(GrowForAppend(sz, other_count - count));
         value_type* data = GetData();
         const size_type shift = other_count - count;
         for (size_type i = 0; i < tail; ++i)
@@ -2274,11 +2216,7 @@ TEMPLATE_HEADER
 Opal::ErrorCode CLASS_HEADER::Append(value_type ch)
 {
     size_type sz = GetSize();
-    const ErrorCode grow_error = GrowForAppend(sz, 1);
-    if (grow_error != ErrorCode::Success) [[unlikely]]
-    {
-        return grow_error;
-    }
+    OPAL_TRY(GrowForAppend(sz, 1));
     value_type* data = GetData();
     data[sz] = ch;
     sz += 1;
@@ -2300,11 +2238,7 @@ Opal::ErrorCode CLASS_HEADER::Append(const value_type* str, size_type size)
     }
     size_type sz = GetSize();
     const size_type alias_offset = GetInternalOffset(str);
-    const ErrorCode grow_error = GrowForAppend(sz, size);
-    if (grow_error != ErrorCode::Success) [[unlikely]]
-    {
-        return grow_error;
-    }
+    OPAL_TRY(GrowForAppend(sz, size));
     value_type* data = GetData();
     if (size > 0)
     {
@@ -2321,11 +2255,7 @@ TEMPLATE_HEADER
 Opal::ErrorCode CLASS_HEADER::Append(size_type count, CodeUnitType value)
 {
     size_type sz = GetSize();
-    const ErrorCode grow_error = GrowForAppend(sz, count);
-    if (grow_error != ErrorCode::Success) [[unlikely]]
-    {
-        return grow_error;
-    }
+    OPAL_TRY(GrowForAppend(sz, count));
     value_type* data = GetData();
     for (size_type i = sz; i < sz + count; i++)
     {
@@ -2379,11 +2309,7 @@ Opal::ErrorCode CLASS_HEADER::Append(InputIt begin_it, InputIt end_it)
     }
     u64 count = static_cast<u64>(end_it - begin_it);
     size_type sz = GetSize();
-    const ErrorCode grow_error = GrowForAppend(sz, count);
-    if (grow_error != ErrorCode::Success) [[unlikely]]
-    {
-        return grow_error;
-    }
+    OPAL_TRY(GrowForAppend(sz, count));
     value_type* data = GetData();
     for (size_type i = 0; i < count; i++)
     {
@@ -2410,11 +2336,7 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     {
         return ReturnType(iterator(GetData() + start_pos));
     }
-    const ErrorCode grow_error = GrowForAppend(sz, count);
-    if (grow_error != ErrorCode::Success) [[unlikely]]
-    {
-        return ReturnType(grow_error);
-    }
+    OPAL_TRY(GrowForAppend(sz, count));
     value_type* data = GetData();
     for (size_type i = sz - 1; i >= start_pos && i != k_npos; --i)
     {
@@ -2459,18 +2381,10 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     if (GetInternalOffset(str) != k_npos)
     {
         String source(GetAllocatorPtr());
-        const ErrorCode error = source.Append(str, count);
-        if (error != ErrorCode::Success) [[unlikely]]
-        {
-            return ReturnType(error);
-        }
+        OPAL_TRY(source.Append(str, count));
         return Insert(start_pos, source.GetData(), count);
     }
-    const ErrorCode grow_error = GrowForAppend(sz, count);
-    if (grow_error != ErrorCode::Success) [[unlikely]]
-    {
-        return ReturnType(grow_error);
-    }
+    OPAL_TRY(GrowForAppend(sz, count));
     value_type* data = GetData();
     for (size_type i = sz - 1; i >= start_pos && i != k_npos; --i)
     {
@@ -2530,11 +2444,7 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     }
     const size_type start_pos = Narrow<size_type>(start - Begin());
     size_type sz = GetSize();
-    const ErrorCode grow_error = GrowForAppend(sz, count);
-    if (grow_error != ErrorCode::Success) [[unlikely]]
-    {
-        return ReturnType(grow_error);
-    }
+    OPAL_TRY(GrowForAppend(sz, count));
     value_type* data = GetData();
     for (size_type i = sz - 1; i >= start_pos && i != k_npos; --i)
     {
@@ -2565,11 +2475,7 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     }
     const size_type start_pos = Narrow<size_type>(start - ConstBegin());
     size_type sz = GetSize();
-    const ErrorCode grow_error = GrowForAppend(sz, count);
-    if (grow_error != ErrorCode::Success) [[unlikely]]
-    {
-        return ReturnType(grow_error);
-    }
+    OPAL_TRY(GrowForAppend(sz, count));
     value_type* data = GetData();
     for (size_type i = sz - 1; i >= start_pos && i != k_npos; --i)
     {
@@ -2611,11 +2517,7 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     }
     const size_type start_pos = Narrow<size_type>(start - Begin());
     size_type sz = GetSize();
-    const ErrorCode grow_error = GrowForAppend(sz, count);
-    if (grow_error != ErrorCode::Success) [[unlikely]]
-    {
-        return ReturnType(grow_error);
-    }
+    OPAL_TRY(GrowForAppend(sz, count));
     value_type* data = GetData();
     for (size_type i = sz - 1; i >= start_pos && i != k_npos; --i)
     {
@@ -2657,11 +2559,7 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     }
     const size_type start_pos = Narrow<size_type>(start - ConstBegin());
     size_type sz = GetSize();
-    const ErrorCode grow_error = GrowForAppend(sz, count);
-    if (grow_error != ErrorCode::Success) [[unlikely]]
-    {
-        return ReturnType(grow_error);
-    }
+    OPAL_TRY(GrowForAppend(sz, count));
     value_type* data = GetData();
     for (size_type i = sz - 1; i >= start_pos && i != k_npos; --i)
     {
@@ -2883,11 +2781,7 @@ Opal::ErrorCode Opal::Transcode(const InputStringClass& input, OutputStringClass
     }
     if (output.GetSize() < input.GetSize())
     {
-        const ErrorCode resize_error = output.Resize(input.GetSize());
-        if (resize_error != ErrorCode::Success) [[unlikely]]
-        {
-            return resize_error;
-        }
+        OPAL_TRY(output.Resize(input.GetSize()));
     }
     ArrayView<output_value_type> output_span(output.GetData(), output.GetSize());
     while (true)
@@ -2915,11 +2809,7 @@ Opal::ErrorCode Opal::Transcode(const InputStringClass& input, OutputStringClass
             if (error == ErrorCode::InsufficientSpace)
             {
                 const typename OutputStringClass::size_type written = output.GetSize() - output_span.GetSize();
-                const ErrorCode resize_error = output.Resize(output.GetSize() * 2 + 8);
-                if (resize_error != ErrorCode::Success) [[unlikely]]
-                {
-                    return resize_error;
-                }
+                OPAL_TRY(output.Resize(output.GetSize() * 2 + 8));
                 output_span = ArrayView<output_value_type>(output.GetData() + written, output.GetData() + output.GetSize());
                 error = dst_encoder.EncodeOne(candidate, output_span);
             }
@@ -3665,62 +3555,38 @@ bool Opal::Contains(const StringClass& str, const typename StringClass::value_ty
 }
 
 template <Opal::StringLike StringClass>
-bool Opal::Split(const StringClass& str, typename StringClass::view_type delimiter, StringClass& first, StringClass& second,
-                 AllocatorBase* allocator)
+Opal::Expected<Opal::Optional<Opal::SplitParts<StringClass>>, Opal::ErrorCode> Opal::Split(const StringClass& str,
+                                                                                           typename StringClass::view_type delimiter,
+                                                                                           AllocatorBase* allocator)
 {
-    typename StringClass::size_type pos = delimiter.IsEmpty() ? StringClass::k_npos : Opal::Find(str, delimiter);
+    using Parts = SplitParts<StringClass>;
+    using Result = Expected<Optional<Parts>, ErrorCode>;
+    const typename StringClass::size_type pos = delimiter.IsEmpty() ? StringClass::k_npos : Opal::Find(str, delimiter);
     if (pos == StringClass::k_npos)
     {
-        if constexpr (k_is_string_view_value<StringClass>)
-        {
-            first = str;
-        }
-        else
-        {
-            auto whole = str.Clone(allocator == nullptr ? GetDefaultAllocator() : allocator);
-            if (whole.HasValue())
-            {
-                first = std::move(whole.GetValue());
-            }
-        }
-        return false;
+        return Result(Optional<Parts>());
     }
-    auto first_it = Opal::GetSubString(str, 0, pos, allocator);
-    if (!first_it.HasValue())
-    {
-        return false;
-    }
-    first = std::move(first_it.GetValue());
-    auto second_it = Opal::GetSubString(str, pos + delimiter.GetSize(), StringClass::k_npos, allocator);
-    if (!second_it.HasValue())
-    {
-        return false;
-    }
-    second = std::move(second_it.GetValue());
-    return true;
+    OPAL_TRY_LET(StringClass before, Opal::GetSubString(str, 0, pos, allocator));
+    OPAL_TRY_LET(StringClass after, Opal::GetSubString(str, pos + delimiter.GetSize(), StringClass::k_npos, allocator));
+    return Result(Optional<Parts>(Parts{Move(before), Move(after)}));
 }
 
 template <Opal::StringLike StringClass>
-bool Opal::SplitToArray(const StringClass& str, typename StringClass::view_type delimiter, DynamicArray<StringClass>& result,
-                        AllocatorBase* allocator)
+Opal::Expected<Opal::DynamicArray<StringClass>, Opal::ErrorCode> Opal::SplitToArray(const StringClass& str,
+                                                                                    typename StringClass::view_type delimiter,
+                                                                                    AllocatorBase* allocator)
 {
+    DynamicArray<StringClass> result(allocator);
     typename StringClass::size_type start_pos = 0;
     while (true)
     {
-        typename StringClass::size_type pos = delimiter.IsEmpty() ? StringClass::k_npos : Find(str, delimiter, start_pos);
+        const typename StringClass::size_type pos = delimiter.IsEmpty() ? StringClass::k_npos : Find(str, delimiter, start_pos);
+        const typename StringClass::size_type count = pos == StringClass::k_npos ? StringClass::k_npos : pos - start_pos;
+        OPAL_TRY_LET(StringClass part, GetSubString(str, start_pos, count, allocator));
+        OPAL_TRY(result.PushBack(Move(part)));
         if (pos == StringClass::k_npos)
         {
-            auto it = GetSubString(str, start_pos, StringClass::k_npos, allocator);
-            if (!it.HasValue() || result.PushBack(std::move(it.GetValue())) != ErrorCode::Success)
-            {
-                return false;
-            }
-            return start_pos != 0;
-        }
-        auto it = GetSubString(str, start_pos, pos - start_pos, allocator);
-        if (!it.HasValue() || result.PushBack(std::move(it.GetValue())) != ErrorCode::Success)
-        {
-            return false;
+            return result;
         }
         start_pos = pos + delimiter.GetSize();
     }
@@ -3734,11 +3600,7 @@ Opal::Expected<T, Opal::ErrorCode> ParseIntegerAs(const char8* text, u64 size, i
 {
     u64 magnitude = 0;
     bool is_negative = false;
-    const ErrorCode error = ParseInteger(text, size, base, magnitude, is_negative);
-    if (error != ErrorCode::Success)
-    {
-        return error;
-    }
+    OPAL_TRY(ParseInteger(text, size, base, magnitude, is_negative));
     constexpr u64 k_bit_count = sizeof(T) * 8;
     if constexpr (SignedIntegral<T>)
     {
@@ -3763,11 +3625,7 @@ template <Opal::FloatingPoint T>
 Opal::Expected<T, Opal::ErrorCode> ParseFloatAs(const char8* text, u64 size)
 {
     T value = 0;
-    const ErrorCode error = ParseFloat(text, size, value);
-    if (error != ErrorCode::Success)
-    {
-        return error;
-    }
+    OPAL_TRY(ParseFloat(text, size, value));
     return value;
 }
 

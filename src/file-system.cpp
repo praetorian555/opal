@@ -71,11 +71,7 @@ Opal::ErrorCode Opal::CreateFile(StringViewUtf8 path, bool fail_if_already_exist
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
     StringWide path_wide;
-    const ErrorCode transcode_err = ToWidePath(path, path_wide);
-    if (transcode_err != ErrorCode::Success)
-    {
-        return transcode_err;
-    }
+    OPAL_TRY(ToWidePath(path, path_wide));
 
     constexpr DWORD k_access = GENERIC_READ | GENERIC_WRITE;
     constexpr DWORD k_shared_mode = FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE;
@@ -129,11 +125,7 @@ Opal::ErrorCode Opal::DeleteFile(StringViewUtf8 path)
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
     StringWide path_wide;
-    const ErrorCode err = ToWidePath(path, path_wide);
-    if (err != ErrorCode::Success)
-    {
-        return err;
-    }
+    OPAL_TRY(ToWidePath(path, path_wide));
     if (DeleteFileW(path_wide.GetData()) != 0)
     {
         return ErrorCode::Success;
@@ -169,11 +161,7 @@ Opal::ErrorCode Opal::CreateDirectory(StringViewUtf8 path, bool fail_if_already_
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
     StringWide path_wide;
-    const ErrorCode err = ToWidePath(path, path_wide);
-    if (err != ErrorCode::Success)
-    {
-        return err;
-    }
+    OPAL_TRY(ToWidePath(path, path_wide));
     const BOOL result = CreateDirectoryW(*path_wide, nullptr);
     if (result != 0)
     {
@@ -217,11 +205,7 @@ Opal::ErrorCode Opal::DeleteDirectory(StringViewUtf8 path)
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
     StringWide path_wide;
-    const ErrorCode err = ToWidePath(path, path_wide);
-    if (err != ErrorCode::Success)
-    {
-        return err;
-    }
+    OPAL_TRY(ToWidePath(path, path_wide));
     const BOOL status = RemoveDirectoryW(*path_wide);
     if (status != 0)
     {
@@ -571,11 +555,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringV
     using Result = Expected<StringUtf8, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
     StringWide path_wide;
-    const ErrorCode transcode_err = ToWidePath(path, path_wide);
-    if (transcode_err != ErrorCode::Success)
-    {
-        return Result(transcode_err);
-    }
+    OPAL_TRY(ToWidePath(path, path_wide));
 
     constexpr DWORD k_share_mode = FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE;
     HANDLE file_handle = CreateFileW(path_wide.GetData(), GENERIC_READ, k_share_mode, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -655,11 +635,7 @@ Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBy
     using Result = Expected<DynamicArray<u8>, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
     StringWide path_wide;
-    const ErrorCode transcode_err = ToWidePath(path, path_wide);
-    if (transcode_err != ErrorCode::Success)
-    {
-        return Result(transcode_err);
-    }
+    OPAL_TRY(ToWidePath(path, path_wide));
 
     constexpr DWORD k_share_mode = FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE;
     HANDLE file_handle = CreateFileW(path_wide.GetData(), GENERIC_READ, k_share_mode, nullptr,
@@ -744,11 +720,7 @@ Opal::ErrorCode WriteToFileWin32(Opal::StringViewUtf8 path, const void* data, Op
     using namespace Opal;
 
     StringWide path_wide;
-    const ErrorCode transcode_err = ToWidePath(path, path_wide);
-    if (transcode_err != ErrorCode::Success)
-    {
-        return transcode_err;
-    }
+    OPAL_TRY(ToWidePath(path, path_wide));
 
     constexpr DWORD k_share_mode = FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE;
     HANDLE file_handle =

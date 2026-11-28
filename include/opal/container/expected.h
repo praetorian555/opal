@@ -56,6 +56,9 @@ public:
     template <typename G>
         requires std::is_constructible_v<E, G>
     Expected(Unexpected<G> error);
+    /** Construct the value in place from `args`, without building it elsewhere first and moving it in. */
+    template <typename... Args>
+    explicit Expected(InPlaceTag, Args&&... args);
     Expected(Expected&& other) noexcept;
 
     ~Expected();
@@ -192,6 +195,12 @@ E&& Opal::Unexpected<E>::GetError() &&
 
 template <typename T, typename E>
 Opal::Expected<T, E>::Expected(T value) : m_value(std::move(value)), m_has_value(true)
+{
+}
+
+template <typename T, typename E>
+template <typename... Args>
+Opal::Expected<T, E>::Expected(InPlaceTag, Args&&... args) : m_value(std::forward<Args>(args)...), m_has_value(true)
 {
 }
 

@@ -11,16 +11,6 @@ namespace Opal
 {
 
 /**
- * Tag type used to request in-place construction of the contained value.
- * Use the k_in_place constant: Optional<T>(k_in_place, args...).
- */
-struct InPlaceTag
-{
-    explicit InPlaceTag() = default;
-};
-inline constexpr InPlaceTag k_in_place{};
-
-/**
  * Tag type used to explicitly construct an empty Optional or to reset one via assignment.
  * Use the k_null_opt constant: Optional<T> value = k_null_opt;
  */

@@ -825,11 +825,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(size_type cou
 {
     using Result = Expected<DynamicArray, ErrorCode>;
     DynamicArray array(allocator);
-    const ErrorCode error = array.Construct(count);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(array.Construct(count));
     return Result(Move(array));
 }
 
@@ -838,11 +834,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(size_type cou
 {
     using Result = Expected<DynamicArray, ErrorCode>;
     DynamicArray array(allocator);
-    const ErrorCode error = array.Construct(count, default_value);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(array.Construct(count, default_value));
     return Result(Move(array));
 }
 
@@ -851,11 +843,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(const T* data
 {
     using Result = Expected<DynamicArray, ErrorCode>;
     DynamicArray array(allocator);
-    const ErrorCode error = array.Construct(data, count);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(array.Construct(data, count));
     return Result(Move(array));
 }
 
@@ -864,11 +852,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(std::initiali
 {
     using Result = Expected<DynamicArray, ErrorCode>;
     DynamicArray array(allocator);
-    const ErrorCode error = array.Construct(init_list);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(array.Construct(init_list));
     return Result(Move(array));
 }
 
@@ -1314,11 +1298,7 @@ Opal::ErrorCode CLASS_HEADER::PushBack(const T& value)
             T value_copy(value);
             return PushBack(value_copy);
         }
-        const ErrorCode status = Reserve(GetNextCapacity(m_capacity));
-        if (status != ErrorCode::Success)
-        {
-            return status;
-        }
+        OPAL_TRY(Reserve(GetNextCapacity(m_capacity)));
     }
     new (&m_data[m_size]) T(value);  // Invokes copy constructor on allocated memory
     m_size++;
@@ -1335,11 +1315,7 @@ Opal::ErrorCode CLASS_HEADER::PushBack(T&& value)
             T value_copy(Move(value));
             return PushBack(Move(value_copy));
         }
-        const ErrorCode status = Reserve(GetNextCapacity(m_capacity));
-        if (status != ErrorCode::Success)
-        {
-            return status;
-        }
+        OPAL_TRY(Reserve(GetNextCapacity(m_capacity)));
     }
     new (&m_data[m_size]) T(Move(value));  // Invokes move constructor on allocated memory
     m_size++;
@@ -1356,11 +1332,7 @@ Opal::Expected<typename CLASS_HEADER::reference, Opal::ErrorCode> CLASS_HEADER::
         // The arguments are allowed to name elements of this array, whose storage growing frees,
         // so the element is built before the buffer goes away and then moved into place.
         T value(std::forward<Args>(args)...);
-        const ErrorCode status = Reserve(GetNextCapacity(m_capacity));
-        if (status != ErrorCode::Success)
-        {
-            return ReturnType(status);
-        }
+        OPAL_TRY(Reserve(GetNextCapacity(m_capacity)));
         new (&m_data[m_size]) T(Move(value));  // Invokes move constructor on allocated memory
         m_size++;
         return ReturnType(m_data[m_size - 1]);
@@ -1378,11 +1350,7 @@ Opal::ErrorCode CLASS_HEADER::Append(const ContainerClass& container)
     // Take the room up front. The loop below reads `container` from beginning to end, and if a
     // PushBack were left to grow part way through, it would reallocate out from under a container
     // that is this array itself.
-    const ErrorCode status = ReserveForAppend(static_cast<size_type>(Opal::end(container) - Opal::begin(container)));
-    if (status != ErrorCode::Success)
-    {
-        return status;
-    }
+    OPAL_TRY(ReserveForAppend(static_cast<size_type>(Opal::end(container) - Opal::begin(container))));
     const size_type old_size = m_size;
     auto remove_appended = MakeScopeGuard(
         [this, old_size]
@@ -1406,11 +1374,7 @@ template <typename ContainerClass>
     requires Opal::NonReferenceRange<ContainerClass>
 Opal::ErrorCode CLASS_HEADER::Append(ContainerClass&& container)
 {
-    const ErrorCode status = ReserveForAppend(static_cast<size_type>(Opal::end(container) - Opal::begin(container)));
-    if (status != ErrorCode::Success)
-    {
-        return status;
-    }
+    OPAL_TRY(ReserveForAppend(static_cast<size_type>(Opal::end(container) - Opal::begin(container))));
     for (auto& element : container)
     {
         OPAL_TRY(PushBack(Move(element)));
@@ -1640,11 +1604,7 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     difference_type pos_offset = position - cbegin();
     if (m_size == m_capacity)
     {
-        const ErrorCode status = Reserve(GetNextCapacity(m_capacity));
-        if (status != ErrorCode::Success)
-        {
-            return ReturnType(status);
-        }
+        OPAL_TRY(Reserve(GetNextCapacity(m_capacity)));
     }
     return ReturnType(InsertOneAt(pos_offset, value));
 }
@@ -1662,11 +1622,7 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     difference_type pos_offset = position - cbegin();
     if (m_size == m_capacity)
     {
-        const ErrorCode status = Reserve(GetNextCapacity(m_capacity));
-        if (status != ErrorCode::Success)
-        {
-            return ReturnType(status);
-        }
+        OPAL_TRY(Reserve(GetNextCapacity(m_capacity)));
     }
     return ReturnType(InsertOneAt(pos_offset, Move(value)));
 }
@@ -1693,11 +1649,7 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     {
         size_type new_capacity = GetNextCapacity(m_capacity);
         new_capacity = m_size + count > new_capacity ? m_size + count : new_capacity;
-        const ErrorCode status = Reserve(new_capacity);
-        if (status != ErrorCode::Success)
-        {
-            return ReturnType(status);
-        }
+        OPAL_TRY(Reserve(new_capacity));
     }
     return ReturnType(InsertCountAt(pos_offset, count, value));
 }
@@ -1764,11 +1716,7 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::E
     difference_type pos_offset = position - cbegin();
     if (m_size == m_capacity)
     {
-        const ErrorCode status = Reserve(GetNextCapacity(m_capacity));
-        if (status != ErrorCode::Success)
-        {
-            return ReturnType(status);
-        }
+        OPAL_TRY(Reserve(GetNextCapacity(m_capacity)));
     }
     return ReturnType(InsertOneAt(pos_offset, Move(value)));
 }

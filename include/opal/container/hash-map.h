@@ -12,6 +12,7 @@
 #include "opal/container/hash-table-base.h"
 #include "opal/error-codes.h"
 #include "opal/hash.h"
+#include "opal/try.h"
 
 namespace Opal
 {
@@ -414,11 +415,7 @@ Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap
 {
     using Result = Expected<HashMap, ErrorCode>;
     HashMap map(allocator);
-    const ErrorCode error = map.Reserve(capacity);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(map.Reserve(capacity));
     return Result(Move(map));
 }
 
@@ -428,11 +425,7 @@ Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap
 {
     using Result = Expected<HashMap, ErrorCode>;
     HashMap map(allocator);
-    ErrorCode error = map.Reserve(pairs.GetSize());
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(map.Reserve(pairs.GetSize()));
     for (const auto& pair : pairs)
     {
         OPAL_TRY_LET(key_type key, Opal::Clone(pair.key, map.m_allocator));
@@ -448,11 +441,7 @@ Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap
 {
     using Result = Expected<HashMap, ErrorCode>;
     HashMap map(allocator);
-    ErrorCode error = map.Reserve(pairs.size());
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(map.Reserve(pairs.size()));
     for (const auto& pair : pairs)
     {
         OPAL_TRY_LET(key_type key, Opal::Clone(pair.key, map.m_allocator));
@@ -543,11 +532,7 @@ Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap
     {
         return Result(Move(clone));
     }
-    const ErrorCode error = clone.Reserve(m_capacity);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(clone.Reserve(m_capacity));
     clone.m_seed = m_seed;
     // Same capacity and seed, so every pair keeps its slot and none is hashed again. The control bytes come over as they are,
     // erased markers included, since a probe that passed over an erased slot on the way in has to pass over it on the way back.
@@ -939,11 +924,7 @@ Opal::ErrorCode Opal::HashMap<KeyType, ValueType>::Insert(const key_type& key, c
 
     if (m_capacity - m_growth_left >= Impl::GetGrowthThreshold(m_capacity))
     {
-        const ErrorCode status = Grow();
-        if (status != ErrorCode::Success)
-        {
-            return status;
-        }
+        OPAL_TRY(Grow());
         // We have to get the index again since we rehashed the table
         FindIndex(key, hash, index);
     }
@@ -966,11 +947,7 @@ Opal::ErrorCode Opal::HashMap<KeyType, ValueType>::Insert(key_type&& key, value_
 
     if (m_capacity - m_growth_left >= Impl::GetGrowthThreshold(m_capacity))
     {
-        const ErrorCode status = Grow();
-        if (status != ErrorCode::Success)
-        {
-            return status;
-        }
+        OPAL_TRY(Grow());
         // We have to get the index again since we rehashed the table
         FindIndex(key, hash, index);
     }
@@ -994,11 +971,7 @@ Opal::ErrorCode Opal::HashMap<KeyType, ValueType>::Insert(const key_type& key, v
 
     if (m_capacity - m_growth_left >= Impl::GetGrowthThreshold(m_capacity))
     {
-        const ErrorCode status = Grow();
-        if (status != ErrorCode::Success)
-        {
-            return status;
-        }
+        OPAL_TRY(Grow());
         // We have to get the index again since we rehashed the table
         FindIndex(key, hash, index);
     }
@@ -1022,11 +995,7 @@ Opal::ErrorCode Opal::HashMap<KeyType, ValueType>::Insert(key_type&& key, const 
 
     if (m_capacity - m_growth_left >= Impl::GetGrowthThreshold(m_capacity))
     {
-        const ErrorCode status = Grow();
-        if (status != ErrorCode::Success)
-        {
-            return status;
-        }
+        OPAL_TRY(Grow());
         // We have to get the index again since we rehashed the table
         FindIndex(key, hash, index);
     }

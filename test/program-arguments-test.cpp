@@ -799,7 +799,7 @@ TEST_CASE("A command stops the parse and leaves its arguments to its own parser"
     }
     SECTION("The help text lists the commands")
     {
-        const StringUtf8 help = builder.GetHelpText();
+        const StringUtf8 help = builder.GetHelpText().GetValue();
         REQUIRE(Find(help, "Commands:") != StringUtf8::k_npos);
         REQUIRE(Find(help, "Remove what was built") != StringUtf8::k_npos);
     }
@@ -872,7 +872,7 @@ TEST_CASE("The help text lists every kind of argument", "[ProgramArguments]")
         .AddPositional("target", "Targets to build", Ref{targets}, true)
         .AddPrefixArgument("-D", "Option values", Ref{settings})
         .AddPassthrough("Program arguments", Ref{rest});
-    const StringUtf8 help = builder.GetHelpText();
+    const StringUtf8 help = builder.GetHelpText().GetValue();
     REQUIRE(Find(help, "Builds things") != StringUtf8::k_npos);
     REQUIRE(Find(help, "--clean") != StringUtf8::k_npos);
     REQUIRE(Find(help, "<target>...") != StringUtf8::k_npos);

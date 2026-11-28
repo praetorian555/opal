@@ -1,6 +1,7 @@
 #include "opal/paths.h"
 
 #include "opal/defines.h"
+#include "opal/try.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
 #include <Windows.h>
@@ -68,11 +69,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
     return Result(Move(out_path));
 #elif defined(OPAL_PLATFORM_POSIX)
     StringUtf8 out_path(GetDefaultAllocator());
-    const ErrorCode err = out_path.Resize(PATH_MAX, '\0');
-    if (err != ErrorCode::Success)
-    {
-        return Result(err);
-    }
+    OPAL_TRY(out_path.Resize(PATH_MAX, '\0'));
     if (getcwd(out_path.GetData(), out_path.GetSize()) == nullptr)
     {
         return Result(ErrorCode::OSFailure);

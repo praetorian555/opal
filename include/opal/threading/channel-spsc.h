@@ -10,6 +10,7 @@
 #include "opal/container/shared-ptr.h"
 #include "opal/error-codes.h"
 #include "opal/threading/cpu-pause.h"
+#include "opal/try.h"
 #include "opal/type-traits.h"
 
 namespace Opal
@@ -63,11 +64,7 @@ public:
             return Result(ErrorCode::OutOfMemory);
         }
         DynamicArray<T>& data = queue->m_data;
-        const ErrorCode status = data.Reserve(queue->m_capacity);
-        if (status != ErrorCode::Success)
-        {
-            return Result(status);
-        }
+        OPAL_TRY(data.Reserve(queue->m_capacity));
         for (size_t i = 0; i < queue->m_capacity; ++i)
         {
             (void)data.EmplaceBack();  // Cannot fail, the storage is already reserved

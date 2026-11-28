@@ -5,11 +5,12 @@
 #include "opal/allocator.h"
 #include "opal/assert.h"
 #include "opal/bit.h"
+#include "opal/common.h"
 #include "opal/container/dynamic-array.h"
 #include "opal/container/hash-table-base.h"
 #include "opal/error-codes.h"
 #include "opal/hash.h"
-#include "opal/common.h"
+#include "opal/try.h"
 
 namespace Opal
 {
@@ -325,11 +326,7 @@ Opal::Expected<Opal::HashSet<KeyType>, Opal::ErrorCode> Opal::HashSet<KeyType>::
 {
     using Result = Expected<HashSet, ErrorCode>;
     HashSet set(allocator);
-    const ErrorCode error = set.Reserve(capacity);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(set.Reserve(capacity));
     return Result(Move(set));
 }
 
@@ -497,11 +494,7 @@ Opal::Expected<Opal::HashSet<KeyType>, Opal::ErrorCode> Opal::HashSet<KeyType>::
     {
         return Result(Move(clone));
     }
-    const ErrorCode error = clone.Reserve(m_capacity);
-    if (error != ErrorCode::Success) [[unlikely]]
-    {
-        return Result(error);
-    }
+    OPAL_TRY(clone.Reserve(m_capacity));
     clone.m_seed = m_seed;
     // Same capacity and seed, so every key keeps its slot and none is hashed again. The control bytes come over as they are,
     // erased markers included, since a probe that passed over an erased slot on the way in has to pass over it on the way back.
@@ -691,11 +684,7 @@ Opal::ErrorCode Opal::HashSet<KeyType>::Insert(const key_type& key) requires IsP
 
     if (m_capacity - m_growth_left >= Impl::GetGrowthThreshold(m_capacity))
     {
-        const ErrorCode status = Grow();
-        if (status != ErrorCode::Success)
-        {
-            return status;
-        }
+        OPAL_TRY(Grow());
         // We have to get the index again since we rehashed the table
         FindIndex(key, hash, index);
     }
@@ -718,11 +707,7 @@ Opal::ErrorCode Opal::HashSet<KeyType>::Insert(key_type&& key)
 
     if (m_capacity - m_growth_left >= Impl::GetGrowthThreshold(m_capacity))
     {
-        const ErrorCode status = Grow();
-        if (status != ErrorCode::Success)
-        {
-            return status;
-        }
+        OPAL_TRY(Grow());
         // We have to get the index again since we rehashed the table
         FindIndex(key, hash, index);
     }

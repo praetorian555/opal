@@ -5,6 +5,7 @@
 #include "opal/logging.h"
 #include "opal/scope-guard.h"
 #include "opal/threading/cpu-pause.h"
+#include "opal/try.h"
 
 #include <stdio.h>
 
@@ -223,11 +224,7 @@ Opal::ErrorCode Opal::SetThreadName(ThreadHandle handle, StringViewUtf8 name)
     return ErrorCode::Success;
 #elif defined(OPAL_PLATFORM_POSIX)
     StringUtf8 valid_name;
-    const ErrorCode transcode_result = Transcode(name, valid_name, InvalidSequencePolicy::Replace);
-    if (transcode_result != ErrorCode::Success)
-    {
-        return transcode_result;
-    }
+    OPAL_TRY(Transcode(name, valid_name, InvalidSequencePolicy::Replace));
 #if defined(OPAL_PLATFORM_MACOS)
     // macOS names only the calling thread.
     pthread_t native_handle = reinterpret_cast<pthread_t>(handle.native_handle);

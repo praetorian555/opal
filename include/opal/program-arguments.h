@@ -496,10 +496,9 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
         OPAL_TRY_LET(StringUtf8 trimmed, str.Clone());
         if (!str.IsEmpty() && str.GetUnchecked(0) == '\"')
         {
-            trimmed = std::move(GetSubString(str, 1, str.GetSize() - 2).GetValue());
+            OPAL_TRY_LET(trimmed, GetSubString(str, 1, str.GetSize() - 2));
         }
-        DynamicArray<StringUtf8> elements;
-        SplitToArray<StringUtf8>(trimmed, StringUtf8(","), elements);
+        OPAL_TRY_LET(DynamicArray<StringUtf8> elements, SplitToArray<StringUtf8>(trimmed, ","));
         for (const auto& element : elements)
         {
             if constexpr (SameAs<E, StringUtf8>)
@@ -697,8 +696,11 @@ struct ProgramArgumentsBuilder
      */
     [[nodiscard]] u32 GetCommandIndex() const;
 
-    /** @return The help text "--help" prints: the description, usage examples, every command and every argument. */
-    [[nodiscard]] StringUtf8 GetHelpText() const;
+    /**
+     * @return The help text "--help" prints: the description, usage examples, every command and every argument. Or
+     *         ErrorCode::OutOfMemory, also when one of the calls that built this ran out of memory.
+     */
+    [[nodiscard]] Expected<StringUtf8, ErrorCode> GetHelpText() const;
 
     /**
      * @brief Add a scalar argument with no value constraints.
@@ -810,7 +812,7 @@ struct ProgramArgumentsBuilder
     [[nodiscard]] ProgramArgumentsResult Build(const char* program_name, ArrayView<const StringViewUtf8> arguments);
 
 private:
-    void ShowHelp();
+    ErrorCode ShowHelp();
     void ShowVersion(const char* program_name);
 
     /** Copies text the builder keeps. A copy that cannot be made is remembered, and Build then reports OutOfMemory. */

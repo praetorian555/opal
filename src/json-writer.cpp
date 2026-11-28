@@ -6,6 +6,7 @@
 #include "opal/container/dynamic-array.h"
 #include "opal/container/string-format.h"
 #include "opal/sort/quick-sort.h"
+#include "opal/try.h"
 
 namespace Opal
 {
@@ -413,11 +414,7 @@ Expected<StringUtf8, ErrorCode> JsonWriter::Serialize(const JsonValue& value, co
     using Result = Expected<StringUtf8, ErrorCode>;
     StringUtf8 output(allocator);
     JsonSerializer serializer(output, options);
-    const ErrorCode error = serializer.Serialize(value);
-    if (error != ErrorCode::Success)
-    {
-        return Result(error);
-    }
+    OPAL_TRY(serializer.Serialize(value));
     return Result(Move(output));
 }
 

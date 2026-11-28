@@ -423,11 +423,17 @@ Opal::StartsWith(path, "assets/");           // true
 Opal::EndsWith(path, extension);             // true
 Opal::Contains(Opal::StringViewUtf8(path), path);   // true
 
-Opal::StringViewUtf8 directory, file;
-Opal::Split(Opal::StringViewUtf8(path), "/textures/", directory, file);   // "assets" and "stone.png", nothing allocated
+auto parts = Opal::Split(Opal::StringViewUtf8(path), "/textures/");   // views "assets" and "stone.png", nothing allocated
+if (parts.HasValue() && parts->HasValue())
+{
+    Opal::StringViewUtf8 directory = (*parts)->before;
+}
 ```
 
-`Find` and `ReverseFind` return `k_npos` of the string type when there is no match.
+`Find` and `ReverseFind` return `k_npos` of the string type when there is no match. `Split` returns an `Expected` holding an
+`Optional<SplitParts>`: empty when the delimiter is not in the string, and `ErrorCode::OutOfMemory` when a part could not be
+built. `SplitToArray` returns `Expected<DynamicArray<...>, ErrorCode>`, with the whole string as the only part when the delimiter
+is not in it.
 
 ### Number Conversion
 
@@ -488,11 +494,8 @@ auto text = Opal::NumberToString(42, Opal::NumberSystemBase::Decimal, false, &fr
 auto ratio = Opal::NumberToString(0.25, 2, &frame_allocator);
 auto tail = Opal::GetSubString(path, 5, Opal::StringUtf8::k_npos, &frame_allocator);
 
-Opal::StringUtf8 key, value;
-Opal::Split(line, Opal::StringUtf8("="), key, value, &frame_allocator);   // key and value are on frame_allocator
-
-Opal::DynamicArray<Opal::StringUtf8> parts;
-Opal::SplitToArray(line, Opal::StringUtf8(","), parts, &frame_allocator); // each part is; the array keeps its own
+auto key_value = Opal::Split(line, Opal::StringUtf8("="), &frame_allocator);   // both parts are on frame_allocator
+auto parts = Opal::SplitToArray(line, Opal::StringUtf8(","), &frame_allocator);  // the array and each part are
 ```
 
 `Format` takes its arguments last, so there the allocator comes first.
@@ -516,7 +519,7 @@ Type-safe string formatting using C++20 `std::format` syntax. Two free functions
 - `Format(allocator, fmt, args...)` — the same, with the result built on `allocator`.
 - `AppendFormat(output, fmt, args...)` — appends the formatted result to an existing `StringUtf8` and returns `ErrorCode`.
 
-Both report a failed allocation as `ErrorCode::OutOfMemory` rather than throwing. When `AppendFormat` fails, `output` keeps whatever was written before the string ran out of room.
+Both report a failed allocation as `ErrorCode::OutOfMemory` rather than throwing. When `AppendFormat` fails, `output` is as it was.
 
 When called with no variadic arguments, the format string is appended directly without parsing.
 

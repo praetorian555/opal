@@ -3648,59 +3648,46 @@ TEST_CASE("Split", "[String]")
 {
     const StringUtf8 str("Hello there");
     const StringUtf8 delimiter(" ");
-    StringUtf8 first;
-    StringUtf8 second;
-    REQUIRE(Opal::Split(str, delimiter, first, second));
-    REQUIRE(first == "Hello");
-    REQUIRE(second == "there");
-    first = "";
-    second = "";
-    REQUIRE(Opal::Split<StringUtf8>(str, " ", first, second));
-    REQUIRE(first == "Hello");
-    REQUIRE(second == "there");
-    first = "";
-    second = "";
-    REQUIRE(!Opal::Split<StringUtf8>(str, "m", first, second));
-    REQUIRE(first == "Hello there");
-    REQUIRE(second == "");
-    first = "";
-    second = "";
-    REQUIRE(!Opal::Split<StringUtf8>("", "m", first, second));
-    REQUIRE(first == "");
-    REQUIRE(second == "");
-    first = "";
-    second = "";
-    REQUIRE(!Opal::Split<StringUtf8>("", "", first, second));
-    REQUIRE(first == "");
-    REQUIRE(second == "");
-    first = "";
-    second = "";
-    REQUIRE(!Opal::Split<StringUtf8>(str, "", first, second));
-    REQUIRE(first == "Hello there");
-    REQUIRE(second == "");
+    {
+        const Optional<SplitParts<StringUtf8>> parts = Opal::Split(str, delimiter).GetValue();
+        REQUIRE(parts.HasValue());
+        REQUIRE(parts->before == "Hello");
+        REQUIRE(parts->after == "there");
+    }
+    {
+        const Optional<SplitParts<StringUtf8>> parts = Opal::Split<StringUtf8>(str, " ").GetValue();
+        REQUIRE(parts.HasValue());
+        REQUIRE(parts->before == "Hello");
+        REQUIRE(parts->after == "there");
+    }
+    REQUIRE_FALSE(Opal::Split<StringUtf8>(str, "m").GetValue().HasValue());
+    REQUIRE_FALSE(Opal::Split<StringUtf8>(StringUtf8(""), "m").GetValue().HasValue());
+    REQUIRE_FALSE(Opal::Split<StringUtf8>(StringUtf8(""), "").GetValue().HasValue());
+    REQUIRE_FALSE(Opal::Split<StringUtf8>(str, "").GetValue().HasValue());
 }
 
 TEST_CASE("Split on a multi code unit delimiter", "[String]")
 {
-    StringUtf8 first;
-    StringUtf8 second;
     SECTION("Delimiter in the middle")
     {
-        REQUIRE(Opal::Split<StringUtf8>("a::b", "::", first, second));
-        REQUIRE(first == "a");
-        REQUIRE(second == "b");
+        const Optional<SplitParts<StringUtf8>> parts = Opal::Split<StringUtf8>(StringUtf8("a::b"), "::").GetValue();
+        REQUIRE(parts.HasValue());
+        REQUIRE(parts->before == "a");
+        REQUIRE(parts->after == "b");
     }
     SECTION("Delimiter at the end")
     {
-        REQUIRE(Opal::Split<StringUtf8>("a::", "::", first, second));
-        REQUIRE(first == "a");
-        REQUIRE(second == "");
+        const Optional<SplitParts<StringUtf8>> parts = Opal::Split<StringUtf8>(StringUtf8("a::"), "::").GetValue();
+        REQUIRE(parts.HasValue());
+        REQUIRE(parts->before == "a");
+        REQUIRE(parts->after == "");
     }
     SECTION("Only the first occurrence splits")
     {
-        REQUIRE(Opal::Split<StringUtf8>("a::b::c", "::", first, second));
-        REQUIRE(first == "a");
-        REQUIRE(second == "b::c");
+        const Optional<SplitParts<StringUtf8>> parts = Opal::Split<StringUtf8>(StringUtf8("a::b::c"), "::").GetValue();
+        REQUIRE(parts.HasValue());
+        REQUIRE(parts->before == "a");
+        REQUIRE(parts->after == "b::c");
     }
 }
 
@@ -4590,8 +4577,7 @@ TEST_CASE("SplitToArray", "[String]")
     {
         const StringUtf8 str("Hello there friend");
         const StringUtf8 delimiter(" ");
-        DynamicArray<StringUtf8> result;
-        REQUIRE(Opal::SplitToArray(str, delimiter, result));
+        const DynamicArray<StringUtf8> result = Opal::SplitToArray(str, delimiter).GetValue();
         REQUIRE(result.GetSize() == 3);
         REQUIRE(*result[0] == "Hello");
         REQUIRE(*result[1] == "there");
@@ -4601,8 +4587,7 @@ TEST_CASE("SplitToArray", "[String]")
     {
         const StringUtf8 str("Hello");
         const StringUtf8 delimiter(" ");
-        DynamicArray<StringUtf8> result;
-        REQUIRE(!Opal::SplitToArray(str, delimiter, result));
+        const DynamicArray<StringUtf8> result = Opal::SplitToArray(str, delimiter).GetValue();
         REQUIRE(result.GetSize() == 1);
         REQUIRE(*result[0] == "Hello");
     }
@@ -4610,15 +4595,15 @@ TEST_CASE("SplitToArray", "[String]")
     {
         const StringUtf8 str("");
         const StringUtf8 delimiter(" ");
-        DynamicArray<StringUtf8> result;
-        REQUIRE(!Opal::SplitToArray(str, delimiter, result));
+        const DynamicArray<StringUtf8> result = Opal::SplitToArray(str, delimiter).GetValue();
+        REQUIRE(result.GetSize() == 1);
+        REQUIRE(*result[0] == "");
     }
     SECTION("Multiple consecutive delimiters")
     {
         const StringUtf8 str("Hello  there");
         const StringUtf8 delimiter(" ");
-        DynamicArray<StringUtf8> result;
-        REQUIRE(Opal::SplitToArray(str, delimiter, result));
+        const DynamicArray<StringUtf8> result = Opal::SplitToArray(str, delimiter).GetValue();
         REQUIRE(result.GetSize() == 3);
         REQUIRE(*result[0] == "Hello");
         REQUIRE(*result[1] == "");
@@ -4628,8 +4613,7 @@ TEST_CASE("SplitToArray", "[String]")
     {
         const StringUtf8 str("Hello there ");
         const StringUtf8 delimiter(" ");
-        DynamicArray<StringUtf8> result;
-        REQUIRE(Opal::SplitToArray(str, delimiter, result));
+        const DynamicArray<StringUtf8> result = Opal::SplitToArray(str, delimiter).GetValue();
         REQUIRE(result.GetSize() == 3);
         REQUIRE(*result[0] == "Hello");
         REQUIRE(*result[1] == "there");
@@ -4639,8 +4623,7 @@ TEST_CASE("SplitToArray", "[String]")
     {
         const StringUtf8 str("a::b::c");
         const StringUtf8 delimiter("::");
-        DynamicArray<StringUtf8> result;
-        REQUIRE(Opal::SplitToArray(str, delimiter, result));
+        const DynamicArray<StringUtf8> result = Opal::SplitToArray(str, delimiter).GetValue();
         REQUIRE(result.GetSize() == 3);
         REQUIRE(*result[0] == "a");
         REQUIRE(*result[1] == "b");
@@ -4650,8 +4633,7 @@ TEST_CASE("SplitToArray", "[String]")
     {
         const StringUtf8 str("a::b::");
         const StringUtf8 delimiter("::");
-        DynamicArray<StringUtf8> result;
-        REQUIRE(Opal::SplitToArray(str, delimiter, result));
+        const DynamicArray<StringUtf8> result = Opal::SplitToArray(str, delimiter).GetValue();
         REQUIRE(result.GetSize() == 3);
         REQUIRE(*result[0] == "a");
         REQUIRE(*result[1] == "b");
@@ -4661,8 +4643,7 @@ TEST_CASE("SplitToArray", "[String]")
     {
         const StringUtf8 str("Hello");
         const StringUtf8 delimiter("");
-        DynamicArray<StringUtf8> result;
-        REQUIRE(!Opal::SplitToArray(str, delimiter, result));
+        const DynamicArray<StringUtf8> result = Opal::SplitToArray(str, delimiter).GetValue();
         REQUIRE(result.GetSize() == 1);
         REQUIRE(*result[0] == "Hello");
     }
@@ -5441,30 +5422,24 @@ TEST_CASE("Substring and split on a view", "[String]")
     {
         const StringUtf8 source("a::b");
         const StringViewUtf8 view(source);
-        StringViewUtf8 first;
-        StringViewUtf8 second;
-        REQUIRE(Opal::Split(view, StringViewUtf8("::"), first, second));
-        REQUIRE(first == StringViewUtf8("a"));
-        REQUIRE(second == StringViewUtf8("b"));
-        REQUIRE(first.GetData() == source.GetData());
-        REQUIRE(second.GetData() == source.GetData() + 3);
+        const Optional<SplitParts<StringViewUtf8>> parts = Opal::Split(view, StringViewUtf8("::")).GetValue();
+        REQUIRE(parts.HasValue());
+        REQUIRE(parts->before == StringViewUtf8("a"));
+        REQUIRE(parts->after == StringViewUtf8("b"));
+        REQUIRE(parts->before.GetData() == source.GetData());
+        REQUIRE(parts->after.GetData() == source.GetData() + 3);
     }
-    SECTION("Split without a match yields the whole view")
+    SECTION("Split without a match finds nothing")
     {
         const StringUtf8 source("abc");
         const StringViewUtf8 view(source);
-        StringViewUtf8 first;
-        StringViewUtf8 second;
-        REQUIRE(!Opal::Split(view, StringViewUtf8("::"), first, second));
-        REQUIRE(first == view);
-        REQUIRE(second.GetSize() == 0);
+        REQUIRE_FALSE(Opal::Split(view, StringViewUtf8("::")).GetValue().HasValue());
     }
     SECTION("SplitToArray produces views")
     {
         const StringUtf8 source("a,b,");
         const StringViewUtf8 view(source);
-        DynamicArray<StringViewUtf8> result;
-        REQUIRE(Opal::SplitToArray(view, StringViewUtf8(","), result));
+        const DynamicArray<StringViewUtf8> result = Opal::SplitToArray(view, StringViewUtf8(",")).GetValue();
         REQUIRE(result.GetSize() == 3);
         REQUIRE(*result[0] == StringViewUtf8("a"));
         REQUIRE(*result[1] == StringViewUtf8("b"));
@@ -6480,64 +6455,47 @@ TEST_CASE("String free functions build on the allocator they are given", "[Strin
     {
         const StringUtf8 str("left::right");
         const StringUtf8 delimiter("::");
-        StringUtf8 first;
-        StringUtf8 second;
-        REQUIRE(Split(str, delimiter, first, second, &allocator));
-        REQUIRE(first == "left");
-        REQUIRE(second == "right");
-        REQUIRE(&first.GetAllocator() == given);
-        REQUIRE(&second.GetAllocator() == given);
+        const Optional<SplitParts<StringUtf8>> parts = Split(str, delimiter, &allocator).GetValue();
+        REQUIRE(parts.HasValue());
+        REQUIRE(parts->before == "left");
+        REQUIRE(parts->after == "right");
+        REQUIRE(&parts->before.GetAllocator() == given);
+        REQUIRE(&parts->after.GetAllocator() == given);
     }
     SECTION("Split without the delimiter in the string")
     {
         const StringUtf8 str("left::right");
         const StringUtf8 delimiter("##");
-        StringUtf8 first;
-        StringUtf8 second;
-        REQUIRE_FALSE(Split(str, delimiter, first, second, &allocator));
-        REQUIRE(first == "left::right");
-        REQUIRE(&first.GetAllocator() == given);
+        REQUIRE_FALSE(Split(str, delimiter, &allocator).GetValue().HasValue());
     }
     SECTION("Split with no allocator given uses the default one and not the one of the string")
     {
         const StringUtf8 str("left::right", &allocator);
-        StringUtf8 first;
-        StringUtf8 second;
-        REQUIRE(Split(str, StringUtf8("::"), first, second));
-        REQUIRE(&first.GetAllocator() == defaulted);
-        REQUIRE(&second.GetAllocator() == defaulted);
-        REQUIRE_FALSE(Split(str, StringUtf8("##"), first, second));
-        REQUIRE(&first.GetAllocator() == defaulted);
+        const Optional<SplitParts<StringUtf8>> parts = Split(str, StringUtf8("::")).GetValue();
+        REQUIRE(parts.HasValue());
+        REQUIRE(&parts->before.GetAllocator() == defaulted);
+        REQUIRE(&parts->after.GetAllocator() == defaulted);
     }
     SECTION("Split of a view takes no memory")
     {
         NullAllocator null_allocator;
         const StringViewUtf8 view("left::right");
-        StringViewUtf8 first;
-        StringViewUtf8 second;
-        REQUIRE(Split(view, StringViewUtf8("::"), first, second, &null_allocator));
-        REQUIRE(first == "left");
-        REQUIRE(second == "right");
+        const Optional<SplitParts<StringViewUtf8>> parts = Split(view, StringViewUtf8("::"), &null_allocator).GetValue();
+        REQUIRE(parts.HasValue());
+        REQUIRE(parts->before == "left");
+        REQUIRE(parts->after == "right");
     }
     SECTION("SplitToArray")
     {
         const StringUtf8 str("one,two,three");
-        DynamicArray<StringUtf8> parts;
-        REQUIRE(SplitToArray(str, StringUtf8(","), parts, &allocator));
+        const DynamicArray<StringUtf8> parts = SplitToArray(str, StringUtf8(","), &allocator).GetValue();
         REQUIRE(parts.GetSize() == 3);
         REQUIRE(*parts[2] == "three");
+        REQUIRE(parts.GetAllocator() == given);
         for (const StringUtf8& part : parts)
         {
             REQUIRE(&part.GetAllocator() == given);
         }
-    }
-    SECTION("SplitToArray reports a part the array had no room for")
-    {
-        NullAllocator null_allocator;
-        const StringUtf8 str("one,two,three");
-        DynamicArray<StringUtf8> parts(&null_allocator);
-        REQUIRE_FALSE(SplitToArray(str, StringUtf8(","), parts, &allocator));
-        REQUIRE(parts.GetSize() == 0);
     }
 }
 
@@ -6663,34 +6621,31 @@ TEST_CASE("String free functions take a string, a view or a literal as their sec
     }
     SECTION("Split")
     {
-        StringUtf8 first;
-        StringUtf8 second;
-        REQUIRE(Split(str, "::", first, second));
-        REQUIRE(first == "left");
-        REQUIRE(second == "right::left");
-        REQUIRE(Split(str, StringViewUtf8("::right"), first, second));
-        REQUIRE(first == "left");
-        REQUIRE(second == "::left");
+        const Optional<SplitParts<StringUtf8>> from_literal = Split(str, "::").GetValue();
+        REQUIRE(from_literal.HasValue());
+        REQUIRE(from_literal->before == "left");
+        REQUIRE(from_literal->after == "right::left");
+        const Optional<SplitParts<StringUtf8>> from_view = Split(str, StringViewUtf8("::right")).GetValue();
+        REQUIRE(from_view.HasValue());
+        REQUIRE(from_view->before == "left");
+        REQUIRE(from_view->after == "::left");
 
-        StringViewUtf8 first_view;
-        StringViewUtf8 second_view;
-        REQUIRE(Split(view, StringUtf8("::"), first_view, second_view));
-        REQUIRE(first_view == "left");
-        REQUIRE(second_view == "right::left");
-        REQUIRE(Split(view, "::", first_view, second_view));
-        REQUIRE(first_view == "left");
-        REQUIRE_FALSE(Split(view, "", first_view, second_view));
-        REQUIRE(first_view == view);
+        const Optional<SplitParts<StringViewUtf8>> view_from_string = Split(view, StringUtf8("::")).GetValue();
+        REQUIRE(view_from_string.HasValue());
+        REQUIRE(view_from_string->before == "left");
+        REQUIRE(view_from_string->after == "right::left");
+        const Optional<SplitParts<StringViewUtf8>> view_from_literal = Split(view, "::").GetValue();
+        REQUIRE(view_from_literal.HasValue());
+        REQUIRE(view_from_literal->before == "left");
+        REQUIRE_FALSE(Split(view, "").GetValue().HasValue());
     }
     SECTION("SplitToArray")
     {
-        DynamicArray<StringUtf8> parts;
-        REQUIRE(SplitToArray(str, "::", parts));
+        const DynamicArray<StringUtf8> parts = SplitToArray(str, "::").GetValue();
         REQUIRE(parts.GetSize() == 3);
         REQUIRE(*parts[1] == "right");
 
-        DynamicArray<StringViewUtf8> view_parts;
-        REQUIRE(SplitToArray(view, StringUtf8("::"), view_parts));
+        const DynamicArray<StringViewUtf8> view_parts = SplitToArray(view, StringUtf8("::")).GetValue();
         REQUIRE(view_parts.GetSize() == 3);
         REQUIRE(*view_parts[2] == "left");
     }
@@ -7042,34 +6997,23 @@ TEST_CASE("Split reports a part it could not allocate", "[String]")
 
     SECTION("Split")
     {
-        StringUtf8 first("before");
-        StringUtf8 second("before");
-        REQUIRE_FALSE(Split(str, "::", first, second, &allocator));
-        REQUIRE(first == "before");
-        REQUIRE(second == "before");
+        REQUIRE(Split(str, "::", &allocator).GetError() == ErrorCode::OutOfMemory);
     }
-    SECTION("Split without the delimiter in the string")
+    SECTION("Split without the delimiter in the string needs no memory")
     {
-        StringUtf8 first("before");
-        StringUtf8 second("before");
-        REQUIRE_FALSE(Split(str, "##", first, second, &allocator));
-        REQUIRE(first == "before");
-        REQUIRE(second == "before");
+        REQUIRE_FALSE(Split(str, "##", &allocator).GetValue().HasValue());
     }
     SECTION("SplitToArray")
     {
-        DynamicArray<StringUtf8> parts;
-        REQUIRE_FALSE(SplitToArray(str, "::", parts, &allocator));
-        REQUIRE(parts.IsEmpty());
+        REQUIRE(SplitToArray(str, "::", &allocator).GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Parts that fit inline need no memory")
     {
         const StringUtf8 short_str("left::right");
-        StringUtf8 first;
-        StringUtf8 second;
-        REQUIRE(Split(short_str, "::", first, second, &allocator));
-        REQUIRE(first == "left");
-        REQUIRE(second == "right");
+        const Optional<SplitParts<StringUtf8>> parts = Split(short_str, "::", &allocator).GetValue();
+        REQUIRE(parts.HasValue());
+        REQUIRE(parts->before == "left");
+        REQUIRE(parts->after == "right");
     }
 }
 

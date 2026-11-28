@@ -223,6 +223,7 @@ if (OPAL_BUILD_TESTS)
             test/stack-trace-test.cpp
             test/try-test.cpp
             test/scope-guard-test.cpp
+            test/allocation-failure-test.cpp
             test/allocator-test.cpp
             test/small-block-allocator-test.cpp
             test/dynamic-array-test.cpp
