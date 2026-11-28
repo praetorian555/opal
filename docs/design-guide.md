@@ -6,12 +6,114 @@ value, cloned with a budgeted allocator, and built in code that has to keep runn
 
 ## Contents
 
+- [Pillars](#pillars)
+  - [Where Opal falls short](#where-opal-falls-short)
 - [Failure](#failure)
 - [Construction](#construction)
 - [Copying](#copying)
 - [Allocators](#allocators)
 - [Exceptions Off](#exceptions-off)
 - [Checklist for a New Type](#checklist-for-a-new-type)
+
+## Pillars
+
+Five rules that the rest of this guide follows from. They say where Opal is going as much as where it is: the library does not
+hold to all of them everywhere yet. [Where Opal falls short](#where-opal-falls-short) lists the gaps, and the sections after it
+describe the library as it is today. New code follows the pillars, also where the code beside it does not.
+
+Rust and Zig settled on much the same rules, and their standard libraries are a good place to look when a question has no answer
+here yet.
+
+### 1. Failure is a value, and cannot be ignored
+
+A failure the caller can act on is returned, as `ErrorCode` or `Expected<T, ErrorCode>`, and the compiler objects when the result
+is dropped. Nothing throws. A function has one form, the one that returns the failure: there is no raising version with a
+returning twin beside it.
+
+Running out of memory is such a failure. Allocators are pluggable and often budgeted, so exhausting one is an outcome to branch
+on.
+
+### 2. A bug stops the program, in every build
+
+A broken contract - an index past the end, a value taken out of an `Expected` that holds an error - is not reported back and is
+not left undefined. It goes to the contract violation handler, in a release build as in a debug one. An access that skips the
+check says so in its name.
+
+### 3. Absence is not failure
+
+Not being there is an `Optional`; a failure is an `ErrorCode`. An operation with one way of coming back empty - the first element
+of an empty array, a search that finds nothing - returns an `Optional`. It does not return an `Expected` whose error has one
+possible value, a position that means "none", or a `bool` beside an out-parameter.
+
+### 4. Memory is asked for by name
+
+Whatever returns memory it owns takes the allocator to get it from, and a null allocator means the same thing everywhere. Nothing
+allocates behind a conversion: a constructor that allocates is `explicit`. Making an empty object allocates nothing. An object is
+copied only when the code says `Clone`.
+
+Read at a call site, a line of code shows whether it allocates and where from.
+
+### 5. Text says what it is
+
+A string carries its encoding in its type, and the library can check that the bytes match it. An operation that understands only
+ASCII says so in its name. An operation that works on code units does not present itself as working on characters. Text is
+converted the same way on every platform and under every locale, unless the function is named for the locale.
+
+### Where Opal falls short
+
+What is listed here is known and meant to change. It is not a reason to add more of the same.
+
+**Failure is a value**
+
+- Most functions that return `ErrorCode` are not `[[nodiscard]]`, so their result can be dropped without a word, and the library
+  drops some itself. `Expected` is `[[nodiscard]]` as a type; `ErrorCode` is not.
+- Allocating constructors, `Clone`, `operator+`, `operator+=` and the older argument checks raise exceptions, each with a returning
+  twin (`Create`, `TryClone`). Removing exceptions from the library is planned. A failed allocation in a constructor then goes to
+  the contract violation handler in every build, and `exceptions.h` and the `OPAL_EXCEPTIONS` option go.
+- `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
+  from the global allocator. `Logger` formats the same way. A formatter of Opal's own is planned.
+- `OPAL_TRY` and `OPAL_TRY_LET` pass a failure up in one line, but the library itself still spells nearly every one out as a
+  four-line `if`. There is no scope guard for undoing work when a function fails part of the way through.
+- Allocation failures are tested one at a time, by hand, with an allocator written again in each test file. Nothing runs a
+  function with its first allocation failing, then its second, until it succeeds.
+
+**A bug stops the program**
+
+- Many checks are `OPAL_ASSERT`, which a release build leaves out: `Expected::GetValue` and `GetError`, `Optional::GetValue`,
+  `String::At`, `StringView::At`. What they guard is then undefined.
+- `At` is the access that skips the check and `operator[]` the one that makes it. Neither name says so, and it is the reverse of
+  the standard library.
+
+**Absence is not failure**
+
+- `Front`, `Back` and `TryAt` return `Expected<T&, ErrorCode>` with one error they can hold.
+- `Find` and `ReverseFind` return a position, with `k_npos` for no match.
+- `Split` and `SplitToArray` return a `bool` that means both "no delimiter" and "could not allocate", and hand their result back
+  through parameters.
+- `Compare` returns `Expected<i32, ErrorCode>` from the overload that compares two whole strings, which cannot fail.
+
+**Memory is asked for by name**
+
+- A null allocator means three things. A constructor takes it as the default allocator. `Clone` takes it as the allocator of the
+  object being copied. Move assignment keeps neither: the destination takes the allocator of the source.
+- The default allocator is the top of a thread-local stack, so which allocator a line of code uses depends on what an earlier
+  line pushed. What null should mean instead is not decided.
+- Several functions return a string and take no allocator: `ReadFileAsString`, `GetCurrentWorkingDirectory`, `GetExecutablePath`,
+  `NormalizePath`, `Combine`, `GetEnvironmentVariable`, `LocateExecutable`, `JsonWriter::Serialize`,
+  `ProgramArgumentsBuilder::GetHelpText`.
+- `String` converts from a null-terminated string and from an allocator pointer without being asked, as do the other containers
+  from an allocator pointer. A literal passed where a `const StringUtf8&` is taken allocates, and nothing at the call shows it.
+- `SharedPtr::Clone` and `JsonValue::Clone` share what they point to. They are named like a deep copy and are not one.
+
+**Text says what it is**
+
+- Nothing checks that a `StringUtf8` holds UTF-8. Whether it always has to, or is bytes with a label, is not decided.
+- `Reverse`, `Erase`, `Insert` and `operator[]` work on code units and can cut a sequence in two. There is no way to walk a string
+  one code point at a time, or to ask whether a position falls between two.
+- `Strip` removes ASCII whitespace and `Trim` cuts at the first null. Neither name tells them apart, and there is no way to strip
+  one end only.
+- `StringToNumber` reads the base from the text unless told otherwise, so `"0343"` is 227.
+- `EncodingLocale` is the locale's encoding on Linux and macOS and UTF-8 on Windows.
 
 ## Failure
 
