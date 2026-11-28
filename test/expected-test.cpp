@@ -407,3 +407,73 @@ TEST_CASE("Expected operators", "[Expected]")
         REQUIRE(const_expected->size() == 4);
     }
 }
+
+namespace
+{
+struct WrongSideTaken
+{
+};
+
+void ThrowWrongSideTaken(const char*)
+{
+    throw WrongSideTaken{};
+}
+
+struct ScopedThrowingHandler
+{
+    ScopedThrowingHandler() { Opal::SetContractViolationHandler(&ThrowWrongSideTaken); }
+    ~ScopedThrowingHandler() { Opal::SetContractViolationHandler(nullptr); }
+};
+
+void IgnoreReportLine(const char*) {}
+
+struct ScopedSilentReport
+{
+    ScopedSilentReport() { Opal::SetContractReportWriter(&IgnoreReportLine); }
+    ~ScopedSilentReport() { Opal::SetContractReportWriter(nullptr); }
+};
+
+int32_t TakeValue(Expected<int32_t, std::string>& expected)
+{
+    return expected.GetValue();
+}
+
+std::string TakeError(Expected<int32_t, std::string>& expected)
+{
+    return expected.GetError();
+}
+
+int32_t TakeReferencedValue(Expected<int32_t&, std::string>& expected)
+{
+    return expected.GetValue();
+}
+}  // namespace
+
+TEST_CASE("Taking the side an Expected does not hold ends the program in every build", "[Expected]")
+{
+    const ScopedThrowingHandler handler;
+    const ScopedSilentReport report;
+
+    SECTION("The value of one that holds an error")
+    {
+        Expected<int32_t, std::string> expected("Error");
+        REQUIRE_THROWS_AS(TakeValue(expected), WrongSideTaken);
+    }
+    SECTION("The error of one that holds a value")
+    {
+        Expected<int32_t, std::string> expected(42);
+        REQUIRE_THROWS_AS(TakeError(expected), WrongSideTaken);
+    }
+    SECTION("The value of a reference that is not there")
+    {
+        Expected<int32_t&, std::string> expected("Error");
+        REQUIRE_THROWS_AS(TakeReferencedValue(expected), WrongSideTaken);
+    }
+    SECTION("The side it does hold is given")
+    {
+        Expected<int32_t, std::string> value(42);
+        Expected<int32_t, std::string> error("Error");
+        REQUIRE(TakeValue(value) == 42);
+        REQUIRE(TakeError(error) == "Error");
+    }
+}

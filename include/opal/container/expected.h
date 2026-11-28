@@ -65,20 +65,26 @@ public:
     [[nodiscard]] bool HasValue() const;
     explicit operator bool() const;
 
-    /** @note Asserts when there is no value. Check HasValue first, or use GetValueOr. */
+    /**
+     * @note Taking the value when there is none is a broken contract: it ends the program through the contract violation handler,
+     *       in every build. Check HasValue first, or use GetValueOr.
+     */
     T& GetValue() &;
     const T& GetValue() const &;
     T&& GetValue() &&;
     T GetValueOr(const T& default_value) const;
 
-    /** @note Assert when there is no value, as GetValue does. */
+    /** @note End the program when there is no value, as GetValue does. */
     T& operator*() &;
     const T& operator*() const &;
     T&& operator*() &&;
     T* operator->();
     const T* operator->() const;
 
-    /** @note Asserts when there is no error. Check HasValue first, or use GetErrorOr. */
+    /**
+     * @note Taking the error when there is none is a broken contract: it ends the program through the contract violation handler,
+     *       in every build. Check HasValue first, or use GetErrorOr.
+     */
     E& GetError();
     const E& GetError() const;
     E GetErrorOr(const E& default_error) const;
@@ -125,18 +131,24 @@ public:
     [[nodiscard]] bool HasValue() const;
     explicit operator bool() const;
 
-    /** @note Asserts when there is no value. Check HasValue first, or use GetValueOr. */
+    /**
+     * @note Taking the value when there is none is a broken contract: it ends the program through the contract violation handler,
+     *       in every build. Check HasValue first, or use GetValueOr.
+     */
     T& GetValue();
     const T& GetValue() const;
     T GetValueOr(const T& default_value) const;
 
-    /** @note Assert when there is no value, as GetValue does. */
+    /** @note End the program when there is no value, as GetValue does. */
     T& operator*();
     const T& operator*() const;
     T* operator->();
     const T* operator->() const;
 
-    /** @note Asserts when there is no error. Check HasValue first, or use GetErrorOr. */
+    /**
+     * @note Taking the error when there is none is a broken contract: it ends the program through the contract violation handler,
+     *       in every build. Check HasValue first, or use GetErrorOr.
+     */
     E& GetError();
     const E& GetError() const;
     E GetErrorOr(const E& default_error) const;
@@ -352,35 +364,35 @@ Opal::Expected<T&, E>::operator bool() const
 template <typename T, typename E>
 T& Opal::Expected<T, E>::GetValue() &
 {
-    OPAL_ASSERT(m_has_value, "Expected does not have a value");
+    OPAL_VERIFY(m_has_value, "Expected does not have a value");
     return m_value;
 }
 
 template <typename T, typename E>
 T& Opal::Expected<T&, E>::GetValue()
 {
-    OPAL_ASSERT(m_has_value, "Expected does not have a value");
+    OPAL_VERIFY(m_has_value, "Expected does not have a value");
     return *m_value;
 }
 
 template <typename T, typename E>
 const T& Opal::Expected<T, E>::GetValue() const &
 {
-    OPAL_ASSERT(m_has_value, "Expected does not have a value");
+    OPAL_VERIFY(m_has_value, "Expected does not have a value");
     return m_value;
 }
 
 template <typename T, typename E>
 const T& Opal::Expected<T&, E>::GetValue() const
 {
-    OPAL_ASSERT(m_has_value, "Expected does not have a value");
+    OPAL_VERIFY(m_has_value, "Expected does not have a value");
     return *m_value;
 }
 
 template <typename T, typename E>
 T&& Opal::Expected<T, E>::GetValue() &&
 {
-    OPAL_ASSERT(m_has_value, "Expected does not have a value");
+    OPAL_VERIFY(m_has_value, "Expected does not have a value");
     return std::move(m_value);
 }
 
@@ -461,28 +473,28 @@ const T* Opal::Expected<T&, E>::operator->() const
 template <typename T, typename E>
 const E& Opal::Expected<T, E>::GetError() const
 {
-    OPAL_ASSERT(!m_has_value, "Expected does not have an error");
+    OPAL_VERIFY(!m_has_value, "Expected does not have an error");
     return m_error;
 }
 
 template <typename T, typename E>
 const E& Opal::Expected<T&, E>::GetError() const
 {
-    OPAL_ASSERT(!m_has_value, "Expected does not have an error");
+    OPAL_VERIFY(!m_has_value, "Expected does not have an error");
     return m_error;
 }
 
 template <typename T, typename E>
 E& Opal::Expected<T, E>::GetError()
 {
-    OPAL_ASSERT(!m_has_value, "Expected does not have an error");
+    OPAL_VERIFY(!m_has_value, "Expected does not have an error");
     return m_error;
 }
 
 template <typename T, typename E>
 E& Opal::Expected<T&, E>::GetError()
 {
-    OPAL_ASSERT(!m_has_value, "Expected does not have an error");
+    OPAL_VERIFY(!m_has_value, "Expected does not have an error");
     return m_error;
 }
 
