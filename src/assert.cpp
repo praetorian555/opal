@@ -34,7 +34,7 @@ struct ReportScope
     ~ReportScope() { g_is_writing_report = false; }
 };
 
-void WriteReport(const char* message, const char* condition, const char* file, i32 line)
+OPAL_NOINLINE void WriteReport(const char* message, const char* condition, const char* file, i32 line)
 {
     if (g_is_writing_report)
     {
@@ -107,7 +107,7 @@ void Opal::Impl::SetDefaultContractReportWriter(ContractReportWriter writer)
     g_default_report_writer = (writer != nullptr) ? writer : &WriteReportLineToStderr;
 }
 
-void Opal::HandleContractViolation(const char* message, const char* condition, const char* file, i32 line)
+OPAL_NOINLINE void Opal::HandleContractViolation(const char* message, const char* condition, const char* file, i32 line)
 {
     WriteReport(message, condition, file, line);
     g_contract_handler(message);

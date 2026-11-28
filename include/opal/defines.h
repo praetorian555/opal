@@ -54,6 +54,13 @@
 
 #define OPAL_VERSION_STRING "0.11.0"
 
+// Keeps a function a call of its own, for one that counts the calls between itself and its caller.
+#if defined(OPAL_COMPILER_MSVC)
+#define OPAL_NOINLINE __declspec(noinline)
+#else
+#define OPAL_NOINLINE __attribute__((noinline))
+#endif
+
 #if defined(OPAL_COMPILER_MSVC)
 #define OPAL_DISABLE_OPTIMIZATION __pragma(optimize("", off))
 #define OPAL_ENABLE_OPTIMIZATION __pragma(optimize("", on))
