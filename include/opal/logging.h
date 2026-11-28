@@ -1,13 +1,14 @@
 #pragma once
 
-#include <format>
 #include <stdio.h>
+#include <string.h>
 
 #include "container/in-place-array.h"
 #include "opal/assert.h"
 #include "opal/container/dynamic-array.h"
 #include "opal/container/hash-map.h"
 #include "opal/container/shared-ptr.h"
+#include "opal/container/string-format.h"
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/threading/mutex.h"
@@ -107,27 +108,29 @@ public:
     void Flush();
 
     /**
-     * Format and write a message to every sink.
+     * Format and write a message to every sink. The format string is checked at compile time against the arguments, also when there
+     * are none, so a brace meant literally is written "{{" or "}}". A message longer than k_max_message_size is cut off and ends
+     * with "...".
      * @note Registering a category only sets a level for it. A message logged to an unregistered category is written, gated by the
      *       logger's own level alone.
      */
     template <typename... Args>
-    void Log(LogLevel level, StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args);
+    void Log(LogLevel level, StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args);
 
     template <typename... Args>
-    void Verbose(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args);
+    void Verbose(StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args);
 
     template <typename... Args>
-    void Info(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args);
+    void Info(StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args);
 
     template <typename... Args>
-    void Warning(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args);
+    void Warning(StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args);
 
     template <typename... Args>
-    void Error(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args);
+    void Error(StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args);
 
     template <typename... Args>
-    void Fatal(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args);
+    void Fatal(StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args);
 
     /**
      * Write one line of the report of a failed contract check to the current logger, as an error in the category "Contract",
@@ -163,37 +166,8 @@ void SetLogger(Logger* logger);
 /** Template implementations *********************************************************************/
 /*************************************************************************************************/
 
-struct BoundedFormatIterator
-{
-    using iterator_category = std::output_iterator_tag;
-    using value_type = void;
-    using difference_type = ptrdiff_t;
-    using pointer = void;
-    using reference = void;
-
-    BoundedFormatIterator(InPlaceArray<char8, Logger::k_max_message_size>& out_buffer, size_t& out_size) : m_buffer(out_buffer), m_size(&out_size) {}
-
-    BoundedFormatIterator& operator=(char c)
-    {
-        if (*m_size < m_buffer->GetSize())
-        {
-            m_buffer->GetUnchecked(*m_size) = static_cast<char8>(c);
-            *m_size += 1;
-        }
-        return *this;
-    }
-
-    BoundedFormatIterator& operator*() { return *this; }
-    BoundedFormatIterator& operator++() { return *this; }
-    BoundedFormatIterator operator++(int) { return {m_buffer.Get(), *m_size}; }
-
-private:
-    Ref<InPlaceArray<char8, Logger::k_max_message_size>> m_buffer;
-    size_t* m_size;
-};
-
 template <typename... Args>
-void Logger::Log(LogLevel level, StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args)
+void Logger::Log(LogLevel level, StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args)
 {
     if (level > m_log_level)
     {
@@ -204,55 +178,55 @@ void Logger::Log(LogLevel level, StringViewUtf8 category, StringViewUtf8 fmt, Ar
     {
         return;
     }
-    if constexpr (sizeof...(Args) == 0)
+    InPlaceArray<char8, k_max_message_size> buffer;
+    const FormatToResult result = FormatTo(buffer.GetData(), k_max_message_size, fmt, args...);
+    u64 size = result.size;
+    if (result.error == ErrorCode::InsufficientSpace)
     {
-        Emit(level, category, fmt);
-        if (level == LogLevel::Fatal)
+        // Cut where a code point starts, so the "..." does not follow half of one.
+        const StringViewUtf8 written(buffer.GetData(), size);
+        size = k_max_message_size - 3;
+        while (size > 0 && !IsCodePointBoundary(written, size))
         {
-            HandleFatal(category, fmt);
+            --size;
         }
+        memcpy(buffer.GetData() + size, "...", 3);
+        size += 3;
     }
-    else
+    const StringViewUtf8 message(buffer.GetData(), size);
+    Emit(level, category, message);
+    if (level == LogLevel::Fatal)
     {
-        InPlaceArray<char8, k_max_message_size> buffer;
-        size_t written = 0;
-        BoundedFormatIterator out(buffer, written);
-        std::vformat_to(std::move(out), std::string_view(fmt.GetData(), fmt.GetSize()), std::make_format_args(args...));
-        const StringViewUtf8 message(buffer.GetData(), written);
-        Emit(level, category, message);
-        if (level == LogLevel::Fatal)
-        {
-            HandleFatal(category, message);
-        }
+        HandleFatal(category, message);
     }
 }
 
 template <typename... Args>
-void Logger::Verbose(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args)
+void Logger::Verbose(StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args)
 {
     Log(LogLevel::Verbose, category, fmt, std::forward<Args>(args)...);
 }
 
 template <typename... Args>
-void Logger::Info(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args)
+void Logger::Info(StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args)
 {
     Log(LogLevel::Info, category, fmt, std::forward<Args>(args)...);
 }
 
 template <typename... Args>
-void Logger::Warning(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args)
+void Logger::Warning(StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args)
 {
     Log(LogLevel::Warning, category, fmt, std::forward<Args>(args)...);
 }
 
 template <typename... Args>
-void Logger::Error(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args)
+void Logger::Error(StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args)
 {
     Log(LogLevel::Error, category, fmt, std::forward<Args>(args)...);
 }
 
 template <typename... Args>
-void Logger::Fatal(StringViewUtf8 category, StringViewUtf8 fmt, Args&&... args)
+void Logger::Fatal(StringViewUtf8 category, FormatString<Args...> fmt, Args&&... args)
 {
     Log(LogLevel::Fatal, category, fmt, std::forward<Args>(args)...);
 }

@@ -51,6 +51,7 @@ set(OPAL_FILES
         src/small-block-allocator.cpp
         src/time.cpp
         src/string-encoding.cpp
+        src/string-format.cpp
         src/paths.cpp
         src/bit.cpp
         src/hash.cpp

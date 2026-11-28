@@ -45,4 +45,65 @@ enum class [[nodiscard]] ErrorCode : u8
     BrokenPromise = 25,
 };
 
+/** @return The name of an error code as it is spelled in the enum, such as "OutOfMemory", or "Unknown" for a value it does not have. */
+constexpr const char* GetErrorCodeName(ErrorCode code)
+{
+    switch (code)
+    {
+        case ErrorCode::Success:
+            return "Success";
+        case ErrorCode::OutOfBounds:
+            return "OutOfBounds";
+        case ErrorCode::OutOfMemory:
+            return "OutOfMemory";
+        case ErrorCode::InvalidArgument:
+            return "InvalidArgument";
+        case ErrorCode::EndOfString:
+            return "EndOfString";
+        case ErrorCode::IncompleteSequence:
+            return "IncompleteSequence";
+        case ErrorCode::InsufficientSpace:
+            return "InsufficientSpace";
+        case ErrorCode::StringNotFound:
+            return "StringNotFound";
+        case ErrorCode::OSFailure:
+            return "OSFailure";
+        case ErrorCode::SelfNotAllowed:
+            return "SelfNotAllowed";
+        case ErrorCode::NotImplemented:
+            return "NotImplemented";
+        case ErrorCode::AlreadyExists:
+            return "AlreadyExists";
+        case ErrorCode::PathNotFound:
+            return "PathNotFound";
+        case ErrorCode::NotEmpty:
+            return "NotEmpty";
+        case ErrorCode::ChannelClosed:
+            return "ChannelClosed";
+        case ErrorCode::ChannelEmpty:
+            return "ChannelEmpty";
+        case ErrorCode::NotDirectory:
+            return "NotDirectory";
+        case ErrorCode::TypeMismatch:
+            return "TypeMismatch";
+        case ErrorCode::KeyNotFound:
+            return "KeyNotFound";
+        case ErrorCode::WouldBlock:
+            return "WouldBlock";
+        case ErrorCode::ConnectionClosed:
+            return "ConnectionClosed";
+        case ErrorCode::ConnectionRefused:
+            return "ConnectionRefused";
+        case ErrorCode::ConnectionReset:
+            return "ConnectionReset";
+        case ErrorCode::AddressInUse:
+            return "AddressInUse";
+        case ErrorCode::TimedOut:
+            return "TimedOut";
+        case ErrorCode::BrokenPromise:
+            return "BrokenPromise";
+    }
+    return "Unknown";
+}
+
 }

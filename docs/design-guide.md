@@ -70,10 +70,7 @@ converted the same way on every platform and under every locale: no encoding rea
 
 What is listed here is known and meant to change. It is not a reason to add more of the same.
 
-**Failure is a value**
-
-- `Format` and `AppendFormat` go through the standard library, which throws on a format string it cannot read and takes memory
-  from the global allocator. `Logger` formats the same way. A formatter of Opal's own is planned.
+Nothing is listed at the moment.
 
 ## Failure
 

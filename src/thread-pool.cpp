@@ -1,7 +1,5 @@
 #include "opal/threading/thread-pool.h"
 
-#include <string_view>
-
 #include "opal/container/string-format.h"
 #include "opal/scope-guard.h"
 #include "opal/threading/cpu-pause.h"
@@ -119,7 +117,7 @@ Opal::ErrorCode Opal::ThreadPool::StartWorkers(const ThreadPoolDesc& desc)
         }
         if (!desc.name.IsEmpty())
         {
-            Expected<StringUtf8, ErrorCode> name = Format("{} {}", std::string_view(desc.name.GetData(), desc.name.GetSize()), i);
+            Expected<StringUtf8, ErrorCode> name = Format("{} {}", StringViewUtf8(desc.name), i);
             if (name.HasValue())
             {
                 (void)SetThreadName(handle, name.GetValue());

@@ -535,66 +535,81 @@ TEST_CASE("Message larger than 2048 bytes", "[Logging]")
     auto* test_sink = static_cast<TestSink*>(sink.Get());
     REQUIRE(logger.AddSink(sink) == ErrorCode::Success);
 
-    SECTION("Large message without format arguments is truncated without corruption")
+    SECTION("A message that does not fit is cut off and ends with ...")
     {
         constexpr u64 k_large_size = Logger::k_max_message_size + 1000;
         char8 raw[k_large_size];
         memset(raw, 'A', k_large_size);
-        StringViewUtf8 large_msg(raw, k_large_size);
+        const StringViewUtf8 large_msg(raw, k_large_size);
 
-        logger.Info("General", large_msg);
+        logger.Info("General", "{}", large_msg);
 
         REQUIRE(test_sink->m_entries.GetSize() == 1);
-        StringViewUtf8 result(test_sink->m_entries[0]->message);
+        const StringViewUtf8 result(test_sink->m_entries[0]->message);
         REQUIRE(result.GetSize() == Logger::k_max_message_size);
-        std::string_view sv(result.GetData(), result.GetSize());
-        for (u64 i = 0; i < sv.size(); ++i)
+        for (u64 i = 0; i < Logger::k_max_message_size - 3; ++i)
         {
-            REQUIRE(sv[i] == 'A');
+            REQUIRE(result.GetUnchecked(i) == 'A');
         }
+        REQUIRE(EndsWith(result, "..."));
     }
 
-    SECTION("Message exactly at 2048 bytes")
+    SECTION("A message one code unit short of the limit is written whole")
     {
         constexpr u64 k_exact_size = Logger::k_max_message_size - 1;
         char8 raw[k_exact_size];
         memset(raw, 'B', k_exact_size);
-        StringViewUtf8 exact_msg(raw, k_exact_size);
+        const StringViewUtf8 exact_msg(raw, k_exact_size);
 
-        logger.Info("General", exact_msg);
+        logger.Info("General", "{}", exact_msg);
 
         REQUIRE(test_sink->m_entries.GetSize() == 1);
-        StringViewUtf8 result(test_sink->m_entries[0]->message);
+        const StringViewUtf8 result(test_sink->m_entries[0]->message);
         REQUIRE(result.GetSize() == Logger::k_max_message_size);
-        std::string_view sv(result.GetData(), result.GetSize());
         for (u64 i = 0; i < k_exact_size; ++i)
         {
-            REQUIRE(sv[i] == 'B');
+            REQUIRE(result.GetUnchecked(i) == 'B');
         }
-        REQUIRE(sv[k_exact_size] == '\n');
+        REQUIRE(result.GetUnchecked(k_exact_size) == '\n');
     }
 
-    SECTION("Large message with format arguments is truncated without corruption")
+    SECTION("Text before a long argument is kept")
     {
         constexpr u64 k_large_size = 3000;
         char8 raw[k_large_size];
         memset(raw, 'C', k_large_size);
-        StringUtf8 large_str = StringUtf8::Create(raw, k_large_size).GetValue();
+        const StringUtf8 large_str = StringUtf8::Create(raw, k_large_size).GetValue();
 
-        logger.Info("General", "msg: {}", std::string_view(large_str.GetData(), large_str.GetSize()));
+        logger.Info("General", "msg: {}", large_str);
 
         REQUIRE(test_sink->m_entries.GetSize() == 1);
-        StringViewUtf8 result(test_sink->m_entries[0]->message);
+        const StringViewUtf8 result(test_sink->m_entries[0]->message);
         REQUIRE(result.GetSize() == Logger::k_max_message_size);
-        REQUIRE(*result[0] == 'm');
-        REQUIRE(*result[1] == 's');
-        REQUIRE(*result[2] == 'g');
-        REQUIRE(*result[3] == ':');
-        REQUIRE(*result[4] == ' ');
-        for (u64 i = 5; i < Logger::k_max_message_size; ++i)
+        REQUIRE(StartsWith(result, "msg: "));
+        for (u64 i = 5; i < Logger::k_max_message_size - 3; ++i)
         {
-            REQUIRE(*result[i] == 'C');
+            REQUIRE(result.GetUnchecked(i) == 'C');
         }
+        REQUIRE(EndsWith(result, "..."));
+    }
+
+    SECTION("The cut does not split a code point")
+    {
+        // U+00E9 is two bytes, so a cut at an odd position would land inside one.
+        StringUtf8 accents;
+        for (u64 i = 0; i < Logger::k_max_message_size; ++i)
+        {
+            REQUIRE(accents.Append("\xC3\xA9") == ErrorCode::Success);
+        }
+
+        logger.Info("General", "{}", accents);
+
+        REQUIRE(test_sink->m_entries.GetSize() == 1);
+        // The cut backs off one code unit to the start of an accent, which leaves room for the pattern's newline.
+        const StringViewUtf8 result(test_sink->m_entries[0]->message);
+        REQUIRE(result.GetSize() == Logger::k_max_message_size);
+        REQUIRE(EndsWith(result, "...\n"));
+        REQUIRE(IsWellFormed(result));
     }
 }
 

@@ -536,15 +536,55 @@ Opal::StringUtf8 full = "prefix/" + name;      // on the allocator of name
 
 Header: `opal/container/string-format.h`
 
-Type-safe string formatting using C++20 `std::format` syntax. Two free functions are provided:
+Opal's own formatter, with the replacement-field syntax of `std::format`. It throws nothing, takes memory only from the
+allocator it is given, reads no locale, and behaves the same with exceptions off.
 
-- `Format(fmt, args...)` — returns `Expected<StringUtf8, ErrorCode>` holding the formatted result.
-- `Format(allocator, fmt, args...)` — the same, with the result built on `allocator`.
-- `AppendFormat(output, fmt, args...)` — appends the formatted result to an existing `StringUtf8` and returns `ErrorCode`.
+- `Format(fmt, args...)` returns `Expected<StringUtf8, ErrorCode>` with the result.
+- `Format(allocator, fmt, args...)` does the same with the result built on `allocator`.
+- `AppendFormat(output, fmt, args...)` appends to a `StringUtf8` and returns `ErrorCode`. When it fails, `output` is as it was.
+- `FormatTo(buffer, size, fmt, args...)` writes into a buffer and takes no memory. It returns how much it wrote, and
+  `ErrorCode::InsufficientSpace` when the text was cut off at the end of the buffer. It writes no terminator.
+- `AppendFormat(sink, fmt, args...)` writes to any `FormatSink`, for a destination of your own.
 
-Both report a failed allocation as `ErrorCode::OutOfMemory` rather than throwing. When `AppendFormat` fails, `output` is as it was.
+**The format string is checked at compile time** against the types of the arguments: braces that match, one field for each
+argument, and a spec each argument takes. A string that fails does not compile, so formatting never fails on a bad format string.
+It has to be a string literal. A brace meant literally is written `{{` or `}}`, also when there are no arguments.
 
-When called with no variadic arguments, the format string is appended directly without parsing.
+A field is `{}` or `{:spec}`, filled in order. The spec is `[[fill]align][sign][#][0][width][.precision][type]`:
+
+| Part | Meaning |
+|------|---------|
+| fill, align | `<` left, `>` right, `^` centred, padded with the fill code unit, a space unless given. Text aligns left and numbers right unless told. |
+| sign | `+` for a sign on every number, a space for a space before one that is not negative, `-` for the default. |
+| `#` | The `0x`, `0X`, `0b`, `0B` or `0` prefix of an integer in another base. |
+| `0` | Pad a number with zeros after its sign and prefix. Ignored when an alignment is given. |
+| width | The least the field takes, in code points for text and code units for numbers. |
+| precision | Digits after the point for `f` and `e`, significant digits for `g`, at most 512; the most code points of text to write. |
+
+| Argument | Types |
+|----------|-------|
+| integers of every width | `d` (default), `x`, `X`, `b`, `B`, `o`, and `c` for the code point as UTF-8 (U+FFFD for one that is not valid) |
+| `f32`, `f64` | the shortest text that reads back as the same value (default), `f`, `e`, `g`, and `F`, `E`, `G` in capitals |
+| `bool` | `true`/`false` (default, or `s`), or an integer type for 1 and 0 |
+| `char8` | the code unit itself (default, or `c`), or an integer type for its value |
+| `const char8*`, `StringUtf8`, `StringViewUtf8` | `s` or nothing; a null pointer writes nothing |
+| `void*`, `const void*`, `nullptr` | the address in hexadecimal after `0x` (default, or `p`) |
+| `ErrorCode` | its name, such as `OutOfMemory` |
+
+Not supported: field numbers (`{0}`), a width or precision taken from an argument (`{:{}}`), `L` and the locale, and the
+`std::format` chrono and range formatting.
+
+A type of your own is formatted by specializing `Opal::Formatter`. `Parse` gets the text between `:` and `}` at compile time and
+returns false to reject it; `Format` writes the value:
+
+```cpp
+template <>
+struct Opal::Formatter<Point>
+{
+    constexpr bool Parse(const char8* begin, const char8* end) { return begin == end; }
+    ErrorCode Format(FormatSink& sink, const Point& point) const { return AppendFormat(sink, "({}, {})", point.x, point.y); }
+};
+```
 
 ```cpp
 #include "opal/container/string-format.h"
@@ -569,8 +609,12 @@ if (Opal::AppendFormat(str, "value={}", 99) == Opal::ErrorCode::Success)
     // str == "prefix: value=99"
 }
 
-// No args — literal passthrough
-auto lit = Opal::Format("literal");                   // "literal"
+// No arguments, and literal braces
+auto lit = Opal::Format("{{literal}}");               // "{literal}"
+
+// Into a buffer, taking no memory
+char8 buffer[64];
+Opal::FormatToResult written = Opal::FormatTo(buffer, sizeof(buffer), "{:>8.3f}", 3.14159);   // "   3.142", written.size == 8
 ```
 
 ---

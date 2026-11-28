@@ -136,13 +136,13 @@ private:
     }
 
     template <typename... Args>
-    void AppendFormatted(StringViewUtf8 fmt, Args&&... args)
+    void AppendFormatted(FormatString<Args...> fmt, const Args&... args)
     {
         if (m_error != ErrorCode::Success) [[unlikely]]
         {
             return;
         }
-        m_error = AppendFormat(*m_output, fmt, std::forward<Args>(args)...);
+        m_error = AppendFormat(*m_output, fmt, args...);
     }
 
     void WriteValue(const JsonValue& value)

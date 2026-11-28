@@ -78,7 +78,10 @@ logger.Verbose("NonExistent", "Dropped, below the logger's own level");
 
 ## Message Formatting
 
-Uses `std::format` syntax (C++20). Arguments are only formatted if the message passes the level check.
+Uses Opal's formatter (see `Format` in [containers.md](containers.md#string-formatting)): the format string is checked at compile
+time against the arguments, also when there are none, so a brace meant literally is written `{{` or `}}`. Arguments are only
+formatted if the message passes the level check. A message is formatted into a buffer of `Logger::k_max_message_size` code units
+without allocating; one that does not fit is cut off where a code point starts and ends with `...`.
 
 ```cpp
 logger.Info("General", "Simple message with no arguments");
