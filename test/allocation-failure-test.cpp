@@ -663,6 +663,30 @@ TEST_CASE("InPlaceArray Clone recovers from every failed allocation", "[Allocati
         });
 }
 
+TEST_CASE("InPlaceArray Create recovers from every failed allocation", "[AllocationFailure]")
+{
+    CheckEachAllocationFailing(
+        [](AllocatorBase& allocator)
+        {
+            Expected<StringUtf8, ErrorCode> first = MakeText(0, &allocator);
+            Expected<StringUtf8, ErrorCode> second = MakeText(1, &allocator);
+            if (!first.HasValue() || !second.HasValue())
+            {
+                return false;
+            }
+            const Expected<InPlaceArray<StringUtf8, 3>, ErrorCode> array =
+                InPlaceArray<StringUtf8, 3>::Create({Move(first.GetValue()), Move(second.GetValue())}, &allocator);
+            if (!array.HasValue())
+            {
+                CHECK(array.GetError() == ErrorCode::OutOfMemory);
+                return false;
+            }
+            MallocAllocator heap;
+            return array->GetUnchecked(0) == MakeText(0, &heap).GetValue() && array->GetUnchecked(1) == MakeText(1, &heap).GetValue() &&
+                   array->GetUnchecked(2).IsEmpty();
+        });
+}
+
 TEST_CASE("Functions that return memory take it from the allocator they are given", "[AllocationFailure]")
 {
     NullAllocator none;

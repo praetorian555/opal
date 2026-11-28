@@ -188,11 +188,22 @@ public:
     InPlaceArray& operator=(InPlaceArray&& other) noexcept = default;
 
     /**
-     * Construct an array with the given initializer list. If the size of the list is less than N, the remaining
-     * elements are default initialized.
-     * @param list The initializer list.
+     * Construct an array of plain data with the given initializer list. If the size of the list is less than N, the remaining
+     * elements are default initialized. Elements that are not plain data have to be copied, which can fail, so an array of
+     * them is built with Create.
+     * @param list The initializer list. A list of more than N elements is a contract violation.
      */
-    constexpr InPlaceArray(std::initializer_list<T> list);
+    constexpr InPlaceArray(std::initializer_list<T> list)
+        requires IsPOD<T>;
+
+    /**
+     * Build an array holding copies of the listed elements. If the size of the list is less than N, the remaining elements are
+     * default initialized. Elements are copied with Opal::Clone, and the first one that fails stops the copy.
+     * @param list Elements to copy. A list of more than N elements is a contract violation.
+     * @param allocator Optional allocator to pass to the Clone call of each element that is not plain data.
+     * @return The array, or the error the failing element reported.
+     */
+    [[nodiscard]] static Expected<InPlaceArray, ErrorCode> Create(std::initializer_list<T> list, AllocatorBase* allocator = nullptr);
 
     /**
      * Create a deep copy of this array. Elements are copied with Opal::Clone, and the first one that fails stops the copy.
@@ -235,18 +246,14 @@ public:
     [[nodiscard]] Expected<const T&, ErrorCode> operator[](size_type index) const;
 
     /**
-     * Get reference to the first element of the array.
-     * @return Returns a reference to the first element if the array is not empty, an ErrorCode::OutOfBounds otherwise.
+     * Get the first and the last element.
+     * @return Reference to the element. The array is never empty, so this never holds an error; it returns an Expected so that
+     * every container is read the same way.
      */
-    T& Front();
-    const T& Front() const;
-
-    /**
-     * Get reference to the last element of the array.
-     * @return Returns a reference to the last element if the array is not empty, an ErrorCode::OutOfBounds otherwise.
-     */
-    T& Back();
-    const T& Back() const;
+    [[nodiscard]] Expected<T&, ErrorCode> Front();
+    [[nodiscard]] Expected<const T&, ErrorCode> Front() const;
+    [[nodiscard]] Expected<T&, ErrorCode> Back();
+    [[nodiscard]] Expected<const T&, ErrorCode> Back() const;
 
     /**
      * Fill the array with copies of the given value.
@@ -303,27 +310,47 @@ void Swap(InPlaceArray<T, N>& lhs, InPlaceArray<T, N>& rhs);
 
 template <typename T, Opal::u64 N>
 constexpr Opal::InPlaceArray<T, N>::InPlaceArray(std::initializer_list<T> list)
+    requires IsPOD<T>
 {
     const T* start = list.begin();
     const T* end = list.end();
     const size_type size = Narrow<size_type>(end - start);
-    OPAL_ASSERT(size <= N, "Initializer list size is greater than the array size");
+    OPAL_VERIFY(size <= N, "Initializer list size is greater than the array size");
 
     for (u64 i = 0; i < size; ++i)
     {
-        if constexpr (IsPOD<T>)
-        {
-            m_data[i] = start[i];
-        }
-        else
-        {
-            m_data[i] = Opal::Clone(start[i]).GetValue();
-        }
+        m_data[i] = start[i];
     }
     for (u64 i = size; i < N; ++i)
     {
-        m_data[i] = std::move(T());
+        m_data[i] = T();
     }
+}
+
+template <typename T, Opal::u64 N>
+Opal::Expected<Opal::InPlaceArray<T, N>, Opal::ErrorCode> Opal::InPlaceArray<T, N>::Create(std::initializer_list<T> list,
+                                                                                         AllocatorBase* allocator)
+{
+    using Result = Expected<InPlaceArray, ErrorCode>;
+    OPAL_VERIFY(list.size() <= N, "Initializer list size is greater than the array size");
+    Result result(k_in_place);
+    u64 size = 0;
+    for (const T& element : list)
+    {
+        Expected<T, ErrorCode> copy = Opal::Clone(element, allocator);
+        if (!copy.HasValue()) [[unlikely]]
+        {
+            result = Result(Unexpected(copy.GetError()));
+            return result;
+        }
+        result->m_data[size] = Move(copy.GetValue());
+        ++size;
+    }
+    for (u64 i = size; i < N; ++i)
+    {
+        result->m_data[i] = T();
+    }
+    return result;
 }
 
 template <typename T, Opal::u64 N>
@@ -374,27 +401,27 @@ Opal::Expected<const T&, Opal::ErrorCode> Opal::InPlaceArray<T, N>::operator[](I
 }
 
 template <typename T, Opal::u64 N>
-T& Opal::InPlaceArray<T, N>::Front()
+Opal::Expected<T&, Opal::ErrorCode> Opal::InPlaceArray<T, N>::Front()
 {
-    return m_data[0];
+    return Expected<T&, ErrorCode>(m_data[0]);
 }
 
 template <typename T, Opal::u64 N>
-const T& Opal::InPlaceArray<T, N>::Front() const
+Opal::Expected<const T&, Opal::ErrorCode> Opal::InPlaceArray<T, N>::Front() const
 {
-    return m_data[0];
+    return Expected<const T&, ErrorCode>(m_data[0]);
 }
 
 template <typename T, Opal::u64 N>
-T& Opal::InPlaceArray<T, N>::Back()
+Opal::Expected<T&, Opal::ErrorCode> Opal::InPlaceArray<T, N>::Back()
 {
-    return m_data[N - 1];
+    return Expected<T&, ErrorCode>(m_data[N - 1]);
 }
 
 template <typename T, Opal::u64 N>
-const T& Opal::InPlaceArray<T, N>::Back() const
+Opal::Expected<const T&, Opal::ErrorCode> Opal::InPlaceArray<T, N>::Back() const
 {
-    return m_data[N - 1];
+    return Expected<const T&, ErrorCode>(m_data[N - 1]);
 }
 
 template <typename T, Opal::u64 N>

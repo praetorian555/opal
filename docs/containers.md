@@ -203,8 +203,13 @@ Fixed-capacity array with stack storage. Size is always `N`. Similar to `std::ar
 
 ```cpp
 Opal::InPlaceArray<int, 4> arr;                    // Uninitialized
-Opal::InPlaceArray<int, 4> arr = {1, 2, 3, 4};    // Initializer list
+Opal::InPlaceArray<int, 4> arr = {1, 2, 3, 4};    // Initializer list, plain data only
+
+// Elements that are not plain data are copied, which can fail, so they go through Create.
+auto names = Opal::InPlaceArray<Opal::StringUtf8, 2>::Create({"first", "second"}, &allocator);  // Expected<InPlaceArray, ErrorCode>
 ```
+
+A list longer than `N` is a contract violation, for the constructor and for `Create`.
 
 ### Usage
 
@@ -212,8 +217,8 @@ Opal::InPlaceArray<int, 4> arr = {1, 2, 3, 4};    // Initializer list
 arr.GetSize();           // Always N
 arr[0];                  // Returns Expected<T&, ErrorCode>
 arr.GetUnchecked(0);     // Checked in a debug build only
-arr.Front();
-arr.Back();
+arr.Front();             // Returns Expected<T&, ErrorCode>; never an error, since N is at least 1
+arr.Back();              // Returns Expected<T&, ErrorCode>; never an error
 arr.GetData();           // Raw pointer
 arr.Fill(0);             // Set all elements to a value, returns ErrorCode
 ```

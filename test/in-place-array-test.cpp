@@ -55,18 +55,43 @@ TEST_CASE("Construction", "[InPlaceArray][Constructor]")
     }
     SECTION("Initializer list with clonable type")
     {
-        InPlaceArray<StringUtf8, 3> array{"Hello", "There", "World"};
+        InPlaceArray<StringUtf8, 3> array = InPlaceArray<StringUtf8, 3>::Create({"Hello", "There", "World"}).GetValue();
         REQUIRE(*array[0] == "Hello");
         REQUIRE(*array[1] == "There");
         REQUIRE(*array[2] == "World");
     }
     SECTION("Initializer list with clonable type and not enough members")
     {
-        InPlaceArray<StringUtf8, 4> array{"Hello", "There", "World"};
+        InPlaceArray<StringUtf8, 4> array = InPlaceArray<StringUtf8, 4>::Create({"Hello", "There", "World"}).GetValue();
         REQUIRE(*array[0] == "Hello");
         REQUIRE(*array[1] == "There");
         REQUIRE(*array[2] == "World");
         REQUIRE(*array[3] == "");
+    }
+    SECTION("Elements that are not plain data cannot be given to the constructor")
+    {
+        static_assert(std::is_constructible_v<InPlaceArray<i32, 3>, std::initializer_list<i32>>);
+        static_assert(!std::is_constructible_v<InPlaceArray<StringUtf8, 3>, std::initializer_list<StringUtf8>>);
+    }
+    SECTION("Create with plain data")
+    {
+        const InPlaceArray<i32, 4> array = InPlaceArray<i32, 4>::Create({1, 2}).GetValue();
+        REQUIRE(*array[0] == 1);
+        REQUIRE(*array[1] == 2);
+        REQUIRE(*array[2] == 0);
+        REQUIRE(*array[3] == 0);
+    }
+    SECTION("Create reports an element that could not be copied")
+    {
+        NullAllocator no_memory;
+        const Expected<InPlaceArray<StringUtf8, 2>, ErrorCode> array = InPlaceArray<StringUtf8, 2>::Create(
+            {StringUtf8("short"), StringUtf8::Create("a text too long to be kept inside the string itself").GetValue()}, &no_memory);
+        REQUIRE(array.GetError() == ErrorCode::OutOfMemory);
+    }
+    SECTION("A list longer than the array is a contract violation")
+    {
+        REQUIRE_CONTRACT_VIOLATION((InPlaceArray<i32, 2>{1, 2, 3}));
+        REQUIRE_CONTRACT_VIOLATION((InPlaceArray<i32, 2>::Create({1, 2, 3})));
     }
 }
 
@@ -140,19 +165,19 @@ TEST_CASE("Subscript is bounds checked", "[InPlaceArray]")
 TEST_CASE("Front", "[InPlaceArray]")
 {
     InPlaceArray<int32_t, 3> array = {1, 2, 3};
-    REQUIRE(array.Front() == 1);
+    REQUIRE(*array.Front() == 1);
 
     const InPlaceArray<int32_t, 3> const_array = {1, 2, 3};
-    REQUIRE(const_array.Front() == 1);
+    REQUIRE(*const_array.Front() == 1);
 }
 
 TEST_CASE("Back", "[InPlaceArray]")
 {
     InPlaceArray<int32_t, 3> array = {1, 2, 3};
-    REQUIRE(array.Back() == 3);
+    REQUIRE(*array.Back() == 3);
 
     const InPlaceArray<int32_t, 3> const_array = {1, 2, 3};
-    REQUIRE(const_array.Back() == 3);
+    REQUIRE(*const_array.Back() == 3);
 }
 
 TEST_CASE("Fill", "[InPlaceArray]")
@@ -573,8 +598,8 @@ TEST_CASE("Access with Clonable elements", "[InPlaceArray]")
     REQUIRE(array.GetUnchecked(2).name == "C");
     REQUIRE(array[3].HasValue() == false);
 
-    REQUIRE(array.Front().name == "A");
-    REQUIRE(array.Back().name == "C");
+    REQUIRE(array.Front()->name == "A");
+    REQUIRE(array.Back()->name == "C");
 }
 
 TEST_CASE("Fill with Clonable elements", "[InPlaceArray]")
