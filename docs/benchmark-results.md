@@ -52,8 +52,8 @@ Only on the machine the baseline came from, and with `--benchmark_filter` to rer
 
 ### 2026-10-21, abf8636, Ryzen 9 5950X, MSVC
 
-File: `benchmark/baselines/2026-10-21-abf8636-ryzen9-5950x-msvc.json`. Release, `OPAL_HARDENING=OFF`, `OPAL_EXCEPTIONS=ON`,
-Google Benchmark 1.9.5. Three repetitions, interleaved; 585 benchmarks, none skipped. The median of the three is shown.
+File: `benchmark/baselines/2026-10-21-abf8636-ryzen9-5950x-msvc.json`. Release, `OPAL_HARDENING=OFF`, Google
+Benchmark 1.9.5. Three repetitions, interleaved; 585 benchmarks, none skipped. The median of the three is shown.
 
 Times are wall time for one benchmark iteration, whose size each benchmark file states in its header comment: a `FillDrain`
 iteration fills and empties the channel once, a `Transfer` iteration hands over 262144 items, a `ThreadPool` iteration runs

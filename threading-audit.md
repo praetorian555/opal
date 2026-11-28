@@ -89,7 +89,7 @@ behind it, since a waiting worker does not run anything else.
 
 ### 7. `ThreadPool` can only fail by ending the program
 
-The constructor raises when a worker does not start (`thread-pool.cpp:38`). Under `OPAL_NO_EXCEPTIONS` that is termination, and
+The constructor raises when a worker does not start (`thread-pool.cpp:38`). Without exceptions that is termination, and
 there is no `Create` factory returning `Expected` the way the containers grew one.
 
 **Fixed.** `ThreadPool::Create` returns `Expected<ScopePtr<ThreadPool>, ErrorCode>`, and nothing in threading raises any more.
