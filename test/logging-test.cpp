@@ -1,3 +1,4 @@
+#include "allocation-failure.h"
 #include "test-helpers.h"
 
 #include "opal/assert.h"
@@ -76,10 +77,21 @@ TEST_CASE("Categories", "[Logging]")
 {
     Logger logger;
 
-    SECTION("Default category General is registered")
+    SECTION("A new logger has no categories")
     {
-        REQUIRE(logger.IsCategoryRegistered("General"));
-        REQUIRE(*logger.GetCategoryLevel("General") == LogLevel::Info);
+        REQUIRE_FALSE(logger.IsCategoryRegistered("General"));
+        REQUIRE(logger.GetCategoryLevel("General").GetError() == ErrorCode::KeyNotFound);
+    }
+
+    SECTION("Making a logger takes no memory")
+    {
+        STATIC_REQUIRE(std::is_nothrow_default_constructible_v<Logger>);
+        FailingAllocator allocator(0);
+        {
+            const ScopedDefaultAllocator default_allocator(&allocator);
+            const Logger empty_logger;
+        }
+        REQUIRE(allocator.GetAllocationCount() == 0);
     }
 
     SECTION("Register custom category")
@@ -477,9 +489,9 @@ TEST_CASE("Global log level filtering", "[Logging]")
 
 TEST_CASE("Global logger", "[Logging]")
 {
-    SECTION("GetLogger returns a valid logger without calling SetLogger")
+    SECTION("GetLogger returns the same logger every time without calling SetLogger")
     {
-        REQUIRE(GetLogger().IsCategoryRegistered("General"));
+        REQUIRE(&GetLogger() == &GetLogger());
     }
 
     SECTION("Default logger supports logging")
@@ -506,7 +518,7 @@ TEST_CASE("Global logger", "[Logging]")
         REQUIRE(GetLogger().IsCategoryRegistered("Temporary"));
 
         SetLogger(nullptr);
-        REQUIRE(GetLogger().IsCategoryRegistered("General"));
+        REQUIRE(&GetLogger() != &custom_logger);
         REQUIRE_FALSE(GetLogger().IsCategoryRegistered("Temporary"));
     }
 }

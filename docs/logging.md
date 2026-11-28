@@ -42,7 +42,8 @@ The logger also has a global log level (`SetLogLevel`) that acts as an additiona
 
 ## Categories
 
-Each log message belongs to a category. Categories must be registered before use. Each category has its own minimum log level. A default `"General"` category is always registered at `LogLevel::Info`.
+Each log message belongs to a category. A registered category has its own minimum log level. A new logger has no categories registered,
+and making one takes no memory.
 
 ```cpp
 auto& logger = Opal::GetLogger();
@@ -228,7 +229,7 @@ The handler is process-wide, not per logger. It is not thread-safe to change, so
 
 ## Global Logger
 
-A single application-wide logger is accessible via free functions. On the first call to `GetLogger()`, a default logger is lazily created with a `ConsoleSink` and the `"General"` category registered. This means logging works out of the box without any setup.
+A single application-wide logger is accessible via free functions. On the first call to `GetLogger()`, a default logger is lazily created with a `ConsoleSink`. This means logging works out of the box without any setup.
 
 To use a custom logger, call `SetLogger` with a pointer to your own `Logger` instance. The library does not own the logger; the caller is responsible for its lifetime. Passing `nullptr` to `SetLogger` restores the default logger.
 

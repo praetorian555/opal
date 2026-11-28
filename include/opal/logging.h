@@ -70,11 +70,8 @@ class Logger
 public:
     static constexpr size_t k_max_message_size = 2048;
 
-    /**
-     * Makes a logger with the default pattern and the category "General" at LogLevel::Info. If there is no memory to register
-     * that category, the logger starts with none registered.
-     */
-    Logger();
+    /** Makes a logger at LogLevel::Info with the default pattern, no sinks and no categories registered. */
+    Logger() noexcept;
     ~Logger();
 
     /**

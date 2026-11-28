@@ -69,9 +69,8 @@ What is listed here is known and meant to change. It is not a reason to add more
 
 **Failure is a value**
 
-- A few places still drop a failure because they have nowhere to put one: `Logger`'s constructor registers its first category
-  and goes on without it when there is no memory, and an allocator the system refused is left invalid for the caller to ask
-  about.
+- An allocator the system refused memory is left invalid for the caller to ask about, since it cannot move and so has no
+  `Create` to return a failure from.
 - A container's `Clone` builds the copy and then moves it into the `Expected` it returns, and copying an element into a container
   moves it once more. For storage on the heap that is a pointer or two. `InPlaceArray`, whose elements a move copies one by one,
   builds its copy in place with `Expected(k_in_place, ...)`; nothing yet copies an element straight into a container's storage.

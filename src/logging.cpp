@@ -94,10 +94,7 @@ void Opal::ConsoleSink::Flush()
 /** Logger ***************************************************************************************/
 /*************************************************************************************************/
 
-Opal::Logger::Logger() : m_log_level(LogLevel::Info)
-{
-    (void)RegisterCategory("General", LogLevel::Info);
-}
+Opal::Logger::Logger() noexcept : m_log_level(LogLevel::Info) {}
 
 Opal::Logger::~Logger() = default;
 
@@ -329,8 +326,12 @@ Opal::Logger& Opal::GetLogger()
     }
     // Here we intentionally leak, letting the OS reclaim the memory since it needs to live until the program dies.
     g_default_logger = new Logger();
+    // Without memory for the sink the logger writes nowhere, and a contract report goes to stderr instead.
     auto console_sink = MakeShared<LogSink, ConsoleSink>(nullptr);
-    (void)g_default_logger->AddSink(console_sink);
+    if (console_sink.IsValid())
+    {
+        (void)g_default_logger->AddSink(console_sink);
+    }
     g_logger = g_default_logger;
     Impl::SetDefaultContractReportWriter(&Logger::WriteContractReportLine);
     return *g_logger;
