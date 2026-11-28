@@ -1,6 +1,6 @@
 # Containers
 
-Headers: `opal/container/dynamic-array.h`, `opal/container/deque.h`, `opal/container/array-view.h`, `opal/container/in-place-array.h`, `opal/container/string.h`, `opal/container/string-view.h`, `opal/container/hash-map.h`, `opal/container/hash-set.h`, `opal/container/scope-ptr.h`, `opal/container/shared-ptr.h`, `opal/container/ref.h`, `opal/container/expected.h`, `opal/container/iterator.h`
+Headers: `opal/container/dynamic-array.h`, `opal/container/deque.h`, `opal/container/array-view.h`, `opal/container/in-place-array.h`, `opal/container/in-place-string.h`, `opal/container/string.h`, `opal/container/string-view.h`, `opal/container/hash-map.h`, `opal/container/hash-set.h`, `opal/container/scope-ptr.h`, `opal/container/shared-ptr.h`, `opal/container/ref.h`, `opal/container/expected.h`, `opal/container/iterator.h`
 
 Opal provides a complete set of containers designed for game engine and real-time systems. All containers follow these conventions:
 
@@ -222,6 +222,47 @@ arr.Back();              // Returns Expected<T&, ErrorCode>; never an error
 arr.GetData();           // Raw pointer
 arr.Fill(0);             // Set all elements to a value, returns ErrorCode
 ```
+
+---
+
+## InPlaceString
+
+Header: `opal/container/in-place-string.h`
+
+Text of at most `N` code units, held inside the object with a null terminator after them. It has no allocator and takes no
+memory, so it copies like plain data: a struct of them keeps its copy constructor, can be copied with `memcpy`, and nothing done to it
+runs out of memory. Use it for short names stored in data (bones, components, input actions, asset keys) and for text built where
+allocating is not wanted, such as per-frame labels or a path handed to a wide Win32 call.
+
+Like `String`, it takes the code unit type and the encoding, which is a label, and is used through an alias:
+
+| Alias | Holds |
+|-------|-------|
+| `InPlaceStringUtf8<N>` | `N` UTF-8 code units (`char8`) |
+| `InPlaceStringWide<N>` | `N` UTF-16 code units (`char16`) |
+| `InPlaceStringUtf32<N>` | `N` UTF-32 code units (`uchar32`) |
+
+```cpp
+Opal::InPlaceStringUtf8<15> name = "player";          // A literal longer than 15 code units does not compile
+auto key = Opal::InPlaceStringUtf8<32>::Create(view);  // Expected<InPlaceString, ErrorCode>, InsufficientSpace when it is too long
+```
+
+A write that does not fit fails with `ErrorCode::InsufficientSpace` and changes nothing. Formatting is the exception: it keeps
+what fits, cut after the last whole code point, and reports `InsufficientSpace`. Like the formatter, it is UTF-8 only.
+
+```cpp
+OPAL_TRY(name.Assign(other_view));
+OPAL_TRY(name.Append("_01"));
+OPAL_TRY(name.Append('x'));
+name.Clear();
+
+Opal::InPlaceStringUtf8<32> label;
+(void)Opal::AppendFormat(label, "FPS: {}", fps);   // A cut label is still worth drawing
+```
+
+It converts to the `StringView` of its encoding, so it can be passed to anything that reads text, and the UTF-8 one is an argument
+to formatting. It is a `HashMap` or `HashSet` key, searchable with a view. `operator[]`, `Front` and `Back` return `Expected` like
+every container's. `StringViewUtf8(name)` is ambiguous, since the string is also a range of code units: write `name.GetView()`.
 
 ---
 
