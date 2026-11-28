@@ -3,6 +3,7 @@
 #include <compare>
 #include <initializer_list>
 #include <inttypes.h>
+#include <iterator>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -714,8 +715,10 @@ public:
     Expected<iterator, ErrorCode> Erase(iterator first, iterator last);
     Expected<iterator, ErrorCode> Erase(const_iterator first, const_iterator last);
 
-    void Reverse();
-    void Reverse(iterator start_it, iterator end_it);
+    /** Reverse the order of the code units. A sequence longer than one code unit comes out reversed too, so is no longer valid. */
+    void ReverseCodeUnits();
+    /** Reverse the order of the code units from start_it up to end_it. */
+    void ReverseCodeUnits(iterator start_it, iterator end_it);
 
     // Iterators
     iterator Begin() { return iterator(GetData()); }
@@ -1174,6 +1177,104 @@ template <typename InputStringClass, typename OutputStringClass>
     requires Opal::DecodableEncoding<typename InputStringClass::encoding_type> &&
              Opal::EncodableEncoding<typename OutputStringClass::encoding_type>
 ErrorCode Transcode(const InputStringClass& input, OutputStringClass& output, InvalidSequencePolicy policy = InvalidSequencePolicy::Fail);
+
+/**
+ * Find the first sequence of code units that does not decode in the string's encoding, a sequence cut short at the end included.
+ * What counts as well-formed is what the encoding's DecodeOne accepts.
+ * @return Position of the first code unit of that sequence, or nothing when the whole string decodes.
+ */
+template <StringLike StringClass>
+    requires Opal::DecodableEncoding<typename StringClass::encoding_type>
+[[nodiscard]] Optional<typename StringClass::size_type> FindInvalidSequence(const StringClass& str);
+
+/** @return Whether every code unit of the string decodes in its encoding. */
+template <StringLike StringClass>
+    requires Opal::DecodableEncoding<typename StringClass::encoding_type>
+[[nodiscard]] bool IsWellFormed(const StringClass& str);
+
+/**
+ * Whether a position in the string is where a code point starts: the start, the end, or a code unit that does not continue the
+ * sequence before it. In UTF-8 that is any byte other than a continuation byte, and in UTF-16 any unit other than a low surrogate
+ * after a high one. A position past the end is a contract violation.
+ */
+template <StringLike StringClass>
+    requires Opal::UnicodeEncoding<typename StringClass::encoding_type>
+[[nodiscard]] bool IsCodePointBoundary(const StringClass& str, typename StringClass::size_type pos);
+
+/** A code point read from a string, and the position of the code unit it starts at. */
+struct DecodedCodePoint
+{
+    u64 position = 0;
+    uchar32 code_point = 0;
+};
+
+/**
+ * Walks the code points of a run of code units. A code unit that does not start a valid sequence reads as U+FFFD REPLACEMENT
+ * CHARACTER and the walk goes on from the code unit after it; a sequence cut short at the end reads as one U+FFFD and ends the walk.
+ */
+template <typename CodeUnitType, typename EncodingType>
+class CodePointIterator
+{
+public:
+    using value_type = DecodedCodePoint;
+    using difference_type = i64;
+    using reference = const DecodedCodePoint&;
+    using pointer = const DecodedCodePoint*;
+    using iterator_category = std::forward_iterator_tag;
+
+    /** An iterator at the end. */
+    CodePointIterator() = default;
+    /** An iterator at the first code point of the code units from `begin` to `end`. */
+    CodePointIterator(const CodeUnitType* begin, const CodeUnitType* end);
+
+    reference operator*() const { return m_current; }
+    pointer operator->() const { return &m_current; }
+    CodePointIterator& operator++();
+    CodePointIterator operator++(int);
+
+    bool operator==(const CodePointIterator& other) const;
+
+private:
+    void ReadNext();
+
+    const CodeUnitType* m_begin = nullptr;
+    const CodeUnitType* m_next = nullptr;
+    const CodeUnitType* m_end = nullptr;
+    DecodedCodePoint m_current;
+    bool m_is_at_end = true;
+    EncodingType m_decoder;
+};
+
+/** The code points of a string, for a range-based for loop. It points into the string, which has to outlive it. */
+template <typename CodeUnitType, typename EncodingType>
+class CodePointRange
+{
+public:
+    using iterator = CodePointIterator<CodeUnitType, EncodingType>;
+
+    CodePointRange(const CodeUnitType* data, u64 size) : m_data(data), m_size(size) {}
+
+    iterator begin() const { return iterator(m_data, m_data + m_size); }
+    iterator end() const { return iterator(); }
+
+private:
+    const CodeUnitType* m_data;
+    u64 m_size;
+};
+
+/**
+ * The code points of a string, each with the position it starts at. See CodePointIterator for what code units that do not decode
+ * read as.
+ * @code
+ * for (const auto [position, code_point] : Opal::CodePoints(text)) { ... }
+ * @endcode
+ */
+template <StringLike StringClass>
+    requires DecodableEncoding<typename StringClass::encoding_type>
+[[nodiscard]] CodePointRange<typename StringClass::value_type, typename StringClass::encoding_type> CodePoints(const StringClass& str)
+{
+    return {str.GetData(), str.GetSize()};
+}
 
 /**
  * @brief Get a substring from a string.
@@ -2738,13 +2839,13 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::E
 }
 
 template <typename CodeUnitType, typename EncodingType>
-void Opal::String<CodeUnitType, EncodingType>::Reverse()
+void Opal::String<CodeUnitType, EncodingType>::ReverseCodeUnits()
 {
-    Reverse(begin(), end());
+    ReverseCodeUnits(begin(), end());
 }
 
 template <typename CodeUnitType, typename EncodingType>
-void Opal::String<CodeUnitType, EncodingType>::Reverse(iterator start_it, iterator end_it)
+void Opal::String<CodeUnitType, EncodingType>::ReverseCodeUnits(iterator start_it, iterator end_it)
 {
     if (start_it == end_it || start_it == end_it - 1)
     {
@@ -2854,6 +2955,118 @@ Opal::ErrorCode Opal::Transcode(const InputStringClass& input, OutputStringClass
         }
     }
     return output.Resize(output.GetSize() - output_span.GetSize());
+}
+
+template <Opal::StringLike StringClass>
+    requires Opal::DecodableEncoding<typename StringClass::encoding_type>
+Opal::Optional<typename StringClass::size_type> Opal::FindInvalidSequence(const StringClass& str)
+{
+    typename StringClass::encoding_type decoder;
+    ArrayView<const typename StringClass::value_type> span(str.GetData(), str.GetSize());
+    while (true)
+    {
+        uchar32 code_point = 0;
+        const ErrorCode error = decoder.DecodeOne(span, code_point);
+        if (error == ErrorCode::EndOfString)
+        {
+            return k_null_opt;
+        }
+        if (error != ErrorCode::Success)
+        {
+            return str.GetSize() - span.GetSize();
+        }
+    }
+}
+
+template <Opal::StringLike StringClass>
+    requires Opal::DecodableEncoding<typename StringClass::encoding_type>
+bool Opal::IsWellFormed(const StringClass& str)
+{
+    return !FindInvalidSequence(str).HasValue();
+}
+
+template <Opal::StringLike StringClass>
+    requires Opal::UnicodeEncoding<typename StringClass::encoding_type>
+bool Opal::IsCodePointBoundary(const StringClass& str, typename StringClass::size_type pos)
+{
+    using Encoding = typename StringClass::encoding_type;
+    OPAL_VERIFY(pos <= str.GetSize(), "Position is past the end of the string");
+    if (pos == 0 || pos == str.GetSize())
+    {
+        return true;
+    }
+    const typename StringClass::value_type* data = str.GetData();
+    if constexpr (Impl::k_is_utf8_value<Encoding>)
+    {
+        return (static_cast<u8>(data[pos]) & 0xC0) != 0x80;
+    }
+    else if constexpr (Impl::k_is_utf16_value<Encoding>)
+    {
+        const u32 unit = static_cast<u16>(data[pos]);
+        const u32 previous = static_cast<u16>(data[pos - 1]);
+        const bool is_low_surrogate = unit >= 0xDC00 && unit <= 0xDFFF;
+        const bool follows_high_surrogate = previous >= 0xD800 && previous <= 0xDBFF;
+        return !(is_low_surrogate && follows_high_surrogate);
+    }
+    else
+    {
+        return true;
+    }
+}
+
+template <typename CodeUnitType, typename EncodingType>
+Opal::CodePointIterator<CodeUnitType, EncodingType>::CodePointIterator(const CodeUnitType* begin, const CodeUnitType* end)
+    : m_begin(begin), m_next(begin), m_end(end)
+{
+    ReadNext();
+}
+
+template <typename CodeUnitType, typename EncodingType>
+Opal::CodePointIterator<CodeUnitType, EncodingType>& Opal::CodePointIterator<CodeUnitType, EncodingType>::operator++()
+{
+    ReadNext();
+    return *this;
+}
+
+template <typename CodeUnitType, typename EncodingType>
+Opal::CodePointIterator<CodeUnitType, EncodingType> Opal::CodePointIterator<CodeUnitType, EncodingType>::operator++(int)
+{
+    CodePointIterator previous = *this;
+    ReadNext();
+    return previous;
+}
+
+template <typename CodeUnitType, typename EncodingType>
+bool Opal::CodePointIterator<CodeUnitType, EncodingType>::operator==(const CodePointIterator& other) const
+{
+    if (m_is_at_end || other.m_is_at_end)
+    {
+        return m_is_at_end == other.m_is_at_end;
+    }
+    return m_begin + m_current.position == other.m_begin + other.m_current.position;
+}
+
+template <typename CodeUnitType, typename EncodingType>
+void Opal::CodePointIterator<CodeUnitType, EncodingType>::ReadNext()
+{
+    m_is_at_end = m_next == m_end;
+    if (m_is_at_end)
+    {
+        return;
+    }
+    m_current.position = static_cast<u64>(m_next - m_begin);
+    const u64 remaining = static_cast<u64>(m_end - m_next);
+    ArrayView<const CodeUnitType> span(m_next, remaining);
+    uchar32 code_point = 0;
+    const ErrorCode error = m_decoder.DecodeOne(span, code_point);
+    if (error == ErrorCode::Success)
+    {
+        m_current.code_point = code_point;
+        m_next += remaining - span.GetSize();
+        return;
+    }
+    m_current.code_point = 0xFFFD;
+    m_next = error == ErrorCode::IncompleteSequence ? m_end : m_next + 1;
 }
 
 #undef TEMPLATE_HEADER

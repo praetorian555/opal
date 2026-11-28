@@ -326,7 +326,7 @@ str.TruncateAtNull();              // Cut the string at its first null, after a 
 str.StripAsciiWhitespace();        // Remove space, tab, CR and LF from both ends
 str.StripAsciiWhitespaceStart();   // ... from the start only
 str.StripAsciiWhitespaceEnd();     // ... from the end only
-str.Reverse();
+str.ReverseCodeUnits();            // Reverses code units, so breaks a sequence longer than one
 str.Clear();
 ```
 
@@ -400,6 +400,28 @@ Opal::StringUtf8 text;
 const Opal::ErrorCode error = Opal::Transcode(Opal::StringView<char8, Opal::EncodingWindows1251>(bytes, size), text,
                                               Opal::InvalidSequencePolicy::Replace);
 ```
+
+### Code Units and Code Points
+
+A string's encoding is a label: a `StringUtf8` holds whatever code units it was given, and nothing checks them on the way in.
+Sizes, positions, `operator[]`, `Insert`, `Erase` and `ReverseCodeUnits` all count code units - bytes in UTF-8 - so they can
+cut a character that takes more than one in two. Code that needs well-formed text checks it where the text arrives:
+
+```cpp
+if (!Opal::IsWellFormed(input))
+{
+    Opal::Optional<Opal::u64> bad = Opal::FindInvalidSequence(input);   // where the first bad sequence starts
+}
+
+for (const auto [position, code_point] : Opal::CodePoints(text))        // U+FFFD for a code unit that does not decode
+{
+}
+
+Opal::IsCodePointBoundary(text, pos);    // UTF-8, UTF-16 and UTF-32 only: does a code point start at pos?
+```
+
+`CodePoints` points into the string, so the string has to outlive the loop. A code point is still not always one character as a
+reader sees it: an accent can be a code point of its own, and many emoji are several joined together.
 
 ### String Comparison
 
@@ -1021,7 +1043,7 @@ Allocation failure is where they used to disagree, and no longer do. `Deque`, `D
 
 **7. No reverse iterators.**
 
-None of the containers provide reverse iterators. While `Reverse()` exists on `String` as a mutation, there's no way to iterate any container backwards without manual index management.
+None of the containers provide reverse iterators. While `ReverseCodeUnits()` exists on `String` as a mutation, there's no way to iterate any container backwards without manual index management.
 
 **8. HashMap and HashSet lack a Merge operation.**
 

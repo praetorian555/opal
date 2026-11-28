@@ -59,8 +59,11 @@ Read at a call site, a line of code shows whether it allocates and where from.
 
 ### 5. Text says what it is
 
-A string carries its encoding in its type, and the library can check that the bytes match it. An operation that understands only
-ASCII says so in its name. An operation that works on code units does not present itself as working on characters. Text is
+A string carries its encoding in its type, and the library can check that the bytes match it. The type is a label, not a promise:
+a `StringUtf8` holds whatever code units it was given, and nothing checks them on the way in. Code that needs well-formed text
+checks it where the text arrives, with `IsWellFormed` or `FindInvalidSequence`. Positions and sizes count code units; `CodePoints`
+walks code points and `IsCodePointBoundary` says whether one starts at a position. An operation that understands only ASCII says
+so in its name. An operation that works on code units does not present itself as working on characters. Text is
 converted the same way on every platform and under every locale, unless the function is named for the locale.
 
 ### Where Opal falls short
@@ -83,9 +86,6 @@ What is listed here is known and meant to change. It is not a reason to add more
 
 **Text says what it is**
 
-- Nothing checks that a `StringUtf8` holds UTF-8. Whether it always has to, or is bytes with a label, is not decided.
-- `Reverse`, `Erase`, `Insert` and `operator[]` work on code units and can cut a sequence in two. There is no way to walk a string
-  one code point at a time, or to ask whether a position falls between two.
 - `EncodingLocale` is the locale's encoding on Linux and macOS and UTF-8 on Windows.
 
 ## Failure

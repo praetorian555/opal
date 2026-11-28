@@ -3669,30 +3669,30 @@ TEST_CASE("Split on a multi code unit delimiter", "[String]")
     }
 }
 
-TEST_CASE("Reverse", "[String]")
+TEST_CASE("ReverseCodeUnits", "[String]")
 {
     SECTION("Normal case")
     {
         StringUtf8 str("Hello there");
-        REQUIRE_NOTHROW(str.Reverse());
+        REQUIRE_NOTHROW(str.ReverseCodeUnits());
         REQUIRE(str == "ereht olleH");
     }
     SECTION("Empty case")
     {
         StringUtf8 empty;
-        REQUIRE_NOTHROW(empty.Reverse());
+        REQUIRE_NOTHROW(empty.ReverseCodeUnits());
         REQUIRE(empty == "");
     }
     SECTION("Reverse substring")
     {
         StringUtf8 str("Hello there");
-        REQUIRE_NOTHROW(str.Reverse(str.begin() + 6, str.end()));
+        REQUIRE_NOTHROW(str.ReverseCodeUnits(str.begin() + 6, str.end()));
         REQUIRE(str == "Hello ereht");
     }
     SECTION("Reverse even number of characters")
     {
         StringUtf8 str("cube");
-        REQUIRE_NOTHROW(str.Reverse());
+        REQUIRE_NOTHROW(str.ReverseCodeUnits());
         REQUIRE(str == "ebuc");
     }
 }
@@ -5621,13 +5621,13 @@ TEST_CASE("Reverse long string", "[String]")
     SECTION("Full reverse")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
-        str.Reverse();
+        str.ReverseCodeUnits();
         REQUIRE(str == "erom emos neht dna ereht olleH");
     }
     SECTION("Partial reverse")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
-        str.Reverse(str.begin(), str.begin() + 5);
+        str.ReverseCodeUnits(str.begin(), str.begin() + 5);
         REQUIRE(str == "olleH there and then some more");
     }
 }

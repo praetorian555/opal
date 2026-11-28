@@ -196,6 +196,29 @@ using EncodingWindows1251 = EncodingSingleByte<Impl::g_windows_1251_table>;
 /** Windows-1252: Western European languages, a superset of ISO 8859-1's printable characters. */
 using EncodingWindows1252 = EncodingSingleByte<Impl::g_windows_1252_table>;
 
+namespace Impl
+{
+template <typename EncodingType>
+inline constexpr bool k_is_utf8_value = false;
+template <typename CodeUnitT>
+inline constexpr bool k_is_utf8_value<EncodingUtf8<CodeUnitT>> = true;
+
+template <typename EncodingType>
+inline constexpr bool k_is_utf16_value = false;
+template <typename CodeUnitT>
+inline constexpr bool k_is_utf16_value<EncodingUtf16LE<CodeUnitT>> = true;
+
+template <typename EncodingType>
+inline constexpr bool k_is_utf32_value = false;
+template <typename CodeUnitT>
+inline constexpr bool k_is_utf32_value<EncodingUtf32LE<CodeUnitT>> = true;
+}  // namespace Impl
+
+/** UTF-8, UTF-16 or UTF-32: an encoding where whether a code unit starts a code point can be told from the code units around it. */
+template <typename EncodingType>
+concept UnicodeEncoding =
+    Impl::k_is_utf8_value<EncodingType> || Impl::k_is_utf16_value<EncodingType> || Impl::k_is_utf32_value<EncodingType>;
+
 }  // namespace Opal
 
 #define TEMPLATE_HEADER template <typename CodeUnitT>
