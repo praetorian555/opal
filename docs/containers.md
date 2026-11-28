@@ -322,8 +322,10 @@ str.ReplaceFirst(needle, other);   // Returns Expected<bool, ErrorCode>
 str.Resize(new_size);              // Returns ErrorCode
 str.Reserve(capacity);             // Returns ErrorCode
 str.ShrinkToFit();                 // Give up spare capacity, returns ErrorCode
-str.Trim();                        // Cut the size back to the first null terminator
-str.Strip();                       // Remove leading and trailing whitespace
+str.TruncateAtNull();              // Cut the string at its first null, after a C function wrote into it
+str.StripAsciiWhitespace();        // Remove space, tab, CR and LF from both ends
+str.StripAsciiWhitespaceStart();   // ... from the start only
+str.StripAsciiWhitespaceEnd();     // ... from the end only
 str.Reverse();
 str.Clear();
 ```

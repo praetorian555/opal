@@ -4375,13 +4375,13 @@ TEST_CASE("IsEmpty and empty", "[String]")
     }
 }
 
-TEST_CASE("Trim", "[String]")
+TEST_CASE("TruncateAtNull", "[String]")
 {
     SECTION("Short string")
     {
         StringUtf8 str("Hello there");
         REQUIRE(str.Resize(5) == ErrorCode::Success);
-        str.Trim();
+        str.TruncateAtNull();
         REQUIRE(str.GetSize() == 5);
         REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
         REQUIRE(str == "Hello");
@@ -4390,13 +4390,13 @@ TEST_CASE("Trim", "[String]")
     {
         StringUtf8 str = StringUtf8::Create(200, 0).GetValue();
         REQUIRE(str.GetSize() == 200);
-        str.Trim();
+        str.TruncateAtNull();
         REQUIRE(str.GetSize() == 0);
     }
     SECTION("Long string data preserved")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
-        str.Trim();
+        str.TruncateAtNull();
         REQUIRE(str.GetSize() == 30);
         REQUIRE(str == "Hello there and then some more");
     }
@@ -4404,100 +4404,157 @@ TEST_CASE("Trim", "[String]")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more").GetValue();
         REQUIRE(str.Resize(5) == ErrorCode::Success);
-        str.Trim();
+        str.TruncateAtNull();
         REQUIRE(str.GetSize() == 5);
         REQUIRE(str == "Hello");
     }
     SECTION("Empty string")
     {
         StringUtf8 str;
-        str.Trim();
+        str.TruncateAtNull();
         REQUIRE(str.GetSize() == 0);
         REQUIRE(str.GetCapacity() == StringUtf8::k_sso_capacity);
     }
 }
 
-TEST_CASE("Strip", "[String]")
+TEST_CASE("StripAsciiWhitespace", "[String]")
 {
     SECTION("No whitespace")
     {
         StringUtf8 str("Hello");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "Hello");
         REQUIRE(str.GetSize() == 5);
     }
     SECTION("Leading spaces")
     {
         StringUtf8 str("   Hello");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "Hello");
     }
     SECTION("Trailing spaces")
     {
         StringUtf8 str("Hello   ");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "Hello");
     }
     SECTION("Both sides spaces")
     {
         StringUtf8 str("  Hello  ");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "Hello");
     }
     SECTION("Tabs")
     {
         StringUtf8 str("\tHello\t");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "Hello");
     }
     SECTION("Newlines")
     {
         StringUtf8 str("\nHello\n");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "Hello");
     }
     SECTION("Carriage returns")
     {
         StringUtf8 str("\rHello\r");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "Hello");
     }
     SECTION("Mixed whitespace")
     {
         StringUtf8 str(" \t\r\nHello world\n\r\t ");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "Hello world");
     }
     SECTION("All whitespace")
     {
         StringUtf8 str(" \t\n\r ");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str.GetSize() == 0);
         REQUIRE(str.IsEmpty());
     }
     SECTION("Empty string")
     {
         StringUtf8 str;
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str.GetSize() == 0);
     }
     SECTION("Whitespace in the middle preserved")
     {
         StringUtf8 str("  Hello\tthere\nfriend  ");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "Hello\tthere\nfriend");
     }
     SECTION("Long string")
     {
         StringUtf8 str = StringUtf8::Create("\n\r  Hello there and then some more  \r\n").GetValue();
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "Hello there and then some more");
     }
     SECTION("Single character")
     {
         StringUtf8 str(" A ");
-        str.Strip();
+        str.StripAsciiWhitespace();
         REQUIRE(str == "A");
+    }
+    SECTION("Whitespace outside ASCII is kept")
+    {
+        // U+00A0 NO-BREAK SPACE on both sides.
+        StringUtf8 str("\xC2\xA0Hello\xC2\xA0");
+        str.StripAsciiWhitespace();
+        REQUIRE(str == "\xC2\xA0Hello\xC2\xA0");
+    }
+}
+
+TEST_CASE("StripAsciiWhitespace of one end", "[String]")
+{
+    SECTION("Start only")
+    {
+        StringUtf8 str(" \t Hello \t ");
+        str.StripAsciiWhitespaceStart();
+        REQUIRE(str == "Hello \t ");
+    }
+    SECTION("End only")
+    {
+        StringUtf8 str(" \t Hello \t ");
+        str.StripAsciiWhitespaceEnd();
+        REQUIRE(str == " \t Hello");
+    }
+    SECTION("Nothing to strip leaves the string as it was")
+    {
+        StringUtf8 str("Hello");
+        str.StripAsciiWhitespaceStart();
+        str.StripAsciiWhitespaceEnd();
+        REQUIRE(str == "Hello");
+        REQUIRE(str.GetSize() == 5);
+    }
+    SECTION("All whitespace")
+    {
+        StringUtf8 start(" \r\n ");
+        start.StripAsciiWhitespaceStart();
+        REQUIRE(start.IsEmpty());
+        StringUtf8 end(" \r\n ");
+        end.StripAsciiWhitespaceEnd();
+        REQUIRE(end.IsEmpty());
+    }
+    SECTION("Empty string")
+    {
+        StringUtf8 str;
+        str.StripAsciiWhitespaceStart();
+        str.StripAsciiWhitespaceEnd();
+        REQUIRE(str.IsEmpty());
+    }
+    SECTION("Long string keeps its terminator")
+    {
+        StringUtf8 str = StringUtf8::Create("  Hello there and then some more  ").GetValue();
+        str.StripAsciiWhitespaceStart();
+        REQUIRE(str == "Hello there and then some more  ");
+        REQUIRE(str.GetData()[str.GetSize()] == 0);
+        str.StripAsciiWhitespaceEnd();
+        REQUIRE(str == "Hello there and then some more");
+        REQUIRE(str.GetData()[str.GetSize()] == 0);
     }
 }
 

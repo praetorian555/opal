@@ -87,8 +87,6 @@ What is listed here is known and meant to change. It is not a reason to add more
 - Nothing checks that a `StringUtf8` holds UTF-8. Whether it always has to, or is bytes with a label, is not decided.
 - `Reverse`, `Erase`, `Insert` and `operator[]` work on code units and can cut a sequence in two. There is no way to walk a string
   one code point at a time, or to ask whether a position falls between two.
-- `Strip` removes ASCII whitespace and `Trim` cuts at the first null. Neither name tells them apart, and there is no way to strip
-  one end only.
 - `EncodingLocale` is the locale's encoding on Linux and macOS and UTF-8 on Windows.
 
 ## Failure

@@ -471,15 +471,18 @@ public:
     ErrorCode ShrinkToFit();
 
     /**
-     * Shrink the size of the string to fit the data. This will only reduce the size of the string so that there is only one null-terminator
-     * character at the end of the string and the size of the string will not count it.
+     * Cut the string at its first null code unit, for a string a C function has written into. Does nothing when it holds none.
      */
-    void Trim();
+    void TruncateAtNull();
 
-    /**
-     * Remove leading and trailing whitespace characters from the string. Characters removed are: space, tab, newline, and carriage return.
-     */
-    void Strip();
+    /** Remove ASCII whitespace from both ends of the string: space, tab, line feed and carriage return. */
+    void StripAsciiWhitespace();
+
+    /** Remove ASCII whitespace from the start of the string: space, tab, line feed and carriage return. */
+    void StripAsciiWhitespaceStart();
+
+    /** Remove ASCII whitespace from the end of the string: space, tab, line feed and carriage return. */
+    void StripAsciiWhitespaceEnd();
 
     /**
      * Replace a range of the string with another string. The range may be empty, in which case this inserts, and the replacement may be
@@ -2171,8 +2174,17 @@ bool CLASS_HEADER::Contains(CodeUnitType ch) const
     return Find(*this, ch).HasValue();
 }
 
+namespace Opal::Impl
+{
+template <typename CodeUnitType>
+constexpr bool IsAsciiWhitespace(CodeUnitType ch)
+{
+    return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r';
+}
+}  // namespace Opal::Impl
+
 TEMPLATE_HEADER
-void CLASS_HEADER::Trim()
+void CLASS_HEADER::TruncateAtNull()
 {
     const size_type my_size = GetSize();
     const size_type real_size = GetStringLength(GetData());
@@ -2184,35 +2196,50 @@ void CLASS_HEADER::Trim()
 }
 
 TEMPLATE_HEADER
-void CLASS_HEADER::Strip()
+void CLASS_HEADER::StripAsciiWhitespace()
+{
+    StripAsciiWhitespaceEnd();
+    StripAsciiWhitespaceStart();
+}
+
+TEMPLATE_HEADER
+void CLASS_HEADER::StripAsciiWhitespaceStart()
 {
     const size_type my_size = GetSize();
-    if (my_size == 0)
-    {
-        return;
-    }
-    auto is_whitespace = [](CodeUnitType ch) -> bool
-    { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r'; };
+    CodeUnitType* data = GetData();
     size_type start = 0;
-    while (start < my_size && is_whitespace(GetData()[start]))
+    while (start < my_size && Impl::IsAsciiWhitespace(data[start]))
     {
         ++start;
     }
-    size_type end = my_size;
-    while (end > start && is_whitespace(GetData()[end - 1]))
+    if (start == 0)
+    {
+        return;
+    }
+    const size_type new_size = my_size - start;
+    for (size_type i = 0; i < new_size; ++i)
+    {
+        data[i] = data[start + i];
+    }
+    SetSize(new_size);
+    data[new_size] = 0;
+}
+
+TEMPLATE_HEADER
+void CLASS_HEADER::StripAsciiWhitespaceEnd()
+{
+    size_type end = GetSize();
+    CodeUnitType* data = GetData();
+    while (end > 0 && Impl::IsAsciiWhitespace(data[end - 1]))
     {
         --end;
     }
-    const size_type new_size = end - start;
-    if (start > 0 && new_size > 0)
+    if (end == GetSize())
     {
-        for (size_type i = 0; i < new_size; ++i)
-        {
-            GetData()[i] = GetData()[start + i];
-        }
+        return;
     }
-    SetSize(new_size);
-    GetData()[new_size] = 0;
+    SetSize(end);
+    data[end] = 0;
 }
 
 TEMPLATE_HEADER

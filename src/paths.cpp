@@ -74,7 +74,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
     {
         return Result(ErrorCode::OSFailure);
     }
-    out_path.Trim();
+    out_path.TruncateAtNull();
     return Result(Move(out_path));
 #else
 #error "Platform not supported"
