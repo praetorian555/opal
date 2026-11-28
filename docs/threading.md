@@ -699,7 +699,7 @@ ui_queue.RunPending();
 ```
 
 To write another executor, derive from `Executor` and implement `Post`, which takes a `SharedPtr<Runnable>` and runs it later,
-and `GetAllocator`, which must return a thread-safe allocator. `Submit` comes with the interface. An executor that drops work
+and `GetAllocator`, which returns a reference to a thread-safe allocator. `Submit` comes with the interface. An executor that drops work
 without running it calls `Runnable::Abandon` on it, so that a future waiting on that work reports `ErrorCode::BrokenPromise`
 instead of waiting forever.
 
@@ -857,7 +857,7 @@ so the function must be safe to call concurrently with itself, and it must not t
 | `WaitForAll()` | Block until every submitted task has run, child tasks included. Not safe to call while another thread is closing the pool |
 | `Close()` | Reject later tasks, run every accepted one, then join all threads. Safe to call multiple times |
 | `GetThreadCount()` | Number of worker threads |
-| `GetAllocator()` | Allocator used by the pool |
+| `GetAllocator()` | Allocator used by the pool, as a reference |
 | `ParallelFor(pool, begin, end, grain_size, func)` | Free function. Call `func(index)` for every index in `[begin, end)` across the workers, and wait |
 
 ## Futures

@@ -1754,7 +1754,7 @@ public:
         for (u32 child = 0; m_depth != 0 && child < 2; ++child)
         {
             const ErrorCode posted =
-                m_pool->Post(SharedPtr<Runnable>(SharedPtr<TreeTask>(m_pool->GetAllocator(), *m_pool, *m_count, *m_max_nesting, m_depth - 1)));
+                m_pool->Post(SharedPtr<Runnable>(SharedPtr<TreeTask>(&m_pool->GetAllocator(), *m_pool, *m_count, *m_max_nesting, m_depth - 1)));
             OPAL_VERIFY(posted == ErrorCode::Success, "The pool takes every task");
         }
         --t_nesting;
@@ -1779,7 +1779,7 @@ TEST_CASE("Thread pool runs a tree of tasks that each submit more on one worker"
     std::atomic<i32> count{0};
     std::atomic<i32> max_nesting{0};
 
-    REQUIRE(pool.Post(SharedPtr<Runnable>(SharedPtr<TreeTask>(pool.GetAllocator(), pool, count, max_nesting, k_depth))) ==
+    REQUIRE(pool.Post(SharedPtr<Runnable>(SharedPtr<TreeTask>(&pool.GetAllocator(), pool, count, max_nesting, k_depth))) ==
             ErrorCode::Success);
     pool.WaitForAll();
     REQUIRE(count.load() == (1 << (k_depth + 1)) - 1);

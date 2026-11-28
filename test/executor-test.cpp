@@ -41,7 +41,7 @@ struct InlineExecutor final : Executor
         return ErrorCode::Success;
     }
 
-    [[nodiscard]] AllocatorBase* GetAllocator() const override { return GetDefaultAllocator(); }
+    [[nodiscard]] AllocatorBase& GetAllocator() const override { return *GetDefaultAllocator(); }
 };
 
 struct NotThreadSafeAllocator final : AllocatorBase

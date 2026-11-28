@@ -42,8 +42,8 @@ public:
      */
     virtual ErrorCode Post(SharedPtr<Runnable>&& work) = 0;
 
-    /** @return Thread-safe allocator for the work and futures that Submit creates. */
-    [[nodiscard]] virtual AllocatorBase* GetAllocator() const = 0;
+    /** @return Thread-safe allocator for the work and futures that Submit creates. An executor always has one. */
+    [[nodiscard]] virtual AllocatorBase& GetAllocator() const = 0;
 
     /**
      * Run a callable on this executor and get a future for what it returns.

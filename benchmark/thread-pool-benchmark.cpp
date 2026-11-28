@@ -252,7 +252,7 @@ public:
         for (size_t i = 1; i < k_task_count; i++)
         {
             const Opal::ErrorCode posted =
-                m_pool->Post(Opal::SharedPtr<Opal::Runnable>(Opal::SharedPtr<EmptyTask>(m_pool->GetAllocator())));
+                m_pool->Post(Opal::SharedPtr<Opal::Runnable>(Opal::SharedPtr<EmptyTask>(&m_pool->GetAllocator())));
             OPAL_VERIFY(posted == Opal::ErrorCode::Success, "The pool takes every task");
         }
     }
@@ -277,7 +277,7 @@ public:
         for (int child = 0; child < 2; child++)
         {
             const Opal::ErrorCode posted =
-                m_pool->Post(Opal::SharedPtr<Opal::Runnable>(Opal::SharedPtr<TreeTask>(m_pool->GetAllocator(), *m_pool, m_depth - 1)));
+                m_pool->Post(Opal::SharedPtr<Opal::Runnable>(Opal::SharedPtr<TreeTask>(&m_pool->GetAllocator(), *m_pool, m_depth - 1)));
             OPAL_VERIFY(posted == Opal::ErrorCode::Success, "The pool takes every task");
         }
     }
@@ -315,19 +315,19 @@ struct PoolOps<Opal::ThreadPool>
 
     static bool PostEmpty(Opal::ThreadPool& pool)
     {
-        Opal::SharedPtr<EmptyTask> task(pool.GetAllocator());
+        Opal::SharedPtr<EmptyTask> task(&pool.GetAllocator());
         return task.IsValid() && pool.Post(Opal::SharedPtr<Opal::Runnable>(std::move(task))) == Opal::ErrorCode::Success;
     }
 
     static bool PostSpawn(Opal::ThreadPool& pool)
     {
-        Opal::SharedPtr<SpawnTask> task(pool.GetAllocator(), pool);
+        Opal::SharedPtr<SpawnTask> task(&pool.GetAllocator(), pool);
         return task.IsValid() && pool.Post(Opal::SharedPtr<Opal::Runnable>(std::move(task))) == Opal::ErrorCode::Success;
     }
 
     static bool PostTree(Opal::ThreadPool& pool)
     {
-        Opal::SharedPtr<TreeTask> task(pool.GetAllocator(), pool, k_tree_depth);
+        Opal::SharedPtr<TreeTask> task(&pool.GetAllocator(), pool, k_tree_depth);
         return task.IsValid() && pool.Post(Opal::SharedPtr<Opal::Runnable>(std::move(task))) == Opal::ErrorCode::Success;
     }
 

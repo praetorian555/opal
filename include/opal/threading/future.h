@@ -176,7 +176,8 @@ public:
     /** Move the result out. Only once the state is ready. */
     ResultType TakeResult() { return std::move(GetResult()); }
 
-    [[nodiscard]] AllocatorBase* GetAllocator() const { return m_allocator; }
+    /** @return The allocator the state and its continuations take their memory from. A state always has one. */
+    [[nodiscard]] AllocatorBase& GetAllocator() const { return *m_allocator; }
 
 private:
     static constexpr u32 k_ready = 1;
@@ -428,7 +429,7 @@ public:
         {
             return Future<U>{};
         }
-        AllocatorBase* allocator = m_state->GetAllocator();
+        AllocatorBase* allocator = &m_state->GetAllocator();
         Expected<Promise<U>, ErrorCode> promise = Promise<U>::Create(allocator);
         if (!promise.HasValue())
         {
@@ -469,7 +470,7 @@ public:
         {
             return Future<U>{};
         }
-        AllocatorBase* allocator = m_state->GetAllocator();
+        AllocatorBase* allocator = &m_state->GetAllocator();
         Expected<Promise<U>, ErrorCode> promise = Promise<U>::Create(allocator);
         if (!promise.HasValue())
         {
@@ -753,7 +754,7 @@ auto Opal::Executor::Submit(Function function)
     using ReturnType = Expected<Future<ValueType>, ErrorCode>;
     using State = Impl::TaskState<Function, ValueType>;
 
-    AllocatorBase* allocator = GetAllocator();
+    AllocatorBase* allocator = &GetAllocator();
     if (allocator == nullptr || !allocator->IsThreadSafe())
     {
         return ReturnType(ErrorCode::InvalidArgument);

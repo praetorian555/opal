@@ -109,7 +109,7 @@ public:
     void Close();
 
     [[nodiscard]] size_t GetThreadCount() const { return m_threads.GetSize(); }
-    [[nodiscard]] AllocatorBase* GetAllocator() const override { return m_allocator; }
+    [[nodiscard]] AllocatorBase& GetAllocator() const override { return *m_allocator; }
 
 private:
     /** Send work from a worker, running queued tasks on this thread while the channel is full. */
@@ -249,7 +249,7 @@ void Opal::ParallelFor(ThreadPool& pool, u64 begin, u64 end, u64 grain_size, Fun
     {
         grain_size = 1;
     }
-    AllocatorBase* allocator = pool.GetAllocator();
+    AllocatorBase* allocator = &pool.GetAllocator();
     SharedPtr<State> state(allocator, begin, end, grain_size, func);
     if (!state.IsValid())
     {

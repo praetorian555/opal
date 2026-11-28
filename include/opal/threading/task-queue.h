@@ -43,7 +43,7 @@ public:
      */
     ErrorCode Post(SharedPtr<Runnable>&& work) override;
 
-    [[nodiscard]] AllocatorBase* GetAllocator() const override { return m_allocator; }
+    [[nodiscard]] AllocatorBase& GetAllocator() const override { return *m_allocator; }
 
     /**
      * Run, on the calling thread, the work that was queued when this was called. Work posted while it runs - by that work or by
