@@ -18,6 +18,7 @@
 #include "opal/process.h"
 #endif
 #include "opal/program-arguments.h"
+#include "opal/sort.h"
 
 using namespace Opal;
 
@@ -525,6 +526,33 @@ TEST_CASE("DescribeOSError recovers from every failed allocation", "[AllocationF
     {
         CheckEachAllocationFailing([code](AllocatorBase& allocator) { return DescribeOSError(code, &allocator).HasValue(); });
     }
+}
+
+TEST_CASE("StableSort recovers from every failed allocation", "[AllocationFailure]")
+{
+    CheckEachAllocationFailing(
+        [](AllocatorBase& allocator)
+        {
+            DynamicArray<StringUtf8> names(&allocator);
+            for (i32 i = k_element_count; i > 0; --i)
+            {
+                Expected<StringUtf8, ErrorCode> name = MakeText(i, &allocator);
+                if (!name.HasValue() || names.PushBack(Move(name.GetValue())) != ErrorCode::Success)
+                {
+                    return false;
+                }
+            }
+            if (StableSort(names, Less{}, &allocator) != ErrorCode::Success)
+            {
+                CHECK(names.GetSize() == static_cast<u64>(k_element_count));
+                return false;
+            }
+            for (u64 i = 1; i < names.GetSize(); ++i)
+            {
+                CHECK(!(names.GetUnchecked(i) < names.GetUnchecked(i - 1)));
+            }
+            return true;
+        });
 }
 
 TEST_CASE("Logger recovers from every failed allocation", "[AllocationFailure]")

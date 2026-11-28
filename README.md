@@ -339,13 +339,18 @@ See [docs/threading.md](docs/threading.md) for the full guide.
 
 ### Sorting
 
-| Header | Description |
-|--------|-------------|
-| `opal/sort/insertion-sort.h` | Insertion sort |
-| `opal/sort/heap-sort.h` | Heap sort |
-| `opal/sort/merge-sort.h` | Merge sort |
-| `opal/sort/quick-sort.h` | Quicksort |
-| `opal/sort/key-indexed-counting.h` | Key-indexed counting sort (stable, linear) |
+`opal/sort.h` sorts anything whose elements sit next to each other - `DynamicArray`, `InPlaceArray`, `ArrayView`, a string - in
+place. `Sort` is `std::sort`: it takes no memory and cannot fail, but may change the order of equal elements. `StableSort` keeps
+them in order and takes scratch space for half the elements from an allocator, so it returns `ErrorCode::OutOfMemory` when it
+cannot have it, leaving the range as it was. Both order with `operator<` unless given a comparator, which must be a strict weak
+ordering.
+
+```cpp
+Opal::Sort(values);                                                   // Ascending
+Opal::Sort(values, Opal::Greater{});                                  // Descending
+Opal::Sort(entities, [](const Entity& a, const Entity& b) { return a.depth < b.depth; });
+OPAL_TRY(Opal::StableSort(draws, ByMaterial{}, &frame_allocator));  // Equal materials keep their order
+```
 
 ### Delegates
 

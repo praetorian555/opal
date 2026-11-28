@@ -5,7 +5,7 @@
 
 #include "opal/container/dynamic-array.h"
 #include "opal/container/string-format.h"
-#include "opal/sort/quick-sort.h"
+#include "opal/sort.h"
 #include "opal/try.h"
 
 namespace Opal
@@ -339,7 +339,7 @@ private:
                 }
             }
             ArrayView<SortedEntry> entries(m_sorted.GetData() + sorted_begin, size);
-            QuickSortImproved(entries);
+            Sort(entries);
         }
         if (!(m_stack.EmplaceBack(&value, range.begin(), range.end(), size, 0ull, true, sorted_begin)).HasValue()) [[unlikely]]
         {

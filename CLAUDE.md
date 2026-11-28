@@ -133,7 +133,6 @@ include/opal/              Public headers
 include/opal/container/    Container types (dynamic-array, string, hash-map, etc.)
 include/opal/math/         Math types (vector, matrix, quaternion, etc.)
 include/opal/threading/    Threading primitives (mutex, channel, thread-pool, etc.)
-include/opal/sort/         Sorting algorithms
 src/                       Source files (only for non-template code)
 test/                      Test files (*-test.cpp)
 benchmark/                 Benchmark files (*-benchmark.cpp)
