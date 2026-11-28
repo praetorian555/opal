@@ -755,7 +755,7 @@ auto Opal::Executor::Submit(Function function)
     using State = Impl::TaskState<Function, ValueType>;
 
     AllocatorBase* allocator = &GetAllocator();
-    if (allocator == nullptr || !allocator->IsThreadSafe())
+    if (!allocator->IsThreadSafe())
     {
         return ReturnType(ErrorCode::InvalidArgument);
     }
