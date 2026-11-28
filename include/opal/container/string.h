@@ -1003,7 +1003,7 @@ template <StringLike StringClass>
  * count1 to k_npos.
  * @param second Second string to compare.
  * @return 0 if strings are equal, negative value if first is less than second, positive value if first is greater than second. Returns
- * ErrorCode::OutOfBounds if pos1 is greater than the size of the first string.
+ * ErrorCode::OutOfBounds if pos1 is greater than the size of the first string, or count1 reaches past its end.
  */
 template <StringLike StringClass>
 Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass::size_type pos1, typename StringClass::size_type count1,
@@ -1021,7 +1021,8 @@ Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass:
  * @param count2 Number of code units to compare in the second string. If you want to compare from pos2 to the end of the string, set
  * count2 to k_npos.
  * @return 0 if strings are equal, negative value if first is less than second, positive value if first is greater than second. Returns
- * ErrorCode::OutOfBounds if pos1 is greater than the size of the first string or pos2 is greater than the size of the second string.
+ * ErrorCode::OutOfBounds if pos1 is greater than the size of the first string or pos2 is greater than the size of the second string,
+ * or count1 or count2 reaches past the end of its string.
  */
 template <StringLike StringClass>
 Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass::size_type pos1, typename StringClass::size_type count1,
@@ -1038,7 +1039,8 @@ Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass:
  * will be compared.
  * @param second Null-terminated string to compare.
  * @return 0 if strings are equal, negative value if first is less than second, positive value if first is greater than second. Returns
- * ErrorCode::OutOfBounds if pos1 is greater than the size of the first string. Returns ErrorCode::InvalidArgument if second is nullptr.
+ * ErrorCode::OutOfBounds if pos1 is greater than the size of the first string, or count1 reaches past its end. Returns
+ * ErrorCode::InvalidArgument if second is nullptr.
  */
 template <StringLike StringClass>
 Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass::size_type pos1, typename StringClass::size_type count1,
@@ -1056,7 +1058,8 @@ Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass:
  * @param count2 Number of code units to compare in the second string. If count2 is equal to k_npos, the entire string starting from
  * second will be compared.
  * @return 0 if strings are equal, negative value if first is less than second, positive value if first is greater than second. Returns
- * ErrorCode::OutOfBounds if pos1 is greater than the size of the first string. Returns ErrorCode::InvalidArgument if second is nullptr.
+ * ErrorCode::OutOfBounds if pos1 is greater than the size of the first string, or count1 or count2 reaches past the end of its
+ * string. Returns ErrorCode::InvalidArgument if second is nullptr.
  */
 template <StringLike StringClass>
 Expected<i32, ErrorCode> Compare(const StringClass& first, typename StringClass::size_type pos1, typename StringClass::size_type count1,
