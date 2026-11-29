@@ -1011,4 +1011,22 @@ TEST_CASE("HashSet insert by a lookup type", "[hash-set]")
         REQUIRE(allocator.GetAllocationCount() == allocations);
         REQUIRE(names.GetSize() == 1);
     }
+    SECTION("An equal key the set holds stays, however the new one is given")
+    {
+        const char* const k_name = "a name the set already holds, long enough for the heap";
+        HashSet<StringUtf8> names;
+        REQUIRE(names.Insert(StringUtf8::Create(k_name).GetValue()) == ErrorCode::Success);
+        const char8* const held = (*names.begin()).GetData();
+
+        StringUtf8 moved_in = StringUtf8::Create(k_name).GetValue();
+        REQUIRE(names.Insert(Move(moved_in)) == ErrorCode::Success);
+        REQUIRE(moved_in == k_name);
+        REQUIRE((*names.begin()).GetData() == held);
+
+        const StringUtf8 copied = StringUtf8::Create(k_name).GetValue();
+        REQUIRE(names.Insert(copied) == ErrorCode::Success);
+        REQUIRE(names.Insert(StringViewUtf8(k_name)) == ErrorCode::Success);
+        REQUIRE((*names.begin()).GetData() == held);
+        REQUIRE(names.GetSize() == 1);
+    }
 }

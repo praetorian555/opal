@@ -226,8 +226,9 @@ public:
     bool Contains(const LookupType& key) const;
 
     /**
-     * Adds a key. Nothing is made from it unless the set does not hold an equal key:
-     * - an rvalue is moved in, and replaces an equal key the set holds;
+     * Adds a key, unless the set holds an equal one: that key stays, and nothing is made from the one given, which is left as it was.
+     * Otherwise:
+     * - an rvalue is moved in;
      * - a const reference is copied, with Opal::Clone onto the set's allocator;
      * - the lookup type HashLookupKey names for key_type, a view for a string key, or anything that converts to it, is made into a
      *   key with that HashLookupKey's MakeKey. Adding words given as views then builds a string only for a word not seen before.
@@ -733,10 +734,8 @@ Opal::ErrorCode Opal::HashSet<KeyType>::Insert(key_type&& key)
 {
     const u64 hash = CalculateHash(key);
     u64 index = 0;
-    const bool has_key = FindIndex(key, hash, index);
-    if (has_key)
+    if (FindIndex(key, hash, index))
     {
-        m_slots[index] = Move(key);
         return ErrorCode::Success;
     }
 
