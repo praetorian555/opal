@@ -41,7 +41,7 @@ one. An access that skips the check says so in its name.
 
 ### 3. An access returns an Expected, a search an Optional
 
-Getting an element by index, by key or by type returns an `Expected`, with `ErrorCode::OutOfBounds`, `ErrorCode::KeyNotFound` or
+Getting an element by index, by key or by type returns an `Expected`, with `ErrorCode::OutOfBounds`, `ErrorCode::NotFound` or
 `ErrorCode::TypeMismatch` when it is not there: `operator[]`, `Front`, `Back`, `HashMap::GetValue`, `Variant::Get`, the JSON
 getters. Every container does it the same way. The same access without the check is named for it - `GetUnchecked`,
 `GetValueUnchecked`, `GetBoolUnchecked` - and checks in a debug build only. There is no `At` and no `Try` form beside them.

@@ -58,7 +58,7 @@ struct ReceiverMPSC
 
     /**
      * Non-blocking receive. Items already in the queue are drained first.
-     * @return ErrorCode::Success with an item in result, ErrorCode::ChannelEmpty, or ErrorCode::ChannelClosed once the channel
+     * @return ErrorCode::Success with an item in result, ErrorCode::WouldBlock, or ErrorCode::ChannelClosed once the channel
      *         is closed and empty.
      */
     ErrorCode TryReceive(T& result)
@@ -71,7 +71,7 @@ struct ReceiverMPSC
         {
             return m_queue->TryPop(result) ? ErrorCode::Success : ErrorCode::ChannelClosed;
         }
-        return ErrorCode::ChannelEmpty;
+        return ErrorCode::WouldBlock;
     }
 
     bool operator==(const ReceiverMPSC& other) const { return m_queue == other.m_queue; }

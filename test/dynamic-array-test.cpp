@@ -3467,7 +3467,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("Remove takes out the first match and destroys it once")
     {
         DynamicArray<NonPod> arr = make();
-        arr.Remove(NonPod(2));
+        REQUIRE(arr.Remove(NonPod(2)) == ErrorCode::Success);
         // One for the element removed, one for the temporary compared against.
         REQUIRE(g_destroy_call_count == 2);
         REQUIRE(arr.GetSize() == 2);
@@ -3477,7 +3477,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("Remove of a value that is not there leaves the array alone")
     {
         DynamicArray<NonPod> arr = make();
-        arr.Remove(NonPod(9));
+        REQUIRE(arr.Remove(NonPod(9)) == ErrorCode::NotFound);
         REQUIRE(g_destroy_call_count == 1);  // only the temporary
         REQUIRE(arr.GetSize() == 3);
         REQUIRE(*arr[0]->ptr == 1);
@@ -3486,7 +3486,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("RemoveWithSwap takes out the first match and destroys it once")
     {
         DynamicArray<NonPod> arr = make();
-        arr.RemoveWithSwap(NonPod(1));
+        REQUIRE(arr.RemoveWithSwap(NonPod(1)) == ErrorCode::Success);
         REQUIRE(g_destroy_call_count == 2);
         REQUIRE(arr.GetSize() == 2);
         REQUIRE(*arr[0]->ptr == 3);
@@ -3495,7 +3495,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("RemoveWithSwap of the last element")
     {
         DynamicArray<NonPod> arr = make();
-        arr.RemoveWithSwap(NonPod(3));
+        REQUIRE(arr.RemoveWithSwap(NonPod(3)) == ErrorCode::Success);
         REQUIRE(g_destroy_call_count == 2);
         REQUIRE(arr.GetSize() == 2);
         REQUIRE(*arr[0]->ptr == 1);
@@ -3504,16 +3504,16 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("RemoveWithSwap of a value that is not there leaves the array alone")
     {
         DynamicArray<NonPod> arr = make();
-        arr.RemoveWithSwap(NonPod(9));
+        REQUIRE(arr.RemoveWithSwap(NonPod(9)) == ErrorCode::NotFound);
         REQUIRE(g_destroy_call_count == 1);  // only the temporary
         REQUIRE(arr.GetSize() == 3);
     }
     SECTION("Removing every element one at a time")
     {
         DynamicArray<NonPod> arr = make();
-        arr.Remove(NonPod(2));
-        arr.Remove(NonPod(1));
-        arr.Remove(NonPod(3));
+        REQUIRE(arr.Remove(NonPod(2)) == ErrorCode::Success);
+        REQUIRE(arr.Remove(NonPod(1)) == ErrorCode::Success);
+        REQUIRE(arr.Remove(NonPod(3)) == ErrorCode::Success);
         REQUIRE(arr.GetSize() == 0);
         // Three elements and three temporaries.
         REQUIRE(g_destroy_call_count == 6);
@@ -3530,28 +3530,28 @@ TEST_CASE("Remove", "[Array]")
     {
         SECTION("From start")
         {
-            arr.Remove(5);
+            REQUIRE(arr.Remove(5) == ErrorCode::Success);
             REQUIRE(arr.GetSize() == 2);
             REQUIRE(*arr[0] == 10);
             REQUIRE(*arr[1] == 20);
         }
         SECTION("From end")
         {
-            arr.Remove(20);
+            REQUIRE(arr.Remove(20) == ErrorCode::Success);
             REQUIRE(arr.GetSize() == 2);
             REQUIRE(*arr[0] == 5);
             REQUIRE(*arr[1] == 10);
         }
         SECTION("From middle")
         {
-            arr.Remove(10);
+            REQUIRE(arr.Remove(10) == ErrorCode::Success);
             REQUIRE(arr.GetSize() == 2);
             REQUIRE(*arr[0] == 5);
             REQUIRE(*arr[1] == 20);
         }
         SECTION("Element not in the array")
         {
-            arr.Remove(15);
+            REQUIRE(arr.Remove(15) == ErrorCode::NotFound);
             REQUIRE(arr.GetSize() == 3);
             REQUIRE(*arr[0] == 5);
             REQUIRE(*arr[1] == 10);
@@ -3562,28 +3562,28 @@ TEST_CASE("Remove", "[Array]")
     {
         SECTION("From start")
         {
-            arr.RemoveWithSwap(5);
+            REQUIRE(arr.RemoveWithSwap(5) == ErrorCode::Success);
             REQUIRE(arr.GetSize() == 2);
             REQUIRE(*arr[0] == 20);
             REQUIRE(*arr[1] == 10);
         }
         SECTION("From end")
         {
-            arr.RemoveWithSwap(20);
+            REQUIRE(arr.RemoveWithSwap(20) == ErrorCode::Success);
             REQUIRE(arr.GetSize() == 2);
             REQUIRE(*arr[0] == 5);
             REQUIRE(*arr[1] == 10);
         }
         SECTION("From middle")
         {
-            arr.RemoveWithSwap(10);
+            REQUIRE(arr.RemoveWithSwap(10) == ErrorCode::Success);
             REQUIRE(arr.GetSize() == 2);
             REQUIRE(*arr[0] == 5);
             REQUIRE(*arr[1] == 20);
         }
         SECTION("Element not in the array")
         {
-            arr.RemoveWithSwap(15);
+            REQUIRE(arr.RemoveWithSwap(15) == ErrorCode::NotFound);
             REQUIRE(arr.GetSize() == 3);
             REQUIRE(*arr[0] == 5);
             REQUIRE(*arr[1] == 10);

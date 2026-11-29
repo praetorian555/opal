@@ -76,8 +76,8 @@ arr.Insert(pos, count, value);     // Returns Expected<iterator, ErrorCode>
 arr.Emplace(pos, arg1, arg2);      // Returns Expected<iterator, ErrorCode>
 arr.Erase(pos);                    // Remove at position, returns Expected<iterator, ErrorCode>
 arr.EraseWithSwap(pos);            // O(1) erase by swapping with last element, returns Expected<iterator, ErrorCode>
-arr.Remove(value);                 // Remove first matching value
-arr.RemoveWithSwap(value);         // O(1) remove first matching value
+OPAL_TRY(arr.Remove(value));          // Remove first matching value, NotFound if there is none
+OPAL_TRY(arr.RemoveWithSwap(value));  // O(1) remove first matching value, NotFound if there is none
 arr.Append(other_container);       // Returns ErrorCode
 arr.Assign(count, value);          // Returns ErrorCode
 arr.Clear();                       // Remove all elements
@@ -719,7 +719,7 @@ auto map = Opal::HashMap<int, int>::Create(ArrayView<Pair<int, int>>(pairs)); //
 ```cpp
 map.Find(key);                     // Returns iterator (end() if not found)
 map.Contains(key);                 // Returns bool
-map.GetValue(key);                 // Returns Expected<V&, ErrorCode>: ErrorCode::KeyNotFound if not found
+map.GetValue(key);                 // Returns Expected<V&, ErrorCode>: ErrorCode::NotFound if not found
 map.GetValueUnchecked(key);        // For a key known to be there; checked in a debug build only
 ```
 

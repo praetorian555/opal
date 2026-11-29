@@ -565,19 +565,22 @@ public:
     size_type RemoveIf(Predicate predicate);
 
     /**
-     * Remove the first element matching the value argument. Do nothing if no element matches. Later
-     * matches are left in place. The order of the elements stays the same.
+     * Remove the first element matching the value argument. Later matches are left in place. The order of the elements
+     * stays the same.
      * @param value Value to find. Uses equality operator of the type T.
+     * @return ErrorCode::Success if an element was removed, ErrorCode::NotFound if none matches, which leaves the array as it
+     * was.
      */
-    void Remove(const T& value);
+    ErrorCode Remove(const T& value);
 
     /**
-     * Remove the first element matching the value argument, by moving the last element into its
-     * place. Do nothing if no element matches. Later matches are left in place. The order of the
-     * elements does not stay the same.
+     * Remove the first element matching the value argument, by moving the last element into its place. Later matches are
+     * left in place. The order of the elements does not stay the same.
      * @param value Value to find. Uses equality operator of the type T.
+     * @return ErrorCode::Success if an element was removed, ErrorCode::NotFound if none matches, which leaves the array as it
+     * was.
      */
-    void RemoveWithSwap(const T& value);
+    ErrorCode RemoveWithSwap(const T& value);
 
     /** Iterator API - Compatible with standard library. */
 
@@ -1903,7 +1906,7 @@ typename CLASS_HEADER::size_type CLASS_HEADER::RemoveIf(Predicate predicate)
 }
 
 TEMPLATE_HEADER
-void CLASS_HEADER::Remove(const T& value)
+Opal::ErrorCode CLASS_HEADER::Remove(const T& value)
 {
     iterator it = begin();
     while (it != end())
@@ -1911,14 +1914,15 @@ void CLASS_HEADER::Remove(const T& value)
         if (*it == value)
         {
             (void)Erase(it);
-            return;
+            return ErrorCode::Success;
         }
         ++it;
     }
+    return ErrorCode::NotFound;
 }
 
 TEMPLATE_HEADER
-void CLASS_HEADER::RemoveWithSwap(const T& value)
+Opal::ErrorCode CLASS_HEADER::RemoveWithSwap(const T& value)
 {
     iterator it = begin();
     while (it != end())
@@ -1926,10 +1930,11 @@ void CLASS_HEADER::RemoveWithSwap(const T& value)
         if (*it == value)
         {
             (void)EraseWithSwap(it);
-            return;
+            return ErrorCode::Success;
         }
         ++it;
     }
+    return ErrorCode::NotFound;
 }
 
 TEMPLATE_HEADER

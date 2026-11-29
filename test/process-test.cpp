@@ -333,7 +333,7 @@ TEST_CASE("Process environment", "[Process]")
         REQUIRE(GetEnvironmentVariable("PATH").HasValue());
         Expected<StringUtf8, ErrorCode> missing = GetEnvironmentVariable("OPAL_PROCESS_TEST_NEVER_SET");
         REQUIRE_FALSE(missing.HasValue());
-        REQUIRE(missing.GetError() == ErrorCode::KeyNotFound);
+        REQUIRE(missing.GetError() == ErrorCode::NotFound);
     }
 }
 

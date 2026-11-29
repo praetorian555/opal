@@ -182,8 +182,8 @@ TEST_CASE("Hash map reports failures through error codes", "[HashMap]")
     {
         REQUIRE(map.Insert(1, 10) == ErrorCode::Success);
         REQUIRE(map.Erase(1) == ErrorCode::Success);
-        REQUIRE(map.Erase(1) == ErrorCode::InvalidArgument);
-        REQUIRE(map.Erase(99) == ErrorCode::InvalidArgument);
+        REQUIRE(map.Erase(1) == ErrorCode::NotFound);
+        REQUIRE(map.Erase(99) == ErrorCode::NotFound);
     }
     SECTION("Erasing outside the map is reported")
     {
@@ -283,7 +283,7 @@ TEST_CASE("Hash map default constructor does not allocate", "[HashMap]")
         REQUIRE_FALSE(map.Contains(1));
         REQUIRE(map.Find(1) == map.end());
         REQUIRE(map.begin() == map.end());
-        REQUIRE(map.Erase(1) == ErrorCode::InvalidArgument);
+        REQUIRE(map.Erase(1) == ErrorCode::NotFound);
         REQUIRE(map.Erase(map.begin()) == ErrorCode::OutOfBounds);
         map.Clear();
         REQUIRE(map.Insert(1, 10) == ErrorCode::OutOfMemory);
@@ -944,7 +944,7 @@ TEST_CASE("Hash map lookup without building a key", "[HashMap]")
     {
         REQUIRE(map.Erase("short") == ErrorCode::Success);
         REQUIRE_FALSE(map.Contains("short"));
-        REQUIRE(map.Erase("short") == ErrorCode::InvalidArgument);
+        REQUIRE(map.Erase("short") == ErrorCode::NotFound);
         REQUIRE(map.GetSize() == 1);
     }
     SECTION("Does not allocate")

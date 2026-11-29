@@ -135,7 +135,7 @@ const Opal::JsonValue& known = root.GetUnchecked("name");  // Checked in a debug
 ```
 
 `operator[]` returns an `Expected`: `ErrorCode::TypeMismatch` when the value is not the container it is indexed as,
-`ErrorCode::OutOfBounds` for an index past the end and `ErrorCode::KeyNotFound` for a key that is not there.
+`ErrorCode::OutOfBounds` for an index past the end and `ErrorCode::NotFound` for a key that is not there.
 
 ### Dot-Path Access
 
@@ -239,5 +239,5 @@ Both use `SingleThread` policy since JSON values are not designed for concurrent
 | A number outside the range of `f64` | Returned from `Parse` as a `JsonParseError`. |
 | A value read as the wrong type | `ErrorCode::TypeMismatch` from the `Get...` accessors, `operator[]` and `GetPath`; contract violation from `GetSize`, `begin` and `Items`. |
 | Array index out of range | `ErrorCode::OutOfBounds` from `operator[]` and `GetPath`. |
-| Object key not found | `ErrorCode::KeyNotFound` from `operator[]` and `GetPath`. |
+| Object key not found | `ErrorCode::NotFound` from `operator[]` and `GetPath`. |
 | Any of the above through an `Unchecked` accessor | Contract violation in a debug build; undefined in a release build. `GetPathUnchecked` is a contract violation in every build. |

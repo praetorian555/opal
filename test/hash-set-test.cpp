@@ -435,7 +435,7 @@ TEST_CASE("Deletion", "[hash-set]")
     auto it = set.Find(5);
     REQUIRE(it == set.end());
     err = set.Erase(15);
-    REQUIRE(err == ErrorCode::InvalidArgument);
+    REQUIRE(err == ErrorCode::NotFound);
 }
 
 TEST_CASE("Delete by iterator", "hash-set")
@@ -795,7 +795,7 @@ TEST_CASE("HashSet default constructor does not allocate", "[hash-set]")
         REQUIRE_FALSE(set.Contains(1));
         REQUIRE(set.Find(1) == set.end());
         REQUIRE(set.begin() == set.end());
-        REQUIRE(set.Erase(1) == ErrorCode::InvalidArgument);
+        REQUIRE(set.Erase(1) == ErrorCode::NotFound);
         set.Clear();
         REQUIRE(set.Insert(1) == ErrorCode::OutOfMemory);
         REQUIRE(set.IsEmpty());
@@ -958,7 +958,7 @@ TEST_CASE("HashSet lookup without building a key", "[hash-set]")
     {
         REQUIRE(set.Erase("short") == ErrorCode::Success);
         REQUIRE_FALSE(set.Contains("short"));
-        REQUIRE(set.Erase("short") == ErrorCode::InvalidArgument);
+        REQUIRE(set.Erase("short") == ErrorCode::NotFound);
     }
     SECTION("Does not allocate")
     {

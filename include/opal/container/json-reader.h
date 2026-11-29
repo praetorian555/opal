@@ -243,7 +243,7 @@ public:
 
     /**
      * Get the value stored under a key of an object.
-     * @return The value, ErrorCode::TypeMismatch when this is not an object, or ErrorCode::KeyNotFound.
+     * @return The value, ErrorCode::TypeMismatch when this is not an object, or ErrorCode::NotFound.
      */
     [[nodiscard]] Expected<const JsonValue&, ErrorCode> operator[](StringViewUtf8 key) const;
 

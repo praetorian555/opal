@@ -243,7 +243,7 @@ Expected<const JsonValue&, ErrorCode> JsonValue::operator[](StringViewUtf8 key) 
     const auto it = obj->Find(key);
     if (it == obj->cend())
     {
-        return Result(ErrorCode::KeyNotFound);
+        return Result(ErrorCode::NotFound);
     }
     return Result(it.GetValue());
 }

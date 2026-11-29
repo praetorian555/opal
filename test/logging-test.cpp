@@ -96,7 +96,7 @@ TEST_CASE("Categories", "[Logging]")
     SECTION("A new logger has no categories")
     {
         REQUIRE_FALSE(logger.IsCategoryRegistered("General"));
-        REQUIRE(logger.GetCategoryLevel("General").GetError() == ErrorCode::KeyNotFound);
+        REQUIRE(logger.GetCategoryLevel("General").GetError() == ErrorCode::NotFound);
     }
 
     SECTION("Making a logger takes no memory")

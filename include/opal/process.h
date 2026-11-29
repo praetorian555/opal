@@ -154,7 +154,7 @@ private:
  * @brief Read an environment variable of the current process.
  * @param name Name of the variable.
  * @param allocator Allocator for the result. If nullptr, the default allocator is used.
- * @return The value, ErrorCode::KeyNotFound when the variable is not set, ErrorCode::OutOfMemory, or ErrorCode::OSFailure.
+ * @return The value, ErrorCode::NotFound when the variable is not set, ErrorCode::OutOfMemory, or ErrorCode::OSFailure.
  */
 [[nodiscard]] Expected<StringUtf8, ErrorCode> GetEnvironmentVariable(StringViewUtf8 name, AllocatorBase* allocator = nullptr);
 

@@ -77,7 +77,7 @@ desc.inherit_environment = false;
 desc.environment = environment;
 ```
 
-`GetEnvironmentVariable` reads a variable of the current process, returning `ErrorCode::KeyNotFound` when it is not set.
+`GetEnvironmentVariable` reads a variable of the current process, returning `ErrorCode::NotFound` when it is not set.
 
 ## Waiting
 

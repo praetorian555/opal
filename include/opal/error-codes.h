@@ -15,36 +15,34 @@ enum class [[nodiscard]] ErrorCode : u8
     EndOfString = 4,
     IncompleteSequence = 5,
     InsufficientSpace = 6,
-    StringNotFound = 7,
-    OSFailure = 8,
-    SelfNotAllowed = 9,
-    NotImplemented = 10,
-    AlreadyExists = 11,
-    PathNotFound = 12,
-    NotEmpty = 13,
-    ChannelClosed = 14,
-    ChannelEmpty = 15,
-    NotDirectory = 16,
+    OSFailure = 7,
+    SelfNotAllowed = 8,
+    NotImplemented = 9,
+    AlreadyExists = 10,
+    PathNotFound = 11,
+    NotEmpty = 12,
+    ChannelClosed = 13,
+    NotDirectory = 14,
     /** The value is not of the requested type. */
-    TypeMismatch = 17,
-    /** No entry is stored under the requested key. */
-    KeyNotFound = 18,
+    TypeMismatch = 15,
+    /** What was looked for is not there: a key in a map or a set, a value in an array. */
+    NotFound = 16,
     /** A non-blocking operation had to wait, so it did nothing instead. */
-    WouldBlock = 19,
+    WouldBlock = 17,
     /** The peer closed the connection in an orderly way. */
-    ConnectionClosed = 20,
+    ConnectionClosed = 18,
     /** The remote host actively refused the connection. */
-    ConnectionRefused = 21,
+    ConnectionRefused = 19,
     /** The connection was torn down abruptly. */
-    ConnectionReset = 22,
+    ConnectionReset = 20,
     /** The address is already bound by another socket. */
-    AddressInUse = 23,
+    AddressInUse = 21,
     /** The operation ran out of the time it was given. */
-    TimedOut = 24,
+    TimedOut = 22,
     /** The promise behind a future was destroyed without a value or an error being set. */
-    BrokenPromise = 25,
+    BrokenPromise = 23,
     /** A read needed more bytes than were left before the end of the file. */
-    EndOfFile = 26,
+    EndOfFile = 24,
 };
 
 /** @return The name of an error code as it is spelled in the enum, such as "OutOfMemory", or "Unknown" for a value it does not have. */
@@ -66,8 +64,6 @@ constexpr const char* GetErrorCodeName(ErrorCode code)
             return "IncompleteSequence";
         case ErrorCode::InsufficientSpace:
             return "InsufficientSpace";
-        case ErrorCode::StringNotFound:
-            return "StringNotFound";
         case ErrorCode::OSFailure:
             return "OSFailure";
         case ErrorCode::SelfNotAllowed:
@@ -82,14 +78,12 @@ constexpr const char* GetErrorCodeName(ErrorCode code)
             return "NotEmpty";
         case ErrorCode::ChannelClosed:
             return "ChannelClosed";
-        case ErrorCode::ChannelEmpty:
-            return "ChannelEmpty";
         case ErrorCode::NotDirectory:
             return "NotDirectory";
         case ErrorCode::TypeMismatch:
             return "TypeMismatch";
-        case ErrorCode::KeyNotFound:
-            return "KeyNotFound";
+        case ErrorCode::NotFound:
+            return "NotFound";
         case ErrorCode::WouldBlock:
             return "WouldBlock";
         case ErrorCode::ConnectionClosed:

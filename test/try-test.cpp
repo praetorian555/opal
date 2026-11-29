@@ -184,10 +184,10 @@ TEST_CASE("OPAL_TRY", "[Try]")
     SECTION("On an Expected that has a name")
     {
         const Expected<i32, ErrorCode> value(5);
-        const Expected<i32, ErrorCode> error(ErrorCode::KeyNotFound);
+        const Expected<i32, ErrorCode> error(ErrorCode::NotFound);
         REQUIRE(CheckNamed(value) == ErrorCode::Success);
-        REQUIRE(CheckNamed(error) == ErrorCode::KeyNotFound);
-        REQUIRE(error.GetError() == ErrorCode::KeyNotFound);
+        REQUIRE(CheckNamed(error) == ErrorCode::NotFound);
+        REQUIRE(error.GetError() == ErrorCode::NotFound);
     }
     SECTION("Twice on one line")
     {

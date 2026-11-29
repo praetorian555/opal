@@ -720,11 +720,11 @@ TEST_CASE("SPSC channel Close", "[Thread]")
         i32 val;
         REQUIRE(channel.receiver.TryReceive(val) == ErrorCode::ChannelClosed);
     }
-    SECTION("TryReceive returns ChannelEmpty on empty channel")
+    SECTION("TryReceive returns WouldBlock on empty channel")
     {
         ChannelSPSC<i32> channel(128);
         i32 val;
-        REQUIRE(channel.receiver.TryReceive(val) == ErrorCode::ChannelEmpty);
+        REQUIRE(channel.receiver.TryReceive(val) == ErrorCode::WouldBlock);
     }
     SECTION("Close after Send, items are drained first")
     {
@@ -755,7 +755,7 @@ TEST_CASE("SPSC channel Close", "[Thread]")
                 do
                 {
                     err = receiver.TryReceive(val);
-                } while (err == ErrorCode::ChannelEmpty);
+                } while (err == ErrorCode::WouldBlock);
                 out_err = err;
             },
             Move(channel.receiver), Ref(thread_started), Ref(final_err));
@@ -959,7 +959,7 @@ TEST_CASE("MPMC Channel", "[Thread]")
     REQUIRE(channel2.transmitter.TrySend(10) == false);
     REQUIRE(channel2.receiver.TryReceive(val) == ErrorCode::Success);
     REQUIRE(val == 5);
-    REQUIRE(channel2.receiver.TryReceive(val) == ErrorCode::ChannelEmpty);
+    REQUIRE(channel2.receiver.TryReceive(val) == ErrorCode::WouldBlock);
 }
 
 TEST_CASE("MPMC channel Close", "[Thread]")
@@ -979,11 +979,11 @@ TEST_CASE("MPMC channel Close", "[Thread]")
         i32 val;
         REQUIRE(channel.receiver.TryReceive(val) == ErrorCode::ChannelClosed);
     }
-    SECTION("TryReceive returns ChannelEmpty on empty channel")
+    SECTION("TryReceive returns WouldBlock on empty channel")
     {
         ChannelMPMC<i32> channel(128);
         i32 val;
-        REQUIRE(channel.receiver.TryReceive(val) == ErrorCode::ChannelEmpty);
+        REQUIRE(channel.receiver.TryReceive(val) == ErrorCode::WouldBlock);
     }
     SECTION("Close after Send, items are drained first")
     {
@@ -1013,7 +1013,7 @@ TEST_CASE("MPMC channel Close", "[Thread]")
                 do
                 {
                     err = receiver.TryReceive(val);
-                } while (err == ErrorCode::ChannelEmpty);
+                } while (err == ErrorCode::WouldBlock);
                 out_err = err;
             },
             channel.receiver.Clone(), Ref(thread_started), Ref(final_err));
@@ -1408,7 +1408,7 @@ TEST_CASE("MPSC channel", "[Thread]")
         REQUIRE(result.HasValue());
         REQUIRE(result.GetValue() == 5);
         i32 value = 0;
-        REQUIRE(channel.receiver.TryReceive(value) == ErrorCode::ChannelEmpty);
+        REQUIRE(channel.receiver.TryReceive(value) == ErrorCode::WouldBlock);
     }
     SECTION("A full channel rejects TrySend")
     {
@@ -1503,7 +1503,7 @@ void TransferThroughMPSC(size_t capacity)
             {
                 break;
             }
-            if (err == ErrorCode::ChannelEmpty)
+            if (err == ErrorCode::WouldBlock)
             {
                 continue;
             }

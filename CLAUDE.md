@@ -349,7 +349,7 @@ A failure the caller can act on is returned. A failure that means the caller bro
 3. **Contract violations** are not reported back. `OPAL_VERIFY` sends them to the contract violation handler in every build (`GetValue` on an `Expected` that holds an error, a JSON value iterated as an array when it is not one, an argument defined with no name).
 
 Accessors follow one shape. `operator[]`, `Front`, `Back` and every `Get*` that can miss (`HashMap::GetValue`, `Variant::Get`,
-the `JsonValue` getters, `GetPath`, `Logger::GetCategoryLevel`) return `Expected`, with `OutOfBounds`, `KeyNotFound` or
+the `JsonValue` getters, `GetPath`, `Logger::GetCategoryLevel`) return `Expected`, with `OutOfBounds`, `NotFound` or
 `TypeMismatch`. Beside each is an unchecked form named for it - `GetUnchecked(index)`, `GetValueUnchecked(key)`,
 `GetBoolUnchecked()` - that checks with `OPAL_ASSERT` only. There is no `At` and no `TryAt`/`TryGet` form. Library code that has
 already checked the index or type uses the unchecked form; tests take the value with `*x[i]`. The `Try` prefix is left only on

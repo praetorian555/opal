@@ -165,7 +165,7 @@ Opal::Expected<Opal::LogLevel, Opal::ErrorCode> Opal::Logger::GetCategoryLevel(S
     const Category* registered = FindCategory(category);
     if (registered == nullptr)
     {
-        return Result(ErrorCode::KeyNotFound);
+        return Result(ErrorCode::NotFound);
     }
     return Result(registered->level);
 }

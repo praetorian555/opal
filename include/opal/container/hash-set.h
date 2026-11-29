@@ -245,7 +245,7 @@ public:
     /**
      * Removes a key.
      * @param key Key to remove.
-     * @return ErrorCode::Success if the key was removed, ErrorCode::InvalidArgument if the set does not hold it.
+     * @return ErrorCode::Success if the key was removed, ErrorCode::NotFound if the set does not hold it.
      */
     ErrorCode Erase(const key_type& key);
     template <typename LookupType>
@@ -660,7 +660,7 @@ Opal::ErrorCode Opal::HashSet<KeyType>::Erase(const LookupType& key)
         DeleteSlot(index);
         return ErrorCode::Success;
     }
-    return ErrorCode::InvalidArgument;
+    return ErrorCode::NotFound;
 }
 
 template <typename KeyType>
@@ -759,7 +759,7 @@ Opal::ErrorCode Opal::HashSet<KeyType>::Erase(const key_type& key)
         DeleteSlot(index);
         return ErrorCode::Success;
     }
-    return ErrorCode::InvalidArgument;
+    return ErrorCode::NotFound;
 }
 
 template <typename KeyType>

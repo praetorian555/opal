@@ -83,7 +83,7 @@ public:
     bool IsCategoryRegistered(StringViewUtf8 category) const;
     /** Change the level of a registered category. A category that is not registered is a contract violation. */
     void SetCategoryLevel(StringViewUtf8 category, LogLevel level);
-    /** @return The level of a category, or ErrorCode::KeyNotFound when it is not registered. */
+    /** @return The level of a category, or ErrorCode::NotFound when it is not registered. */
     [[nodiscard]] Expected<LogLevel, ErrorCode> GetCategoryLevel(StringViewUtf8 category) const;
     /** @return The level of a category the caller knows is registered. Checked in a debug build only. */
     LogLevel GetCategoryLevelUnchecked(StringViewUtf8 category) const;

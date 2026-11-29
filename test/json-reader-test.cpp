@@ -223,7 +223,7 @@ TEST_CASE("JsonReader array out of bounds is reported", "[JsonReader]")
 TEST_CASE("JsonReader object missing key is reported", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail(R"({"a": 1})");
-    REQUIRE(reader.GetRoot()["b"].GetError() == ErrorCode::KeyNotFound);
+    REQUIRE(reader.GetRoot()["b"].GetError() == ErrorCode::NotFound);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -587,13 +587,13 @@ TEST_CASE("JsonValue accessors", "[JsonReader]")
     SECTION("Key")
     {
         REQUIRE(*root["count"]->GetIntegerNumber() == 7);
-        REQUIRE(root["missing"].GetError() == ErrorCode::KeyNotFound);
+        REQUIRE(root["missing"].GetError() == ErrorCode::NotFound);
         REQUIRE((*root["items"])["count"].GetError() == ErrorCode::TypeMismatch);
     }
     SECTION("Path")
     {
         REQUIRE(*root.GetPath("items.0")->GetIntegerNumber() == 10);
-        REQUIRE(root.GetPath("missing.0").GetError() == ErrorCode::KeyNotFound);
+        REQUIRE(root.GetPath("missing.0").GetError() == ErrorCode::NotFound);
         REQUIRE(root.GetPath("items.9").GetError() == ErrorCode::OutOfBounds);
     }
 }

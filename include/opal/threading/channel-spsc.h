@@ -465,7 +465,7 @@ struct ReceiverSPSC
         {
             return m_queue->TryPop(result) ? ErrorCode::Success : ErrorCode::ChannelClosed;
         }
-        return ErrorCode::ChannelEmpty;
+        return ErrorCode::WouldBlock;
     }
 
     bool operator==(const ReceiverSPSC& other) const { return m_queue == other.m_queue; }

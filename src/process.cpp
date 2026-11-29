@@ -420,7 +420,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
     {
         if (GetLastError() == ERROR_ENVVAR_NOT_FOUND)
         {
-            return Result(ErrorCode::KeyNotFound);
+            return Result(ErrorCode::NotFound);
         }
         return Result(StringUtf8(allocator));
     }
@@ -432,7 +432,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
     const DWORD written = GetEnvironmentVariableW(name_wide.GetData(), value_wide.GetData(), size_needed);
     if (written == 0 && GetLastError() == ERROR_ENVVAR_NOT_FOUND)
     {
-        return Result(ErrorCode::KeyNotFound);
+        return Result(ErrorCode::NotFound);
     }
     if (written >= size_needed)
     {
@@ -457,7 +457,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
     const char* value = getenv(name_terminated.GetValue().GetData());
     if (value == nullptr)
     {
-        return Result(ErrorCode::KeyNotFound);
+        return Result(ErrorCode::NotFound);
     }
     return StringViewUtf8(value).ToString(allocator);
 #else
@@ -496,7 +496,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::LocateExecutable(StringV
         Expected<StringUtf8, ErrorCode> path_variable = GetEnvironmentVariable("PATH");
         if (!path_variable.HasValue())
         {
-            return Result(path_variable.GetError() == ErrorCode::KeyNotFound ? ErrorCode::PathNotFound : path_variable.GetError());
+            return Result(path_variable.GetError() == ErrorCode::NotFound ? ErrorCode::PathNotFound : path_variable.GetError());
         }
         parent_path = Move(path_variable).GetValue();
         search_path = parent_path;

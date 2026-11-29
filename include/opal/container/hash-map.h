@@ -266,7 +266,7 @@ public:
     /**
      * Get the value stored under a key.
      * @param key Key to look for.
-     * @return The value stored under the key, or ErrorCode::KeyNotFound when the map does not hold it.
+     * @return The value stored under the key, or ErrorCode::NotFound when the map does not hold it.
      */
     [[nodiscard]] Expected<value_type&, ErrorCode> GetValue(const key_type& key);
     [[nodiscard]] Expected<const value_type&, ErrorCode> GetValue(const key_type& key) const;
@@ -346,7 +346,7 @@ public:
     /**
      * Removes the pair stored under a key.
      * @param key Key to remove.
-     * @return ErrorCode::Success if the pair was removed, ErrorCode::InvalidArgument if the map does not hold the key.
+     * @return ErrorCode::Success if the pair was removed, ErrorCode::NotFound if the map does not hold the key.
      */
     ErrorCode Erase(const key_type& key);
     template <typename LookupType>
@@ -813,7 +813,7 @@ Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::Er
     u64 index = 0;
     if (!FindLookupIndex(key, index))
     {
-        return Result(Unexpected(ErrorCode::KeyNotFound));
+        return Result(Unexpected(ErrorCode::NotFound));
     }
     return Result(m_slots[index].value);
 }
@@ -828,7 +828,7 @@ Opal::Expected<const typename Opal::HashMap<KeyType, ValueType>::value_type&, Op
     u64 index = 0;
     if (!FindLookupIndex(key, index))
     {
-        return Result(Unexpected(ErrorCode::KeyNotFound));
+        return Result(Unexpected(ErrorCode::NotFound));
     }
     return Result(m_slots[index].value);
 }
@@ -867,7 +867,7 @@ Opal::ErrorCode Opal::HashMap<KeyType, ValueType>::Erase(const LookupType& key)
         DeleteSlot(index);
         return ErrorCode::Success;
     }
-    return ErrorCode::InvalidArgument;
+    return ErrorCode::NotFound;
 }
 
 template <typename KeyType, typename ValueType>
@@ -930,7 +930,7 @@ Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::Er
     iterator it = Find(key);
     if (it == end())
     {
-        return Result(Unexpected(ErrorCode::KeyNotFound));
+        return Result(Unexpected(ErrorCode::NotFound));
     }
     return Result(it.GetValue());
 }
@@ -943,7 +943,7 @@ Opal::Expected<const typename Opal::HashMap<KeyType, ValueType>::value_type&, Op
     const_iterator it = Find(key);
     if (it == cend())
     {
-        return Result(Unexpected(ErrorCode::KeyNotFound));
+        return Result(Unexpected(ErrorCode::NotFound));
     }
     return Result(it.GetValue());
 }
@@ -1206,7 +1206,7 @@ Opal::ErrorCode Opal::HashMap<KeyType, ValueType>::Erase(const key_type& key)
         DeleteSlot(index);
         return ErrorCode::Success;
     }
-    return ErrorCode::InvalidArgument;
+    return ErrorCode::NotFound;
 }
 
 template <typename KeyType, typename ValueType>

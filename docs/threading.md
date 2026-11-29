@@ -603,7 +603,7 @@ result = channel.receiver.Receive();
 ```
 
 `Receive()` and `TryReceive()` behave identically to the SPSC channel. `Close()` wakes every receiver blocked in `Receive()`.
-`TryReceive()` returns `ErrorCode::Success`, `ErrorCode::ChannelEmpty`, or `ErrorCode::ChannelClosed`.
+`TryReceive()` returns `ErrorCode::Success`, `ErrorCode::WouldBlock`, or `ErrorCode::ChannelClosed`.
 
 Nothing may be sent once `Close()` has been called. A receiver blocked in `Receive()` holds its place in the queue, and gives it
 up when the channel closes with nothing sent for it, so an item sent after that may never be received and a later send may block
@@ -645,7 +645,7 @@ either wait mode.
 | `TransmitterSPSC` | `Close()` | Mark channel as closed and wake a blocked receiver |
 | `TransmitterSPSC` | `IsValid()` | Returns `true` if transmitter holds a queue |
 | `ReceiverSPSC` | `Receive()` | Blocking receive, returns `Expected<T, ErrorCode>`. Returns `ChannelClosed` once closed and drained |
-| `ReceiverSPSC` | `TryReceive(T&)` | Non-blocking receive, returns `ErrorCode` (`Success`, `ChannelEmpty`, or `ChannelClosed`) |
+| `ReceiverSPSC` | `TryReceive(T&)` | Non-blocking receive, returns `ErrorCode` (`Success`, `WouldBlock`, or `ChannelClosed`) |
 | `ReceiverSPSC` | `IsValid()` | Returns `true` if receiver holds a queue |
 
 SPSC transmitters and receivers are move-only. Both ends share ownership of the channel state, closed flag included, so they stay
@@ -661,7 +661,7 @@ valid after the `ChannelSPSC` they came from is destroyed.
 | `TransmitterMPMC` | `Clone()` | Create a shared copy for another producer |
 | `TransmitterMPMC` | `IsValid()` | Returns `true` if transmitter holds a queue |
 | `ReceiverMPMC` | `Receive()` | Blocking receive, returns `Expected<T, ErrorCode>`. Returns `ChannelClosed` once closed and drained |
-| `ReceiverMPMC` | `TryReceive(T&)` | Non-blocking receive, returns `ErrorCode` (`Success`, `ChannelEmpty`, or `ChannelClosed`) |
+| `ReceiverMPMC` | `TryReceive(T&)` | Non-blocking receive, returns `ErrorCode` (`Success`, `WouldBlock`, or `ChannelClosed`) |
 | `ReceiverMPMC` | `Clone()` | Create a shared copy for another consumer |
 | `ReceiverMPMC` | `IsValid()` | Returns `true` if receiver holds a queue |
 
@@ -678,7 +678,7 @@ destroyed.
 | `TransmitterMPSC` | `Clone()` | Create a shared copy for another producer |
 | `TransmitterMPSC` | `IsValid()` | Returns `true` if transmitter holds a queue |
 | `ReceiverMPSC` | `Receive()` | Blocking receive, returns `Expected<T, ErrorCode>`. Returns `ChannelClosed` once closed and drained |
-| `ReceiverMPSC` | `TryReceive(T&)` | Non-blocking receive, returns `ErrorCode` (`Success`, `ChannelEmpty`, or `ChannelClosed`) |
+| `ReceiverMPSC` | `TryReceive(T&)` | Non-blocking receive, returns `ErrorCode` (`Success`, `WouldBlock`, or `ChannelClosed`) |
 | `ReceiverMPSC` | `IsValid()` | Returns `true` if receiver holds a queue |
 
 The MPSC receiver is move-only. Both ends stay valid after the `ChannelMPSC` they came from is destroyed.
