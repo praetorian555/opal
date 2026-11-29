@@ -5,9 +5,25 @@
 #include "opal/logging.h"
 #include "opal/try.h"
 
+Opal::ProgramArgumentsBuilder::ProgramArgumentsBuilder(AllocatorBase* allocator) noexcept
+    : m_allocator(allocator == nullptr ? GetDefaultAllocator() : allocator),
+      m_program_description(m_allocator),
+      m_usage_examples(m_allocator),
+      m_argument_definitions(m_allocator),
+      m_positional_name(m_allocator),
+      m_positional_description(m_allocator),
+      m_passthrough_description(m_allocator),
+      m_prefix_arguments(m_allocator),
+      m_commands(m_allocator),
+      m_command(m_allocator),
+      m_provided(m_allocator),
+      m_error(m_allocator)
+{
+}
+
 bool Opal::ProgramArgumentsBuilder::CopyText(StringViewUtf8 text, StringUtf8& out_copy)
 {
-    Expected<StringUtf8, ErrorCode> copy = text.ToString();
+    Expected<StringUtf8, ErrorCode> copy = text.ToString(m_allocator);
     if (!copy.HasValue()) [[unlikely]]
     {
         m_out_of_memory = true;
@@ -20,6 +36,10 @@ bool Opal::ProgramArgumentsBuilder::CopyText(StringViewUtf8 text, StringUtf8& ou
 Opal::ProgramArgumentsBuilder& Opal::ProgramArgumentsBuilder::AddDefinition(ScopePtr<Impl::ProgramArgumentDefinition> definition,
                                                                             bool is_optional)
 {
+    if (definition.IsValid())
+    {
+        definition->m_allocator = m_allocator;
+    }
     if (!definition.IsValid() || m_argument_definitions.PushBack(Move(definition)) != ErrorCode::Success) [[unlikely]]
     {
         m_out_of_memory = true;
@@ -158,7 +178,7 @@ Opal::u32 Opal::ProgramArgumentsBuilder::GetCommandIndex() const
 
 Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char** arguments, u32 count)
 {
-    DynamicArray<StringViewUtf8> views;
+    DynamicArray<StringViewUtf8> views(m_allocator);
     for (u32 i = 1; i < count; ++i)
     {
         if (views.PushBack(StringViewUtf8(arguments[i])) != ErrorCode::Success) [[unlikely]]
@@ -206,7 +226,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
     // With a positional argument, a bare "help" or "version" may be a value, so only the dashed forms are reserved.
     for (const StringViewUtf8& view : arguments)
     {
-        const Expected<StringUtf8, ErrorCode> argument_copy = view.ToString();
+        const Expected<StringUtf8, ErrorCode> argument_copy = view.ToString(m_allocator);
         if (!argument_copy.HasValue()) [[unlikely]]
         {
             return ProgramArgumentsResult::OutOfMemory;
@@ -267,13 +287,13 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         {
             return ErrorCode::Success;
         }
-        OPAL_TRY_LET(StringUtf8 copy, name.Clone());
+        OPAL_TRY_LET(StringUtf8 copy, name.Clone(m_allocator));
         return m_provided.PushBack(Move(copy));
     };
 
     for (u64 i = 0; i < arguments.GetSize(); ++i)
     {
-        const Expected<StringUtf8, ErrorCode> argument_copy = arguments.GetUnchecked(i).ToString();
+        const Expected<StringUtf8, ErrorCode> argument_copy = arguments.GetUnchecked(i).ToString(m_allocator);
         if (!argument_copy.HasValue()) [[unlikely]]
         {
             return ProgramArgumentsResult::OutOfMemory;
@@ -283,7 +303,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         {
             for (u64 j = i + 1; j < arguments.GetSize(); ++j)
             {
-                Expected<StringUtf8, ErrorCode> passed = arguments.GetUnchecked(j).ToString();
+                Expected<StringUtf8, ErrorCode> passed = arguments.GetUnchecked(j).ToString(m_allocator);
                 if (!passed.HasValue() || m_passthrough_destination->PushBack(Move(passed).GetValue()) != ErrorCode::Success) [[unlikely]]
                 {
                     return ProgramArgumentsResult::OutOfMemory;
@@ -298,7 +318,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
             if (argument.GetSize() > prefix.prefix.GetSize() && StartsWith(argument, prefix.prefix))
             {
                 Expected<StringUtf8, ErrorCode> rest =
-                    GetSubString(argument, prefix.prefix.GetSize(), argument.GetSize() - prefix.prefix.GetSize());
+                    GetSubString(argument, prefix.prefix.GetSize(), argument.GetSize() - prefix.prefix.GetSize(), m_allocator);
                 if (!rest.HasValue() || prefix.destination->PushBack(std::move(rest.GetValue())) != ErrorCode::Success ||
                     provide(prefix.prefix) != ErrorCode::Success) [[unlikely]]
                 {
@@ -315,7 +335,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
 
         StringUtf8 name;
         StringUtf8 value;
-        Expected<Optional<SplitParts<StringUtf8>>, ErrorCode> split = Split<StringUtf8>(argument, "=");
+        Expected<Optional<SplitParts<StringUtf8>>, ErrorCode> split = Split<StringUtf8>(argument, "=", m_allocator);
         if (!split.HasValue()) [[unlikely]]
         {
             return ProgramArgumentsResult::OutOfMemory;
@@ -327,7 +347,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         }
         else
         {
-            Expected<StringUtf8, ErrorCode> whole = argument.Clone();
+            Expected<StringUtf8, ErrorCode> whole = argument.Clone(m_allocator);
             if (!whole.HasValue()) [[unlikely]]
             {
                 return ProgramArgumentsResult::OutOfMemory;
@@ -388,7 +408,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
             {
                 return fail("unknown command '{}'", argument);
             }
-            Expected<StringUtf8, ErrorCode> command = argument.Clone();
+            Expected<StringUtf8, ErrorCode> command = argument.Clone(m_allocator);
             if (!command.HasValue()) [[unlikely]]
             {
                 return ProgramArgumentsResult::OutOfMemory;
@@ -399,7 +419,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
         }
         if (m_positional_destination != nullptr && !StartsWith(argument, '-'))
         {
-            Expected<StringUtf8, ErrorCode> positional = argument.Clone();
+            Expected<StringUtf8, ErrorCode> positional = argument.Clone(m_allocator);
             if (!positional.HasValue() || m_positional_destination->PushBack(Move(positional).GetValue()) != ErrorCode::Success ||
                 provide(m_positional_name) != ErrorCode::Success) [[unlikely]]
             {
@@ -466,7 +486,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ProgramArgumentsBuilder:
         }
         OPAL_TRY(AppendFormat(text, "\n"));
     }
-    StringUtf8 positional_label;
+    StringUtf8 positional_label(allocator);
     if (m_positional_destination != nullptr)
     {
         OPAL_TRY(AppendFormat(positional_label, "<{}>...", m_positional_name));
@@ -494,7 +514,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ProgramArgumentsBuilder:
         {
             for (const PrefixArgument& prefix : m_prefix_arguments)
             {
-                StringUtf8 label;
+                StringUtf8 label(allocator);
                 OPAL_TRY(AppendFormat(label, "{}...", prefix.prefix));
                 OPAL_TRY(line(label, prefix.description, none));
             }
@@ -513,8 +533,8 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ProgramArgumentsBuilder:
 
 Opal::ErrorCode Opal::ProgramArgumentsBuilder::ShowHelp()
 {
-    OPAL_TRY_LET(const StringUtf8 text, GetHelpText());
-    StringUtf8 line;
+    OPAL_TRY_LET(const StringUtf8 text, GetHelpText(m_allocator));
+    StringUtf8 line(m_allocator);
     for (u64 i = 0; i < text.GetSize(); ++i)
     {
         if (text.GetUnchecked(i) == '\n')

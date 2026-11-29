@@ -46,6 +46,8 @@ struct ProgramArgumentDefinition
     StringUtf8 m_name;
     StringUtf8 m_description;
     bool m_is_optional;
+    /** Allocator of the builder that holds the definition, for what the definition copies. Null means the default allocator. */
+    AllocatorBase* m_allocator = nullptr;
 
     ProgramArgumentDefinition(StringUtf8 in_name, StringUtf8 in_desc, bool in_is_optional)
         : m_name(std::move(in_name)), m_description(std::move(in_desc)), m_is_optional(in_is_optional)
@@ -142,19 +144,19 @@ struct TypedProgramArgumentDefinitionBase : ProgramArgumentDefinition
 
     [[nodiscard]] Expected<DynamicArray<StringUtf8>, ErrorCode> GetAllowedValues() const override
     {
-        DynamicArray<StringUtf8> result;
+        DynamicArray<StringUtf8> result(m_allocator);
         if (!m_possible_values.IsEmpty())
         {
             for (const T& val : m_possible_values)
             {
                 if constexpr (SameAs<T, StringUtf8>)
                 {
-                    OPAL_TRY_LET(StringUtf8 copy, Clone(val));
+                    OPAL_TRY_LET(StringUtf8 copy, Clone(val, m_allocator));
                     OPAL_TRY(result.PushBack(Move(copy)));
                 }
                 else if constexpr (Integral<T>)
                 {
-                    OPAL_TRY_LET(StringUtf8 text, NumberToString(val));
+                    OPAL_TRY_LET(StringUtf8 text, NumberToString(val, NumberSystemBase::Decimal, false, m_allocator));
                     OPAL_TRY(result.PushBack(Move(text)));
                 }
             }
@@ -163,7 +165,7 @@ struct TypedProgramArgumentDefinitionBase : ProgramArgumentDefinition
         {
             for (const auto& pair : m_possible_value_mappings)
             {
-                OPAL_TRY_LET(StringUtf8 copy, Clone(pair.key));
+                OPAL_TRY_LET(StringUtf8 copy, Clone(pair.key, m_allocator));
                 OPAL_TRY(result.PushBack(Move(copy)));
             }
         }
@@ -368,10 +370,10 @@ struct TypedProgramArgumentDefinition<StringUtf8> final : TypedProgramArgumentDe
 
     ErrorCode SetValue(const StringUtf8& str) override
     {
-        OPAL_TRY_LET(StringUtf8 trimmed, str.Clone());
+        OPAL_TRY_LET(StringUtf8 trimmed, str.Clone(m_allocator));
         if (!str.IsEmpty() && str.GetUnchecked(0) == '\"')
         {
-            OPAL_TRY_LET(trimmed, GetSubString(str, 1, str.GetSize() - 2));
+            OPAL_TRY_LET(trimmed, GetSubString(str, 1, str.GetSize() - 2, m_allocator));
         }
         if (HasPossibleValues())
         {
@@ -389,7 +391,7 @@ struct TypedProgramArgumentDefinition<StringUtf8> final : TypedProgramArgumentDe
             {
                 return ErrorCode::InvalidArgument;
             }
-            OPAL_TRY_LET(StringUtf8 copy, Clone(*mapping));
+            OPAL_TRY_LET(StringUtf8 copy, Clone(*mapping, m_allocator));
             SetDestinationValue(Move(copy));
             return ErrorCode::Success;
         }
@@ -463,19 +465,19 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
 
     [[nodiscard]] Expected<DynamicArray<StringUtf8>, ErrorCode> GetAllowedValues() const override
     {
-        DynamicArray<StringUtf8> result;
+        DynamicArray<StringUtf8> result(m_allocator);
         if (!m_possible_values.IsEmpty())
         {
             for (const E& val : m_possible_values)
             {
                 if constexpr (SameAs<E, StringUtf8>)
                 {
-                    OPAL_TRY_LET(StringUtf8 copy, Opal::Clone(val));
+                    OPAL_TRY_LET(StringUtf8 copy, Opal::Clone(val, m_allocator));
                     OPAL_TRY(result.PushBack(Move(copy)));
                 }
                 else if constexpr (Integral<E>)
                 {
-                    OPAL_TRY_LET(StringUtf8 text, NumberToString(val));
+                    OPAL_TRY_LET(StringUtf8 text, NumberToString(val, NumberSystemBase::Decimal, false, m_allocator));
                     OPAL_TRY(result.PushBack(Move(text)));
                 }
             }
@@ -484,7 +486,7 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
         {
             for (const auto& pair : m_possible_value_mappings)
             {
-                OPAL_TRY_LET(StringUtf8 copy, Opal::Clone(pair.key));
+                OPAL_TRY_LET(StringUtf8 copy, Opal::Clone(pair.key, m_allocator));
                 OPAL_TRY(result.PushBack(Move(copy)));
             }
         }
@@ -493,12 +495,12 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
 
     ErrorCode SetValue(const StringUtf8& str) override
     {
-        OPAL_TRY_LET(StringUtf8 trimmed, str.Clone());
+        OPAL_TRY_LET(StringUtf8 trimmed, str.Clone(m_allocator));
         if (!str.IsEmpty() && str.GetUnchecked(0) == '\"')
         {
-            OPAL_TRY_LET(trimmed, GetSubString(str, 1, str.GetSize() - 2));
+            OPAL_TRY_LET(trimmed, GetSubString(str, 1, str.GetSize() - 2, m_allocator));
         }
-        OPAL_TRY_LET(DynamicArray<StringUtf8> elements, SplitToArray<StringUtf8>(trimmed, ","));
+        OPAL_TRY_LET(DynamicArray<StringUtf8> elements, SplitToArray<StringUtf8>(trimmed, ",", m_allocator));
         for (const auto& element : elements)
         {
             if constexpr (SameAs<E, StringUtf8>)
@@ -509,7 +511,7 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
                     {
                         return ErrorCode::InvalidArgument;
                     }
-                    OPAL_TRY_LET(auto copy, Opal::Clone(element));
+                    OPAL_TRY_LET(auto copy, Opal::Clone(element, m_allocator));
                     OPAL_TRY(m_dest_value->PushBack(Move(copy)));
                 }
                 else if (HasPossibleValueMappings())
@@ -519,12 +521,12 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
                     {
                         return ErrorCode::InvalidArgument;
                     }
-                    OPAL_TRY_LET(auto copy, Opal::Clone(*mapping));
+                    OPAL_TRY_LET(auto copy, Opal::Clone(*mapping, m_allocator));
                     OPAL_TRY(m_dest_value->PushBack(Move(copy)));
                 }
                 else
                 {
-                    OPAL_TRY_LET(auto copy, Opal::Clone(element));
+                    OPAL_TRY_LET(auto copy, Opal::Clone(element, m_allocator));
                     OPAL_TRY(m_dest_value->PushBack(Move(copy)));
                 }
             }
@@ -572,7 +574,8 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
  *  command are the program's.
  *
  * Defining an argument badly - an empty name, an enum without a mapping - is a programmer error and a contract violation.
- * The builder copies the names and descriptions it is given. If it runs out of memory doing so, Build reports OutOfMemory.
+ * The builder copies the names and descriptions it is given, onto the allocator it was made with. If it runs out of memory
+ * doing so, Build reports OutOfMemory.
  * Anything the user can type is reported through ProgramArgumentsResult.
  *
  * Usage:
@@ -594,6 +597,14 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
  */
 struct ProgramArgumentsBuilder
 {
+    ProgramArgumentsBuilder() noexcept : ProgramArgumentsBuilder(nullptr) {}
+
+    /**
+     * @param allocator Allocator for everything the builder keeps, for what it needs while it parses, and for the text it writes
+     *        into the destinations. If nullptr, the default allocator is used. It has to outlive the builder and that text.
+     */
+    explicit ProgramArgumentsBuilder(AllocatorBase* allocator) noexcept;
+
     /**
      * @brief Set the program description displayed in help output.
      * @param description Text describing what the program does.
@@ -821,6 +832,7 @@ private:
     /** Takes over an argument definition. One that could not be made or kept is remembered the same way. */
     ProgramArgumentsBuilder& AddDefinition(ScopePtr<Impl::ProgramArgumentDefinition> definition, bool is_optional);
 
+    AllocatorBase* m_allocator = nullptr;
     bool m_out_of_memory = false;
 
     u32 m_major_version = 0;
@@ -876,7 +888,7 @@ ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 nam
         return *this;
     }
     return AddDefinition(
-        MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(GetDefaultAllocator(), std::move(destination), std::move(name_copy),
+        MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(m_allocator, std::move(destination), std::move(name_copy),
                                                             std::move(desc_copy), is_optional, DynamicArray<T>{}, HashMap<StringUtf8, T>{}),
         is_optional);
 }
@@ -892,7 +904,7 @@ ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 nam
     {
         return *this;
     }
-    return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(GetDefaultAllocator(), std::move(destination),
+    return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(m_allocator, std::move(destination),
                                                                              std::move(name_copy), std::move(desc_copy), is_optional,
                                                                              std::move(possible_values), HashMap<StringUtf8, T>{}),
                          is_optional);
@@ -909,7 +921,7 @@ ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 nam
     {
         return *this;
     }
-    return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(GetDefaultAllocator(), std::move(destination),
+    return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<T>>(m_allocator, std::move(destination),
                                                                              std::move(name_copy), std::move(desc_copy), is_optional,
                                                                              DynamicArray<T>{}, std::move(possible_value_mappings)),
                          is_optional);
@@ -927,7 +939,7 @@ ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 nam
         return *this;
     }
     return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<E>>>(
-                             GetDefaultAllocator(), std::move(destination), std::move(name_copy), std::move(desc_copy), is_optional,
+                             m_allocator, std::move(destination), std::move(name_copy), std::move(desc_copy), is_optional,
                              DynamicArray<E>{}, HashMap<StringUtf8, E>{}),
                          is_optional);
 }
@@ -944,7 +956,7 @@ ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 nam
         return *this;
     }
     return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<E>>>(
-                             GetDefaultAllocator(), std::move(destination), std::move(name_copy), std::move(desc_copy), is_optional,
+                             m_allocator, std::move(destination), std::move(name_copy), std::move(desc_copy), is_optional,
                              std::move(possible_values), HashMap<StringUtf8, E>{}),
                          is_optional);
 }
@@ -961,7 +973,7 @@ ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 nam
         return *this;
     }
     return AddDefinition(MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<E>>>(
-                             GetDefaultAllocator(), std::move(destination), std::move(name_copy), std::move(desc_copy), is_optional,
+                             m_allocator, std::move(destination), std::move(name_copy), std::move(desc_copy), is_optional,
                              DynamicArray<E>{}, std::move(possible_value_mappings)),
                          is_optional);
 }

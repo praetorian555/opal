@@ -441,12 +441,28 @@ a programmer error: a contract violation at registration, which ends the program
 
 `Build` is `[[nodiscard]]`; ignoring the result would silently accept a command line that never parsed.
 
+## Memory
+
+A builder made with no arguments keeps everything on the default allocator. Give it an allocator to use another:
+
+```cpp
+Opal::LinearAllocator arena("Arguments", {.bytes_to_reserve = OPAL_MB(1)});
+Opal::ProgramArgumentsBuilder builder(&arena);
+```
+
+The builder then takes from it for the names and descriptions it copies, for what it needs while it parses, and for the text it
+writes into the destinations: a `StringUtf8` destination, and the strings pushed into an array, a positional, a passthrough or a
+prefix destination, hold memory from that allocator. It has to outlive the builder and those destinations. An array destination
+grows on its own allocator, the one it was made with.
+
 ## API Reference
 
 ### ProgramArgumentsBuilder
 
 | Method | Description |
 |--------|-------------|
+| `ProgramArgumentsBuilder()` | A builder that keeps what it needs on the default allocator |
+| `ProgramArgumentsBuilder(allocator)` | A builder that keeps it on the given allocator |
 | `AddProgramDescription(description)` | Set the program description shown in help output |
 | `AddUsageExample(example)` | Add a usage example shown in help output |
 | `SetVersion(major, minor, patch)` | Set the program version shown for `--version` |

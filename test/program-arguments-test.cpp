@@ -930,3 +930,90 @@ TEST_CASE("Integer arguments take whole numbers only", "[ProgramArguments]")
 
     SetLogger(nullptr);
 }
+
+TEST_CASE("Program arguments on an allocator of their own", "[ProgramArguments]")
+{
+    Logger logger;
+    SetLogger(&logger);
+
+    // Declared first, so that it outlives the text the builder writes into the destinations below.
+    MallocAllocator own;
+    i32 threads = 0;
+    StringUtf8 mode;
+    DynamicArray<i32> ids;
+    DynamicArray<StringUtf8> names;
+    DynamicArray<StringUtf8> definitions;
+    DynamicArray<StringUtf8> files;
+    DynamicArray<StringUtf8> passed_on;
+
+    // clang-format off
+    const char* arguments[] = {
+        "tool",
+        "threads=8",
+        "mode=a-mode-with-a-name-long-enough-to-need-memory",
+        "ids=1,2,3",
+        "names=a-first-name-long-enough-to-need-memory,second",
+        "-DA_DEFINITION_LONG_ENOUGH_TO_NEED_MEMORY=1",
+        "a-file-name-long-enough-to-need-memory.txt",
+        "--",
+        "an-argument-for-another-program-long-enough-to-need-memory",
+    };
+    // clang-format on
+
+    // The logger keeps its categories on the default allocator, so the one the builder logs to is registered before that
+    // allocator starts to refuse.
+    {
+        ProgramArgumentsBuilder warm_up;
+        REQUIRE(warm_up.SetSilent(true).Build(arguments, 1) == ProgramArgumentsResult::Success);
+    }
+
+    NullAllocator refusing;
+    ScopedDefaultAllocator pd(&refusing);
+
+    SECTION("Defining, parsing and help take nothing from the default allocator")
+    {
+        ProgramArgumentsBuilder builder(&own);
+        builder.SetSilent(true)
+            .AddProgramDescription("A description of the tool that is long enough to need memory")
+            .AddUsageExample("tool threads=8 mode=fast a-file.txt -- and the rest of an example")
+            .AddArgument("threads", "How many threads the tool runs on", Ref{threads}, false)
+            .AddArgument("mode", "The mode the tool runs in", Ref{mode}, false)
+            .AddArgument("ids", "The ids to work on, separated by commas", Ref{ids}, true)
+            .AddArgument("names", "The names to work on, separated by commas", Ref{names}, true)
+            .AddPrefixArgument("-D", "A definition handed to the compiler", Ref{definitions})
+            .AddPositional("file", "The files to work on", Ref{files}, true)
+            .AddPassthrough("Arguments for the program the tool starts", Ref{passed_on});
+
+        REQUIRE(builder.Build(arguments, 9) == ProgramArgumentsResult::Success);
+        REQUIRE(threads == 8);
+        REQUIRE(mode == "a-mode-with-a-name-long-enough-to-need-memory");
+        REQUIRE(ids.GetSize() == 3);
+        REQUIRE(names.GetSize() == 2);
+        REQUIRE(*names[0] == "a-first-name-long-enough-to-need-memory");
+        REQUIRE(definitions.GetSize() == 1);
+        REQUIRE(*definitions[0] == "A_DEFINITION_LONG_ENOUGH_TO_NEED_MEMORY=1");
+        REQUIRE(files.GetSize() == 1);
+        REQUIRE(*files[0] == "a-file-name-long-enough-to-need-memory.txt");
+        REQUIRE(passed_on.GetSize() == 1);
+
+        const Expected<StringUtf8, ErrorCode> help = builder.GetHelpText(&own);
+        REQUIRE(help.HasValue());
+        REQUIRE(Find(help.GetValue(), "A description of the tool").HasValue());
+    }
+    SECTION("So does reporting an argument that is not valid")
+    {
+        ProgramArgumentsBuilder builder(&own);
+        builder.SetSilent(true).AddArgument("threads", "How many threads the tool runs on", Ref{threads}, false);
+        const char* bad_arguments[] = {"tool", "threads=a-value-that-is-not-a-number-and-is-long"};
+        REQUIRE(builder.Build(bad_arguments, 2) == ProgramArgumentsResult::InvalidArgument);
+        REQUIRE_FALSE(builder.GetError().IsEmpty());
+    }
+    SECTION("A builder given no allocator reports that it ran out of memory")
+    {
+        ProgramArgumentsBuilder builder;
+        builder.SetSilent(true).AddProgramDescription("A description of the tool that is long enough to need memory");
+        REQUIRE(builder.Build(arguments, 1) == ProgramArgumentsResult::OutOfMemory);
+    }
+
+    SetLogger(nullptr);
+}
