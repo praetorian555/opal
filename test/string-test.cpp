@@ -5986,6 +5986,17 @@ TEST_CASE("Oversized requests are rejected", "[String]")
         REQUIRE(str.Append(StringUtf8::k_max_size, 'a') == ErrorCode::OutOfMemory);
         REQUIRE(str == "abc");
     }
+    SECTION("A count whose size in bytes wraps around, for a code unit wider than a byte")
+    {
+        // Times four, this wraps around to four bytes.
+        constexpr u64 k_wrapping_count = 0x4000000000000001;
+        StringUtf32 str;
+        REQUIRE(str.Reserve(k_wrapping_count) == ErrorCode::OutOfMemory);
+        REQUIRE(str.Resize(k_wrapping_count) == ErrorCode::OutOfMemory);
+        REQUIRE(str.Append(k_wrapping_count, U'a') == ErrorCode::OutOfMemory);
+        REQUIRE(StringUtf32::Create(k_wrapping_count, U'a').GetErrorOr(ErrorCode::Success) == ErrorCode::OutOfMemory);
+        REQUIRE(str.IsEmpty());
+    }
 }
 
 TEST_CASE("Null pointer construction", "[String]")

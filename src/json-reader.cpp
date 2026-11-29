@@ -563,91 +563,101 @@ public:
 private:
     // -- Value dispatch --
 
+    // Opening a container pushes a frame and goes on to its first element, so this loops rather than calls itself: the depth of
+    // the input costs heap for frames, never stack.
     JsonValue ParseLeafOrOpenContainer()
     {
-        const char8 c = m_input[m_pos];
-        switch (c)
+        for (;;)
         {
-            case '"':
-                return JsonValue(ParseString());
-            case 't':
-            case 'f':
-                return JsonValue(ParseBool());
-            case 'n':
-                return ParseNull();
-            case '[':
+            const char8 c = m_input[m_pos];
+            if ((c == '[' || c == '{') && m_stack.GetSize() >= JsonReader::k_max_depth)
             {
-                Expect('[');
-                SkipWhitespace();
-                if (m_pos < m_size && m_input[m_pos] == ']')
-                {
-                    ++m_pos;
-                    ++m_column;
-                    JsonArray empty = MakeArray();
-                    return m_failed ? JsonValue{} : JsonValue(std::move(empty));
-                }
-                JsonArray array = MakeArray();
-                if (m_failed) [[unlikely]]
-                {
-                    return {};
-                }
-                if (!(m_stack.EmplaceBack(ParseFrame{std::move(array), JsonObject{}, StringViewUtf8{}, false})).HasValue()) [[unlikely]]
-                {
-                    FailOutOfMemory();
-                    return {};
-                }
-                if (m_pos >= m_size)
-                {
-                    FailParse("Unterminated array");
-                    return {};
-                }
-                return ParseLeafOrOpenContainer();
-            }
-            case '{':
-            {
-                Expect('{');
-                SkipWhitespace();
-                if (m_pos < m_size && m_input[m_pos] == '}')
-                {
-                    ++m_pos;
-                    ++m_column;
-                    JsonObject empty = MakeObject();
-                    return m_failed ? JsonValue{} : JsonValue(std::move(empty));
-                }
-                if (m_pos >= m_size || m_input[m_pos] != '"')
-                {
-                    FailParse("Expected string key in object");
-                    return {};
-                }
-                const StringViewUtf8 key = ParseString();
-                SkipWhitespace();
-                Expect(':');
-                SkipWhitespace();
-                JsonObject object = MakeObject();
-                if (m_failed) [[unlikely]]
-                {
-                    return {};
-                }
-                if (!(m_stack.EmplaceBack(JsonArray{}, std::move(object), key, true)).HasValue()) [[unlikely]]
-                {
-                    FailOutOfMemory();
-                    return {};
-                }
-                if (m_pos >= m_size)
-                {
-                    FailParse("Unterminated object");
-                    return {};
-                }
-                return ParseLeafOrOpenContainer();
-            }
-            default:
-            {
-                if (c == '-' || (c >= '0' && c <= '9'))
-                {
-                    return ParseNumber();
-                }
-                FailParse("Unexpected character");
+                FailParse("Nesting too deep");
                 return {};
+            }
+            switch (c)
+            {
+                case '"':
+                    return JsonValue(ParseString());
+                case 't':
+                case 'f':
+                    return JsonValue(ParseBool());
+                case 'n':
+                    return ParseNull();
+                case '[':
+                {
+                    Expect('[');
+                    SkipWhitespace();
+                    if (m_pos < m_size && m_input[m_pos] == ']')
+                    {
+                        ++m_pos;
+                        ++m_column;
+                        JsonArray empty = MakeArray();
+                        return m_failed ? JsonValue{} : JsonValue(std::move(empty));
+                    }
+                    JsonArray array = MakeArray();
+                    if (m_failed) [[unlikely]]
+                    {
+                        return {};
+                    }
+                    if (!(m_stack.EmplaceBack(ParseFrame{std::move(array), JsonObject{}, StringViewUtf8{}, false})).HasValue()) [[unlikely]]
+                    {
+                        FailOutOfMemory();
+                        return {};
+                    }
+                    if (m_pos >= m_size)
+                    {
+                        FailParse("Unterminated array");
+                        return {};
+                    }
+                    continue;
+                }
+                case '{':
+                {
+                    Expect('{');
+                    SkipWhitespace();
+                    if (m_pos < m_size && m_input[m_pos] == '}')
+                    {
+                        ++m_pos;
+                        ++m_column;
+                        JsonObject empty = MakeObject();
+                        return m_failed ? JsonValue{} : JsonValue(std::move(empty));
+                    }
+                    if (m_pos >= m_size || m_input[m_pos] != '"')
+                    {
+                        FailParse("Expected string key in object");
+                        return {};
+                    }
+                    const StringViewUtf8 key = ParseString();
+                    SkipWhitespace();
+                    Expect(':');
+                    SkipWhitespace();
+                    JsonObject object = MakeObject();
+                    if (m_failed) [[unlikely]]
+                    {
+                        return {};
+                    }
+                    if (!(m_stack.EmplaceBack(JsonArray{}, std::move(object), key, true)).HasValue()) [[unlikely]]
+                    {
+                        FailOutOfMemory();
+                        return {};
+                    }
+                    if (m_pos >= m_size)
+                    {
+                        FailParse("Unterminated object");
+                        return {};
+                    }
+                    continue;
+                }
+                default:
+                {
+                    if (c == '-' || (c >= '0' && c <= '9'))
+                    {
+                        return ParseNumber();
+                    }
+                    FailParse("Unexpected character");
+                    return {};
+                }
             }
         }
     }

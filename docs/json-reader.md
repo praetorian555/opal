@@ -63,6 +63,9 @@ if (!parsed.HasValue())
 }
 ```
 
+Arrays and objects may nest `JsonReader::k_max_depth` (256) deep. Deeper input is refused with `InvalidArgument` at the
+container that goes past the limit: parsing takes no stack for depth, but destroying the tree does.
+
 A `JsonReader` owns the text it parsed when built from an rvalue, and the parsed tree points into it, so the reader
 must outlive any view taken from it. Moving the reader is safe.
 

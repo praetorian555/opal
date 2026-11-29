@@ -467,6 +467,60 @@ TEST_CASE("JsonReader parses negative zero as f64", "[JsonReader]")
     REQUIRE(*zero.GetRoot().GetIntegerNumber() == 0);
 }
 
+TEST_CASE("JsonReader refuses input nested deeper than its limit", "[JsonReader]")
+{
+    auto nested = [](u64 depth, char8 open, const char8* inner, char8 close)
+    {
+        std::string text;
+        for (u64 i = 0; i < depth; ++i)
+        {
+            text += open;
+            if (open == '{')
+            {
+                text += "\"k\":";
+            }
+        }
+        text += inner;
+        text.append(depth, close);
+        return text;
+    };
+
+    SECTION("Arrays and objects as deep as the limit parse")
+    {
+        const std::string arrays = nested(JsonReader::k_max_depth, '[', "1", ']');
+        JsonReader array_reader = ParseOrFail(StringViewUtf8(arrays.data(), arrays.size()));
+        REQUIRE(array_reader.GetRoot().IsArray());
+        const std::string empty_innermost = nested(JsonReader::k_max_depth - 1, '[', "[]", ']');
+        REQUIRE(JsonReader::Parse(StringViewUtf8(empty_innermost.data(), empty_innermost.size())).HasValue());
+        const std::string objects = nested(JsonReader::k_max_depth, '{', "null", '}');
+        JsonReader object_reader = ParseOrFail(StringViewUtf8(objects.data(), objects.size()));
+        REQUIRE(object_reader.GetRoot().IsObject());
+    }
+    SECTION("One more is refused where the extra container opens")
+    {
+        for (const char8* inner : {"1", "[]", "{}"})
+        {
+            const std::string text = nested(JsonReader::k_max_depth, '[', inner, ']');
+            Expected<JsonReader, JsonParseError> result = JsonReader::Parse(StringViewUtf8(text.data(), text.size()));
+            if (inner[0] == '1')
+            {
+                REQUIRE(result.HasValue());
+                continue;
+            }
+            REQUIRE_FALSE(result.HasValue());
+            REQUIRE(result.GetError().code == ErrorCode::InvalidArgument);
+            REQUIRE(result.GetError().byte_offset == JsonReader::k_max_depth);
+        }
+    }
+    SECTION("Input far deeper than the stack could recurse is refused")
+    {
+        const std::string text(1000000, '[');
+        Expected<JsonReader, JsonParseError> result = JsonReader::Parse(StringViewUtf8(text.data(), text.size()));
+        REQUIRE_FALSE(result.HasValue());
+        REQUIRE(result.GetError().code == ErrorCode::InvalidArgument);
+    }
+}
+
 TEST_CASE("JsonReader parses float as f64", "[JsonReader]")
 {
     JsonReader reader = ParseOrFail("3.14");

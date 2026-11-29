@@ -366,6 +366,12 @@ class JsonReader
 {
 public:
     /**
+     * Most arrays and objects one value may sit inside. Deeper input is refused with ErrorCode::InvalidArgument, since destroying a
+     * tree takes stack in proportion to its depth.
+     */
+    static constexpr u64 k_max_depth = 256;
+
+    /**
      * Parse JSON from a borrowed string view. Caller must keep the input alive
      * as long as this JsonReader exists.
      * @param input JSON text. Caller retains ownership.
