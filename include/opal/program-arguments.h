@@ -637,7 +637,7 @@ struct ProgramArgumentsBuilder
 
     /**
      * @brief Keep Build from printing anything: no help, version or error text. The caller reads GetError and
-     *        GetHelpText instead, and prints them where it wants.
+     *        GetHelpText instead, and prints them where it wants. A silent Build does not use the logger at all.
      * @param silent True to print nothing.
      * @return Reference to this builder for chaining.
      */

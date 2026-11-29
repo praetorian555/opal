@@ -7,8 +7,7 @@ using namespace Opal;
 
 TEST_CASE("Request help and version", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     SECTION("Help requested")
     {
@@ -40,8 +39,7 @@ TEST_CASE("Request help and version", "[ProgramArguments]")
 
 TEST_CASE("Program arguments", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     SECTION("Loading of valid arguments")
     {
@@ -117,14 +115,11 @@ TEST_CASE("Program arguments", "[ProgramArguments]")
         REQUIRE(builder.Build(arguments, 1) == ProgramArgumentsResult::InvalidArgument);
         REQUIRE(test_bool == false);
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("AddArgument validation", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     SECTION("Empty name is a contract violation")
     {
@@ -138,14 +133,11 @@ TEST_CASE("AddArgument validation", "[ProgramArguments]")
         ProgramArgumentsBuilder builder;
         REQUIRE_CONTRACT_VIOLATION(builder.AddArgument("name", "", Ref{value}, false));
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("String argument with possible values", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     SECTION("Valid value accepted")
     {
@@ -172,14 +164,11 @@ TEST_CASE("String argument with possible values", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "mode=profile"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::InvalidArgument);
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("String argument with possible value mappings", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     SECTION("Valid mapping accepted")
     {
@@ -204,14 +193,11 @@ TEST_CASE("String argument with possible value mappings", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "output=invalid"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::InvalidArgument);
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("String argument with both possible values and mappings is a contract violation", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     StringUtf8 value;
     ProgramArgumentsBuilder builder;
@@ -222,14 +208,11 @@ TEST_CASE("String argument with both possible values and mappings is a contract 
         (MakeScoped<Impl::TypedProgramArgumentDefinition<StringUtf8>>(GetDefaultAllocator(), Ref{value}, StringUtf8("name"),
                                                                       StringUtf8("desc"), false, std::move(possible_values),
                                                                       std::move(mappings))));
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Integer argument types", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     SECTION("i64 argument")
     {
@@ -291,14 +274,11 @@ TEST_CASE("Integer argument types", "[ProgramArguments]")
         REQUIRE(value == 9);
         REQUIRE(definition->SetValue(StringUtf8("middle")) == ErrorCode::InvalidArgument);
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Integer argument with both possible values and mappings is a contract violation", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     i32 value = 0;
     DynamicArray<i32> possible_values;
@@ -307,14 +287,11 @@ TEST_CASE("Integer argument with both possible values and mappings is a contract
     REQUIRE_CONTRACT_VIOLATION(
         (MakeScoped<Impl::TypedProgramArgumentDefinition<i32>>(GetDefaultAllocator(), Ref{value}, StringUtf8("val"), StringUtf8("desc"),
                                                                false, std::move(possible_values), std::move(mappings))));
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Enum argument validation", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     enum class Color
     {
@@ -342,14 +319,11 @@ TEST_CASE("Enum argument validation", "[ProgramArguments]")
                                                                      StringUtf8("A color"), false, DynamicArray<Color>{},
                                                                      HashMap<StringUtf8, Color>({}))));
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("String argument without quotes", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     StringUtf8 value;
     ProgramArgumentsBuilder builder;
@@ -358,14 +332,11 @@ TEST_CASE("String argument without quotes", "[ProgramArguments]")
     const char* arguments[] = {"program-name", "name=hello"};
     REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::Success);
     REQUIRE(value == "hello");
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Multiple optional arguments partially provided", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     bool flag_a = false;
     bool flag_b = false;
@@ -384,14 +355,11 @@ TEST_CASE("Multiple optional arguments partially provided", "[ProgramArguments]"
     REQUIRE(flag_b == false);
     REQUIRE(opt_str.IsEmpty());
     REQUIRE(opt_int == 42);
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("DynamicArray<i32> argument", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     SECTION("Basic comma-separated values")
     {
@@ -434,14 +402,11 @@ TEST_CASE("DynamicArray<i32> argument", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "vals=1,5"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::InvalidArgument);
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("DynamicArray<u64> argument", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     DynamicArray<u64> values;
     ProgramArgumentsBuilder builder;
@@ -453,14 +418,11 @@ TEST_CASE("DynamicArray<u64> argument", "[ProgramArguments]")
     REQUIRE(*values[0] == 100);
     REQUIRE(*values[1] == 200);
     REQUIRE(*values[2] == 300);
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("DynamicArray<StringUtf8> argument", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     SECTION("Basic comma-separated values")
     {
@@ -538,14 +500,11 @@ TEST_CASE("DynamicArray<StringUtf8> argument", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "paths=home,invalid"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::InvalidArgument);
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("DynamicArray<Enum> argument", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     enum class Color
     {
@@ -579,14 +538,11 @@ TEST_CASE("DynamicArray<Enum> argument", "[ProgramArguments]")
         const char* arguments[] = {"program-name", "colors=red,yellow"};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::InvalidArgument);
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("DynamicArray argument with both possible values and mappings is a contract violation", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     DynamicArray<StringUtf8> values;
     DynamicArray<StringUtf8> possible_values;
@@ -596,14 +552,11 @@ TEST_CASE("DynamicArray argument with both possible values and mappings is a con
         (MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<StringUtf8>>>(
             GetDefaultAllocator(), Ref{values}, StringUtf8("name"), StringUtf8("desc"), false, std::move(possible_values),
             std::move(mappings))));
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Optional DynamicArray argument not provided", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     DynamicArray<i32> values;
     ProgramArgumentsBuilder builder;
@@ -612,14 +565,11 @@ TEST_CASE("Optional DynamicArray argument not provided", "[ProgramArguments]")
     const char* arguments[] = {"program-name"};
     REQUIRE(builder.Build(arguments, 1) == ProgramArgumentsResult::Success);
     REQUIRE(values.IsEmpty());
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Required DynamicArray argument not provided", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     DynamicArray<i32> values;
     ProgramArgumentsBuilder builder;
@@ -627,14 +577,11 @@ TEST_CASE("Required DynamicArray argument not provided", "[ProgramArguments]")
 
     const char* arguments[] = {"program-name"};
     REQUIRE(builder.Build(arguments, 1) == ProgramArgumentsResult::InvalidArgument);
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Unknown arguments are rejected unless allowed", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     bool clean = false;
     const char* arguments[] = {"program-name", "--clean", "--claen"};
@@ -651,14 +598,11 @@ TEST_CASE("Unknown arguments are rejected unless allowed", "[ProgramArguments]")
         REQUIRE(builder.GetError().IsEmpty());
         REQUIRE(clean);
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Positional arguments are collected in order", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     StringUtf8 root;
     DynamicArray<StringUtf8> targets;
@@ -695,14 +639,11 @@ TEST_CASE("Positional arguments are collected in order", "[ProgramArguments]")
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::InvalidArgument);
         REQUIRE(builder.GetError() == "required argument 'target' not provided");
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Arguments after -- pass through untouched", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     bool verbose = false;
     DynamicArray<StringUtf8> rest;
@@ -725,14 +666,11 @@ TEST_CASE("Arguments after -- pass through untouched", "[ProgramArguments]")
         REQUIRE(builder.Build(plain, 2) == ProgramArgumentsResult::InvalidArgument);
         REQUIRE(builder.GetError() == "unknown argument '--'");
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Prefix arguments collect what follows the prefix", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     DynamicArray<StringUtf8> settings;
     ProgramArgumentsBuilder builder;
@@ -748,14 +686,11 @@ TEST_CASE("Prefix arguments collect what follows the prefix", "[ProgramArguments
     const char* bare[] = {"program-name", "-D"};
     REQUIRE(builder.Build(bare, 2) == ProgramArgumentsResult::InvalidArgument);
     REQUIRE(builder.GetError() == "unknown argument '-D'");
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("A command stops the parse and leaves its arguments to its own parser", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     bool verbose = false;
     ProgramArgumentsBuilder builder;
@@ -803,8 +738,6 @@ TEST_CASE("A command stops the parse and leaves its arguments to its own parser"
         REQUIRE(Find(help, "Commands:").HasValue());
         REQUIRE(Find(help, "Remove what was built").HasValue());
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("The help text lists required and optional arguments in whatever order they were added", "[ProgramArguments]")
@@ -830,8 +763,7 @@ TEST_CASE("The help text lists required and optional arguments in whatever order
 
 TEST_CASE("Arguments that do not come from main parse the same way", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     bool clean = false;
     DynamicArray<StringUtf8> targets;
@@ -848,14 +780,11 @@ TEST_CASE("Arguments that do not come from main parse the same way", "[ProgramAr
     const StringViewUtf8 command[] = {"build", "--clean"};
     REQUIRE(commands.Build("tool", ArrayView<const StringViewUtf8>(command)) == ProgramArgumentsResult::Success);
     REQUIRE(commands.GetCommandIndex() == 0);
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Flags take true or false, and a value error names the allowed values", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     bool clean = true;
     StringUtf8 config;
@@ -877,8 +806,6 @@ TEST_CASE("Flags take true or false, and a value error names the allowed values"
     const char* unknown_config[] = {"program-name", "--config=Profile"};
     REQUIRE(builder.Build(unknown_config, 2) == ProgramArgumentsResult::InvalidArgument);
     REQUIRE(builder.GetError() == "value 'Profile' is not valid for argument '--config'; allowed values: Debug, Release");
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("The help text lists every kind of argument", "[ProgramArguments]")
@@ -903,8 +830,7 @@ TEST_CASE("The help text lists every kind of argument", "[ProgramArguments]")
 
 TEST_CASE("Integer arguments take whole numbers only", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
+    const ScopedLogger quiet_logger;
 
     u32 jobs = 0;
     i32 offset = 0;
@@ -927,15 +853,10 @@ TEST_CASE("Integer arguments take whole numbers only", "[ProgramArguments]")
         const char* arguments[] = {"program-name", bad};
         REQUIRE(builder.Build(arguments, 2) == ProgramArgumentsResult::InvalidArgument);
     }
-
-    SetLogger(nullptr);
 }
 
 TEST_CASE("Program arguments on an allocator of their own", "[ProgramArguments]")
 {
-    Logger logger;
-    SetLogger(&logger);
-
     // Declared first, so that it outlives the text the builder writes into the destinations below.
     MallocAllocator own;
     i32 threads = 0;
@@ -959,13 +880,6 @@ TEST_CASE("Program arguments on an allocator of their own", "[ProgramArguments]"
         "an-argument-for-another-program-long-enough-to-need-memory",
     };
     // clang-format on
-
-    // The logger keeps its categories on the default allocator, so the one the builder logs to is registered before that
-    // allocator starts to refuse.
-    {
-        ProgramArgumentsBuilder warm_up;
-        REQUIRE(warm_up.SetSilent(true).Build(arguments, 1) == ProgramArgumentsResult::Success);
-    }
 
     NullAllocator refusing;
     ScopedDefaultAllocator pd(&refusing);
@@ -1014,6 +928,4 @@ TEST_CASE("Program arguments on an allocator of their own", "[ProgramArguments]"
         builder.SetSilent(true).AddProgramDescription("A description of the tool that is long enough to need memory");
         REQUIRE(builder.Build(arguments, 1) == ProgramArgumentsResult::OutOfMemory);
     }
-
-    SetLogger(nullptr);
 }

@@ -699,12 +699,6 @@ struct ScopedThrowingContractHandler
     ~ScopedThrowingContractHandler() { SetContractViolationHandler(nullptr); }
 };
 
-struct ScopedLogger
-{
-    explicit ScopedLogger(Logger* logger) { SetLogger(logger); }
-    ~ScopedLogger() { SetLogger(nullptr); }
-};
-
 u64 g_checked_size = 4;
 
 void FailContractCheck()

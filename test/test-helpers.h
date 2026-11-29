@@ -5,6 +5,7 @@
 
 #include "opal/allocator.h"
 #include "opal/assert.h"
+#include "opal/logging.h"
 #include "opal/math/dual-quaternion.h"
 #include "opal/math/fixed-point.h"
 #include "opal/math/point2.h"
@@ -256,4 +257,21 @@ struct ScopedDefaultAllocator
 
 private:
     Opal::AllocatorBase* m_previous;
+};
+
+/**
+ * Makes a logger the global one for the length of a scope, and puts the default logger back after it. Given no logger it uses
+ * one of its own that writes nowhere, for a test of code that logs, so that what it logs stays out of the test output.
+ */
+struct ScopedLogger
+{
+    ScopedLogger() { Opal::SetLogger(&m_logger); }
+    explicit ScopedLogger(Opal::Logger* logger) { Opal::SetLogger(logger); }
+    ~ScopedLogger() { Opal::SetLogger(nullptr); }
+
+    ScopedLogger(const ScopedLogger&) = delete;
+    ScopedLogger& operator=(const ScopedLogger&) = delete;
+
+private:
+    Opal::Logger m_logger;
 };

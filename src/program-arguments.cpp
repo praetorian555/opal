@@ -206,7 +206,7 @@ Opal::ProgramArgumentsResult Opal::ProgramArgumentsBuilder::Build(const char* pr
     m_provided.Clear();
     m_command.Clear();
     m_command_index = 0;
-    if (GetLogger().RegisterCategory("ProgramArguments", LogLevel::Info) != ErrorCode::Success) [[unlikely]]
+    if (!m_silent && GetLogger().RegisterCategory("ProgramArguments", LogLevel::Info) != ErrorCode::Success) [[unlikely]]
     {
         return ProgramArgumentsResult::OutOfMemory;
     }
