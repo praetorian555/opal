@@ -333,9 +333,15 @@ Opal::Expected<Opal::File, Opal::ErrorCode> Opal::File::Open(StringViewUtf8 path
         return Result(RecordOSFailure());
     }
     file.m_handle = static_cast<u64>(fd);
-    if (desc.access == FileAccess::Read)
+#if defined(OPAL_PLATFORM_WEB)
+    // Node on a Windows host opens a directory for writing as well.
+    const bool can_be_directory = true;
+#else
+    // A directory opens for reading and then fails every read; opening it for writing fails in open already.
+    const bool can_be_directory = desc.access == FileAccess::Read;
+#endif
+    if (can_be_directory)
     {
-        // A directory opens for reading and then fails every read; opening it for writing fails here already.
         struct stat info = {};
         if (fstat(fd, &info) != 0)
         {
