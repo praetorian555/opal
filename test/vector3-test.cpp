@@ -625,9 +625,7 @@ TEST_CASE("Vector3 normalize", "[math][vector3]")
         const Vec3d norm = Normalize(vec);
         CHECK(Opal::IsEqual(Opal::Length(norm), 1.0, 0.00001));
     }
-#if defined(OPAL_DEBUG)
     REQUIRE_CONTRACT_VIOLATION(Normalize(Vec3f(0, 0, 0)));
-#endif
 }
 
 TEST_CASE("Vector3 misc", "[math][vector3]")
@@ -815,4 +813,10 @@ TEST_CASE("Vector3 min and max dimension", "[math][vector3]")
         CHECK(Opal::MinDimension(v) == 0);
         CHECK(Opal::MaxDimension(v) == 2);
     }
+}
+
+TEST_CASE("Vector3 IsEqual with infinite components", "[math][vector3]")
+{
+    CHECK(Opal::IsEqual(Vec3f(Opal::k_inf_float, 1, 2), Vec3f(Opal::k_inf_float, 1, 2), 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Vec3f(Opal::k_inf_float, 1, 2), Vec3f(-Opal::k_inf_float, 1, 2), 0.001f));
 }

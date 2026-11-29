@@ -190,7 +190,7 @@ T AbsDot(const Vector3<T>& vec, const Normal3<T>& n);
 /**
  * Returns the normalized normal.
  * @tparam T The type of the normal components.
- * @param n The normal to normalize. Must not be zero; a zero normal is a contract violation, checked in debug builds.
+ * @param n The normal to normalize. Must not be zero; a zero normal is a contract violation.
  * @return The normalized normal.
  */
 template <typename T>
@@ -478,8 +478,8 @@ Opal::RealType<T> Opal::Length(const Normal3<T>& n)
 template <typename T>
 bool Opal::IsEqual(const Normal3<T>& n1, const Normal3<T>& n2, T epsilon)
 {
-    return Opal::Abs(n1.x - n2.x) <= epsilon && Opal::Abs(n1.y - n2.y) <= epsilon &&
-           Opal::Abs(n1.z - n2.z) <= epsilon;
+    return Opal::IsEqual(n1.x, n2.x, epsilon) && Opal::IsEqual(n1.y, n2.y, epsilon) &&
+           Opal::IsEqual(n1.z, n2.z, epsilon);
 }
 
 template <typename T>
@@ -523,7 +523,7 @@ template <typename T>
 Opal::Normal3<T> Opal::Normalize(const Normal3<T>& n)
 {
     const RealType<T> length = Length(n);
-    OPAL_ASSERT(length > 0, "Can't normalize a zero vector");
+    OPAL_VERIFY(length > 0, "Can't normalize a zero vector");
     return n / length;
 }
 

@@ -172,7 +172,7 @@ T AbsDot(const Vector4<T>& vec1, const Vector4<T>& vec2);
 /**
  * Returns the normalized vector.
  * @tparam T The type of the vector components.
- * @param vec The vector to normalize. Must not be zero; a zero vector is a contract violation, checked in debug builds.
+ * @param vec The vector to normalize. Must not be zero; a zero vector is a contract violation.
  * @return The normalized vector.
  */
 template <typename T>
@@ -464,8 +464,8 @@ Opal::RealType<T> Opal::Length(const Vector4<T>& vec)
 template <typename T>
 bool Opal::IsEqual(const Vector4<T>& vec1, const Vector4<T>& vec2, T epsilon)
 {
-    return Opal::Abs(vec1.x - vec2.x) <= epsilon && Opal::Abs(vec1.y - vec2.y) <= epsilon &&
-           Opal::Abs(vec1.z - vec2.z) <= epsilon && Opal::Abs(vec1.w - vec2.w) <= epsilon;
+    return Opal::IsEqual(vec1.x, vec2.x, epsilon) && Opal::IsEqual(vec1.y, vec2.y, epsilon) &&
+           Opal::IsEqual(vec1.z, vec2.z, epsilon) && Opal::IsEqual(vec1.w, vec2.w, epsilon);
 }
 
 template <typename T>
@@ -491,7 +491,7 @@ template <typename T>
 Opal::Vector4<T> Opal::Normalize(const Vector4<T>& vec)
 {
     const RealType<T> length = Length(vec);
-    OPAL_ASSERT(length > 0, "Can't normalize zero vector");
+    OPAL_VERIFY(length > 0, "Can't normalize zero vector");
     return vec / length;
 }
 

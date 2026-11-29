@@ -461,9 +461,7 @@ TEST_CASE("Quaternion normalize", "[math][quaternion]")
         const Quatd q2 = Normalize(q1);
         CHECK(IsEqual(Length(q2), 1.0, k_machine_epsilon_double));
     }
-#if defined(OPAL_DEBUG)
     REQUIRE_CONTRACT_VIOLATION(Normalize(Quatf(0, 0, 0, 0)));
-#endif
 }
 
 TEST_CASE("Quaternion lerp", "[math][quaternion]")
@@ -703,5 +701,26 @@ TEST_CASE("Quaternion slerp takes the shorter path", "[math][quaternion]")
         const Quatd q3 = Slerp(0.5, q1, -q1);
         CHECK(IsEqual(Length(q3), 1.0, 1e-12));
         CHECK(IsEqual(Abs(Dot(q3, q1)), 1.0, 1e-12));
+    }
+}
+
+TEST_CASE("Quaternion lerp takes the shorter path", "[math][quaternion]")
+{
+    SECTION("Second quaternion of the opposite sign")
+    {
+        const Quatd q1 = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 30);
+        const Quatd q2 = -Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 90);
+        const Quatd middle = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 60);
+        const Quatd q3 = Lerp(0.5, q1, q2);
+        CHECK(IsEqual(Length(q3), 1.0, 1e-12));
+        CHECK(IsEqual(Abs(Dot(q3, middle)), 1.0, 1e-12));
+        CHECK_QUATERNION(Lerp(1.0, q1, q2), -q2, 1e-12);
+    }
+    SECTION("Same rotation of opposite sign")
+    {
+        const Quatf q1 = Quatf::FromAxisAngleDegrees(Vector3f(0, 1, 0), 45);
+        const Quatf q3 = Lerp(0.5f, q1, -q1);
+        CHECK(IsEqual(Length(q3), 1.0f, 1e-6f));
+        CHECK(IsEqual(Abs(Dot(q3, q1)), 1.0f, 1e-6f));
     }
 }

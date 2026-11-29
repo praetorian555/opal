@@ -641,9 +641,27 @@ TEST_CASE("Float to integer", "[BaseTests]")
         }
         CHECK(mismatches == 0);
     }
+    SECTION("Ends of the range")
+    {
+        constexpr Opal::i32 k_lowest = -2147483647 - 1;
+        CHECK(Opal::TruncToInt(-2147483648.5) == k_lowest);
+        CHECK(Opal::CeilToInt(-2147483648.5) == k_lowest);
+        CHECK(Opal::RoundToInt(-2147483648.4) == k_lowest);
+        CHECK(Opal::FloorToInt(2147483647.5) == 2147483647);
+        CHECK(Opal::TruncToInt(2147483647.9) == 2147483647);
+        CHECK(Opal::RoundToInt(2147483647.4) == 2147483647);
+        CHECK(Opal::FloorToInt<Opal::i16>(32767.9f) == 32767);
+        CHECK(Opal::TruncToInt<Opal::i16>(-32768.9f) == -32768);
+    }
 #if defined(OPAL_DEBUG)
     SECTION("Out of range")
     {
+        REQUIRE_CONTRACT_VIOLATION(Opal::RoundToInt<Opal::i16>(32767.5f));
+        REQUIRE_CONTRACT_VIOLATION(Opal::CeilToInt<Opal::i16>(32767.5f));
+        REQUIRE_CONTRACT_VIOLATION(Opal::CeilToInt(2147483647.5));
+        REQUIRE_CONTRACT_VIOLATION(Opal::RoundToInt(2147483647.5));
+        REQUIRE_CONTRACT_VIOLATION(Opal::FloorToInt(-2147483648.5));
+        REQUIRE_CONTRACT_VIOLATION(Opal::RoundToInt(-2147483648.5));
         REQUIRE_CONTRACT_VIOLATION(Opal::FloorToInt(3e9f));
         REQUIRE_CONTRACT_VIOLATION(Opal::RoundToInt(-3e9));
         REQUIRE_CONTRACT_VIOLATION(Opal::TruncToInt<Opal::i8>(128.0f));
@@ -745,4 +763,32 @@ TEST_CASE("Infinity and NaN templates", "[BaseTests]")
     STATIC_REQUIRE(Opal::k_infinity<double> == Opal::k_inf_double);
     CHECK(Opal::IsNaN(Opal::k_nan<float>));
     CHECK(Opal::IsNaN(Opal::k_nan<double>));
+}
+
+TEST_CASE("WrapAngle stays in range", "[BaseTests]")
+{
+    CHECK(Opal::WrapAngle(Opal::k_pi<double>) == Opal::k_pi<double>);
+    CHECK(Opal::WrapAngle(-Opal::k_pi<double>) == -Opal::k_pi<double>);
+    CHECK(Opal::WrapAngle(Opal::k_pi<float>) == Opal::k_pi<float>);
+    CHECK(Opal::WrapAngle(-Opal::k_pi<float>) == -Opal::k_pi<float>);
+    CHECK(Opal::WrapAngle(1.25f) == 1.25f);
+    CHECK(Opal::WrapAngle(-3.0) == -3.0);
+
+    Opal::i32 failures = 0;
+    for (Opal::i32 turns = -200; turns <= 200; ++turns)
+    {
+        for (Opal::i32 nudge = -3; nudge <= 3; ++nudge)
+        {
+            const Opal::f32 half_turns = static_cast<Opal::f32>(2 * turns + 1);
+            Opal::f32 angle = half_turns * Opal::k_pi<Opal::f32>;
+            for (Opal::i32 step = 0; step < Opal::Abs(nudge); ++step)
+            {
+                angle = std::nextafter(angle, nudge < 0 ? -Opal::k_infinity<Opal::f32> : Opal::k_infinity<Opal::f32>);
+            }
+            const Opal::f32 wrapped = Opal::WrapAngle(angle);
+            failures += wrapped < -Opal::k_pi<Opal::f32> || wrapped > Opal::k_pi<Opal::f32>;
+            failures += Opal::WrapAngle(wrapped) != wrapped;
+        }
+    }
+    CHECK(failures == 0);
 }

@@ -622,9 +622,7 @@ TEST_CASE("Vector4 normalize", "[math][vector4]")
         const Vec4d norm = Normalize(vec);
         CHECK(Opal::IsEqual(Opal::Length(norm), 1.0, 0.00001));
     }
-#if defined(OPAL_DEBUG)
     REQUIRE_CONTRACT_VIOLATION(Normalize(Vec4f(0, 0, 0, 0)));
-#endif
 }
 
 TEST_CASE("Vector4 misc", "[math][vector4]")
@@ -801,4 +799,10 @@ TEST_CASE("Vector4 min and max dimensions", "[math][vector4]")
         CHECK(Opal::MinDimension(v) == 0);
         CHECK(Opal::MaxDimension(v) == 3);
     }
+}
+
+TEST_CASE("Vector4 IsEqual with infinite components", "[math][vector4]")
+{
+    CHECK(Opal::IsEqual(Vec4f(Opal::k_inf_float, 1, 2, 3), Vec4f(Opal::k_inf_float, 1, 2, 3), 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Vec4f(Opal::k_inf_float, 1, 2, 3), Vec4f(-Opal::k_inf_float, 1, 2, 3), 0.001f));
 }

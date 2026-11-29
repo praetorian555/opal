@@ -415,8 +415,8 @@ Opal::Point4<T> Opal::ToEuclidean(const Point4<T>& p)
 template <typename T>
 bool Opal::IsEqual(const Point4<T>& p1, const Point4<T>& p2, T epsilon)
 {
-    return Opal::Abs(p1.x - p2.x) <= epsilon && Opal::Abs(p1.y - p2.y) <= epsilon &&
-           Opal::Abs(p1.z - p2.z) <= epsilon && Opal::Abs(p1.w - p2.w) <= epsilon;
+    return Opal::IsEqual(p1.x, p2.x, epsilon) && Opal::IsEqual(p1.y, p2.y, epsilon) &&
+           Opal::IsEqual(p1.z, p2.z, epsilon) && Opal::IsEqual(p1.w, p2.w, epsilon);
 }
 
 template <typename T>

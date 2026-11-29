@@ -393,8 +393,8 @@ Opal::Point3<T> Opal::Abs(const Point3<T>& p)
 template <typename T>
 bool Opal::IsEqual(const Point3<T>& p1, const Point3<T>& p2, T epsilon)
 {
-    return Opal::Abs(p1.x - p2.x) <= epsilon && Opal::Abs(p1.y - p2.y) <= epsilon &&
-           Opal::Abs(p1.z - p2.z) <= epsilon;
+    return Opal::IsEqual(p1.x, p2.x, epsilon) && Opal::IsEqual(p1.y, p2.y, epsilon) &&
+           Opal::IsEqual(p1.z, p2.z, epsilon);
 }
 
 template <typename T>

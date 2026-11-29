@@ -441,9 +441,7 @@ TEST_CASE("Normal3 normalize", "[math][normal3]")
         const Normal3d norm = Normalize(vec);
         CHECK(Opal::IsEqual(Opal::Length(norm), 1.0, 0.00001));
     }
-#if defined(OPAL_DEBUG)
     REQUIRE_CONTRACT_VIOLATION(Normalize(Normal3f(0, 0, 0)));
-#endif
 }
 
 TEST_CASE("Normal3 misc", "[math][normal3]")
@@ -562,4 +560,10 @@ TEST_CASE("Normal3 face forward", "[math][normal3]")
         CHECK(FaceForward(n1, v1) == n1);
         CHECK(FaceForward(n1, v2) == -n1);
     }
+}
+
+TEST_CASE("Normal3 IsEqual with infinite components", "[math][normal3]")
+{
+    CHECK(Opal::IsEqual(Normal3f(Opal::k_inf_float, 1, 2), Normal3f(Opal::k_inf_float, 1, 2), 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Normal3f(Opal::k_inf_float, 1, 2), Normal3f(-Opal::k_inf_float, 1, 2), 0.001f));
 }

@@ -456,7 +456,7 @@ template <FloatingPoint T>
  * @brief Wraps the angle into the range of minus pi to pi.
  * @tparam T Value type. Must be a floating point type.
  * @param radians The angle in radians.
- * @return The same direction as an angle from minus pi to pi.
+ * @return The same direction as an angle from minus pi to pi. An angle already in that range comes back unchanged.
  */
 template <FloatingPoint T>
 [[nodiscard]] T WrapAngle(T radians);
@@ -648,7 +648,7 @@ template <typename T>
     requires(Opal::FloatingPoint<T> || Opal::SignedIntegral<T>)
 constexpr T Opal::Sign(T value)
 {
-    return static_cast<T>(static_cast<int>(T(0) < value) - static_cast<int>(value < T(0)));
+    return static_cast<T>(static_cast<i32>(T(0) < value) - static_cast<i32>(value < T(0)));
 }
 
 template <typename T>
@@ -756,9 +756,9 @@ T Opal::Fract(T value)
 
 namespace Opal::Impl
 {
-/** Whether a cast of the value to R is defined: the value lies in [min, max + 1) of R, so NaN does not. */
+/** Whether a value that is already a whole number fits in R. NaN does not. */
 template <SignedIntegral R, FloatingPoint T>
-constexpr bool IsInIntegerRange(T value)
+constexpr bool IsWholeInIntegerRange(T value)
 {
     constexpr T k_limit = static_cast<T>(static_cast<u64>(1) << (sizeof(R) * 8 - 1));
     return value >= -k_limit && value < k_limit;
@@ -768,7 +768,7 @@ constexpr bool IsInIntegerRange(T value)
 template <Opal::SignedIntegral R, Opal::FloatingPoint T>
 R Opal::FloorToInt(T value)
 {
-    OPAL_ASSERT(Impl::IsInIntegerRange<R>(value), "Value does not fit in the integer type");
+    OPAL_ASSERT(Impl::IsWholeInIntegerRange<R>(Floor(value)), "Value does not fit in the integer type");
     const R whole = static_cast<R>(value);
     return static_cast<R>(whole - static_cast<R>(static_cast<T>(whole) > value));
 }
@@ -776,7 +776,7 @@ R Opal::FloorToInt(T value)
 template <Opal::SignedIntegral R, Opal::FloatingPoint T>
 R Opal::CeilToInt(T value)
 {
-    OPAL_ASSERT(Impl::IsInIntegerRange<R>(value), "Value does not fit in the integer type");
+    OPAL_ASSERT(Impl::IsWholeInIntegerRange<R>(Ceil(value)), "Value does not fit in the integer type");
     const R whole = static_cast<R>(value);
     return static_cast<R>(whole + static_cast<R>(static_cast<T>(whole) < value));
 }
@@ -784,7 +784,7 @@ R Opal::CeilToInt(T value)
 template <Opal::SignedIntegral R, Opal::FloatingPoint T>
 R Opal::RoundToInt(T value)
 {
-    OPAL_ASSERT(Impl::IsInIntegerRange<R>(value), "Value does not fit in the integer type");
+    OPAL_ASSERT(Impl::IsWholeInIntegerRange<R>(Round(value)), "Value does not fit in the integer type");
     const R whole = static_cast<R>(value);
     const T fraction = value - static_cast<T>(whole);
     return static_cast<R>(whole + static_cast<R>(fraction >= T(0.5)) - static_cast<R>(fraction <= T(-0.5)));
@@ -793,7 +793,7 @@ R Opal::RoundToInt(T value)
 template <Opal::SignedIntegral R, Opal::FloatingPoint T>
 R Opal::TruncToInt(T value)
 {
-    OPAL_ASSERT(Impl::IsInIntegerRange<R>(value), "Value does not fit in the integer type");
+    OPAL_ASSERT(Impl::IsWholeInIntegerRange<R>(Trunc(value)), "Value does not fit in the integer type");
     return static_cast<R>(value);
 }
 
@@ -849,7 +849,7 @@ T Opal::ArcTan2(T y, T x)
 template <Opal::FloatingPoint T>
 T Opal::WrapAngle(T radians)
 {
-    return radians - k_two_pi<T> * Round(radians * k_inv_two_pi<T>);
+    return std::remainder(radians, k_two_pi<T>);
 }
 
 template <Opal::FloatingPoint T>

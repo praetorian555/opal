@@ -783,3 +783,70 @@ TEST_CASE("Transform decompose", "[math][transform]")
         CHECK(Decompose(nearly_flat).GetError() == ErrorCode::InvalidArgument);
     }
 }
+
+TEST_CASE("Transform look at along the up vector", "[math][transform]")
+{
+    SECTION("Right handed, looking straight up")
+    {
+        const Matrix4f view = LookAt_RH(Point3f(1, 2, 3), Point3f(1, 7, 3), Vector3f(0, 1, 0));
+        CHECK(IsOrthonormal(view, 1e-6f));
+        CHECK_VECTOR3(Vector3f(view.elements[2][0], view.elements[2][1], view.elements[2][2]), Vector3f(0, -1, 0), 0.0f);
+        CHECK_POINT3(view * Point3f(1, 2, 3), Point3f(0, 0, 0), 1e-6f);
+    }
+    SECTION("Left handed, looking straight down")
+    {
+        const Matrix4d view = LookAt_LH(Point3d(0, 4, 0), Point3d(0, -1, 0), Vector3d(0, 3, 0));
+        CHECK(IsOrthonormal(view, 1e-12));
+        CHECK_VECTOR3(Vector3d(view.elements[2][0], view.elements[2][1], view.elements[2][2]), Vector3d(0, -1, 0), 0.0);
+    }
+    SECTION("Zero up vector")
+    {
+        const Matrix4f view = LookAt_RH(Point3f(0, 0, 5), Point3f(0, 0, 0), Vector3f(0, 0, 0));
+        CHECK(IsOrthonormal(view, 1e-6f));
+    }
+    SECTION("Eye on the target")
+    {
+        REQUIRE_CONTRACT_VIOLATION(LookAt_RH(Point3f(1, 1, 1), Point3f(1, 1, 1), Vector3f(0, 1, 0)));
+        REQUIRE_CONTRACT_VIOLATION(LookAt_LH(Point3f(1, 1, 1), Point3f(1, 1, 1), Vector3f(0, 1, 0)));
+    }
+}
+
+TEST_CASE("Transform decompose of extreme values", "[math][transform]")
+{
+    SECTION("Values that are not finite")
+    {
+        Matrix4f with_nan = Identity<float>();
+        with_nan.elements[0][0] = k_nan_float;
+        CHECK(Decompose(with_nan).GetError() == ErrorCode::InvalidArgument);
+
+        Matrix4d with_nan_off_diagonal = Identity<double>();
+        with_nan_off_diagonal.elements[1][2] = k_nan_double;
+        CHECK(Decompose(with_nan_off_diagonal).GetError() == ErrorCode::InvalidArgument);
+
+        Matrix4f with_infinity = Identity<float>();
+        with_infinity.elements[2][2] = k_inf_float;
+        CHECK(Decompose(with_infinity).GetError() == ErrorCode::InvalidArgument);
+    }
+    SECTION("Very small scale")
+    {
+        const Quatf rotation = Quatf::FromAxisAngleDegrees(Vector3f(1, 1, 0), 50.0f);
+        const Matrix4f m = Rotate(rotation) * Scale(1e-25f, 2e-25f, 3e-25f);
+        const Expected<TransformParts<float>, ErrorCode> parts = Decompose(m);
+        REQUIRE(parts.HasValue());
+        CHECK(parts->scale.x == Catch::Approx(1e-25f));
+        CHECK(parts->scale.y == Catch::Approx(2e-25f));
+        CHECK(parts->scale.z == Catch::Approx(3e-25f));
+        CHECK(IsSameRotation(parts->rotation, rotation, 1e-6f));
+    }
+    SECTION("Very large scale")
+    {
+        const Quatf rotation = Quatf::FromAxisAngleDegrees(Vector3f(0, 1, 1), 20.0f);
+        const Matrix4f m = Rotate(rotation) * Scale(1e25f, 2e25f, 3e25f);
+        const Expected<TransformParts<float>, ErrorCode> parts = Decompose(m);
+        REQUIRE(parts.HasValue());
+        CHECK(parts->scale.x == Catch::Approx(1e25f));
+        CHECK(parts->scale.y == Catch::Approx(2e25f));
+        CHECK(parts->scale.z == Catch::Approx(3e25f));
+        CHECK(IsSameRotation(parts->rotation, rotation, 1e-6f));
+    }
+}

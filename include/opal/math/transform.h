@@ -134,8 +134,9 @@ Matrix4x4<T> RotateAndTranslate(const Rotator<T>& rot, const Vector3<T>& t);
  *  Create a world to camera (view) transform for a right-handed coordinate system.
  * @tparam T The data type.
  * @param eye The position of the camera.
- * @param target The position the camera is looking at.
- * @param up The up vector.
+ * @param target The position the camera is looking at. Must differ from eye; the same point is a contract violation.
+ * @param up The up vector. It does not have to be unit length. When it is zero or parallel to the direction of view, another
+ * direction perpendicular to the view stands in for it.
  * @return The view matrix.
  */
 template <typename T>
@@ -145,8 +146,9 @@ Matrix4x4<T> LookAt_RH(const Point3<T>& eye, const Point3<T>& target, const Vect
  * Create a world to camera (view) transform for a left-handed coordinate system.
  * @tparam T The data type.
  * @param eye The position of the camera.
- * @param target The position the camera is looking at.
- * @param up The up vector.
+ * @param target The position the camera is looking at. Must differ from eye; the same point is a contract violation.
+ * @param up The up vector. It does not have to be unit length. When it is zero or parallel to the direction of view, another
+ * direction perpendicular to the view stands in for it.
  * @return The view matrix.
  */
 template <typename T>
@@ -180,7 +182,7 @@ template <FloatingPoint T>
  * @return The parts, with a unit rotation. Skew is dropped: the x axis keeps its direction and the other two are made
  * perpendicular to it, so a transform with skew does not compose back from its parts. A mirror shows as a negative z scale.
  * ErrorCode::InvalidArgument when the transform flattens space, a column of the upper 3x3 being zero or within rounding of the
- * other columns.
+ * other columns, and when the upper 3x3 holds a value that is not finite.
  */
 template <FloatingPoint T>
 [[nodiscard]] Expected<TransformParts<T>, ErrorCode> Decompose(const Matrix4x4<T>& m);
@@ -341,17 +343,44 @@ Opal::Matrix4x4<T> Opal::RotateAndTranslate(const Rotator<T>& rot, const Vector3
     return Translate(t) * Rotate(rot);
 }
 
+namespace Opal::Impl
+{
+/** The unit vector to the right of a view along forward, which is unit length, for the given up vector. */
+template <typename T>
+Vector3<T> LookAtRight(const Vector3<T>& up, const Vector3<T>& forward)
+{
+    Vector3<T> right = Cross(up, forward);
+    T tolerance = static_cast<T>(0);
+    if constexpr (FloatingPoint<T>)
+    {
+        tolerance = k_machine_epsilon<T>;
+    }
+    if (!(LengthSquared(right) > tolerance * LengthSquared(up)))
+    {
+        const T x = Opal::Abs(forward.x);
+        const T y = Opal::Abs(forward.y);
+        const T z = Opal::Abs(forward.z);
+        const T zero = static_cast<T>(0);
+        const T one = static_cast<T>(1);
+        const Vector3<T> least_aligned =
+            x <= y && x <= z ? Vector3<T>(one, zero, zero) : (y <= z ? Vector3<T>(zero, one, zero) : Vector3<T>(zero, zero, one));
+        right = Cross(least_aligned, forward);
+    }
+    return Normalize(right);
+}
+}  // namespace Opal::Impl
+
 template <typename T>
 Opal::Matrix4x4<T> Opal::LookAt_RH(const Point3<T>& eye,
                                    const Point3<T>& target,
                                    const Vector3<T>& up)
 {
     const Vector3<T> forward = Normalize(eye - target);
-    const Vector3<T> right = Normalize(Cross(up, forward));
+    const Vector3<T> right = Impl::LookAtRight(up, forward);
     const Vector3<T> new_up = Cross(forward, right);
     const Vector3<T> eye_vector = eye - Point3<T>::Zero();
 
-    Matrix4x4<T> result(1.0f);
+    Matrix4x4<T> result(static_cast<T>(1));
     result(0, 0) = right.x;
     result(0, 1) = right.y;
     result(0, 2) = right.z;
@@ -374,11 +403,11 @@ Opal::Matrix4x4<T> Opal::LookAt_LH(const Point3<T>& eye,
                                    const Vector3<T>& up)
 {
     const Vector3<T> forward = Normalize(target - eye);
-    const Vector3<T> right = Normalize(Cross(up, forward));
+    const Vector3<T> right = Impl::LookAtRight(up, forward);
     const Vector3<T> new_up = Cross(forward, right);
     const Vector3<T> eye_vector = eye - Point3<T>::Zero();
 
-    Matrix4x4<T> result(1.0f);
+    Matrix4x4<T> result(static_cast<T>(1));
     result(0, 0) = right.x;
     result(0, 1) = right.y;
     result(0, 2) = right.z;
@@ -418,16 +447,29 @@ Opal::Expected<Opal::TransformParts<T>, Opal::ErrorCode> Opal::Decompose(const M
 {
     using Result = Expected<TransformParts<T>, ErrorCode>;
 
-    const Vector3<T> column_x(m.elements[0][0], m.elements[1][0], m.elements[2][0]);
-    const Vector3<T> column_y(m.elements[0][1], m.elements[1][1], m.elements[2][1]);
-    const Vector3<T> column_z(m.elements[0][2], m.elements[1][2], m.elements[2][2]);
+    T largest = static_cast<T>(0);
+    for (u32 row = 0; row < 3; row++)
+    {
+        for (u32 column = 0; column < 3; column++)
+        {
+            largest = Max(largest, Opal::Abs(m.elements[row][column]));
+        }
+    }
+    if (!(largest > static_cast<T>(0)) || !(largest < k_infinity<T>))
+    {
+        return Result(ErrorCode::InvalidArgument);
+    }
+
+    const Vector3<T> column_x = Vector3<T>(m.elements[0][0], m.elements[1][0], m.elements[2][0]) / largest;
+    const Vector3<T> column_y = Vector3<T>(m.elements[0][1], m.elements[1][1], m.elements[2][1]) / largest;
+    const Vector3<T> column_z = Vector3<T>(m.elements[0][2], m.elements[1][2], m.elements[2][2]) / largest;
     const T tolerance = Max(Length(column_x), Length(column_y), Length(column_z)) * static_cast<T>(3) * k_machine_epsilon<T>;
 
     TransformParts<T> parts;
     parts.translation = Vector3<T>(m.elements[0][3], m.elements[1][3], m.elements[2][3]);
 
     parts.scale.x = Length(column_x);
-    if (parts.scale.x <= tolerance)
+    if (!(parts.scale.x > tolerance))
     {
         return Result(ErrorCode::InvalidArgument);
     }
@@ -435,7 +477,7 @@ Opal::Expected<Opal::TransformParts<T>, Opal::ErrorCode> Opal::Decompose(const M
 
     const Vector3<T> y_without_skew = column_y - Dot(column_y, axis_x) * axis_x;
     parts.scale.y = Length(y_without_skew);
-    if (parts.scale.y <= tolerance)
+    if (!(parts.scale.y > tolerance))
     {
         return Result(ErrorCode::InvalidArgument);
     }
@@ -443,7 +485,7 @@ Opal::Expected<Opal::TransformParts<T>, Opal::ErrorCode> Opal::Decompose(const M
 
     const Vector3<T> z_without_skew = column_z - Dot(column_z, axis_x) * axis_x - Dot(column_z, axis_y) * axis_y;
     parts.scale.z = Length(z_without_skew);
-    if (parts.scale.z <= tolerance)
+    if (!(parts.scale.z > tolerance))
     {
         return Result(ErrorCode::InvalidArgument);
     }
@@ -453,6 +495,7 @@ Opal::Expected<Opal::TransformParts<T>, Opal::ErrorCode> Opal::Decompose(const M
         axis_z = -axis_z;
         parts.scale.z = -parts.scale.z;
     }
+    parts.scale = parts.scale * largest;
 
     Matrix4x4<T> rotation(static_cast<T>(1));
     const Vector3<T> axes[3] = {axis_x, axis_y, axis_z};

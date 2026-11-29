@@ -113,7 +113,7 @@ template <Opal::FixedPointStorage T, Opal::u32 k_frac_bits>
 Opal::Vector2<Opal::FixedPoint<T, k_frac_bits>> Opal::Normalize(const Vector2<FixedPoint<T, k_frac_bits>>& vec)
 {
     const FixedPoint<T, k_frac_bits> length = Opal::Length(vec);
-    OPAL_ASSERT(length.raw > 0, "Can't normalize zero vector");
+    OPAL_VERIFY(length.raw > 0, "Can't normalize zero vector");
     return {vec.x / length, vec.y / length};
 }
 
@@ -121,7 +121,7 @@ template <Opal::FixedPointStorage T, Opal::u32 k_frac_bits>
 Opal::Vector3<Opal::FixedPoint<T, k_frac_bits>> Opal::Normalize(const Vector3<FixedPoint<T, k_frac_bits>>& vec)
 {
     const FixedPoint<T, k_frac_bits> length = Opal::Length(vec);
-    OPAL_ASSERT(length.raw > 0, "Can't normalize zero vector");
+    OPAL_VERIFY(length.raw > 0, "Can't normalize zero vector");
     return {vec.x / length, vec.y / length, vec.z / length};
 }
 
@@ -129,7 +129,7 @@ template <Opal::FixedPointStorage T, Opal::u32 k_frac_bits>
 Opal::Vector4<Opal::FixedPoint<T, k_frac_bits>> Opal::Normalize(const Vector4<FixedPoint<T, k_frac_bits>>& vec)
 {
     const FixedPoint<T, k_frac_bits> length = Opal::Length(vec);
-    OPAL_ASSERT(length.raw > 0, "Can't normalize zero vector");
+    OPAL_VERIFY(length.raw > 0, "Can't normalize zero vector");
     return {vec.x / length, vec.y / length, vec.z / length, vec.w / length};
 }
 
@@ -137,7 +137,7 @@ template <Opal::FixedPointStorage T, Opal::u32 k_frac_bits>
 Opal::Normal3<Opal::FixedPoint<T, k_frac_bits>> Opal::Normalize(const Normal3<FixedPoint<T, k_frac_bits>>& n)
 {
     const FixedPoint<T, k_frac_bits> length = Opal::Length(n);
-    OPAL_ASSERT(length.raw > 0, "Can't normalize zero normal");
+    OPAL_VERIFY(length.raw > 0, "Can't normalize zero normal");
     return {n.x / length, n.y / length, n.z / length};
 }
 

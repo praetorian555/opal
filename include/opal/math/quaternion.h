@@ -172,7 +172,7 @@ T Dot(const Quaternion<T>& q1, const Quaternion<T>& q2);
 /**
  * Normalize a Quaternion.
  * @tparam T Type of the Quaternion.
- * @param q Quaternion to normalize. Must not be zero; a zero quaternion is a contract violation, checked in debug builds.
+ * @param q Quaternion to normalize. Must not be zero; a zero quaternion is a contract violation.
  * @return Returns the normalized Quaternion in a new object.
  */
 template <Opal::FloatingPointOrFixedPoint T>
@@ -184,7 +184,8 @@ Quaternion<T> Normalize(const Quaternion<T>& q);
  * @param param Parameter to interpolate between the two Quaternions. Should be between 0 and 1.
  * @param q1 First Quaternion.
  * @param q2 Second Quaternion.
- * @return Returns the interpolated Quaternion in a new object.
+ * @return Returns the interpolated Quaternion in a new object. It turns the shorter way between the two rotations, so where q1
+ * and q2 lie on opposite sides it moves towards -q2, which stands for the same rotation, and returns -q2 for a param of 1.
  * @note This operation is commutative but results in a non-constant angular velocity. If you want
  * absolute precision and constant angular velocity, use Slerp instead.
  * @see Slerp
@@ -488,7 +489,7 @@ template <Opal::FloatingPointOrFixedPoint T>
 Opal::Quaternion<T> Opal::Normalize(const Quaternion<T>& q)
 {
     const T length = Length(q);
-    OPAL_ASSERT(length > T(0), "Can't normalize a zero quaternion");
+    OPAL_VERIFY(length > T(0), "Can't normalize a zero quaternion");
     return q / length;
 }
 
@@ -498,7 +499,8 @@ Opal::Quaternion<T> Opal::Lerp(T param, const Quaternion<T>& q1, const Quaternio
     OPAL_ASSERT(IsEqual(Length(q1), static_cast<T>(1.0), static_cast<T>(0.001)), "Interpolating from a quaternion that is not unit length");
     OPAL_ASSERT(IsEqual(Length(q2), static_cast<T>(1.0), static_cast<T>(0.001)), "Interpolating to a quaternion that is not unit length");
 
-    const Quaternion q3 = q1 * (1 - param) + q2 * param;
+    const Quaternion<T> target = Dot(q1, q2) < static_cast<T>(0) ? -q2 : q2;
+    const Quaternion q3 = q1 * (1 - param) + target * param;
     return Normalize(q3);
 }
 
