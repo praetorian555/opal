@@ -327,6 +327,22 @@ public:
     [[nodiscard]] Expected<value_type&, ErrorCode> GetOrInsert(const LookupType& key, Args&&... args);
 
     /**
+     * Get the value stored under a key, storing a pair a function makes first when the map does not hold the key. Like GetOrInsert,
+     * but the function makes both the key and the value, and can fail: for a key type that cannot be made from its lookup type, or
+     * a value that is built from the key or takes memory.
+     * @param key Key to look for: a key_type, or the lookup type HashLookupKey names for it, or anything that converts to that.
+     * @param make Called with no arguments, only when the map does not hold the key. Returns Expected<pair_type, ErrorCode>. The key
+     * of the pair has to equal `key`; a key that does not is a contract violation.
+     * @return The value stored under the key; ErrorCode::OutOfMemory when the map had to grow and could not; or the error `make`
+     * returned. On failure the pairs the map holds are as they were.
+     */
+    template <typename MakeFunction>
+    [[nodiscard]] Expected<value_type&, ErrorCode> GetOrInsertWith(const key_type& key, MakeFunction&& make);
+    template <typename LookupType, typename MakeFunction>
+        requires HashLookupFor<KeyType, LookupType>
+    [[nodiscard]] Expected<value_type&, ErrorCode> GetOrInsertWith(const LookupType& key, MakeFunction&& make);
+
+    /**
      * Removes the pair stored under a key.
      * @param key Key to remove.
      * @return ErrorCode::Success if the pair was removed, ErrorCode::InvalidArgument if the map does not hold the key.
@@ -415,10 +431,17 @@ private:
         requires IsPOD<key_type>;
     void OccupySlot(key_type&& key, const value_type& value, u64 hash, u64 index)
         requires IsPOD<value_type>;
+    // Probes for `probe`. On a hit, out_index is its slot and the result true; on a miss, the map has made room for one more pair,
+    // out_index is the free slot it goes in and the result false. Fails only when growing does.
+    template <typename ProbeType>
+    Expected<bool, ErrorCode> FindOrMakeRoom(const ProbeType& probe, u64 hash, u64& out_index);
     // Probes for `probe`, and on a miss stores the key make_key() returns, an Expected<key_type, ErrorCode>, with a value made from
     // args. The key is made only after the map has made room, so that a key moved in is untouched when growing fails.
     template <typename ProbeType, typename MakeKeyFunction, typename... Args>
     Expected<value_type&, ErrorCode> GetOrInsertImpl(const ProbeType& probe, u64 hash, MakeKeyFunction&& make_key, Args&&... args);
+    // Probes for `probe`, and on a miss stores the pair make() returns, an Expected<pair_type, ErrorCode>.
+    template <typename ProbeType, typename MakeFunction>
+    Expected<value_type&, ErrorCode> GetOrInsertWithImpl(const ProbeType& probe, u64 hash, MakeFunction& make);
     void DeleteSlot(u64 index);
     void DestroyAllPairs();
     ErrorCode Grow();
@@ -1074,18 +1097,14 @@ Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::Er
 {
     using Result = Expected<value_type&, ErrorCode>;
     u64 index = 0;
-    if (FindIndex(probe, hash, index))
+    const Expected<bool, ErrorCode> found = FindOrMakeRoom(probe, hash, index);
+    if (!found.HasValue())
+    {
+        return Result(Unexpected(found.GetError()));
+    }
+    if (found.GetValue())
     {
         return Result(m_slots[index].value);
-    }
-
-    if (m_capacity - m_growth_left >= Impl::GetGrowthThreshold(m_capacity))
-    {
-        if (const ErrorCode error = Grow(); error != ErrorCode::Success)
-        {
-            return Result(Unexpected(error));
-        }
-        FindIndex(probe, hash, index);
     }
 
     Expected<key_type, ErrorCode> key = make_key();
@@ -1096,6 +1115,77 @@ Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::Er
     Impl::SetControlByte(index, Impl::GetHash2(hash), m_control_bytes, m_capacity);
     new (&m_slots[index].key) KeyType(Move(key.GetValue()));
     new (&m_slots[index].value) ValueType(Forward<Args>(args)...);
+    m_size++;
+    m_growth_left--;
+    return Result(m_slots[index].value);
+}
+
+template <typename KeyType, typename ValueType>
+template <typename ProbeType>
+Opal::Expected<bool, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::FindOrMakeRoom(const ProbeType& probe, u64 hash, u64& out_index)
+{
+    using Result = Expected<bool, ErrorCode>;
+    if (FindIndex(probe, hash, out_index))
+    {
+        return Result(true);
+    }
+    if (m_capacity - m_growth_left >= Impl::GetGrowthThreshold(m_capacity))
+    {
+        if (const ErrorCode error = Grow(); error != ErrorCode::Success)
+        {
+            return Result(Unexpected(error));
+        }
+        FindIndex(probe, hash, out_index);
+    }
+    return Result(false);
+}
+
+template <typename KeyType, typename ValueType>
+template <typename MakeFunction>
+Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetOrInsertWith(
+    const key_type& key, MakeFunction&& make)
+{
+    return GetOrInsertWithImpl(key, CalculateHash(key), make);
+}
+
+template <typename KeyType, typename ValueType>
+template <typename LookupType, typename MakeFunction>
+    requires Opal::HashLookupFor<KeyType, LookupType>
+Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetOrInsertWith(
+    const LookupType& key, MakeFunction&& make)
+{
+    using LookupKeyType = typename HashLookupKey<KeyType>::Type;
+    const LookupKeyType lookup_key(key);
+    return GetOrInsertWithImpl(lookup_key, Hasher<LookupKeyType>{}(lookup_key), make);
+}
+
+template <typename KeyType, typename ValueType>
+template <typename ProbeType, typename MakeFunction>
+Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode>
+Opal::HashMap<KeyType, ValueType>::GetOrInsertWithImpl(const ProbeType& probe, u64 hash, MakeFunction& make)
+{
+    using Result = Expected<value_type&, ErrorCode>;
+    u64 index = 0;
+    const Expected<bool, ErrorCode> found = FindOrMakeRoom(probe, hash, index);
+    if (!found.HasValue())
+    {
+        return Result(Unexpected(found.GetError()));
+    }
+    if (found.GetValue())
+    {
+        return Result(m_slots[index].value);
+    }
+
+    Expected<pair_type, ErrorCode> pair = make();
+    if (!pair.HasValue())
+    {
+        return Result(Unexpected(pair.GetError()));
+    }
+    OPAL_VERIFY(Impl::IsKeyMatch(pair.GetValue().key, probe), "GetOrInsertWith made a key that does not equal the one looked up");
+    OPAL_ASSERT(CalculateHash(pair.GetValue().key) == hash, "GetOrInsertWith made a key that hashes apart from the one looked up");
+    Impl::SetControlByte(index, Impl::GetHash2(hash), m_control_bytes, m_capacity);
+    new (&m_slots[index].key) KeyType(Move(pair.GetValue().key));
+    new (&m_slots[index].value) ValueType(Move(pair.GetValue().value));
     m_size++;
     m_growth_left--;
     return Result(m_slots[index].value);

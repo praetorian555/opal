@@ -376,6 +376,31 @@ TEST_CASE("HashMap and HashSet recover from every failed allocation", "[Allocati
                 return words.GetSize() == 13 && words.Contains("twice");
             });
     }
+    SECTION("HashMap GetOrInsertWith")
+    {
+        CheckEachAllocationFailing(
+            [](AllocatorBase& allocator)
+            {
+                HashMap<i32, StringUtf8> names(&allocator);
+                for (i32 i = 0; i < k_element_count; ++i)
+                {
+                    const u64 size_before = names.GetSize();
+                    Expected<StringUtf8&, ErrorCode> name = names.GetOrInsertWith(
+                        i,
+                        [i, &allocator]() -> Expected<Pair<i32, StringUtf8>, ErrorCode>
+                        {
+                            OPAL_TRY_LET(StringUtf8 text, MakeText(i, &allocator));
+                            return Pair<i32, StringUtf8>{i, Move(text)};
+                        });
+                    if (!name.HasValue())
+                    {
+                        CHECK(names.GetSize() == size_before);
+                        return false;
+                    }
+                }
+                return names.GetSize() == static_cast<u64>(k_element_count);
+            });
+    }
     SECTION("HashMap Clone and ToArrayOfKeys")
     {
         CheckEachAllocationFailing(

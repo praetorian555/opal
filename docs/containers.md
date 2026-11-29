@@ -766,6 +766,20 @@ allocator)` returning `Expected<Key, ErrorCode>`, says how to make a key from it
 `InPlaceString` key returns `ErrorCode::InsufficientSpace` for a view too long for it. `HashSet::Insert` takes the same three
 kinds of key.
 
+`GetOrInsertWith(key, make)` is the general form: `make` builds the whole pair, only when the key is missing, and returns
+`Expected<Pair<K, V>, ErrorCode>`, so it can fail and the value can be built from the key. The key it makes has to equal the one
+looked up.
+
+```cpp
+auto load = [&]() -> Opal::Expected<Opal::Pair<Opal::StringUtf8, Mesh>, Opal::ErrorCode>
+{
+    OPAL_TRY_LET(Opal::StringUtf8 key, path.ToString());
+    OPAL_TRY_LET(Mesh loaded, LoadMesh(path));
+    return Opal::Pair<Opal::StringUtf8, Mesh>{Opal::Move(key), Opal::Move(loaded)};
+};
+OPAL_TRY_LET(Mesh& mesh, meshes.GetOrInsertWith(path, load));   // Loads a mesh only the first time its path is asked for
+```
+
 ### Size and Capacity
 
 ```cpp

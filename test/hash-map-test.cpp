@@ -1091,3 +1091,53 @@ TEST_CASE("Get or insert by a const reference", "[HashMap]")
     REQUIRE(allocator.GetAllocationCount() == allocations);
     REQUIRE(map.GetSize() == 1);
 }
+
+TEST_CASE("Get or insert with a function", "[HashMap]")
+{
+    SECTION("Makes the pair only when the key is missing")
+    {
+        HashMap<StringUtf8, DynamicArray<i32>> map;
+        i32 made = 0;
+        auto make = [&made]() -> Expected<Pair<StringUtf8, DynamicArray<i32>>, ErrorCode>
+        {
+            ++made;
+            OPAL_TRY_LET(StringUtf8 key, StringUtf8::Create("a key built by the function, long enough for the heap"));
+            OPAL_TRY_LET(DynamicArray<i32> value, DynamicArray<i32>::Create({1, 2, 3}));
+            return Pair<StringUtf8, DynamicArray<i32>>{Move(key), Move(value)};
+        };
+        const StringViewUtf8 key = "a key built by the function, long enough for the heap";
+        Expected<DynamicArray<i32>&, ErrorCode> value = map.GetOrInsertWith(key, make);
+        REQUIRE(value.HasValue());
+        REQUIRE(value.GetValue().GetSize() == 3);
+        Expected<DynamicArray<i32>&, ErrorCode> again = map.GetOrInsertWith(key, make);
+        REQUIRE(again.HasValue());
+        REQUIRE(made == 1);
+        REQUIRE(map.GetSize() == 1);
+    }
+    SECTION("A key_type to look for, and a value built from the key")
+    {
+        HashMap<i32, i32> squares;
+        for (const i32 n : {3, 4, 3})
+        {
+            Expected<i32&, ErrorCode> square =
+                squares.GetOrInsertWith(n, [n]() -> Expected<Pair<i32, i32>, ErrorCode> { return Pair<i32, i32>{n, n * n}; });
+            REQUIRE(square.HasValue());
+            REQUIRE(square.GetValue() == n * n);
+        }
+        REQUIRE(squares.GetSize() == 2);
+    }
+    SECTION("The function's error comes back and the map is as it was")
+    {
+        HashMap<i32, i32> map;
+        Expected<i32&, ErrorCode> value =
+            map.GetOrInsertWith(1, []() -> Expected<Pair<i32, i32>, ErrorCode> { return Unexpected(ErrorCode::InvalidArgument); });
+        REQUIRE(value.GetError() == ErrorCode::InvalidArgument);
+        REQUIRE(map.IsEmpty());
+    }
+    SECTION("A made key that is not the one looked up is a contract violation")
+    {
+        HashMap<i32, i32> map;
+        REQUIRE_CONTRACT_VIOLATION(
+            (void)map.GetOrInsertWith(1, []() -> Expected<Pair<i32, i32>, ErrorCode> { return Pair<i32, i32>{2, 0}; }));
+    }
+}
