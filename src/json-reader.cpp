@@ -762,13 +762,15 @@ private:
         }
         buf.GetUnchecked(len) = '\0';
 
-        // Integer literals (no '.' or 'e'/'E') are stored as i64 when they fit.
+        // Integer literals (no '.' or 'e'/'E') are stored as i64 when they fit. "-0" is not one: an i64 has no negative zero, and
+        // it is how the writer spells the f64 one.
         if (!is_float)
         {
             char* end_ptr = nullptr;
             errno = 0;
             const i64 result = strtoll(buf.GetData(), &end_ptr, 10);
-            if (end_ptr == buf.GetData() + len && errno != ERANGE)
+            const bool is_negative_zero = result == 0 && buf.GetUnchecked(0) == '-';
+            if (end_ptr == buf.GetData() + len && errno != ERANGE && !is_negative_zero)
             {
                 return JsonValue(result);
             }

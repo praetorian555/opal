@@ -165,6 +165,45 @@ jobs:
       shell: bash
       run: builder build --platform=web --toolchain=gcc --config=${{ matrix.build_type }}
 
+  # Runs every libFuzzer target for a minute from the seeds in fuzz/corpus, with ASan and UBSan. Short enough for every push; it
+  # catches a change that breaks what the seeds and the first minute of mutation reach. A failing input is uploaded, to be replayed
+  # with the target and the file as its only argument. Clang on Linux is the one toolchain that ships libFuzzer.
+  fuzz:
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+        - name: opal_fuzz_json_reader
+          corpus: json
+    name: Fuzz ${{ matrix.target.name }} (builder)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: praetorian555/setup-builder@main
+      with:
+        version: 0.6.1
+
+    - name: Fuzz
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/corpus" "$RUNNER_TEMP/artifacts"
+        builder run ${{ matrix.target.name }} -Dfuzzers=true --toolchain=clang --config=RelWithDebInfo --sanitize=address,undefined -- \
+          "$RUNNER_TEMP/corpus" "$GITHUB_WORKSPACE/fuzz/corpus/${{ matrix.target.corpus }}" \
+          -dict="$GITHUB_WORKSPACE/fuzz/${{ matrix.target.corpus }}.dict" -max_len=65536 -timeout=5 -rss_limit_mb=2048 \
+          -max_total_time=60 -artifact_prefix="$RUNNER_TEMP/artifacts/"
+
+    - name: Upload the failing input
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.target.name }}-failure
+        path: ${{ runner.temp }}/artifacts/
+        if-no-files-found: ignore
+
   # The benchmarks need Google Benchmark, which builder.json fetches only with -Dbenchmarks=true. This
   # job keeps them compiling and runs the smallest size of every benchmark once, so a crash shows up
   # here rather than at the start of a measurement session. The timings it prints mean nothing on a

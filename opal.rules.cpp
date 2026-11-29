@@ -1,5 +1,12 @@
 #include "builder/rules.hpp"
 
+// The fuzz targets need LLVM's libFuzzer runtime, which clang ships on Linux; Apple's clang and the other compilers have none.
+static bool BuildsFuzzers(const Builder::Rules::ConfigurationInfo& c)
+{
+    using namespace Builder::Rules;
+    return c.GetBool("fuzzers") && c.platform.Is(Platform::Linux) && c.toolchain.Is(Compiler::Clang);
+}
+
 // Every module starts from what cmake/compiler-warnings.cmake and cmake/compiler-options.cmake set,
 // except that warnings are errors on every compiler, not on MSVC only; vendored code opts out.
 BUILDER_MODULE_DEFAULTS(m, t)
@@ -34,6 +41,11 @@ BUILDER_MODULE(Opal, m, t)
     if (t.platform.Is(Platform::Android))
     {
         m.libs = {"dl"};
+    }
+    // Coverage for the fuzzer to steer by, without a second main: the fuzz target links libFuzzer's.
+    if (BuildsFuzzers(t))
+    {
+        m.private_compile_flags = {"-fsanitize=fuzzer-no-link"};
     }
 
     // The web runs on one thread with no processes or sockets, which is all these files test.
@@ -78,6 +90,16 @@ BUILDER_MODULE(OpalTestHelper, m, t)
     }
 }
 
+// One program per fuzz target, since libFuzzer takes one entry point per program. Built with -Dfuzzers=true; see
+// docs/fuzzing.md for running them.
+BUILDER_MODULE(OpalFuzzJsonReader, m, t)
+{
+    m.private_deps = {"Opal"};
+    m.sources.Add("fuzz/json-reader-fuzz.cpp");
+    m.private_compile_flags = {"-fsanitize=fuzzer"};
+    m.link_flags = {"-fsanitize=fuzzer"};
+}
+
 // Google Benchmark is fetched only with -Dbenchmarks=true, as OPAL_BUILD_BENCHMARKS fetches it in CMake.
 BUILDER_MODULE(OpalBenchmark, m, t)
 {
@@ -112,4 +134,10 @@ BUILDER_TARGET(opal_benchmark, t, c)
 {
     t.modules = {"OpalBenchmark"};
     t.enabled = c.GetBool("benchmarks");
+}
+
+BUILDER_TARGET(opal_fuzz_json_reader, t, c)
+{
+    t.modules = {"OpalFuzzJsonReader"};
+    t.enabled = BuildsFuzzers(c);
 }

@@ -6,6 +6,11 @@
             "type": "bool",
             "default": false,
             "description": "Build opal_benchmark, which fetches Google Benchmark"
+        },
+        "fuzzers": {
+            "type": "bool",
+            "default": false,
+            "description": "Build the libFuzzer targets in fuzz/, with clang on Linux; elsewhere the option does nothing"
         }
     },
     "dependencies": {

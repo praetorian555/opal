@@ -1,0 +1,2 @@
+# Fuzz seeds are exact bytes, line endings included, so checkout must not convert them.
+fuzz/corpus/** -text

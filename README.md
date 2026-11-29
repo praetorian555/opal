@@ -55,6 +55,10 @@ build/bench/opal_benchmark
 
 See [docs/benchmarks.md](docs/benchmarks.md) for getting numbers that can be compared.
 
+### Fuzzing
+
+libFuzzer targets in `fuzz/` build with builder and clang on Linux, with `-Dfuzzers=true`. See [docs/fuzzing.md](docs/fuzzing.md).
+
 ### Installing
 
 ```bash

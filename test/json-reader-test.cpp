@@ -1,3 +1,4 @@
+#include <cmath>
 #include <limits>
 #include <locale.h>
 #include <string>
@@ -450,6 +451,20 @@ TEST_CASE("JsonReader parses negative integer as i64", "[JsonReader]")
     JsonReader reader = ParseOrFail("-100");
     REQUIRE(reader.GetRoot().IsIntegerNumber());
     REQUIRE(*reader.GetRoot().GetIntegerNumber() == -100);
+}
+
+TEST_CASE("JsonReader parses negative zero as f64", "[JsonReader]")
+{
+    // An i64 has no negative zero, and "-0" is how the writer spells the f64 one, so reading it as an integer lost the sign.
+    JsonReader reader = ParseOrFail("-0");
+    REQUIRE(reader.GetRoot().IsNumber());
+    REQUIRE_FALSE(reader.GetRoot().IsIntegerNumber());
+    REQUIRE(*reader.GetRoot().GetNumber() == 0.0);
+    REQUIRE(std::signbit(*reader.GetRoot().GetNumber()));
+
+    JsonReader zero = ParseOrFail("0");
+    REQUIRE(zero.GetRoot().IsIntegerNumber());
+    REQUIRE(*zero.GetRoot().GetIntegerNumber() == 0);
 }
 
 TEST_CASE("JsonReader parses float as f64", "[JsonReader]")

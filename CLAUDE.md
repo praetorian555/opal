@@ -126,6 +126,10 @@ with `OPAL_HARDENING=OFF`; see `docs/benchmarks.md` for running and comparing. R
 each came from, are in `docs/benchmark-results.md`, and their raw JSON in `benchmark/baselines/`; add a snapshot there when a
 change moves the numbers.
 
+Fuzz targets: libFuzzer programs in `fuzz/*-fuzz.cpp`, built by builder only, with clang on Linux and `-Dfuzzers=true`; CMake does
+not know them. Each has a module and target in `opal.rules.cpp`, seeds in `fuzz/corpus/<name>/` and an entry in the `fuzz` CI job.
+See `docs/fuzzing.md`. When a fuzzer finds a failing input, add it to the seeds once fixed.
+
 ## Directory Layout
 
 ```
@@ -136,6 +140,7 @@ include/opal/threading/    Threading primitives (mutex, channel, thread-pool, et
 src/                       Source files (only for non-template code)
 test/                      Test files (*-test.cpp)
 benchmark/                 Benchmark files (*-benchmark.cpp)
+fuzz/                      libFuzzer targets (*-fuzz.cpp), their seed corpora and dictionaries
 cmake/                     CMake helper modules
 third-party/               Vendored libraries (catch2, rapidhash)
 docs/                      Feature documentation
