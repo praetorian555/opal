@@ -83,6 +83,19 @@ Expected<u64, ErrorCode> WriteOnce(u64 handle, const u8* data, u64 size, OVERLAP
     }
     return Result(u64{written_count});
 }
+
+/** Write all of the data at the end of the file, each piece finding the end and writing in one step. */
+ErrorCode AppendAll(u64 handle, ArrayView<const u8> data)
+{
+    u64 done = 0;
+    while (done < data.GetSize())
+    {
+        OVERLAPPED at_end = AtOffset(~u64{0});
+        OPAL_TRY_LET(const u64 written_count, WriteOnce(handle, data.GetData() + done, data.GetSize() - done, &at_end));
+        done += written_count;
+    }
+    return ErrorCode::Success;
+}
 #elif defined(OPAL_PLATFORM_POSIX)
 i32 ToFd(u64 handle)
 {
@@ -213,7 +226,12 @@ Opal::u64 Opal::Impl::SetFileTransferPieceSize(u64 size)
 Opal::Expected<Opal::File, Opal::ErrorCode> Opal::File::Open(StringViewUtf8 path, const FileOpenDesc& desc)
 {
     using Result = Expected<File, ErrorCode>;
+    if (desc.append && desc.access == FileAccess::Read)
+    {
+        return Result(ErrorCode::InvalidArgument);
+    }
     File file;
+    file.m_append = desc.append;
 #if defined(OPAL_PLATFORM_WINDOWS)
     StringWide path_wide;
     OPAL_TRY(Impl::ToWidePath(path, path_wide));
@@ -267,7 +285,7 @@ Opal::Expected<Opal::File, Opal::ErrorCode> Opal::File::Open(StringViewUtf8 path
     Impl::NativePath native_path;
     OPAL_TRY(Impl::ToNativePath(path, native_path));
 
-    int flags = O_CLOEXEC;
+    int flags = desc.append ? O_CLOEXEC | O_APPEND : O_CLOEXEC;
     switch (desc.access)
     {
         case FileAccess::Read:
@@ -318,9 +336,10 @@ Opal::Expected<Opal::File, Opal::ErrorCode> Opal::File::Open(StringViewUtf8 path
     return Result(Move(file));
 }
 
-Opal::File::File(File&& other) noexcept : m_handle(other.m_handle)
+Opal::File::File(File&& other) noexcept : m_handle(other.m_handle), m_append(other.m_append)
 {
     other.m_handle = k_no_handle;
+    other.m_append = false;
 }
 
 Opal::File& Opal::File::operator=(File&& other) noexcept
@@ -329,7 +348,9 @@ Opal::File& Opal::File::operator=(File&& other) noexcept
     {
         (void)Close();
         m_handle = other.m_handle;
+        m_append = other.m_append;
         other.m_handle = k_no_handle;
+        other.m_append = false;
     }
     return *this;
 }
@@ -368,6 +389,12 @@ Opal::ErrorCode Opal::File::Write(ArrayView<const u8> data)
     {
         return ErrorCode::InvalidArgument;
     }
+#if defined(OPAL_PLATFORM_WINDOWS)
+    if (m_append)
+    {
+        return AppendAll(m_handle, data);
+    }
+#endif
     return WriteAll(m_handle, data, nullptr);
 }
 
@@ -396,7 +423,7 @@ Opal::ErrorCode Opal::File::ReadExactAt(u64 offset, ArrayView<u8> buffer)
 
 Opal::ErrorCode Opal::File::WriteAt(u64 offset, ArrayView<const u8> data)
 {
-    if (!IsValid())
+    if (!IsValid() || m_append)
     {
         return ErrorCode::InvalidArgument;
     }
@@ -502,6 +529,7 @@ Opal::ErrorCode Opal::File::Close()
     }
     const u64 handle = m_handle;
     m_handle = k_no_handle;
+    m_append = false;
 #if defined(OPAL_PLATFORM_WINDOWS)
     return CloseHandle(ToHandle(handle)) != 0 ? ErrorCode::Success : RecordOSFailure();
 #elif defined(OPAL_PLATFORM_POSIX)

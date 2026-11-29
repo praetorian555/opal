@@ -161,6 +161,55 @@ TEST_CASE("Reading and writing at an offset", "[File]")
     REQUIRE(Text(buffer, 4).GetData()[2] == 'A');
 }
 
+TEST_CASE("Appending to a file", "[File]")
+{
+    TempFile temp("file-test-append.bin");
+    const FileOpenDesc desc{.access = FileAccess::Write, .creation = FileCreation::OpenOrCreate, .append = true};
+
+    SECTION("Two writers add to one file without writing over each other")
+    {
+        REQUIRE(WriteStringToFile(temp.GetPath(), "start,") == ErrorCode::Success);
+        Expected<File, ErrorCode> first = File::Open(temp.GetPath(), desc);
+        Expected<File, ErrorCode> second = File::Open(temp.GetPath(), desc);
+        REQUIRE(first.HasValue());
+        REQUIRE(second.HasValue());
+        REQUIRE(first.GetValue().Write(Bytes("one,")) == ErrorCode::Success);
+        REQUIRE(second.GetValue().Write(Bytes("two,")) == ErrorCode::Success);
+        REQUIRE(first.GetValue().Write(Bytes("three")) == ErrorCode::Success);
+        REQUIRE(first.GetValue().Close() == ErrorCode::Success);
+        REQUIRE(second.GetValue().Close() == ErrorCode::Success);
+        REQUIRE(*ReadFileAsString(temp.GetPath()) == "start,one,two,three");
+    }
+    SECTION("A write goes to the end wherever the position is, in pieces too")
+    {
+        const u64 piece_size = GENERATE(as<u64>{}, 0, 2);
+        REQUIRE(WriteStringToFile(temp.GetPath(), "start,") == ErrorCode::Success);
+        Expected<File, ErrorCode> file = File::Open(temp.GetPath(), desc);
+        REQUIRE(file.HasValue());
+        REQUIRE(*file.GetValue().Seek(0, SeekOrigin::Begin) == 0);
+        const u64 previous = Impl::SetFileTransferPieceSize(piece_size);
+        const ErrorCode write_error = file.GetValue().Write(Bytes("the end"));
+        (void)Impl::SetFileTransferPieceSize(previous);
+        REQUIRE(write_error == ErrorCode::Success);
+        REQUIRE(*file.GetValue().Seek(0, SeekOrigin::Current) == 13);
+        REQUIRE(file.GetValue().Close() == ErrorCode::Success);
+        REQUIRE(*ReadFileAsString(temp.GetPath()) == "start,the end");
+    }
+    SECTION("The whole-file appends go through it")
+    {
+        REQUIRE(AppendStringToFile(temp.GetPath(), "created,") == ErrorCode::Success);
+        REQUIRE(AppendBytesToFile(temp.GetPath(), Bytes("added")) == ErrorCode::Success);
+        REQUIRE(*ReadFileAsString(temp.GetPath()) == "created,added");
+    }
+    SECTION("WriteAt is refused, and so is opening for reading only")
+    {
+        Expected<File, ErrorCode> file = File::Open(temp.GetPath(), desc);
+        REQUIRE(file.HasValue());
+        REQUIRE(file.GetValue().WriteAt(0, Bytes("x")) == ErrorCode::InvalidArgument);
+        REQUIRE(File::Open(temp.GetPath(), {.access = FileAccess::Read, .append = true}).GetError() == ErrorCode::InvalidArgument);
+    }
+}
+
 TEST_CASE("Reading at offsets from several threads", "[File]")
 {
     OPAL_SKIP_WITHOUT_THREADS();

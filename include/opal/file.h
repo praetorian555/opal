@@ -42,6 +42,12 @@ struct FileOpenDesc
 {
     FileAccess access = FileAccess::Read;
     FileCreation creation = FileCreation::OpenExisting;
+    /**
+     * Every Write goes to the end of the file, wherever the position is, and finds the end and writes in one step, so several
+     * writers, in this process or others, add to one file without writing over each other. Needs FileAccess::Write or
+     * FileAccess::ReadWrite. WriteAt is not available on such a file.
+     */
+    bool append = false;
 };
 
 /**
@@ -65,8 +71,9 @@ public:
      * @param path Path to the file.
      * @param desc What the file is opened for, and what to do when it exists or does not.
      * @return The open file; ErrorCode::PathNotFound when it has to exist and does not, or a directory on its path does not;
-     *         ErrorCode::AlreadyExists for FileCreation::CreateNew on a file that exists; ErrorCode::OutOfMemory when the path could
-     *         not be converted for the OS; or ErrorCode::OSFailure.
+     *         ErrorCode::AlreadyExists for FileCreation::CreateNew on a file that exists; ErrorCode::InvalidArgument for
+     *         FileOpenDesc::append with FileAccess::Read; ErrorCode::OutOfMemory when the path could not be converted for the OS; or
+     *         ErrorCode::OSFailure.
      */
     [[nodiscard]] static Expected<File, ErrorCode> Open(StringViewUtf8 path, const FileOpenDesc& desc = {});
 
@@ -94,7 +101,10 @@ public:
      */
     [[nodiscard]] ErrorCode ReadExact(ArrayView<u8> buffer);
 
-    /** Write all of the data at the position, and move the position past it. */
+    /**
+     * Write all of the data at the position, or at the end of the file when it was opened with FileOpenDesc::append, and move the
+     * position past it. Data too large for one system call goes in several, and another writer's data can land between them.
+     */
     [[nodiscard]] ErrorCode Write(ArrayView<const u8> data);
 
     /**
@@ -106,7 +116,10 @@ public:
     /** Fill a buffer from an offset. @return ErrorCode::Success, or ErrorCode::EndOfFile when the file ends first. */
     [[nodiscard]] ErrorCode ReadExactAt(u64 offset, ArrayView<u8> buffer);
 
-    /** Write all of the data at an offset, extending the file when it reaches past its end. */
+    /**
+     * Write all of the data at an offset, extending the file when it reaches past its end.
+     * @return ErrorCode::Success, or ErrorCode::InvalidArgument on a file opened with FileOpenDesc::append.
+     */
     [[nodiscard]] ErrorCode WriteAt(u64 offset, ArrayView<const u8> data);
 
     /**
@@ -135,6 +148,7 @@ private:
     static constexpr u64 k_no_handle = ~u64{0};
 
     u64 m_handle = k_no_handle;
+    bool m_append = false;
 };
 
 }  // namespace Opal

@@ -580,12 +580,10 @@ namespace
 Opal::ErrorCode WriteToFile(Opal::StringViewUtf8 path, Opal::ArrayView<const Opal::u8> data, bool append)
 {
     using namespace Opal;
-    const FileOpenDesc desc{.access = FileAccess::Write, .creation = append ? FileCreation::OpenOrCreate : FileCreation::CreateOrTruncate};
+    const FileOpenDesc desc{.access = FileAccess::Write,
+                            .creation = append ? FileCreation::OpenOrCreate : FileCreation::CreateOrTruncate,
+                            .append = append};
     OPAL_TRY_LET(File file, File::Open(path, desc));
-    if (append)
-    {
-        OPAL_TRY(file.Seek(0, SeekOrigin::End));
-    }
     OPAL_TRY(file.Write(data));
     return file.Close();
 }

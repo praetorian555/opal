@@ -459,9 +459,9 @@ Opal::InPlaceArray<Opal::u8, 64> header;
 OPAL_TRY(pack.ReadExactAt(0, Opal::ArrayView<Opal::u8>(header.GetData(), header.GetSize())));   // EndOfFile when it is shorter
 
 OPAL_TRY_LET(Opal::File log, Opal::File::Open("game.log", {.access = Opal::FileAccess::Write,
-                                                            .creation = Opal::FileCreation::OpenOrCreate}));
-OPAL_TRY(log.Seek(0, Opal::SeekOrigin::End));
-OPAL_TRY(log.Write(Opal::AsBytes(line)));
+                                                            .creation = Opal::FileCreation::OpenOrCreate,
+                                                            .append = true}));
+OPAL_TRY(log.Write(Opal::AsBytes(line)));   // At the end, even when another process writes to the log too
 OPAL_TRY(log.Close());   // Closing can fail too; the destructor closes without saying
 ```
 
