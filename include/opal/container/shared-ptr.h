@@ -46,6 +46,15 @@ struct RefCountType<ThreadingPolicy::SingleThread>
     }
 };
 
+/** Shared by every owner of one object: the count, and the object as it was made, which is what the last owner destroys. */
+template <ThreadingPolicy Policy>
+struct SharedControlBlock
+{
+    typename RefCountType<Policy>::Type refcount;
+    void* object = nullptr;
+    DestroyFunction destroy = nullptr;
+};
+
 }  // namespace Impl
 
 /**
@@ -67,7 +76,7 @@ template <typename T, ThreadingPolicy Policy = ThreadingPolicy::ThreadSafe>
 class SharedPtr
 {
     using RefCountOps = Impl::RefCountType<Policy>;
-    using RefCountT = typename RefCountOps::Type;
+    using ControlBlock = Impl::SharedControlBlock<Policy>;
 
 public:
     /** Default constructor. Creates an invalid shared pointer that holds no object. */
@@ -97,10 +106,14 @@ public:
      * second case the object is destroyed, so ownership is not leaked.
      * @param allocator Allocator used for the reference count and for destroying the object. If nullptr, the default
      *        allocator is used.
-     * @param object Raw pointer to the object to manage. Must have been allocated with the same allocator.
+     * @param object Raw pointer to the object to manage. Must have been made by New<U> with the same allocator. It is destroyed
+     *        as a U, so a SharedPtr of a base class owns an object of a derived class correctly whether or not the base has a
+     *        virtual destructor or comes first among the bases.
      * A ThreadSafe policy with an allocator that is not thread-safe is a contract violation.
      */
-    SharedPtr(AllocatorBase* allocator, T* object)
+    template <typename U>
+        requires Convertible<U*, T*>
+    SharedPtr(AllocatorBase* allocator, U* object)
     {
         if (object != nullptr)
         {
@@ -115,11 +128,11 @@ public:
     SharedPtr& operator=(const SharedPtr&) = delete;
 
     /** Move constructor. Transfers ownership from other, leaving other in an invalid state. */
-    SharedPtr(SharedPtr&& other) noexcept : m_object(other.m_object), m_allocator(other.m_allocator), m_refcount(other.m_refcount)
+    SharedPtr(SharedPtr&& other) noexcept : m_object(other.m_object), m_allocator(other.m_allocator), m_control(other.m_control)
     {
         other.m_object = nullptr;
         other.m_allocator = nullptr;
-        other.m_refcount = nullptr;
+        other.m_control = nullptr;
     }
 
     /**
@@ -130,11 +143,11 @@ public:
     template <typename U>
         requires Convertible<U*, T*>
     explicit SharedPtr(SharedPtr<U, Policy>&& other) noexcept
-        : m_object(static_cast<T*>(other.m_object)), m_allocator(other.m_allocator), m_refcount(other.m_refcount)
+        : m_object(static_cast<T*>(other.m_object)), m_allocator(other.m_allocator), m_control(other.m_control)
     {
         other.m_object = nullptr;
         other.m_allocator = nullptr;
-        other.m_refcount = nullptr;
+        other.m_control = nullptr;
     }
 
     /** Move assignment operator. Releases the current object (if any) and transfers ownership from other. */
@@ -146,10 +159,10 @@ public:
         }
         Reset();
         m_object = other.m_object;
-        m_refcount = other.m_refcount;
+        m_control = other.m_control;
         m_allocator = other.m_allocator;
         other.m_object = nullptr;
-        other.m_refcount = nullptr;
+        other.m_control = nullptr;
         other.m_allocator = nullptr;
         return *this;
     }
@@ -174,8 +187,8 @@ public:
             return clone;
         }
         clone.m_object = m_object;
-        clone.m_refcount = m_refcount;
-        RefCountOps::Increment(m_refcount);
+        clone.m_control = m_control;
+        RefCountOps::Increment(&m_control->refcount);
         clone.m_allocator = m_allocator;
         return clone;
     }
@@ -186,13 +199,13 @@ public:
      */
     void Reset()
     {
-        if (m_refcount != nullptr && RefCountOps::DecrementAndGet(m_refcount) == 1)
+        if (m_control != nullptr && RefCountOps::DecrementAndGet(&m_control->refcount) == 1)
         {
-            Delete(m_allocator, m_object);
-            Delete(m_allocator, m_refcount);
+            m_control->destroy(m_allocator, m_control->object);
+            Delete(m_allocator, m_control);
         }
         m_object = nullptr;
-        m_refcount = nullptr;
+        m_control = nullptr;
         m_allocator = nullptr;
     }
 
@@ -241,23 +254,26 @@ private:
         return allocator;
     }
 
-    /** Take ownership of a non-null object. Destroys it and stays invalid when the reference count cannot be allocated. */
-    void Adopt(AllocatorBase* allocator, T* object)
+    /** Take ownership of a non-null object made as a U. Destroys it and stays invalid when the control block cannot be allocated. */
+    template <typename U>
+    void Adopt(AllocatorBase* allocator, U* object)
     {
-        m_refcount = New<RefCountT>(allocator);
-        if (m_refcount == nullptr) [[unlikely]]
+        m_control = New<ControlBlock>(allocator);
+        if (m_control == nullptr) [[unlikely]]
         {
             Delete(allocator, object);
             return;
         }
-        m_object = object;
-        RefCountOps::Store(m_refcount, 1);
+        m_control->object = const_cast<void*>(static_cast<const void*>(object));
+        m_control->destroy = &Impl::DestroyAs<U>;
+        RefCountOps::Store(&m_control->refcount, 1);
+        m_object = static_cast<T*>(object);
         m_allocator = allocator;
     }
 
     T* m_object = nullptr;
     AllocatorBase* m_allocator = nullptr;
-    RefCountT* m_refcount = nullptr;
+    ControlBlock* m_control = nullptr;
 };
 
 /**
@@ -281,7 +297,7 @@ SharedPtr<Base, Policy> MakeShared(AllocatorBase* allocator, Args&&... args)
         allocator = GetDefaultAllocator();
     }
     Derived* object = New<Derived>(allocator, std::forward<Args>(args)...);
-    return SharedPtr<Base, Policy>(allocator, static_cast<Base*>(object));
+    return SharedPtr<Base, Policy>(allocator, object);
 }
 
 }  // namespace Opal

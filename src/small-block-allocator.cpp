@@ -169,6 +169,9 @@ struct ThreadHeapEntry
 
 // Plain data, so reading it costs no initialization check. The hook below is what runs at thread exit.
 constinit thread_local ThreadHeapEntry t_entries[k_thread_entry_count] = {};
+// Set once the hook has given this thread's heaps back. A heap attached after that would never be given back, so from then on the
+// thread has none: it allocates from upstream and frees as any other thread would.
+constinit thread_local bool t_heaps_released = false;
 
 bool IsLive(const Opal::SmallBlockAllocator* allocator, Opal::u64 id)
 {
@@ -198,6 +201,7 @@ struct ThreadExitHook
 
     ~ThreadExitHook()
     {
+        t_heaps_released = true;
         ScopedLock lock(GetRegistryMutex());
         for (ThreadHeapEntry& entry : t_entries)
         {
@@ -397,6 +401,10 @@ void* Opal::SmallBlockAllocator::AllocLarge(u64 size, u64 alignment)
 {
     // Room for the header and the upstream address, rounded up so the payload keeps the alignment asked for.
     const u64 prefix = alignment > 2 * k_header_size ? alignment : 2 * k_header_size;
+    if (size > ~u64{0} - prefix)
+    {
+        return nullptr;
+    }
     u8* raw = static_cast<u8*>(m_upstream->Alloc(size + prefix, prefix));
     if (raw == nullptr)
     {
@@ -468,6 +476,10 @@ Opal::Impl::SmallBlockHeap* Opal::SmallBlockAllocator::GetThreadHeap()
 
 Opal::Impl::SmallBlockHeap* Opal::SmallBlockAllocator::AttachHeap()
 {
+    if (t_heaps_released)
+    {
+        return nullptr;
+    }
     t_exit_hook.is_armed = true;
     ThreadHeapEntry* slot = nullptr;
     for (ThreadHeapEntry& entry : t_entries)

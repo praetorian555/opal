@@ -266,7 +266,8 @@ public:
      * @param first Iterator to the first key to remove.
      * @param last Iterator past the last key to remove.
      * @return ErrorCode::Success if the keys were removed, ErrorCode::OutOfBounds if the range is not a valid range of this set,
-     * ErrorCode::InvalidArgument if the range covers a position that does not refer to a key.
+     * ErrorCode::InvalidArgument if either end is neither end() nor a key, which a stale iterator can be. Nothing is removed on
+     * failure.
      */
     ErrorCode Erase(iterator first, iterator last);
     ErrorCode Erase(const_iterator first, const_iterator last);
@@ -805,17 +806,16 @@ Opal::ErrorCode Opal::HashSet<KeyType>::Erase(iterator first, iterator last)
     {
         return ErrorCode::OutOfBounds;
     }
+    // Stepping only ever lands on a key or on end(), so checking the two ends checks every position in between, and the set is
+    // left as it was when either does not refer to a key.
+    if ((first != last && !Impl::IsControlFull(m_control_bytes[first.GetIndex()])) ||
+        (last != end() && !Impl::IsControlFull(m_control_bytes[last.GetIndex()])))
+    {
+        return ErrorCode::InvalidArgument;
+    }
     for (auto it = first; it != last; ++it)
     {
-        const u64 index = it.GetIndex();
-        if (Impl::IsControlFull(m_control_bytes[index]))
-        {
-            DeleteSlot(index);
-        }
-        else
-        {
-            return ErrorCode::InvalidArgument;
-        }
+        DeleteSlot(it.GetIndex());
     }
     return ErrorCode::Success;
 }
@@ -831,17 +831,14 @@ Opal::ErrorCode Opal::HashSet<KeyType>::Erase(const_iterator first, const_iterat
     {
         return ErrorCode::OutOfBounds;
     }
+    if ((first != last && !Impl::IsControlFull(m_control_bytes[first.GetIndex()])) ||
+        (last != cend() && !Impl::IsControlFull(m_control_bytes[last.GetIndex()])))
+    {
+        return ErrorCode::InvalidArgument;
+    }
     for (auto it = first; it != last; ++it)
     {
-        const u64 index = it.GetIndex();
-        if (Impl::IsControlFull(m_control_bytes[index]))
-        {
-            DeleteSlot(index);
-        }
-        else
-        {
-            return ErrorCode::InvalidArgument;
-        }
+        DeleteSlot(it.GetIndex());
     }
     return ErrorCode::Success;
 }

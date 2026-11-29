@@ -367,7 +367,8 @@ public:
      * @param first Iterator to the first pair to remove.
      * @param last Iterator past the last pair to remove.
      * @return ErrorCode::Success if the pairs were removed, ErrorCode::OutOfBounds if the range is not a valid range of this map,
-     * ErrorCode::InvalidArgument if the range covers a position that does not refer to a pair.
+     * ErrorCode::InvalidArgument if either end is neither end() nor a pair, which a stale iterator can be. Nothing is removed on
+     * failure.
      */
     ErrorCode Erase(iterator first, iterator last);
     ErrorCode Erase(const_iterator first, const_iterator last);
@@ -616,6 +617,12 @@ Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap
 template <typename KeyType, typename ValueType>
 Opal::ErrorCode Opal::HashMap<KeyType, ValueType>::Reserve(size_type capacity)
 {
+    // Far beyond any memory there is, and low enough that the size of the block below cannot wrap around.
+    constexpr u64 k_max_capacity = (u64{1} << 60) / (sizeof(pair_type) + 2);
+    if (capacity > k_max_capacity) [[unlikely]]
+    {
+        return ErrorCode::OutOfMemory;
+    }
     u64 new_capacity = Impl::GetNextPowerOf2MinusOne(capacity < k_default_capacity ? k_default_capacity : capacity);
     // Probing walks until it meets a slot that was never occupied, so a table that cannot hold the pairs already in the map with room to
     // spare would corrupt them and never terminate. Raise the request rather than honour it.
@@ -1248,17 +1255,16 @@ Opal::ErrorCode Opal::HashMap<KeyType, ValueType>::Erase(iterator first, iterato
     {
         return ErrorCode::OutOfBounds;
     }
+    // Stepping only ever lands on a pair or on end(), so checking the two ends checks every position in between, and the map is
+    // left as it was when either does not refer to a pair.
+    if ((first != last && !Impl::IsControlFull(m_control_bytes[first.GetIndex()])) ||
+        (last != end() && !Impl::IsControlFull(m_control_bytes[last.GetIndex()])))
+    {
+        return ErrorCode::InvalidArgument;
+    }
     for (auto it = first; it != last; ++it)
     {
-        const u64 index = it.GetIndex();
-        if (Impl::IsControlFull(m_control_bytes[index]))
-        {
-            DeleteSlot(index);
-        }
-        else
-        {
-            return ErrorCode::InvalidArgument;
-        }
+        DeleteSlot(it.GetIndex());
     }
     return ErrorCode::Success;
 }
@@ -1270,17 +1276,14 @@ Opal::ErrorCode Opal::HashMap<KeyType, ValueType>::Erase(const_iterator first, c
     {
         return ErrorCode::OutOfBounds;
     }
+    if ((first != last && !Impl::IsControlFull(m_control_bytes[first.GetIndex()])) ||
+        (last != cend() && !Impl::IsControlFull(m_control_bytes[last.GetIndex()])))
+    {
+        return ErrorCode::InvalidArgument;
+    }
     for (auto it = first; it != last; ++it)
     {
-        const u64 index = it.GetIndex();
-        if (Impl::IsControlFull(m_control_bytes[index]))
-        {
-            DeleteSlot(index);
-        }
-        else
-        {
-            return ErrorCode::InvalidArgument;
-        }
+        DeleteSlot(it.GetIndex());
     }
     return ErrorCode::Success;
 }

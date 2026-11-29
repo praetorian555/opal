@@ -514,6 +514,72 @@ TEMPLATE_TEST_CASE("MakeShared with derived type", "[SharedPtr]",
     }
 }
 
+namespace
+{
+struct FirstBase
+{
+    i64 first = 1;
+};
+
+// Not first among the bases, and with no virtual destructor, so deleting through it as itself would free the wrong address and skip
+// the derived destructor.
+struct SecondBase
+{
+    i64 second = 2;
+};
+
+struct BothBases : FirstBase, SecondBase
+{
+    explicit BothBases(i32* destroyed) : m_destroyed(destroyed) {}
+    ~BothBases() { ++*m_destroyed; }
+
+    BothBases(const BothBases&) = delete;
+    BothBases& operator=(const BothBases&) = delete;
+
+    i32* m_destroyed;
+};
+}  // namespace
+
+TEMPLATE_TEST_CASE("SharedPtr destroys an object as the type it was made as", "[SharedPtr]",
+                   (std::integral_constant<ThreadingPolicy, ThreadingPolicy::ThreadSafe>),
+                   (std::integral_constant<ThreadingPolicy, ThreadingPolicy::SingleThread>))
+{
+    constexpr ThreadingPolicy k_policy = TestType::value;
+
+    AddressCheckingAllocator allocator;
+    i32 destroyed = 0;
+
+    SECTION("MakeShared through a base that is not the first")
+    {
+        SharedPtr<SecondBase, k_policy> ptr = MakeShared<SecondBase, BothBases, k_policy>(&allocator, &destroyed);
+        REQUIRE(ptr.IsValid());
+        REQUIRE(ptr->second == 2);
+        SharedPtr<SecondBase, k_policy> clone = ptr.Clone();
+        ptr.Reset();
+        REQUIRE(destroyed == 0);
+        clone.Reset();
+    }
+    SECTION("Converting move from the derived type")
+    {
+        SharedPtr<BothBases, k_policy> derived(&allocator, &destroyed);
+        SharedPtr<SecondBase, k_policy> base(Move(derived));
+        REQUIRE_FALSE(derived.IsValid());
+        REQUIRE(base->second == 2);
+        base.Reset();
+    }
+    SECTION("Adopting a raw pointer to the derived type")
+    {
+        BothBases* raw = New<BothBases>(&allocator, &destroyed);
+        {
+            const SharedPtr<SecondBase, k_policy> ptr(&allocator, raw);
+            REQUIRE(ptr.Get() == static_cast<SecondBase*>(raw));
+        }
+    }
+    REQUIRE(destroyed == 1);
+    REQUIRE(allocator.m_foreign_frees == 0);
+    REQUIRE(allocator.m_live_count == 0);
+}
+
 TEMPLATE_TEST_CASE("MakeShared with constructor arguments", "[SharedPtr]",
                     (std::integral_constant<ThreadingPolicy, ThreadingPolicy::ThreadSafe>),
                     (std::integral_constant<ThreadingPolicy, ThreadingPolicy::SingleThread>))

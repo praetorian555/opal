@@ -396,7 +396,21 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
         HANDLE find_handle = FindFirstFileW(*pattern, &find_data);
         if (find_handle == INVALID_HANDLE_VALUE)
         {
-            return Result(ErrorCode::NotDirectory);
+            const DWORD find_error = GetLastError();
+            // What a directory with no entries at all reports, which only the root of a drive can be.
+            if (find_error == ERROR_FILE_NOT_FOUND)
+            {
+                continue;
+            }
+            if (find_error == ERROR_PATH_NOT_FOUND)
+            {
+                return Result(ErrorCode::PathNotFound);
+            }
+            if (find_error == ERROR_DIRECTORY)
+            {
+                return Result(ErrorCode::NotDirectory);
+            }
+            return Result(RecordOSFailure(static_cast<i32>(find_error)));
         }
         ErrorCode walk_err = ErrorCode::Success;
         do
@@ -463,6 +477,14 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
                 }
             }
         } while (FindNextFileW(find_handle, &find_data) != 0);
+        if (walk_err == ErrorCode::Success)
+        {
+            const DWORD next_error = GetLastError();
+            if (next_error != ERROR_NO_MORE_FILES)
+            {
+                walk_err = RecordOSFailure(static_cast<i32>(next_error));
+            }
+        }
         FindClose(find_handle);
         if (walk_err != ErrorCode::Success)
         {
@@ -499,9 +521,19 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
         }
 
         ErrorCode walk_err = ErrorCode::Success;
-        struct dirent* entry;
-        while ((entry = readdir(dir)) != nullptr)
+        while (true)
         {
+            // readdir returns null both at the end and on failure, and only a failure sets errno.
+            errno = 0;
+            const struct dirent* entry = readdir(dir);
+            if (entry == nullptr)
+            {
+                if (errno != 0)
+                {
+                    walk_err = RecordOSFailure();
+                }
+                break;
+            }
             StringViewUtf8 entry_name(entry->d_name);
             if (entry_name == "." || entry_name == "..")
             {
@@ -516,39 +548,44 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
             }
             StringUtf8 entry_path = std::move(combined).GetValue();
             struct stat statbuf;
-            if (stat(*entry_path, &statbuf) == 0)
+            // A symbolic link is listed as what it points to. One that points nowhere is listed as itself.
+            if (stat(*entry_path, &statbuf) != 0 && (errno != ENOENT || lstat(*entry_path, &statbuf) != 0))
             {
-                if (S_ISREG(statbuf.st_mode))
+                // Gone since the directory was read.
+                if (errno == ENOENT)
                 {
-                    if (out_contents.PushBack({.path = std::move(entry_path), .is_directory = false, .status = ToFileStatus(statbuf)}) !=
-                        ErrorCode::Success) [[unlikely]]
-                    {
-                        walk_err = ErrorCode::OutOfMemory;
-                        break;
-                    }
+                    continue;
                 }
-                else if (S_ISDIR(statbuf.st_mode))
+                walk_err = RecordOSFailure();
+                break;
+            }
+            if (!S_ISDIR(statbuf.st_mode))
+            {
+                if (out_contents.PushBack({.path = std::move(entry_path), .is_directory = false, .status = ToFileStatus(statbuf)}) !=
+                    ErrorCode::Success) [[unlikely]]
                 {
-                    if (desc.include_directories)
-                    {
-                        Expected<StringUtf8, ErrorCode> path_copy = entry_path.Clone(allocator);
-                        if (!path_copy.HasValue() ||
-                            out_contents.PushBack(
-                                {.path = Move(path_copy).GetValue(), .is_directory = true, .status = ToFileStatus(statbuf)}) !=
-                                ErrorCode::Success) [[unlikely]]
-                        {
-                            walk_err = ErrorCode::OutOfMemory;
-                            break;
-                        }
-                    }
-                    if (desc.recursive)
-                    {
-                        if (directories.PushBack(std::move(entry_path)) != ErrorCode::Success) [[unlikely]]
-                        {
-                            walk_err = ErrorCode::OutOfMemory;
-                            break;
-                        }
-                    }
+                    walk_err = ErrorCode::OutOfMemory;
+                    break;
+                }
+                continue;
+            }
+            if (desc.include_directories)
+            {
+                Expected<StringUtf8, ErrorCode> path_copy = entry_path.Clone(allocator);
+                if (!path_copy.HasValue() ||
+                    out_contents.PushBack({.path = Move(path_copy).GetValue(), .is_directory = true, .status = ToFileStatus(statbuf)}) !=
+                        ErrorCode::Success) [[unlikely]]
+                {
+                    walk_err = ErrorCode::OutOfMemory;
+                    break;
+                }
+            }
+            if (desc.recursive)
+            {
+                if (directories.PushBack(std::move(entry_path)) != ErrorCode::Success) [[unlikely]]
+                {
+                    walk_err = ErrorCode::OutOfMemory;
+                    break;
                 }
             }
         }

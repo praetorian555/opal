@@ -12,7 +12,8 @@ namespace Opal
 /**
  * Ownership wrapper around object of type T.
  * Internal object can only be created in the constructor of the scope pointer and this pointer is responsible for the object's
- * lifetime.
+ * lifetime. The object is destroyed as the type it was handed over as, so a ScopePtr of a base class owns an object of a derived
+ * class correctly whether or not the base has a virtual destructor or comes first among the bases.
  * @tparam T
  */
 template <typename T>
@@ -21,55 +22,53 @@ class ScopePtr
 public:
     ScopePtr() = default;
 
+    /**
+     * Takes ownership of an object.
+     * @param allocator Allocator the object was made with, by New<U>. If nullptr, the default allocator.
+     * @param object Object to own, or nullptr for an invalid ScopePtr.
+     */
     template <typename U>
         requires Convertible<U*, T*>
     ScopePtr(AllocatorBase* allocator, U* object)
-        : m_ptr(static_cast<U*>(object)), m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
+        : m_ptr(static_cast<T*>(object)),
+          m_owned(const_cast<void*>(static_cast<const void*>(object))),
+          m_destroy(&Impl::DestroyAs<U>),
+          m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
     {
     }
 
     ScopePtr(const ScopePtr& other) = delete;
     ScopePtr& operator=(const ScopePtr& other) = delete;
 
-    ScopePtr(ScopePtr&& other) noexcept : m_ptr(other.m_ptr), m_allocator(other.m_allocator)
+    ScopePtr(ScopePtr&& other) noexcept
+        : m_ptr(other.m_ptr), m_owned(other.m_owned), m_destroy(other.m_destroy), m_allocator(other.m_allocator)
     {
-        other.m_ptr = nullptr;
-        other.m_allocator = nullptr;
+        other.Forget();
     }
 
     template <typename U>
         requires Convertible<U*, T*>
     ScopePtr(ScopePtr<U>&& other) noexcept
+        : m_ptr(static_cast<T*>(other.m_ptr)), m_owned(other.m_owned), m_destroy(other.m_destroy), m_allocator(other.m_allocator)
     {
-        m_ptr = static_cast<T*>(other.m_ptr);
-        m_allocator = other.GetAllocator();
-        other.m_ptr = nullptr;
-        other.m_allocator = nullptr;
+        other.Forget();
     }
 
     ScopePtr& operator=(ScopePtr&& other)
     {
         if (this != &other)
         {
-            if (m_ptr != nullptr)
-            {
-                Delete(m_allocator, m_ptr);
-            }
+            Reset();
             m_ptr = other.m_ptr;
+            m_owned = other.m_owned;
+            m_destroy = other.m_destroy;
             m_allocator = other.m_allocator;
-            other.m_ptr = nullptr;
-            other.m_allocator = nullptr;
+            other.Forget();
         }
         return *this;
     }
 
-    ~ScopePtr()
-    {
-        if (m_ptr != nullptr)
-        {
-            Delete(m_allocator, m_ptr);
-        }
-    }
+    ~ScopePtr() { Reset(); }
 
     T* operator->() const { return m_ptr; }
     T& operator*() const { return *m_ptr; }
@@ -85,10 +84,9 @@ public:
     {
         if (m_ptr != nullptr)
         {
-            Delete(m_allocator, m_ptr);
+            m_destroy(m_allocator, m_owned);
         }
-        m_ptr = nullptr;
-        m_allocator = nullptr;
+        Forget();
     }
 
     [[nodiscard]] bool IsValid() const { return m_ptr != nullptr; }
@@ -103,7 +101,18 @@ private:
     template <typename U>
     friend class ScopePtr;
 
+    void Forget()
+    {
+        m_ptr = nullptr;
+        m_owned = nullptr;
+        m_destroy = nullptr;
+        m_allocator = nullptr;
+    }
+
     T* m_ptr = nullptr;
+    // The object at the address it was made at, and what destroys it as the type it was made as.
+    void* m_owned = nullptr;
+    Impl::DestroyFunction m_destroy = nullptr;
     AllocatorBase* m_allocator = nullptr;
 };
 
@@ -126,7 +135,7 @@ ScopePtr<Base> MakeScoped(AllocatorBase* allocator, Args&&... args)
         allocator = GetDefaultAllocator();
     }
     Derived* object = New<Derived>(allocator, std::forward<Args>(args)...);
-    return ScopePtr<Base>(allocator, static_cast<Base*>(object));
+    return ScopePtr<Base>(allocator, object);
 }
 
 }  // namespace Opal

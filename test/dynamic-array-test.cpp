@@ -184,6 +184,30 @@ static_assert(IsPOD<PaddedPod>);
 static_assert(sizeof(PaddedPod) > sizeof(u8) + sizeof(i32));
 }  // namespace
 
+TEST_CASE("A size in bytes that does not fit is refused as out of memory", "[Array]")
+{
+    // Times eight, this wraps around to eight bytes.
+    constexpr u64 k_wrapping_count = 0x2000000000000001;
+
+    REQUIRE(DynamicArray<u64>::Create(k_wrapping_count).GetError() == ErrorCode::OutOfMemory);
+
+    DynamicArray<u64> array = DynamicArray<u64>::Create({1, 2}).GetValue();
+    const u64 capacity = array.GetCapacity();
+    REQUIRE(array.Reserve(k_wrapping_count) == ErrorCode::OutOfMemory);
+    REQUIRE(array.Resize(k_wrapping_count) == ErrorCode::OutOfMemory);
+    REQUIRE(array.Assign(k_wrapping_count, u64{7}) == ErrorCode::OutOfMemory);
+    REQUIRE(array.GetCapacity() >= capacity);
+    REQUIRE(array.GetCapacity() < k_wrapping_count);
+
+    REQUIRE(array.Assign({1, 2}) == ErrorCode::Success);
+    // Added to the two already there, this wraps around to almost nothing.
+    REQUIRE(array.Insert(array.cbegin(), ~u64{0} - 1, u64{9}).GetError() == ErrorCode::OutOfMemory);
+    REQUIRE(array.Insert(array.cbegin(), k_wrapping_count, u64{9}).GetError() == ErrorCode::OutOfMemory);
+    REQUIRE(array.GetSize() == 2);
+    REQUIRE(*array[0] == 1);
+    REQUIRE(*array[1] == 2);
+}
+
 TEST_CASE("Construction with POD data", "[Array]")
 {
     SECTION("Default constructor")

@@ -70,6 +70,24 @@ void WaitFor(const Atomic<u32>& stage, u32 value)
     }
 }
 
+/** Frees a block and allocates and frees another when its thread exits. */
+struct UseAtThreadExit
+{
+    SmallBlockAllocator* allocator = nullptr;
+    void* block = nullptr;
+
+    ~UseAtThreadExit()
+    {
+        if (allocator != nullptr)
+        {
+            allocator->Free(block);
+            allocator->Free(allocator->Alloc(32, 8));
+        }
+    }
+};
+
+thread_local UseAtThreadExit t_use_at_exit;
+
 }  // namespace
 
 TEST_CASE("Blocks are aligned and do not overlap", "[SmallBlockAllocator]")
@@ -219,6 +237,46 @@ TEST_CASE("A thread's cache passes to the next thread", "[SmallBlockAllocator]")
     const u64 upstream_allocs = upstream.GetAllocCount();
     use_and_exit();
     REQUIRE(upstream.GetAllocCount() == upstream_allocs);
+}
+
+TEST_CASE("A thread using the allocator after its cache was given back does not take the cache again", "[SmallBlockAllocator]")
+{
+    CountingAllocator upstream;
+    {
+        SmallBlockAllocator allocator(&upstream);
+        const ThreadHandle exiting = CreateThreadOrFail(
+            [&]
+            {
+                // Touched before the allocator is first used on this thread, so it is destroyed after the cache is given back.
+                t_use_at_exit.allocator = nullptr;
+                t_use_at_exit.block = allocator.Alloc(32, 8);
+                t_use_at_exit.allocator = &allocator;
+            });
+        JoinThread(exiting);
+
+        const u64 upstream_allocs = upstream.GetAllocCount();
+        bool next_worked = false;
+        const ThreadHandle next = CreateThreadOrFail(
+            [&]
+            {
+                void* block = allocator.Alloc(32, 8);
+                next_worked = block != nullptr;
+                allocator.Free(block);
+            });
+        JoinThread(next);
+        REQUIRE(next_worked);
+        REQUIRE(upstream.GetAllocCount() == upstream_allocs);
+    }
+    REQUIRE(upstream.GetFreeCount() == upstream.GetAllocCount());
+}
+
+TEST_CASE("A size too large to take a header is reported as nullptr", "[SmallBlockAllocator]")
+{
+    CountingAllocator upstream;
+    SmallBlockAllocator allocator(&upstream);
+    REQUIRE(allocator.Alloc(~u64{0} - 8, 8) == nullptr);
+    REQUIRE(allocator.Alloc(~u64{0}, 256) == nullptr);
+    REQUIRE(upstream.GetAllocCount() == 0);
 }
 
 TEST_CASE("A failing upstream is reported as nullptr", "[SmallBlockAllocator]")

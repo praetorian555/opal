@@ -297,6 +297,16 @@ TEST_CASE("A block of no bytes still has an address of its own", "[Allocator]")
         REQUIRE(second != nullptr);
         REQUIRE(first != second);
     }
+    SECTION("Linear allocator block resized to no bytes")
+    {
+        Opal::LinearAllocator allocator("Linear Allocator");
+        void* first = allocator.Alloc(16, 8);
+        REQUIRE(first != nullptr);
+        REQUIRE(allocator.Resize(first, 16, 0));
+        void* second = allocator.Alloc(0, 1);
+        REQUIRE(second != nullptr);
+        REQUIRE(first != second);
+    }
     SECTION("System memory allocator")
     {
         Opal::SystemMemoryAllocator allocator("System Memory Allocator");
@@ -305,6 +315,41 @@ TEST_CASE("A block of no bytes still has an address of its own", "[Allocator]")
         REQUIRE(first != nullptr);
         REQUIRE(second != nullptr);
         REQUIRE(first != second);
+    }
+}
+
+TEST_CASE("A size too large to round up is refused", "[Allocator]")
+{
+    constexpr Opal::u64 k_huge = ~Opal::u64{0} - 7;
+
+    SECTION("Malloc allocator")
+    {
+        Opal::MallocAllocator allocator;
+        REQUIRE(allocator.Alloc(k_huge, 16) == nullptr);
+        REQUIRE(allocator.Alloc(~Opal::u64{0}, 1) == nullptr);
+    }
+    SECTION("System memory allocator")
+    {
+        Opal::SystemMemoryAllocator allocator("System Memory Allocator");
+        REQUIRE(allocator.IsValid());
+        REQUIRE(allocator.Alloc(k_huge, 8) == nullptr);
+        REQUIRE(allocator.Commit(k_huge) == Opal::ErrorCode::OutOfMemory);
+        REQUIRE(allocator.Alloc(16, 8) != nullptr);
+    }
+    SECTION("Linear allocator")
+    {
+        Opal::LinearAllocator allocator("Linear Allocator");
+        REQUIRE(allocator.IsValid());
+        void* first = allocator.Alloc(16, 8);
+        REQUIRE(first != nullptr);
+        const Opal::u64 mark = allocator.Mark();
+        REQUIRE(allocator.Alloc(k_huge, 8) == nullptr);
+        REQUIRE(allocator.Mark() == mark);
+        REQUIRE(allocator.Alloc(8, Opal::u64{1} << 62) == nullptr);
+        REQUIRE(allocator.Mark() == mark);
+        REQUIRE_FALSE(allocator.Resize(first, 16, k_huge));
+        REQUIRE(allocator.Mark() == mark);
+        REQUIRE(allocator.Alloc(16, 8) == static_cast<Opal::u8*>(first) + 16);
     }
 }
 

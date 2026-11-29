@@ -699,7 +699,12 @@ private:
     // the array already uses and it can resize the storage where it is, nothing moves.
     ErrorCode Rehome(allocator_type* allocator, size_type new_capacity);
 
+    // True when `count` more elements would still have a size in bytes that fits in a size_type.
+    bool CanGrowBy(size_type count) const { return count <= k_max_capacity - m_size; }
+
     static constexpr f64 k_resize_factor = 1.5;
+    // Most elements whose size in bytes fits in a size_type. A request for more is refused as out of memory.
+    static constexpr size_type k_max_capacity = ~size_type{0} / sizeof(T);
 
     allocator_type* m_allocator = nullptr;
     size_type m_capacity = 0;
@@ -1487,6 +1492,10 @@ Opal::ErrorCode CLASS_HEADER::Rehome(allocator_type* allocator, size_type new_ca
         m_allocator = allocator;
         return ErrorCode::Success;
     }
+    if (new_capacity > k_max_capacity) [[unlikely]]
+    {
+        return ErrorCode::OutOfMemory;
+    }
     if (allocator == m_allocator && ResizeStorage(new_capacity))
     {
         return ErrorCode::Success;
@@ -1524,6 +1533,10 @@ Opal::ErrorCode CLASS_HEADER::Rehome(allocator_type* allocator, size_type new_ca
 TEMPLATE_HEADER
 Opal::ErrorCode CLASS_HEADER::ReserveForAppend(size_type count)
 {
+    if (!CanGrowBy(count)) [[unlikely]]
+    {
+        return ErrorCode::OutOfMemory;
+    }
     const size_type needed = m_size + count;
     if (needed <= m_capacity)
     {
@@ -1539,6 +1552,10 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::G
                                                                                             ConstructGap&& construct_gap)
 {
     using ReturnType = Expected<iterator, ErrorCode>;
+    if (!CanGrowBy(count)) [[unlikely]]
+    {
+        return ReturnType(ErrorCode::OutOfMemory);
+    }
     size_type new_capacity = GetNextCapacity(m_capacity);
     if (m_size + count > new_capacity)
     {
@@ -1661,6 +1678,10 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
         T value_copy(value);
         return Insert(position, count, value_copy);
     }
+    if (!CanGrowBy(count)) [[unlikely]]
+    {
+        return ReturnType(ErrorCode::OutOfMemory);
+    }
     difference_type pos_offset = position - cbegin();
     if (m_size + count > m_capacity)
     {
@@ -1684,6 +1705,10 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     if (count == 0)
     {
         return ReturnType(begin() + (position - cbegin()));
+    }
+    if (!CanGrowBy(count)) [[unlikely]]
+    {
+        return ReturnType(ErrorCode::OutOfMemory);
     }
     difference_type pos_offset = position - cbegin();
     // A range that reads out of this array cannot survive the elements being shifted, so it takes
@@ -1941,6 +1966,10 @@ TEMPLATE_HEADER
 T* CLASS_HEADER::Allocate(size_type count)
 {
     OPAL_ASSERT(m_allocator, "Allocator should never be null!");
+    if (count > k_max_capacity) [[unlikely]]
+    {
+        return nullptr;
+    }
     constexpr u64 k_alignment = alignof(T);
     const size_type bytes_to_allocate = count * sizeof(T);
     // Returns null on failure, which callers turn into ErrorCode::OutOfMemory.
@@ -1959,7 +1988,7 @@ void CLASS_HEADER::Deallocate(T* ptr)
 TEMPLATE_HEADER
 bool CLASS_HEADER::ResizeStorage(size_type new_capacity)
 {
-    if (m_data == nullptr || !m_allocator->Resize(m_data, m_capacity * sizeof(T), new_capacity * sizeof(T)))
+    if (m_data == nullptr || new_capacity > k_max_capacity || !m_allocator->Resize(m_data, m_capacity * sizeof(T), new_capacity * sizeof(T)))
     {
         return false;
     }
@@ -1973,6 +2002,10 @@ typename CLASS_HEADER::size_type CLASS_HEADER::GetNextCapacity(size_type current
     if (current_capacity == 0)
     {
         return 1;
+    }
+    if (current_capacity >= k_max_capacity / 2)
+    {
+        return k_max_capacity;
     }
     return static_cast<size_type>((Narrow<f64>(current_capacity) * k_resize_factor) + 1.0);
 }

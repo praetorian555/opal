@@ -374,6 +374,40 @@ TEST_CASE("Hash map erase by range", "[HashMap]")
         REQUIRE(map.Erase(map.cbegin(), map.cend()) == ErrorCode::Success);
         REQUIRE(map.IsEmpty());
     }
+    SECTION("An end that no longer refers to a pair leaves the map alone")
+    {
+        HashMap<i32, i32> map;
+        for (i32 key = 0; key < 8; key++)
+        {
+            REQUIRE(map.Insert(key, key * 10) == ErrorCode::Success);
+        }
+        HashMap<i32, i32>::iterator last_pair = map.begin();
+        for (auto it = map.begin(); it != map.end(); ++it)
+        {
+            last_pair = it;
+        }
+        const i32 last_key = last_pair.GetKey();
+        REQUIRE(map.Erase(last_key) == ErrorCode::Success);
+
+        REQUIRE(map.Erase(map.begin(), last_pair) == ErrorCode::InvalidArgument);
+        REQUIRE(map.Erase(last_pair, map.end()) == ErrorCode::InvalidArgument);
+        REQUIRE(map.GetSize() == 7);
+        for (i32 key = 0; key < 8; key++)
+        {
+            REQUIRE(map.Contains(key) == (key != last_key));
+        }
+    }
+}
+
+TEST_CASE("Hash map refuses a capacity whose size in bytes does not fit", "[HashMap]")
+{
+    HashMap<i32, i32> map;
+    REQUIRE(map.Insert(1, 10) == ErrorCode::Success);
+    REQUIRE(map.Reserve(~u64{0}) == ErrorCode::OutOfMemory);
+    REQUIRE(map.Reserve(u64{1} << 62) == ErrorCode::OutOfMemory);
+    REQUIRE(map.GetSize() == 1);
+    REQUIRE(map.Contains(1));
+    REQUIRE(HashMap<i32, i32>::Create(~u64{0}).GetError() == ErrorCode::OutOfMemory);
 }
 
 TEST_CASE("Hash map with pairs aligned more strictly than the block", "[HashMap]")

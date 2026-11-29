@@ -348,4 +348,16 @@ void Delete(AllocatorBase* allocator, T* ptr)
     allocator->Free(ptr);
 }
 
+namespace Impl
+{
+/** Destroys an object made with New<T> given only its address, for owners that hold it through a base class. */
+using DestroyFunction = void (*)(AllocatorBase* allocator, void* object);
+
+template <typename T>
+void DestroyAs(AllocatorBase* allocator, void* object)
+{
+    Delete(allocator, static_cast<T*>(object));
+}
+}  // namespace Impl
+
 }  // namespace Opal

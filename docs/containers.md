@@ -928,6 +928,9 @@ Unique ownership smart pointer. The managed object is destroyed when the `ScopeP
 
 `MakeScoped` returns an invalid pointer when the allocator cannot supply storage; check `IsValid()` on a budgeted allocator.
 
+The object is destroyed as the type it was made as, so a `ScopePtr<Base>` holding a `Derived` needs neither a virtual destructor on
+`Base` nor `Base` to be the first base of `Derived`.
+
 ```cpp
 // Preferred: use MakeScoped factory
 Opal::ScopePtr<Widget> ptr = Opal::MakeScoped<Widget>(nullptr, arg1, arg2);
@@ -966,7 +969,8 @@ Header: `opal/container/shared-ptr.h`
 
 Reference-counted smart pointer. The managed object is destroyed when the last `SharedPtr` sharing ownership is destroyed or reset. Copy is deleted; use `.Clone()` to share ownership.
 
-When the object or its reference count cannot be allocated, the constructors and `MakeShared` return an invalid pointer rather than throwing; check `IsValid()` on a budgeted allocator. A `ThreadSafe` pointer given an allocator that is not thread-safe throws `InvalidArgumentException`.
+When the object or its reference count cannot be allocated, the constructors and `MakeShared` return an invalid pointer rather than throwing; check `IsValid()` on a budgeted allocator. A `ThreadSafe` pointer given an allocator that is not thread-safe is a contract violation.
+As with `ScopePtr`, the last owner destroys the object as the type it was made as.
 
 ### Threading Policies
 

@@ -257,3 +257,50 @@ struct ScopedDefaultAllocator
 private:
     Opal::AllocatorBase* m_previous;
 };
+
+/**
+ * Serves blocks from the default allocator and counts a free of any address it did not hand out, without passing that one on.
+ * Tracks up to eight blocks at a time. Says it is thread safe, so that a ThreadSafe SharedPtr takes it, but is for one thread only.
+ */
+struct AddressCheckingAllocator final : Opal::AllocatorBase
+{
+    AddressCheckingAllocator() : AllocatorBase("AddressChecking") {}
+
+    void* Alloc(Opal::u64 size, Opal::u64 alignment) override
+    {
+        if (m_live_count == 8)
+        {
+            return nullptr;
+        }
+        void* block = Opal::GetDefaultAllocator()->Alloc(size, alignment);
+        if (block != nullptr)
+        {
+            m_live[m_live_count++] = block;
+        }
+        return block;
+    }
+
+    void Free(void* ptr) override
+    {
+        if (ptr == nullptr)
+        {
+            return;
+        }
+        for (Opal::i32 i = 0; i < m_live_count; i++)
+        {
+            if (m_live[i] == ptr)
+            {
+                m_live[i] = m_live[--m_live_count];
+                Opal::GetDefaultAllocator()->Free(ptr);
+                return;
+            }
+        }
+        m_foreign_frees++;
+    }
+
+    [[nodiscard]] bool IsThreadSafe() const override { return true; }
+
+    void* m_live[8] = {};
+    Opal::i32 m_live_count = 0;
+    Opal::i32 m_foreign_frees = 0;
+};

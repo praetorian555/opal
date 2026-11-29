@@ -94,6 +94,11 @@ void* Opal::SystemMemoryAllocator::Alloc(u64 size, u64 alignment)
     {
         size = 1;
     }
+    // The reservation is a whole number of pages, so a size that fits still fits once rounded up to one.
+    if (size > m_reserved_size - m_offset)
+    {
+        return nullptr;
+    }
     if (size % m_page_size != 0)
     {
         size += m_page_size - (size % m_page_size);
@@ -117,13 +122,13 @@ void Opal::SystemMemoryAllocator::Free(void*) {}
 
 Opal::ErrorCode Opal::SystemMemoryAllocator::Commit(u64 size)
 {
+    if (size > m_reserved_size - m_commited_size)
+    {
+        return ErrorCode::OutOfMemory;
+    }
     if (size % m_page_size != 0)
     {
         size += m_page_size - (size % m_page_size);
-    }
-    if (m_commited_size + size > m_reserved_size)
-    {
-        return ErrorCode::OutOfMemory;
     }
     void* commit_addr = reinterpret_cast<void*>(reinterpret_cast<u64>(m_memory) + m_commited_size);
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -191,6 +196,11 @@ void* Opal::MallocAllocator::Alloc(u64 size, u64 alignment)
     {
         size = 1;
     }
+    // No allocation can be this large, and rounding it up to the alignment would wrap around.
+    if (size > ~u64{0} - Max(alignment, u64{sizeof(void*)}))
+    {
+        return nullptr;
+    }
 #if defined(OPAL_PLATFORM_WINDOWS)
     return _aligned_malloc(size, alignment);
 #elif defined(OPAL_PLATFORM_POSIX)
@@ -236,14 +246,21 @@ void* Opal::LinearAllocator::Alloc(u64 size, u64 alignment)
     {
         size = 1;
     }
-    u64 current_address = reinterpret_cast<u64>(m_memory) + m_offset;
-    u64 new_address = AlignUp(current_address, alignment);
-    u64 next_address = new_address + size;
-    if (!CommitUpTo(next_address - reinterpret_cast<u64>(m_memory)))
+    const u64 base_address = reinterpret_cast<u64>(m_memory);
+    const u64 reserved_size = m_system_allocator.GetReservedSize();
+    const u64 current_address = base_address + m_offset;
+    // An alignment past the end of the reservation wraps here, which leaves the address below where it started.
+    const u64 new_address = AlignUp(current_address, alignment);
+    if (new_address < current_address || new_address - base_address > reserved_size)
     {
         return nullptr;
     }
-    m_offset = next_address - reinterpret_cast<u64>(m_memory);
+    const u64 block_offset = new_address - base_address;
+    if (size > reserved_size - block_offset || !CommitUpTo(block_offset + size))
+    {
+        return nullptr;
+    }
+    m_offset = block_offset + size;
     return reinterpret_cast<void*>(new_address);
 }
 
@@ -271,7 +288,12 @@ bool Opal::LinearAllocator::Resize(void* ptr, u64 old_size, u64 new_size)
     {
         return new_size <= old_size;
     }
-    if (!CommitUpTo(block_offset + new_size))
+    // Alloc takes a byte for an empty block too, so that the block keeps an address no later block is given.
+    if (new_size == 0)
+    {
+        new_size = 1;
+    }
+    if (new_size > m_system_allocator.GetReservedSize() - block_offset || !CommitUpTo(block_offset + new_size))
     {
         return false;
     }

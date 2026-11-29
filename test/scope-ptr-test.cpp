@@ -83,6 +83,71 @@ TEST_CASE("MakeScoped", "[ScopePtr]")
     }
 }
 
+namespace
+{
+struct FirstBase
+{
+    i64 first = 1;
+};
+
+// Not first among the bases, and with no virtual destructor, so deleting through it as itself would free the wrong address and skip
+// the derived destructor.
+struct SecondBase
+{
+    i64 second = 2;
+};
+
+struct BothBases : FirstBase, SecondBase
+{
+    explicit BothBases(i32* destroyed) : m_destroyed(destroyed) {}
+    ~BothBases() { ++*m_destroyed; }
+
+    BothBases(const BothBases&) = delete;
+    BothBases& operator=(const BothBases&) = delete;
+
+    i32* m_destroyed;
+};
+}  // namespace
+
+TEST_CASE("ScopePtr destroys an object as the type it was made as", "[ScopePtr]")
+{
+    AddressCheckingAllocator allocator;
+    i32 destroyed = 0;
+
+    SECTION("MakeScoped through a base that is not the first")
+    {
+        ScopePtr<SecondBase> ptr = MakeScoped<SecondBase, BothBases>(&allocator, &destroyed);
+        REQUIRE(ptr.IsValid());
+        REQUIRE(ptr->second == 2);
+        ptr.Reset();
+    }
+    SECTION("Converting move from the derived type")
+    {
+        ScopePtr<BothBases> derived = MakeScoped<BothBases>(&allocator, &destroyed);
+        ScopePtr<SecondBase> base(Move(derived));
+        REQUIRE_FALSE(derived.IsValid());
+        REQUIRE(base->second == 2);
+        base.Reset();
+    }
+    SECTION("Adopting a raw pointer to the derived type")
+    {
+        BothBases* raw = New<BothBases>(&allocator, &destroyed);
+        {
+            const ScopePtr<SecondBase> ptr(&allocator, raw);
+            REQUIRE(ptr.Get() == static_cast<SecondBase*>(raw));
+        }
+    }
+    SECTION("Move assignment destroys what was held")
+    {
+        ScopePtr<SecondBase> ptr = MakeScoped<SecondBase, BothBases>(&allocator, &destroyed);
+        ptr = ScopePtr<SecondBase>();
+        REQUIRE_FALSE(ptr.IsValid());
+    }
+    REQUIRE(destroyed == 1);
+    REQUIRE(allocator.m_foreign_frees == 0);
+    REQUIRE(allocator.m_live_count == 0);
+}
+
 TEST_CASE("ScopePtr ToRef", "[ScopePtr]")
 {
     SECTION("Non-const ToRef")

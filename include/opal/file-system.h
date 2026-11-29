@@ -137,6 +137,7 @@ struct DirectoryContentsDesc
 struct DirectoryEntry
 {
     StringUtf8 path;
+    /** True for a directory. Every other kind of entry, a device or a socket among them, is listed with false. */
     bool is_directory = false;
     /** Status of the entry as the listing saw it. */
     FileStatus status;
@@ -150,7 +151,9 @@ struct DirectoryEntry
  * default allocator is used.
  * @return Array of DirectoryEntry objects, ErrorCode::PathNotFound when the path does not exist,
  *         ErrorCode::NotDirectory when the path is not a directory, ErrorCode::OutOfMemory when the result could not
- *         be grown, or ErrorCode::OSFailure for any other failure.
+ *         be grown, or ErrorCode::OSFailure for any other failure. A directory the listing reaches but cannot read, a
+ *         subdirectory included, fails the whole call. On Linux and macOS a symbolic link is listed as what it points to, and one
+ *         that points nowhere as an entry that is not a directory.
  */
 [[nodiscard]] Expected<DynamicArray<DirectoryEntry>, ErrorCode> CollectDirectoryContents(StringViewUtf8 path,
                                                                                          const DirectoryContentsDesc& desc = {},

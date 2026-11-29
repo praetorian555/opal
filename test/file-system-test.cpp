@@ -4,6 +4,8 @@
 
 #if defined(OPAL_PLATFORM_POSIX)
 #include <limits.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 #include "opal/paths.h"
@@ -960,6 +962,31 @@ TEST_CASE("CollectDirectoryContents reports entry status", "[FileSystem]")
     REQUIRE(DeleteDirectory(CombineOrFail(root, "nested")) == ErrorCode::Success);
     REQUIRE(DeleteDirectory(root) == ErrorCode::Success);
 }
+
+#if defined(OPAL_PLATFORM_LINUX) || defined(OPAL_PLATFORM_MACOS)
+TEST_CASE("CollectDirectoryContents lists entries that are neither files nor directories", "[FileSystem]")
+{
+    // Under /tmp rather than the working directory, which may be on a file system that has no FIFOs, a Windows drive under WSL for one.
+    const StringUtf8 root = CombineOrFail("/tmp", "opal-special-entries-listing-test");
+    REQUIRE(CreateDirectories(root) == ErrorCode::Success);
+    const StringUtf8 fifo_path = CombineOrFail(root, "fifo");
+    const StringUtf8 link_path = CombineOrFail(root, "dangling-link");
+    REQUIRE(mkfifo(*fifo_path, 0600) == 0);
+    REQUIRE(symlink("no-such-target", *link_path) == 0);
+
+    const DynamicArray<DirectoryEntry> entries = CollectOrFail(root.Clone().GetValue());
+    REQUIRE(entries.GetSize() == 2);
+    for (const DirectoryEntry& entry : entries)
+    {
+        REQUIRE_FALSE(entry.is_directory);
+        REQUIRE((entry.path == fifo_path || entry.path == link_path));
+    }
+
+    REQUIRE(unlink(*fifo_path) == 0);
+    REQUIRE(unlink(*link_path) == 0);
+    REQUIRE(DeleteDirectory(root) == ErrorCode::Success);
+}
+#endif
 
 TEST_CASE("CreateDirectories", "[FileSystem]")
 {

@@ -489,6 +489,30 @@ TEST_CASE("Erase range by iterator", "hash-set")
     REQUIRE(err == ErrorCode::Success);
 }
 
+TEST_CASE("Erase range with an end that no longer refers to a key leaves the set alone", "hash-set")
+{
+    HashSet<i32> set;
+    for (i32 key = 0; key < 8; key++)
+    {
+        REQUIRE(set.Insert(key) == ErrorCode::Success);
+    }
+    HashSet<i32>::iterator last_key_it = set.begin();
+    for (auto it = set.begin(); it != set.end(); ++it)
+    {
+        last_key_it = it;
+    }
+    const i32 last_key = *last_key_it;
+    REQUIRE(set.Erase(last_key) == ErrorCode::Success);
+
+    REQUIRE(set.Erase(set.begin(), last_key_it) == ErrorCode::InvalidArgument);
+    REQUIRE(set.Erase(last_key_it, set.end()) == ErrorCode::InvalidArgument);
+    REQUIRE(set.GetSize() == 7);
+    for (i32 key = 0; key < 8; key++)
+    {
+        REQUIRE((set.Find(key) != set.end()) == (key != last_key));
+    }
+}
+
 TEST_CASE("Erase range by const iterator", "hash-set")
 {
     HashSet<i32> set = HashSet<i32>::Create(100).GetValue();

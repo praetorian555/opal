@@ -135,7 +135,8 @@ auto pool = Opal::ThreadPool::Create(8, 128, &allocator);   // Tasks and futures
 
 Construction does not allocate. Memory is taken from upstream in 64 KiB pages as threads start allocating, and is kept for reuse
 until the allocator is destroyed rather than handed back as soon as it is free, so the footprint follows the peak number of live
-blocks. When a thread exits, its cache passes to the next thread that starts allocating. Every block must be freed before the
+blocks. When a thread exits, its cache passes to the next thread that starts allocating; what the exiting thread allocates after
+that, from a destructor of its own thread-local data, comes straight from upstream. Every block must be freed before the
 allocator is destroyed, and no thread may use it during destruction. A thread that used an allocator may outlive it.
 
 ## The Default Allocator
