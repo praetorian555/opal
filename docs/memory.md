@@ -60,7 +60,7 @@ Additional API:
 
 ### LinearAllocator
 
-Bump/arena allocator. Not thread-safe. Non-copyable, non-movable. Backed by an internal `SystemMemoryAllocator`. Allocations advance a pointer with proper alignment. `Free` is a no-op. Memory is reclaimed in bulk via `Reset()` or `Reset(position)` using `Mark()`/`Reset()` pairs. `operator==` always returns `false` (each instance is unique).
+Bump/arena allocator. Not thread-safe. Non-copyable, non-movable. Backed by an internal `SystemMemoryAllocator`. Allocations advance a pointer with proper alignment. `Free` is a no-op. Memory is reclaimed in bulk via `Reset()` or `Reset(position)` using `Mark()`/`Reset()` pairs. A position past what is allocated, which a mark taken before an earlier reset can be, is a contract violation. `operator==` always returns `false` (each instance is unique).
 
 When an allocation exceeds the currently committed region, additional pages are committed automatically via the backing `SystemMemoryAllocator`.
 

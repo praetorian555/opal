@@ -186,6 +186,42 @@ TEST_CASE("Linear allocator uses the whole reservation when its commit step is l
     REQUIRE(allocator.Alloc(OPAL_KB(16), 8) == nullptr);
 }
 
+TEST_CASE("Linear allocator resets to a mark", "[Allocator]")
+{
+    Opal::LinearAllocator allocator("Linear Allocator");
+    REQUIRE(allocator.IsValid());
+    REQUIRE(allocator.Alloc(16, 8) != nullptr);
+    const Opal::u64 mark = allocator.Mark();
+    void* after_mark = allocator.Alloc(64, 8);
+    REQUIRE(after_mark != nullptr);
+
+    SECTION("What was allocated after the mark is handed out again")
+    {
+        allocator.Reset(mark);
+        REQUIRE(allocator.Mark() == mark);
+        REQUIRE(allocator.Alloc(64, 8) == after_mark);
+    }
+    SECTION("A mark past what is allocated is a contract violation")
+    {
+        const Opal::u64 later_mark = allocator.Mark();
+        allocator.Reset(mark);
+        REQUIRE_CONTRACT_VIOLATION(allocator.Reset(later_mark));
+        REQUIRE(allocator.Mark() == mark);
+    }
+}
+
+TEST_CASE("Allocators that own memory cannot be copied or moved", "[Allocator]")
+{
+    STATIC_REQUIRE_FALSE(std::is_copy_constructible_v<Opal::SystemMemoryAllocator>);
+    STATIC_REQUIRE_FALSE(std::is_move_constructible_v<Opal::SystemMemoryAllocator>);
+    STATIC_REQUIRE_FALSE(std::is_copy_assignable_v<Opal::SystemMemoryAllocator>);
+    STATIC_REQUIRE_FALSE(std::is_move_assignable_v<Opal::SystemMemoryAllocator>);
+    STATIC_REQUIRE_FALSE(std::is_copy_constructible_v<Opal::LinearAllocator>);
+    STATIC_REQUIRE_FALSE(std::is_move_constructible_v<Opal::LinearAllocator>);
+    STATIC_REQUIRE_FALSE(std::is_copy_assignable_v<Opal::LinearAllocator>);
+    STATIC_REQUIRE_FALSE(std::is_move_assignable_v<Opal::LinearAllocator>);
+}
+
 TEST_CASE("Null allocator", "[Allocator]")
 {
     Opal::NullAllocator allocator;

@@ -55,7 +55,13 @@ struct SystemMemoryAllocator : public AllocatorBase
      * violation.
      */
     SystemMemoryAllocator(const char* debug_name, const SystemMemoryAllocatorDesc& desc = {});
+    SystemMemoryAllocator(const SystemMemoryAllocator& other) = delete;
+    SystemMemoryAllocator(SystemMemoryAllocator&& other) = delete;
+
     ~SystemMemoryAllocator() override;
+
+    SystemMemoryAllocator& operator=(const SystemMemoryAllocator& other) = delete;
+    SystemMemoryAllocator& operator=(SystemMemoryAllocator&& other) = delete;
 
     /** @return False when the address space could not be reserved, in which case the allocator never has memory to give. */
     [[nodiscard]] bool IsValid() const { return m_memory != nullptr; }
@@ -150,8 +156,8 @@ struct LinearAllocator final : public AllocatorBase
 
     ~LinearAllocator() override;
 
-    LinearAllocator& operator=(const LinearAllocator& other) = default;
-    LinearAllocator& operator=(LinearAllocator&& other) = default;
+    LinearAllocator& operator=(const LinearAllocator& other) = delete;
+    LinearAllocator& operator=(LinearAllocator&& other) = delete;
 
     bool operator==(const LinearAllocator& other) const;
 
@@ -161,8 +167,17 @@ struct LinearAllocator final : public AllocatorBase
     /** @return False when the memory could not be reserved, in which case the allocator never has memory to give. */
     [[nodiscard]] bool IsValid() const { return m_system_allocator.IsValid(); }
 
+    /** @return Where the next allocation starts, to hand to Reset later. */
     u64 Mark() const { return m_offset; }
+
+    /** Give back everything allocated so far. */
     void Reset();
+
+    /**
+     * Give back everything allocated since a mark was taken.
+     * @param position Value Mark returned earlier. One past what is allocated now, which a mark taken before an earlier Reset can be,
+     * is a contract violation.
+     */
     void Reset(u64 position);
 
     [[nodiscard]] bool IsThreadSafe() const override { return false; }

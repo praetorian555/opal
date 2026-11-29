@@ -227,6 +227,7 @@ void Opal::LinearAllocator::Reset()
 
 void Opal::LinearAllocator::Reset(u64 position)
 {
+    OPAL_VERIFY(position <= m_offset, "A linear allocator can only be reset to a mark taken from what it still holds");
     m_offset = position;
 }
 
