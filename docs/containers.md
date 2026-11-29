@@ -768,7 +768,8 @@ kinds of key.
 
 `GetOrInsertWith(key, make)` is the general form: `make` builds the whole pair, only when the key is missing, and returns
 `Expected<Pair<K, V>, ErrorCode>`, so it can fail and the value can be built from the key. The key it makes has to equal the one
-looked up.
+looked up, and `make` must not add to the map or remove from it: a value that needs other values of the same map gets them before
+the call. Both are checked, as contract violations.
 
 ```cpp
 auto load = [&]() -> Opal::Expected<Opal::Pair<Opal::StringUtf8, Mesh>, Opal::ErrorCode>

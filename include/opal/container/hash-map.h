@@ -332,7 +332,8 @@ public:
      * a value that is built from the key or takes memory.
      * @param key Key to look for: a key_type, or the lookup type HashLookupKey names for it, or anything that converts to that.
      * @param make Called with no arguments, only when the map does not hold the key. Returns Expected<pair_type, ErrorCode>. The key
-     * of the pair has to equal `key`; a key that does not is a contract violation.
+     * of the pair has to equal `key`; a key that does not is a contract violation. It must not add to this map or remove from it,
+     * so a value that needs other values of the map gets them before the call; doing either is a contract violation too.
      * @return The value stored under the key; ErrorCode::OutOfMemory when the map had to grow and could not; or the error `make`
      * returned. On failure the pairs the map holds are as they were.
      */
@@ -1176,7 +1177,12 @@ Opal::HashMap<KeyType, ValueType>::GetOrInsertWithImpl(const ProbeType& probe, u
         return Result(m_slots[index].value);
     }
 
+    const u64 capacity_before = m_capacity;
+    const u64 size_before = m_size;
+    const u64 growth_left_before = m_growth_left;
     Expected<pair_type, ErrorCode> pair = make();
+    OPAL_VERIFY(m_capacity == capacity_before && m_size == size_before && m_growth_left == growth_left_before,
+                "The function given to GetOrInsertWith added to or removed from the map");
     if (!pair.HasValue())
     {
         return Result(Unexpected(pair.GetError()));

@@ -1140,4 +1140,36 @@ TEST_CASE("Get or insert with a function", "[HashMap]")
         REQUIRE_CONTRACT_VIOLATION(
             (void)map.GetOrInsertWith(1, []() -> Expected<Pair<i32, i32>, ErrorCode> { return Pair<i32, i32>{2, 0}; }));
     }
+    SECTION("A function that adds to the map or removes from it is a contract violation")
+    {
+        HashMap<i32, i32> map;
+        REQUIRE(map.Insert(7, 49) == ErrorCode::Success);
+        REQUIRE_CONTRACT_VIOLATION((void)map.GetOrInsertWith(1,
+                                                             [&map]() -> Expected<Pair<i32, i32>, ErrorCode>
+                                                             {
+                                                                 (void)map.Insert(2, 4);
+                                                                 return Pair<i32, i32>{1, 1};
+                                                             }));
+        REQUIRE_CONTRACT_VIOLATION((void)map.GetOrInsertWith(3,
+                                                             [&map]() -> Expected<Pair<i32, i32>, ErrorCode>
+                                                             {
+                                                                 (void)map.Erase(7);
+                                                                 return Pair<i32, i32>{3, 9};
+                                                             }));
+        REQUIRE_CONTRACT_VIOLATION((void)map.GetOrInsertWith(5,
+                                                             [&map]() -> Expected<Pair<i32, i32>, ErrorCode>
+                                                             {
+                                                                 (void)map.Insert(6, 36);
+                                                                 return Unexpected(ErrorCode::InvalidArgument);
+                                                             }));
+    }
+    SECTION("A function may read the map")
+    {
+        HashMap<i32, i32> map;
+        REQUIRE(map.Insert(7, 49) == ErrorCode::Success);
+        Expected<i32&, ErrorCode> value = map.GetOrInsertWith(
+            8, [&map]() -> Expected<Pair<i32, i32>, ErrorCode> { return Pair<i32, i32>{8, *map.GetValue(7) + 15}; });
+        REQUIRE(value.HasValue());
+        REQUIRE(value.GetValue() == 64);
+    }
 }
