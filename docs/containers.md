@@ -748,6 +748,23 @@ map.Clear();
 map.Reserve(capacity);             // Returns ErrorCode
 ```
 
+`GetOrInsert` makes nothing from the key unless it stores it: an rvalue key is moved in, a const reference is copied onto the
+map's allocator, and a view of a string key is made into a string. Counting words given as views builds a string only for a word
+not seen before:
+
+```cpp
+Opal::HashMap<Opal::StringUtf8, int> counts;
+for (Opal::StringViewUtf8 word : Opal::SplitToRange(text, " "))
+{
+    OPAL_TRY_LET(int& count, counts.GetOrInsert(word));
+    ++count;
+}
+```
+
+A key type gets this from its `HashLookupKey` specialization, which names the lookup type and, with a static `MakeKey(lookup,
+allocator)` returning `Expected<Key, ErrorCode>`, says how to make a key from it. `String` and `InPlaceString` have both; an
+`InPlaceString` key returns `ErrorCode::InsufficientSpace` for a view too long for it.
+
 ### Size and Capacity
 
 ```cpp

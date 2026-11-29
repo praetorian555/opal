@@ -120,6 +120,10 @@ struct Hasher<T>
  * the same value `Hasher<T>` gives the key it stands for. The primary template names no type, so a key type has no such lookup until it is
  * given one.
  *
+ * A specialization may also build a key from its lookup type, so that `HashMap::GetOrInsert` can be given the lookup type and build a key
+ * only when it stores one: `static Expected<T, ErrorCode> MakeKey(const Type& lookup, AllocatorBase* allocator)`, returning a key equal to
+ * `lookup` on `allocator`, or the error that stopped it.
+ *
  * @tparam T Key type.
  */
 template <typename T>

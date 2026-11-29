@@ -146,6 +146,12 @@ private:
     u32 m_next_mask = 0;
 };
 
+/** Concept: the HashLookupKey of KeyType also makes a key from its lookup type, so a HashMap can be given the lookup type to insert. */
+template <typename KeyType>
+concept HashLookupMakesKey = requires(const typename HashLookupKey<KeyType>::Type& lookup, AllocatorBase* allocator) {
+    { HashLookupKey<KeyType>::MakeKey(lookup, allocator) } -> SameAs<Expected<KeyType, ErrorCode>>;
+};
+
 /**
  * @brief Unordered collection of values stored under unique keys, with average constant time lookup, insertion and removal.
  *
@@ -308,18 +314,23 @@ public:
     /**
      * Get the value stored under a key, storing a new one first when the map does not hold the key. One lookup does both, so counting
      * or grouping needs neither a Find before an Insert nor a second error path.
-     * @param key Key to look for and, when the map does not hold it, to store under. Used only then: a key passed as an rvalue is
-     * left as it was when the map already holds an equal one. A key that is not plain data is passed as an rvalue.
+     * @param key Key to look for and, when the map does not hold it, to store under. Nothing is made from it unless it is stored:
+     * - an rvalue is moved into the map, and left as it was when the map already holds an equal key;
+     * - a const reference is copied, with Opal::Clone onto the map's allocator;
+     * - the lookup type HashLookupKey names for key_type, a view for a string key, or anything that converts to it, is made into a
+     *   key with that HashLookupKey's MakeKey. Counting words given as views then builds a string only for a word not seen before.
      * @param args Arguments for the new value's constructor, used only when the key is stored. With none, the value is value
      * initialized: zero for a number, empty for a container.
-     * @return The value stored under the key, or ErrorCode::OutOfMemory when the map had to grow and could not, in which case it is
-     * as it was.
+     * @return The value stored under the key; ErrorCode::OutOfMemory when the map had to grow and could not; or the error copying or
+     * making the key reported, such as ErrorCode::OutOfMemory. On failure the pairs the map holds are as they were.
      */
     template <typename... Args>
-    [[nodiscard]] Expected<value_type&, ErrorCode> GetOrInsert(const key_type& key, Args&&... args)
-        requires IsPOD<key_type>;
+    [[nodiscard]] Expected<value_type&, ErrorCode> GetOrInsert(const key_type& key, Args&&... args);
     template <typename... Args>
     [[nodiscard]] Expected<value_type&, ErrorCode> GetOrInsert(key_type&& key, Args&&... args);
+    template <typename LookupType, typename... Args>
+        requires HashLookupFor<KeyType, LookupType> && HashLookupMakesKey<KeyType>
+    [[nodiscard]] Expected<value_type&, ErrorCode> GetOrInsert(const LookupType& key, Args&&... args);
 
     /**
      * Removes the pair stored under a key.
@@ -410,8 +421,10 @@ private:
         requires IsPOD<key_type>;
     void OccupySlot(key_type&& key, const value_type& value, u64 hash, u64 index)
         requires IsPOD<value_type>;
-    template <typename KeyArgType, typename... Args>
-    Expected<value_type&, ErrorCode> GetOrInsertImpl(KeyArgType&& key, Args&&... args);
+    // Probes for `probe`, and on a miss stores the key make_key() returns, an Expected<key_type, ErrorCode>, with a value made from
+    // args. The key is made only after the map has made room, so that a key moved in is untouched when growing fails.
+    template <typename ProbeType, typename MakeKeyFunction, typename... Args>
+    Expected<value_type&, ErrorCode> GetOrInsertImpl(const ProbeType& probe, u64 hash, MakeKeyFunction&& make_key, Args&&... args);
     void DeleteSlot(u64 index);
     void DestroyAllPairs();
     ErrorCode Grow();
@@ -1033,9 +1046,9 @@ template <typename KeyType, typename ValueType>
 template <typename... Args>
 Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetOrInsert(
     const key_type& key, Args&&... args)
-    requires IsPOD<key_type>
 {
-    return GetOrInsertImpl(key, Forward<Args>(args)...);
+    return GetOrInsertImpl(
+        key, CalculateHash(key), [this, &key] { return Opal::Clone(key, m_allocator); }, Forward<Args>(args)...);
 }
 
 template <typename KeyType, typename ValueType>
@@ -1043,18 +1056,31 @@ template <typename... Args>
 Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetOrInsert(
     key_type&& key, Args&&... args)
 {
-    return GetOrInsertImpl(Move(key), Forward<Args>(args)...);
+    return GetOrInsertImpl(
+        key, CalculateHash(key), [&key] { return Expected<key_type, ErrorCode>(Move(key)); }, Forward<Args>(args)...);
 }
 
 template <typename KeyType, typename ValueType>
-template <typename KeyArgType, typename... Args>
+template <typename LookupType, typename... Args>
+    requires Opal::HashLookupFor<KeyType, LookupType> && Opal::HashLookupMakesKey<KeyType>
+Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetOrInsert(
+    const LookupType& key, Args&&... args)
+{
+    using LookupKeyType = typename HashLookupKey<KeyType>::Type;
+    const LookupKeyType lookup_key(key);
+    return GetOrInsertImpl(
+        lookup_key, Hasher<LookupKeyType>{}(lookup_key),
+        [this, &lookup_key] { return HashLookupKey<KeyType>::MakeKey(lookup_key, m_allocator); }, Forward<Args>(args)...);
+}
+
+template <typename KeyType, typename ValueType>
+template <typename ProbeType, typename MakeKeyFunction, typename... Args>
 Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::GetOrInsertImpl(
-    KeyArgType&& key, Args&&... args)
+    const ProbeType& probe, u64 hash, MakeKeyFunction&& make_key, Args&&... args)
 {
     using Result = Expected<value_type&, ErrorCode>;
-    const u64 hash = CalculateHash(key);
     u64 index = 0;
-    if (FindIndex(key, hash, index))
+    if (FindIndex(probe, hash, index))
     {
         return Result(m_slots[index].value);
     }
@@ -1065,11 +1091,16 @@ Opal::Expected<typename Opal::HashMap<KeyType, ValueType>::value_type&, Opal::Er
         {
             return Result(Unexpected(error));
         }
-        FindIndex(key, hash, index);
+        FindIndex(probe, hash, index);
     }
 
+    Expected<key_type, ErrorCode> key = make_key();
+    if (!key.HasValue())
+    {
+        return Result(Unexpected(key.GetError()));
+    }
     Impl::SetControlByte(index, Impl::GetHash2(hash), m_control_bytes, m_capacity);
-    new (&m_slots[index].key) KeyType(Forward<KeyArgType>(key));
+    new (&m_slots[index].key) KeyType(Move(key.GetValue()));
     new (&m_slots[index].value) ValueType(Forward<Args>(args)...);
     m_size++;
     m_growth_left--;

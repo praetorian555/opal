@@ -336,6 +336,27 @@ TEST_CASE("HashMap and HashSet recover from every failed allocation", "[Allocati
                 return map.GetSize() == k_element_count && *map.GetValue(probe.GetValue()) == 2;
             });
     }
+    SECTION("HashMap GetOrInsert by a view")
+    {
+        CheckEachAllocationFailing(
+            [](AllocatorBase& allocator)
+            {
+                HashMap<StringUtf8, i32> map(&allocator);
+                const StringViewUtf8 text = "a list of words, some of them long enough to need memory, some of them seen twice";
+                for (const StringViewUtf8 word : SplitToRange(text, " "))
+                {
+                    const u64 size_before = map.GetSize();
+                    Expected<i32&, ErrorCode> count = map.GetOrInsert(word);
+                    if (!count.HasValue())
+                    {
+                        CHECK(map.GetSize() == size_before);
+                        return false;
+                    }
+                    ++count.GetValue();
+                }
+                return *map.GetValue("of") == 3 && *map.GetValue("them") == 2;
+            });
+    }
     SECTION("HashMap Clone and ToArrayOfKeys")
     {
         CheckEachAllocationFailing(

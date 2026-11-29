@@ -968,6 +968,12 @@ template <typename CodeUnitType, typename EncodingType>
 struct HashLookupKey<String<CodeUnitType, EncodingType>>
 {
     using Type = StringView<CodeUnitType, EncodingType>;
+
+    /** @return A string holding the text of the view, on the allocator, or ErrorCode::OutOfMemory. */
+    static Expected<String<CodeUnitType, EncodingType>, ErrorCode> MakeKey(const Type& lookup, AllocatorBase* allocator)
+    {
+        return lookup.ToString(allocator);
+    }
 };
 
 /**

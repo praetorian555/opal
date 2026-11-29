@@ -1,9 +1,12 @@
 #include "test-helpers.h"
 
+#include "allocation-failure.h"
+
 #include "opal/container/array-view.h"
 #include "opal/container/dynamic-array.h"
 #include "opal/container/hash-map.h"
 #include "opal/container/hash-set.h"
+#include "opal/container/in-place-string.h"
 
 #include "opal/clonable-base.h"
 #include "opal/container/string.h"
@@ -1023,4 +1026,68 @@ TEST_CASE("Get or insert a value", "[HashMap]")
         REQUIRE(value.GetError() == ErrorCode::OutOfMemory);
         REQUIRE(map.IsEmpty());
     }
+}
+
+TEST_CASE("Get or insert by a lookup type", "[HashMap]")
+{
+    SECTION("Builds a key only for a word not seen before")
+    {
+        FailingAllocator allocator;
+        HashMap<StringUtf8, i32> counts(&allocator);
+        const StringViewUtf8 text = "the cat and the dog and the bird, all of them with names long enough to need memory";
+        for (const StringViewUtf8 word : SplitToRange(text, " "))
+        {
+            Expected<i32&, ErrorCode> count = counts.GetOrInsert(word);
+            REQUIRE(count.HasValue());
+            ++count.GetValue();
+        }
+        REQUIRE(*counts.GetValue("the") == 3);
+        REQUIRE(*counts.GetValue("and") == 2);
+
+        const u64 allocations = allocator.GetAllocationCount();
+        for (const StringViewUtf8 word : SplitToRange(text, " "))
+        {
+            REQUIRE(counts.GetOrInsert(word).HasValue());
+        }
+        REQUIRE(allocator.GetAllocationCount() == allocations);
+    }
+    SECTION("A literal, and arguments for the value")
+    {
+        HashMap<StringUtf8, i32> map;
+        REQUIRE(*map.GetOrInsert("a key that is too long to be a literal String", 5) == 5);
+        REQUIRE(*map.GetOrInsert("a key that is too long to be a literal String", 9) == 5);
+        REQUIRE(map.GetSize() == 1);
+    }
+    SECTION("The key is made on the map's allocator")
+    {
+        FailingAllocator allocator;
+        HashMap<StringUtf8, i32> map(&allocator);
+        REQUIRE(map.GetOrInsert(StringViewUtf8("a key long enough to be stored on the heap")).HasValue());
+        REQUIRE(&map.begin().GetKey().GetAllocator() == &allocator);
+    }
+    SECTION("A key that cannot be made leaves the map as it was")
+    {
+        HashMap<InPlaceStringUtf8<8>, i32> map;
+        REQUIRE(*map.GetOrInsert(StringViewUtf8("short"), 1) == 1);
+        Expected<i32&, ErrorCode> value = map.GetOrInsert(StringViewUtf8("much too long for eight"));
+        REQUIRE(value.GetError() == ErrorCode::InsufficientSpace);
+        REQUIRE(map.GetSize() == 1);
+        REQUIRE(*map.GetOrInsert(StringViewUtf8("short")) == 1);
+    }
+}
+
+TEST_CASE("Get or insert by a const reference", "[HashMap]")
+{
+    FailingAllocator allocator;
+    HashMap<StringUtf8, i32> map(&allocator);
+    const StringUtf8 key = StringUtf8::Create("a key the caller keeps, long enough for the heap").GetValue();
+
+    REQUIRE(*map.GetOrInsert(key, 1) == 1);
+    REQUIRE(key == "a key the caller keeps, long enough for the heap");
+    REQUIRE(&map.begin().GetKey().GetAllocator() == &allocator);
+
+    const u64 allocations = allocator.GetAllocationCount();
+    REQUIRE(*map.GetOrInsert(key, 2) == 1);
+    REQUIRE(allocator.GetAllocationCount() == allocations);
+    REQUIRE(map.GetSize() == 1);
 }

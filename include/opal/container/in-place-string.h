@@ -206,6 +206,12 @@ template <typename CodeUnitType, typename EncodingType, u64 N>
 struct HashLookupKey<InPlaceString<CodeUnitType, EncodingType, N>>
 {
     using Type = StringView<CodeUnitType, EncodingType>;
+
+    /** @return A string holding the text of the view, or ErrorCode::InsufficientSpace when it is longer than N code units. */
+    static Expected<InPlaceString<CodeUnitType, EncodingType, N>, ErrorCode> MakeKey(const Type& lookup, AllocatorBase* /*allocator*/)
+    {
+        return InPlaceString<CodeUnitType, EncodingType, N>::Create(lookup);
+    }
 };
 
 namespace Impl
