@@ -27,6 +27,7 @@
 #include "opal/threading/atomic.h"
 #include "opal/os-error.h"
 #include "platform-path.h"
+#include "work-allocator.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
 using Opal::Impl::ToWidePath;
@@ -73,7 +74,8 @@ Opal::FileStatus ToFileStatus(const struct stat& info)
 Opal::ErrorCode Opal::CreateFile(StringViewUtf8 path, bool fail_if_already_exists)
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    Impl::PathWork work(nullptr);
+    StringWide path_wide(&work);
     OPAL_TRY(ToWidePath(path, path_wide));
 
     constexpr DWORD k_access = GENERIC_READ | GENERIC_WRITE;
@@ -127,7 +129,8 @@ Opal::ErrorCode Opal::CreateFile(StringViewUtf8 path, bool fail_if_already_exist
 Opal::ErrorCode Opal::DeleteFile(StringViewUtf8 path)
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    Impl::PathWork work(nullptr);
+    StringWide path_wide(&work);
     OPAL_TRY(ToWidePath(path, path_wide));
     if (DeleteFileW(path_wide.GetData()) != 0)
     {
@@ -163,7 +166,8 @@ Opal::ErrorCode Opal::DeleteFile(StringViewUtf8 path)
 Opal::ErrorCode Opal::CreateDirectory(StringViewUtf8 path, bool fail_if_already_exists)
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    Impl::PathWork work(nullptr);
+    StringWide path_wide(&work);
     OPAL_TRY(ToWidePath(path, path_wide));
     const BOOL result = CreateDirectoryW(*path_wide, nullptr);
     if (result != 0)
@@ -207,7 +211,8 @@ Opal::ErrorCode Opal::CreateDirectory(StringViewUtf8 path, bool fail_if_already_
 Opal::ErrorCode Opal::DeleteDirectory(StringViewUtf8 path)
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    Impl::PathWork work(nullptr);
+    StringWide path_wide(&work);
     OPAL_TRY(ToWidePath(path, path_wide));
     const BOOL status = RemoveDirectoryW(*path_wide);
     if (status != 0)
@@ -254,7 +259,8 @@ bool Opal::Exists(StringViewUtf8 path)
     {
         return false;
     }
-    Expected<StringUtf8, ErrorCode> normalized = Paths::NormalizePath(path);
+    Impl::PathWork work(nullptr);
+    Expected<StringUtf8, ErrorCode> normalized = Paths::NormalizePath(path, &work);
     if (!normalized.HasValue())
     {
         return false;
@@ -262,7 +268,7 @@ bool Opal::Exists(StringViewUtf8 path)
     const StringUtf8& result = normalized.GetValue();
 
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    StringWide path_wide(&work);
     const ErrorCode err = ToWidePath(result, path_wide);
     if (err != ErrorCode::Success)
     {
@@ -284,7 +290,8 @@ bool Opal::Exists(StringViewUtf8 path)
 bool Opal::IsDirectory(StringViewUtf8 path)
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    Impl::PathWork work(nullptr);
+    StringWide path_wide(&work);
     const ErrorCode err = ToWidePath(path, path_wide);
     if (err != ErrorCode::Success)
     {
@@ -316,7 +323,8 @@ bool Opal::IsDirectory(StringViewUtf8 path)
 bool Opal::IsFile(StringViewUtf8 path)
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    Impl::PathWork work(nullptr);
+    StringWide path_wide(&work);
     const ErrorCode err = ToWidePath(path, path_wide);
     if (err != ErrorCode::Success)
     {
@@ -345,13 +353,14 @@ bool Opal::IsFile(StringViewUtf8 path)
 #endif
 }
 
-Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::CollectDirectoryContents(StringUtf8 path,
+Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::CollectDirectoryContents(StringViewUtf8 path,
                                                                                                          const DirectoryContentsDesc& desc,
                                                                                                          AllocatorBase* allocator)
 {
     using Result = Expected<DynamicArray<DirectoryEntry>, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    Impl::PathWork work(allocator);
+    StringWide path_wide(&work);
     ErrorCode err = ToWidePath(path, path_wide);
     if (err != ErrorCode::Success)
     {
@@ -367,7 +376,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
         return Result(ErrorCode::NotDirectory);
     }
 
-    DynamicArray<StringWide> directories;
+    DynamicArray<StringWide> directories(allocator);
     if (directories.PushBack(Move(path_wide)) != ErrorCode::Success) [[unlikely]]
     {
         return Result(ErrorCode::OutOfMemory);
@@ -379,7 +388,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
         const StringWide dir_wide = Move(*directories.Back());
         (void)directories.PopBack();
 
-        StringWide pattern;
+        StringWide pattern(&work);
         OPAL_TRY(pattern.Append(dir_wide));
         OPAL_TRY(pattern.Append(L"\\*"));
 
@@ -398,7 +407,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
             {
                 continue;
             }
-            StringWide child_path_wide;
+            StringWide child_path_wide(&work);
             err = child_path_wide.Append(dir_wide);
             if (err == ErrorCode::Success)
             {
@@ -462,8 +471,9 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
     }
     return Result(Move(out_contents));
 #elif defined(OPAL_PLATFORM_POSIX)
-    DynamicArray<StringUtf8> directories;
-    if (directories.PushBack(std::move(path)) != ErrorCode::Success) [[unlikely]]
+    DynamicArray<StringUtf8> directories(allocator);
+    StringUtf8 root_path(allocator);
+    if (root_path.Append(path) != ErrorCode::Success || directories.PushBack(Move(root_path)) != ErrorCode::Success) [[unlikely]]
     {
         return Result(ErrorCode::OutOfMemory);
     }
@@ -614,7 +624,8 @@ Opal::Expected<Opal::FileStatus, Opal::ErrorCode> Opal::GetFileStatus(StringView
 {
     using Result = Expected<FileStatus, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    Impl::PathWork work(nullptr);
+    StringWide path_wide(&work);
     const ErrorCode transcode_err = ToWidePath(path, path_wide);
     if (transcode_err != ErrorCode::Success)
     {
@@ -685,8 +696,9 @@ Opal::ErrorCode Opal::CreateDirectories(StringViewUtf8 path)
 Opal::ErrorCode Opal::RenameFile(StringViewUtf8 from, StringViewUtf8 to)
 {
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide from_wide;
-    StringWide to_wide;
+    Impl::WorkAllocator<4096> work(nullptr);
+    StringWide from_wide(&work);
+    StringWide to_wide(&work);
     ErrorCode err = ToWidePath(from, from_wide);
     if (err == ErrorCode::Success)
     {
@@ -728,23 +740,47 @@ Opal::ErrorCode Opal::RenameFile(StringViewUtf8 from, StringViewUtf8 to)
 #endif
 }
 
+namespace
+{
+
+/** Whether the file at the path can be read and holds exactly the given bytes. */
+bool FileHolds(Opal::StringViewUtf8 path, Opal::StringViewUtf8 content)
+{
+    using namespace Opal;
+    Expected<File, ErrorCode> opened = File::Open(path);
+    if (!opened.HasValue())
+    {
+        return false;
+    }
+    File& file = opened.GetValue();
+    const Expected<u64, ErrorCode> size = file.GetSize();
+    if (!size.HasValue() || size.GetValue() != content.GetSize())
+    {
+        return false;
+    }
+    u8 chunk[4096];
+    u64 compared = 0;
+    while (compared < content.GetSize())
+    {
+        const u64 left = content.GetSize() - compared;
+        const u64 count = left < sizeof(chunk) ? left : sizeof(chunk);
+        if (file.ReadExact(ArrayView<u8>(chunk, count)) != ErrorCode::Success || memcmp(chunk, content.GetData() + compared, count) != 0)
+        {
+            return false;
+        }
+        compared += count;
+    }
+    return true;
+}
+
+}  // namespace
+
 Opal::Expected<bool, Opal::ErrorCode> Opal::WriteStringToFileIfChanged(StringViewUtf8 path, StringViewUtf8 content)
 {
     using Result = Expected<bool, ErrorCode>;
+    if (FileHolds(path, content))
     {
-        Expected<StringUtf8, ErrorCode> existing = ReadFileAsString(path);
-        if (existing.HasValue())
-        {
-            const StringUtf8& current = existing.GetValue();
-            if (current.GetSize() == content.GetSize() && (content.GetSize() == 0 || memcmp(current.GetData(), content.GetData(), content.GetSize()) == 0))
-            {
-                return Result(false);
-            }
-        }
-        else if (existing.GetError() == ErrorCode::OutOfMemory)
-        {
-            return Result(ErrorCode::OutOfMemory);
-        }
+        return Result(false);
     }
 
     static Atomic<u64> s_temp_counter{0};
@@ -755,7 +791,8 @@ Opal::Expected<bool, Opal::ErrorCode> Opal::WriteStringToFileIfChanged(StringVie
 #endif
     InPlaceStringUtf8<63> suffix;
     OPAL_TRY(AppendFormat(suffix, ".tmp.{}.{}", process_id, s_temp_counter.FetchAdd(1)));
-    StringUtf8 temp_path;
+    Impl::PathWork work(nullptr);
+    StringUtf8 temp_path(&work);
     OPAL_TRY(temp_path.Append(path));
     OPAL_TRY(temp_path.Append(suffix.GetView()));
 

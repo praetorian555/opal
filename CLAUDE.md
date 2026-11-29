@@ -330,7 +330,10 @@ an arena they grow without leaving outgrown buffers behind. A new container that
 
 The default allocator is one for the whole process: `SetDefaultAllocator(allocator)` replaces it and returns the previous one,
 and null goes back to the `MallocAllocator` it starts as. It has to be thread safe. There is no stack of defaults and no scratch
-allocator; code that wants another allocator names it. Tests change the default for a scope with `ScopedDefaultAllocator` from
+allocator; code that wants another allocator names it. What a library function needs along the way, a path converted for the
+OS for one, goes on an `Impl::WorkAllocator` from `src/work-allocator.h`: a buffer inside the call that falls back to the
+allocator the function was given, so an ordinary call takes no memory at all. Never put it on the default allocator, and never
+let anything the function returns hold memory from it. Tests change the default for a scope with `ScopedDefaultAllocator` from
 `test/test-helpers.h`.
 
 `Opal::New<T>(allocator, args...)` and `Opal::Delete<T>(allocator, ptr)` for allocator-aware heap objects.

@@ -824,67 +824,91 @@ TEST_CASE("AppendBytesToFile", "[FileSystem]")
     }
 }
 
-TEST_CASE("File system reports a failed allocation", "[FileSystem]")
+TEST_CASE("File system and the default allocator", "[FileSystem]")
 {
     ScopedTestPaths temp;
     const StringUtf8 cwd = CwdOrFail();
     const StringUtf8 file_path = temp.Path(cwd, "out-of-memory-probe.txt");
+    const StringUtf8 renamed_path = temp.Path(cwd, "out-of-memory-renamed.txt");
+    const StringUtf8 directory_path = temp.Path(cwd, "out-of-memory-directory");
     // Long enough that reading it back cannot fit in a string's inline storage.
     StringUtf8 contents;
     REQUIRE(contents.Resize(256, 'x') == ErrorCode::Success);
     REQUIRE(WriteStringToFile(file_path, contents) == ErrorCode::Success);
 
-    SECTION("Reading reports the failure")
+    SECTION("A result that goes to the default allocator reports the failure")
     {
         NullAllocator allocator;
         ScopedDefaultAllocator pd(&allocator);
         REQUIRE(ReadFileAsString(file_path).GetError() == ErrorCode::OutOfMemory);
         REQUIRE(ReadFileAsBytes(file_path).GetError() == ErrorCode::OutOfMemory);
+        REQUIRE(CollectDirectoryContents(cwd).GetError() == ErrorCode::OutOfMemory);
     }
-    SECTION("Collecting directory contents reports the failure")
-    {
-        // Copied before memory runs out: a working directory too long for a string's inline storage needs some.
-        StringUtf8 directory = cwd.Clone().GetValue();
-        NullAllocator allocator;
-        ScopedDefaultAllocator pd(&allocator);
-        REQUIRE(CollectDirectoryContents(Move(directory)).GetError() == ErrorCode::OutOfMemory);
-    }
-    SECTION("Exists reports false rather than failing")
+    SECTION("A call that returns no memory takes none")
     {
         NullAllocator allocator;
         ScopedDefaultAllocator pd(&allocator);
-        REQUIRE(!Exists(file_path));
-    }
-#if defined(OPAL_PLATFORM_WINDOWS)
-    // These only allocate on Windows, where the path has to be widened first. The Linux implementations hand the
-    // path straight to the syscall and have nothing that can fail.
-    SECTION("Create and delete report the failure")
-    {
-        NullAllocator allocator;
-        ScopedDefaultAllocator pd(&allocator);
-        REQUIRE(CreateFile(file_path) == ErrorCode::OutOfMemory);
-        REQUIRE(DeleteFile(file_path) == ErrorCode::OutOfMemory);
-        REQUIRE(CreateDirectory(file_path) == ErrorCode::OutOfMemory);
-        REQUIRE(DeleteDirectory(file_path) == ErrorCode::OutOfMemory);
-    }
-    SECTION("Writing reports the failure")
-    {
-        NullAllocator allocator;
-        ScopedDefaultAllocator pd(&allocator);
+        REQUIRE(Exists(file_path));
+        REQUIRE(IsFile(file_path));
+        REQUIRE_FALSE(IsDirectory(file_path));
+        REQUIRE(IsDirectory(cwd));
+        REQUIRE(GetFileStatus(file_path).HasValue());
+        REQUIRE(GetLastFileModifiedTime(file_path).HasValue());
+
         const u8 data[] = {0x01, 0x02};
-        REQUIRE(WriteStringToFile(file_path, StringUtf8("x")) == ErrorCode::OutOfMemory);
-        REQUIRE(WriteBytesToFile(file_path, ArrayView<const u8>(data)) == ErrorCode::OutOfMemory);
-        REQUIRE(AppendStringToFile(file_path, StringUtf8("x")) == ErrorCode::OutOfMemory);
-        REQUIRE(AppendBytesToFile(file_path, ArrayView<const u8>(data)) == ErrorCode::OutOfMemory);
+        REQUIRE(WriteBytesToFile(file_path, ArrayView<const u8>(data)) == ErrorCode::Success);
+        REQUIRE(AppendBytesToFile(file_path, ArrayView<const u8>(data)) == ErrorCode::Success);
+        REQUIRE(WriteStringToFile(file_path, "first") == ErrorCode::Success);
+        REQUIRE(AppendStringToFile(file_path, " second") == ErrorCode::Success);
+
+        Expected<bool, ErrorCode> written = WriteStringToFileIfChanged(file_path, "first second");
+        REQUIRE(written.HasValue());
+        REQUIRE_FALSE(written.GetValue());
+        written = WriteStringToFileIfChanged(file_path, "something else");
+        REQUIRE(written.HasValue());
+        REQUIRE(written.GetValue());
+
+        REQUIRE(RenameFile(file_path, renamed_path) == ErrorCode::Success);
+        REQUIRE_FALSE(Exists(file_path));
+        REQUIRE(RenameFile(renamed_path, file_path) == ErrorCode::Success);
+
+        REQUIRE(CreateDirectory(directory_path) == ErrorCode::Success);
+        REQUIRE(CreateDirectories(directory_path) == ErrorCode::Success);
+        REQUIRE(DeleteDirectory(directory_path) == ErrorCode::Success);
+
+        REQUIRE(DeleteFile(file_path) == ErrorCode::Success);
+        REQUIRE(CreateFile(file_path) == ErrorCode::Success);
     }
-    SECTION("Type queries report false rather than failing")
+    SECTION("The allocator a call is given covers what the call needs")
     {
-        NullAllocator allocator;
-        ScopedDefaultAllocator pd(&allocator);
-        REQUIRE(!IsDirectory(file_path));
-        REQUIRE(!IsFile(file_path));
+        const StringUtf8 nested_path = CombineOrFail(directory_path, "nested");
+        const StringUtf8 nested_file_path = CombineOrFail(nested_path, "file.txt");
+        REQUIRE(CreateDirectories(nested_path) == ErrorCode::Success);
+        REQUIRE(WriteStringToFile(nested_file_path, "x") == ErrorCode::Success);
+        {
+            MallocAllocator own;
+            NullAllocator refusing;
+            ScopedDefaultAllocator pd(&refusing);
+
+            Expected<StringUtf8, ErrorCode> text = ReadFileAsString(file_path, &own);
+            REQUIRE(text.HasValue());
+            REQUIRE(text.GetValue().GetSize() == 256);
+            REQUIRE(ReadFileAsBytes(file_path, &own).HasValue());
+
+            Expected<DynamicArray<DirectoryEntry>, ErrorCode> entries =
+                CollectDirectoryContents(directory_path, {.include_directories = true, .recursive = true}, &own);
+            REQUIRE(entries.HasValue());
+            REQUIRE(entries.GetValue().GetSize() == 2);
+            REQUIRE(CollectDirectoryContents(cwd, {}, &own).HasValue());
+
+            REQUIRE(Paths::GetCurrentWorkingDirectory(&own).HasValue());
+            REQUIRE(Paths::NormalizePath("some/../relative/./path", &own).HasValue());
+            REQUIRE(Paths::NormalizePath(file_path, &own).HasValue());
+        }
+        REQUIRE(DeleteFile(nested_file_path) == ErrorCode::Success);
+        REQUIRE(DeleteDirectory(nested_path) == ErrorCode::Success);
+        REQUIRE(DeleteDirectory(directory_path) == ErrorCode::Success);
     }
-#endif
 
     REQUIRE(DeleteFile(file_path) == ErrorCode::Success);
 }

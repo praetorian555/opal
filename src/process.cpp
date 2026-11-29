@@ -38,6 +38,8 @@
 #include "opal/time.h"
 #include "opal/try.h"
 #include "opal/os-error.h"
+#include "platform-path.h"
+#include "work-allocator.h"
 
 #if defined(OPAL_PLATFORM_POSIX)
 extern char** environ;
@@ -101,8 +103,8 @@ bool IsExecutableFile(StringViewUtf8 path)
         return false;
     }
 #if defined(OPAL_PLATFORM_POSIX)
-    Expected<StringUtf8, ErrorCode> terminated = path.ToString();
-    return terminated.HasValue() && access(terminated.GetValue().GetData(), X_OK) == 0;
+    Opal::Impl::NativePath native_path;
+    return Opal::Impl::ToNativePath(path, native_path) == ErrorCode::Success && access(native_path.data, X_OK) == 0;
 #else
     return true;
 #endif
@@ -187,7 +189,7 @@ ErrorCode BuildEnvironment(const ProcessDesc& desc, DynamicArray<StringUtf8>& ou
         ErrorCode err = ErrorCode::Success;
         for (const wchar_t* cursor = block; *cursor != L'\0' && err == ErrorCode::Success; cursor += wcslen(cursor) + 1)
         {
-            StringUtf8 entry;
+            StringUtf8 entry(&out_entries.GetAllocator());
             err = Transcode(StringViewWide(cursor), entry);
             if (err == ErrorCode::Success)
             {
@@ -202,7 +204,7 @@ ErrorCode BuildEnvironment(const ProcessDesc& desc, DynamicArray<StringUtf8>& ou
 #else
         for (char** cursor = environ; *cursor != nullptr; ++cursor)
         {
-            Expected<StringUtf8, ErrorCode> entry = StringViewUtf8(*cursor).ToString();
+            Expected<StringUtf8, ErrorCode> entry = StringViewUtf8(*cursor).ToString(&out_entries.GetAllocator());
             if (!entry.HasValue())
             {
                 return entry.GetError();
@@ -217,7 +219,7 @@ ErrorCode BuildEnvironment(const ProcessDesc& desc, DynamicArray<StringUtf8>& ou
     for (const StringViewUtf8& entry : desc.environment)
     {
         const StringViewUtf8 name = EntryName(entry);
-        Expected<StringUtf8, ErrorCode> copy = entry.ToString();
+        Expected<StringUtf8, ErrorCode> copy = entry.ToString(&out_entries.GetAllocator());
         if (!copy.HasValue())
         {
             return copy.GetError();
@@ -408,8 +410,9 @@ void FreePipeState(PipeState* state, HANDLE handle)
 Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(StringViewUtf8 name, AllocatorBase* allocator)
 {
     using Result = Expected<StringUtf8, ErrorCode>;
+    Impl::PathWork work(allocator);
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide name_wide;
+    StringWide name_wide(&work);
     if (const ErrorCode err = Transcode(name, name_wide); err != ErrorCode::Success)
     {
         return Result(err == ErrorCode::OutOfMemory ? ErrorCode::OutOfMemory : ErrorCode::InvalidArgument);
@@ -424,7 +427,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
         }
         return Result(StringUtf8(allocator));
     }
-    StringWide value_wide;
+    StringWide value_wide(&work);
     if (const ErrorCode err = value_wide.Resize(size_needed, L'\0'); err != ErrorCode::Success)
     {
         return Result(err);
@@ -449,7 +452,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::GetEnvironmentVariable(S
     }
     return Result(Move(value));
 #elif defined(OPAL_PLATFORM_POSIX)
-    Expected<StringUtf8, ErrorCode> name_terminated = name.ToString();
+    Expected<StringUtf8, ErrorCode> name_terminated = name.ToString(&work);
     if (!name_terminated.HasValue())
     {
         return Result(name_terminated.GetError());
@@ -490,10 +493,11 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::LocateExecutable(StringV
         return IsExecutableFile(file_name) ? Result(Move(file_name)) : Result(ErrorCode::PathNotFound);
     }
 
-    StringUtf8 parent_path;
+    Impl::WorkAllocator<4096> work(allocator);
+    StringUtf8 parent_path(&work);
     if (search_path.GetSize() == 0)
     {
-        Expected<StringUtf8, ErrorCode> path_variable = GetEnvironmentVariable("PATH");
+        Expected<StringUtf8, ErrorCode> path_variable = GetEnvironmentVariable("PATH", &work);
         if (!path_variable.HasValue())
         {
             return Result(path_variable.GetError() == ErrorCode::NotFound ? ErrorCode::PathNotFound : path_variable.GetError());
@@ -513,14 +517,14 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::LocateExecutable(StringV
         const StringViewUtf8 directory(search_path.GetData() + start, end - start);
         if (directory.GetSize() > 0)
         {
-            Expected<StringUtf8, ErrorCode> candidate = Paths::Combine(allocator, directory, file_name);
+            Expected<StringUtf8, ErrorCode> candidate = Paths::Combine(&work, directory, file_name);
             if (!candidate.HasValue())
             {
                 return Result(candidate.GetError());
             }
             if (IsExecutableFile(candidate.GetValue()))
             {
-                return Result(Move(candidate).GetValue());
+                return candidate.GetValue().Clone(allocator);
             }
         }
         start = end + 1;
@@ -688,13 +692,14 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
         return Result(err);
     }
 
-    Expected<StringUtf8, ErrorCode> executable = LocateExecutable(desc.executable, ChildSearchPath(desc));
+    Impl::WorkAllocator<8192> work(desc.allocator);
+    Expected<StringUtf8, ErrorCode> executable = LocateExecutable(desc.executable, ChildSearchPath(desc), &work);
     if (!executable.HasValue())
     {
         return Result(executable.GetError());
     }
 
-    StringUtf8 command_line;
+    StringUtf8 command_line(&work);
     ErrorCode err = AppendQuotedArgument(command_line, executable.GetValue());
     for (const StringViewUtf8& argument : desc.arguments)
     {
@@ -707,9 +712,9 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
             err = AppendQuotedArgument(command_line, argument);
         }
     }
-    StringWide command_line_wide;
-    StringWide executable_wide;
-    StringWide working_directory_wide;
+    StringWide command_line_wide(&work);
+    StringWide executable_wide(&work);
+    StringWide working_directory_wide(&work);
     if (err == ErrorCode::Success)
     {
         err = Transcode(command_line, command_line_wide);
@@ -732,15 +737,15 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
         return Result(ErrorCode::InvalidArgument);
     }
 
-    StringWide environment_block;
+    StringWide environment_block(&work);
     const bool custom_environment = !desc.inherit_environment || desc.environment.GetSize() > 0;
     if (custom_environment)
     {
-        DynamicArray<StringUtf8> entries;
+        DynamicArray<StringUtf8> entries(&work);
         err = BuildEnvironment(desc, entries);
         for (const StringUtf8& entry : entries)
         {
-            StringWide entry_wide;
+            StringWide entry_wide(&work);
             if (err == ErrorCode::Success)
             {
                 err = Transcode(entry, entry_wide);
@@ -844,7 +849,7 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     const DWORD inherited_count = stderr_child == stdout_child ? 2 : 3;
     SIZE_T attribute_size = 0;
     InitializeProcThreadAttributeList(nullptr, 1, 0, &attribute_size);
-    DynamicArray<u8> attribute_storage;
+    DynamicArray<u8> attribute_storage(&work);
     if (attribute_storage.Resize(attribute_size) != ErrorCode::Success)
     {
         return Result(ErrorCode::OutOfMemory);
@@ -1107,7 +1112,7 @@ bool Contains(const DynamicArray<pid_t>& pids, pid_t pid)
 void ListProcesses(DynamicArray<pid_t>& pids, DynamicArray<pid_t>& parents)
 {
     int request[] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL};
-    DynamicArray<kinfo_proc> processes;
+    DynamicArray<kinfo_proc> processes(&pids.GetAllocator());
     size_t size = 0;
     // The table can grow between asking for its size and reading it, so there is room for a few more and a retry.
     for (int attempt = 0; attempt < 4; ++attempt)
@@ -1194,8 +1199,8 @@ void ListProcesses(DynamicArray<pid_t>& pids, DynamicArray<pid_t>& parents)
 /** Add to tree every process whose parent is already in it. */
 void CollectDescendants(DynamicArray<pid_t>& tree)
 {
-    DynamicArray<pid_t> pids;
-    DynamicArray<pid_t> parents;
+    DynamicArray<pid_t> pids(&tree.GetAllocator());
+    DynamicArray<pid_t> parents(&tree.GetAllocator());
     ListProcesses(pids, parents);
 
     for (bool grew = true; grew;)
@@ -1219,7 +1224,8 @@ void CollectDescendants(DynamicArray<pid_t>& tree)
  */
 void KillTree(pid_t root)
 {
-    DynamicArray<pid_t> tree;
+    Opal::Impl::WorkAllocator<16384> work(nullptr);
+    DynamicArray<pid_t> tree(&work);
     if (tree.PushBack(root) == ErrorCode::Success)
     {
         for (u64 known = 0; known != tree.GetSize();)
@@ -1288,9 +1294,11 @@ struct CStringArray
     DynamicArray<StringUtf8> storage;
     DynamicArray<char*> pointers;
 
+    explicit CStringArray(AllocatorBase* allocator) : storage(allocator), pointers(allocator) {}
+
     ErrorCode Add(StringViewUtf8 value)
     {
-        Expected<StringUtf8, ErrorCode> copy = value.ToString();
+        Expected<StringUtf8, ErrorCode> copy = value.ToString(&storage.GetAllocator());
         if (!copy.HasValue())
         {
             return copy.GetError();
@@ -1470,13 +1478,14 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     {
         return Result(err);
     }
-    Expected<StringUtf8, ErrorCode> executable = LocateExecutable(desc.executable, ChildSearchPath(desc));
+    Impl::WorkAllocator<8192> work(desc.allocator);
+    Expected<StringUtf8, ErrorCode> executable = LocateExecutable(desc.executable, ChildSearchPath(desc), &work);
     if (!executable.HasValue())
     {
         return Result(executable.GetError());
     }
 
-    CStringArray argv;
+    CStringArray argv(&work);
     ErrorCode err = argv.Add(desc.executable);
     for (const StringViewUtf8& argument : desc.arguments)
     {
@@ -1489,7 +1498,7 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     {
         err = argv.Finish();
     }
-    CStringArray envp;
+    CStringArray envp(&work);
     if (err == ErrorCode::Success)
     {
         err = BuildEnvironment(desc, envp.storage);
@@ -1498,7 +1507,7 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     {
         err = envp.Finish();
     }
-    StringUtf8 working_directory;
+    StringUtf8 working_directory(&work);
     if (err == ErrorCode::Success && desc.working_directory.GetSize() > 0)
     {
         err = working_directory.Append(desc.working_directory);

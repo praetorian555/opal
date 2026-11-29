@@ -4,6 +4,7 @@
 #include "opal/defines.h"
 #include "opal/try.h"
 #include "opal/os-error.h"
+#include "work-allocator.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
 #include <Windows.h>
@@ -58,7 +59,8 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
     {
         return Result(RecordOSFailure());
     }
-    StringWide buffer;
+    Impl::PathWork work(allocator);
+    StringWide buffer(&work);
     ErrorCode err = buffer.Resize(static_cast<StringWide::size_type>(size_needed - 1), L'\0');
     if (err != ErrorCode::Success)
     {
@@ -82,14 +84,13 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
     }
     return Result(Move(out_path));
 #elif defined(OPAL_PLATFORM_POSIX)
-    StringUtf8 out_path(allocator);
-    OPAL_TRY(out_path.Resize(PATH_MAX, '\0'));
-    if (getcwd(out_path.GetData(), out_path.GetSize()) == nullptr)
+    InPlaceStringUtf8<PATH_MAX - 1> current;
+    if (getcwd(current.GetData(), current.GetCapacity() + 1) == nullptr)
     {
         return Result(RecordOSFailure());
     }
-    out_path.TruncateAtNull();
-    return Result(Move(out_path));
+    current.TruncateAtNull();
+    return current.GetView().ToString(allocator);
 #else
 #error "Platform not supported"
 #endif
@@ -97,14 +98,15 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetCurrentWorking
 
 Opal::ErrorCode Opal::Paths::SetCurrentWorkingDirectory(StringViewUtf8 path)
 {
-    Expected<StringUtf8, ErrorCode> normalized_path = NormalizePath(path);
+    Impl::PathWork work(nullptr);
+    Expected<StringUtf8, ErrorCode> normalized_path = NormalizePath(path, &work);
     if (!normalized_path.HasValue())
     {
         return normalized_path.GetError();
     }
 
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    StringWide path_wide(&work);
     ErrorCode err = path_wide.Resize(MAX_PATH, 0);
     if (err != ErrorCode::Success)
     {
@@ -165,7 +167,8 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
         return Result(StringUtf8(allocator));
     }
 
-    StringUtf8 original_path;
+    Impl::PathWork work(allocator);
+    StringUtf8 original_path(&work);
     Append(original_path, path);
     if (append_error != ErrorCode::Success) [[unlikely]]
     {
@@ -176,7 +179,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
     if (!IsPathAbsolute(path))
     {
         // If the path is relative, attach the current working directory to it before normalization
-        Expected<StringUtf8, ErrorCode> current_working_directory = GetCurrentWorkingDirectory();
+        Expected<StringUtf8, ErrorCode> current_working_directory = GetCurrentWorkingDirectory(&work);
         if (!current_working_directory.HasValue())
         {
             return Result(current_working_directory.GetError());
@@ -223,7 +226,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
         return Result(append_error);
     }
 
-    StringUtf8 relative;
+    StringUtf8 relative(&work);
     // Remove redundant separators and switch to using preferred separators
     for (StringUtf8::size_type i = start; i < original_path.GetSize(); ++i)
     {
@@ -244,7 +247,7 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
         }
     }
 
-    StringUtf8 pattern;
+    StringUtf8 pattern(&work);
     Append(pattern, k_preferred_separator);
     Append(pattern, '.');
     Append(pattern, k_preferred_separator);
@@ -404,7 +407,8 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::GetExecutablePath
 {
     using Result = Expected<StringUtf8, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide buffer;
+    Impl::PathWork work(allocator);
+    StringWide buffer(&work);
     for (DWORD capacity = MAX_PATH;; capacity *= 2)
     {
         ErrorCode err = buffer.Resize(capacity, L'\0');

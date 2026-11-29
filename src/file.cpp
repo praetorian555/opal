@@ -6,6 +6,7 @@
 #include "opal/try.h"
 #include "file-transfer.h"
 #include "platform-path.h"
+#include "work-allocator.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
 #include <Windows.h>
@@ -233,7 +234,8 @@ Opal::Expected<Opal::File, Opal::ErrorCode> Opal::File::Open(StringViewUtf8 path
     File file;
     file.m_append = desc.append;
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
+    Impl::PathWork work(nullptr);
+    StringWide path_wide(&work);
     if (const ErrorCode error = Impl::ToWidePath(path, path_wide); error != ErrorCode::Success)
     {
         return Result(error == ErrorCode::OutOfMemory ? ErrorCode::OutOfMemory : ErrorCode::InvalidArgument);

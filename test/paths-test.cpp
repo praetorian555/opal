@@ -72,11 +72,13 @@ TEST_CASE("Get current working directory", "[Paths]")
 
 TEST_CASE("Set current working directory", "[Paths]")
 {
-    SECTION("No memory")
+    SECTION("Takes no memory")
     {
         NullAllocator allocator;
         ScopedDefaultAllocator pd(&allocator);
-        REQUIRE(Paths::SetCurrentWorkingDirectory("a/b/c/d") == ErrorCode::OutOfMemory);
+        const ErrorCode error = Paths::SetCurrentWorkingDirectory("no-such-directory/b/c/d");
+        REQUIRE(error != ErrorCode::Success);
+        REQUIRE(error != ErrorCode::OutOfMemory);
     }
     SECTION("All good")
     {
@@ -104,7 +106,7 @@ TEST_CASE("Normalize path", "[Paths]")
     {
         NullAllocator allocator;
         ScopedDefaultAllocator pd(&allocator);
-        REQUIRE(Paths::NormalizePath("a/b/c/d").GetError() == ErrorCode::OutOfMemory);
+        REQUIRE(Paths::NormalizePath("a/b/c/d/long-enough-to-leave-inline-storage").GetError() == ErrorCode::OutOfMemory);
     }
     SECTION("Empty path")
     {

@@ -8,6 +8,7 @@
 #include "opal/threading/cpu-pause.h"
 #include "opal/try.h"
 #include "opal/os-error.h"
+#include "work-allocator.h"
 
 #include <stdio.h>
 
@@ -211,7 +212,8 @@ Opal::ErrorCode Opal::SetThreadName(ThreadHandle handle, StringViewUtf8 name)
         return RecordOSFailure(0);
     }
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide wide_name;
+    Impl::PathWork work(nullptr);
+    StringWide wide_name(&work);
     const ErrorCode transcode_result = Transcode(name, wide_name, InvalidSequencePolicy::Replace);
     if (transcode_result != ErrorCode::Success)
     {
@@ -228,7 +230,8 @@ Opal::ErrorCode Opal::SetThreadName(ThreadHandle handle, StringViewUtf8 name)
     (void)name;
     return ErrorCode::Success;
 #elif defined(OPAL_PLATFORM_POSIX)
-    StringUtf8 valid_name;
+    Impl::PathWork work(nullptr);
+    StringUtf8 valid_name(&work);
     OPAL_TRY(Transcode(name, valid_name, InvalidSequencePolicy::Replace));
 #if defined(OPAL_PLATFORM_MACOS)
     // macOS names only the calling thread.

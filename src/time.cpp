@@ -16,6 +16,7 @@
 #include "opal/types.h"
 #include "opal/os-error.h"
 #include "platform-path.h"
+#include "work-allocator.h"
 
 namespace
 {
@@ -310,7 +311,8 @@ Expected<DateTime, ErrorCode> GetLastFileModifiedTime(StringViewUtf8 file_path)
 {
     using Result = Expected<DateTime, ErrorCode>;
 #if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide wide_file_path;
+    Impl::PathWork work(nullptr);
+    StringWide wide_file_path(&work);
     const ErrorCode transcode_error = Impl::ToWidePath(file_path, wide_file_path);
     if (transcode_error != ErrorCode::Success)
     {
