@@ -1,4 +1,5 @@
 #include "allocation-failure.h"
+#include "scoped-logger.h"
 #include "test-helpers.h"
 
 #include "opal/assert.h"

@@ -1,3 +1,4 @@
+#include "scoped-logger.h"
 #include "test-helpers.h"
 
 #include "opal/logging.h"
