@@ -626,19 +626,19 @@ constexpr Opal::FixedPoint<T, k_frac_bits> Opal::FixedPoint<T, k_frac_bits>::Eps
 template <Opal::FixedPointStorage T, Opal::u32 k_frac_bits>
 constexpr Opal::FixedPoint<T, k_frac_bits> Opal::FixedPoint<T, k_frac_bits>::Pi()
 {
-    return FixedPoint(k_pi_double);
+    return FixedPoint(k_pi<f64>);
 }
 
 template <Opal::FixedPointStorage T, Opal::u32 k_frac_bits>
 constexpr Opal::FixedPoint<T, k_frac_bits> Opal::FixedPoint<T, k_frac_bits>::TwoPi()
 {
-    return FixedPoint(2.0 * k_pi_double);
+    return FixedPoint(k_two_pi<f64>);
 }
 
 template <Opal::FixedPointStorage T, Opal::u32 k_frac_bits>
 constexpr Opal::FixedPoint<T, k_frac_bits> Opal::FixedPoint<T, k_frac_bits>::HalfPi()
 {
-    return FixedPoint(0.5 * k_pi_double);
+    return FixedPoint(k_half_pi<f64>);
 }
 
 template <Opal::FixedPointStorage T, Opal::u32 k_frac_bits>
@@ -707,7 +707,7 @@ namespace Opal::Impl
 template <FixedPointStorage T, u32 k_frac_bits>
 T FixedPointSinQuarterTurn(T f)
 {
-    constexpr T k_c1 = FixedPointScale<T>(1.5707963267948966, k_frac_bits);
+    constexpr T k_c1 = FixedPointScale<T>(k_half_pi<f64>, k_frac_bits);
     constexpr T k_c3 = FixedPointScale<T>(-0.6459640975062462, k_frac_bits);
     constexpr T k_c5 = FixedPointScale<T>(0.0796926262461670, k_frac_bits);
     constexpr T k_c7 = FixedPointScale<T>(-0.0046817541353187, k_frac_bits);
@@ -760,9 +760,9 @@ T FixedPointSinFromTurns(T turns)
 template <FixedPointStorage T, u32 k_frac_bits>
 T FixedPointRadiansToTurns(T radians)
 {
-    constexpr u32 k_shift = FixedPointConstantShift<T>(k_inv_2pi_double);
-    constexpr T k_inv_two_pi = FixedPointScale<T>(k_inv_2pi_double, k_shift);
-    return FixedPointMulShift<T>(radians, k_inv_two_pi, k_shift);
+    constexpr u32 k_shift = FixedPointConstantShift<T>(k_inv_two_pi<f64>);
+    constexpr T k_raw_inv_two_pi = FixedPointScale<T>(k_inv_two_pi<f64>, k_shift);
+    return FixedPointMulShift<T>(radians, k_raw_inv_two_pi, k_shift);
 }
 
 /**
@@ -821,8 +821,8 @@ T FixedPointArcTanUnitRatio(T ratio)
 template <FixedPointStorage T, u32 k_frac_bits>
 T FixedPointArcTan2(T y, T x)
 {
-    constexpr T k_raw_half_pi = FixedPointScale<T>(0.5 * k_pi_double, k_frac_bits);
-    constexpr T k_raw_pi = FixedPointScale<T>(k_pi_double, k_frac_bits);
+    constexpr T k_raw_half_pi = FixedPointScale<T>(k_half_pi<f64>, k_frac_bits);
+    constexpr T k_raw_pi = FixedPointScale<T>(k_pi<f64>, k_frac_bits);
 
     if (x == 0 && y == 0)
     {
@@ -937,18 +937,16 @@ Opal::FixedPoint<T, k_frac_bits> Opal::Lerp(FixedPoint<T, k_frac_bits> t, FixedP
 template <Opal::FixedPointStorage T, Opal::u32 k_frac_bits>
 Opal::FixedPoint<T, k_frac_bits> Opal::Radians(FixedPoint<T, k_frac_bits> degrees)
 {
-    constexpr f64 k_radians_per_degree = k_pi_double / 180.0;
-    constexpr u32 k_shift = Impl::FixedPointConstantShift<T>(k_radians_per_degree);
-    constexpr T k_factor = Impl::FixedPointScale<T>(k_radians_per_degree, k_shift);
+    constexpr u32 k_shift = Impl::FixedPointConstantShift<T>(k_degrees_to_radians<f64>);
+    constexpr T k_factor = Impl::FixedPointScale<T>(k_degrees_to_radians<f64>, k_shift);
     return FixedPoint<T, k_frac_bits>::FromRaw(Impl::FixedPointMulShift<T>(degrees.raw, k_factor, k_shift));
 }
 
 template <Opal::FixedPointStorage T, Opal::u32 k_frac_bits>
 Opal::FixedPoint<T, k_frac_bits> Opal::Degrees(FixedPoint<T, k_frac_bits> radians)
 {
-    constexpr f64 k_degrees_per_radian = 180.0 / k_pi_double;
-    constexpr u32 k_shift = Impl::FixedPointConstantShift<T>(k_degrees_per_radian);
-    constexpr T k_factor = Impl::FixedPointScale<T>(k_degrees_per_radian, k_shift);
+    constexpr u32 k_shift = Impl::FixedPointConstantShift<T>(k_radians_to_degrees<f64>);
+    constexpr T k_factor = Impl::FixedPointScale<T>(k_radians_to_degrees<f64>, k_shift);
     return FixedPoint<T, k_frac_bits>::FromRaw(Impl::FixedPointMulShift<T>(radians.raw, k_factor, k_shift));
 }
 

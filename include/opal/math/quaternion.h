@@ -172,7 +172,7 @@ T Dot(const Quaternion<T>& q1, const Quaternion<T>& q2);
 /**
  * Normalize a Quaternion.
  * @tparam T Type of the Quaternion.
- * @param q Quaternion to normalize. Can't have a magnitude of 0.
+ * @param q Quaternion to normalize. Must not be zero; a zero quaternion is a contract violation, checked in debug builds.
  * @return Returns the normalized Quaternion in a new object.
  */
 template <Opal::FloatingPointOrFixedPoint T>
@@ -487,10 +487,7 @@ template <Opal::FloatingPointOrFixedPoint T>
 Opal::Quaternion<T> Opal::Normalize(const Quaternion<T>& q)
 {
     const T length = Length(q);
-    if (length == 0)
-    {
-        return q;
-    }
+    OPAL_ASSERT(length > T(0), "Can't normalize a zero quaternion");
     return q / length;
 }
 

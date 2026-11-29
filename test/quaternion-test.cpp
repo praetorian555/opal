@@ -461,6 +461,9 @@ TEST_CASE("Quaternion normalize", "[math][quaternion]")
         const Quatd q2 = Normalize(q1);
         CHECK(IsEqual(Length(q2), 1.0, k_machine_epsilon_double));
     }
+#if defined(OPAL_DEBUG)
+    REQUIRE_CONTRACT_VIOLATION(Normalize(Quatf(0, 0, 0, 0)));
+#endif
 }
 
 TEST_CASE("Quaternion lerp", "[math][quaternion]")

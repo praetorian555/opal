@@ -559,8 +559,7 @@ Opal::Expected<MatrixType, Opal::ErrorCode> Opal::Inverse(const MatrixType& m)
     value_type row_tolerance[MatrixType::k_row_count_value] = {};
     if constexpr (FloatingPoint<value_type>)
     {
-        constexpr value_type k_epsilon = sizeof(value_type) == sizeof(f32) ? static_cast<value_type>(k_machine_epsilon_float)
-                                                                            : static_cast<value_type>(k_machine_epsilon_double);
+        constexpr value_type k_epsilon = k_machine_epsilon<value_type>;
         for (u32 row = 0; row < MatrixType::k_row_count_value; row++)
         {
             value_type largest = 0;
