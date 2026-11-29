@@ -70,6 +70,25 @@ TEST_CASE("Opening a file", "[File]")
         REQUIRE(File::Open(in_missing, {.access = FileAccess::Write, .creation = FileCreation::CreateOrTruncate}).GetError() ==
                 ErrorCode::PathNotFound);
     }
+    SECTION("A path that goes through a file")
+    {
+        REQUIRE(WriteStringToFile(temp.GetPath(), "a file, not a directory") == ErrorCode::Success);
+        const StringUtf8 below_a_file = Paths::Combine(temp.GetPath(), "below-a-file.bin").GetValue();
+        REQUIRE(File::Open(below_a_file).GetError() == ErrorCode::PathNotFound);
+        REQUIRE(File::Open(below_a_file, {.access = FileAccess::Write, .creation = FileCreation::CreateOrTruncate}).GetError() ==
+                ErrorCode::PathNotFound);
+    }
+    SECTION("A path the OS cannot be given")
+    {
+#if defined(OPAL_PLATFORM_WINDOWS)
+        const char8 not_utf8[] = {'a', static_cast<char8>(0xFF), static_cast<char8>(0xFE), 'b'};
+        REQUIRE(File::Open(StringViewUtf8(not_utf8, 4)).GetError() == ErrorCode::InvalidArgument);
+#else
+        StringUtf8 too_long;
+        REQUIRE(too_long.Resize(64 * 1024, 'a') == ErrorCode::Success);
+        REQUIRE(File::Open(too_long).GetError() == ErrorCode::InvalidArgument);
+#endif
+    }
     SECTION("CreateNew fails on a file that exists")
     {
         File created = OpenOrFail(temp.GetPath(), FileAccess::Write, FileCreation::CreateNew);

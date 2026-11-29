@@ -234,7 +234,10 @@ Opal::Expected<Opal::File, Opal::ErrorCode> Opal::File::Open(StringViewUtf8 path
     file.m_append = desc.append;
 #if defined(OPAL_PLATFORM_WINDOWS)
     StringWide path_wide;
-    OPAL_TRY(Impl::ToWidePath(path, path_wide));
+    if (const ErrorCode error = Impl::ToWidePath(path, path_wide); error != ErrorCode::Success)
+    {
+        return Result(error == ErrorCode::OutOfMemory ? ErrorCode::OutOfMemory : ErrorCode::InvalidArgument);
+    }
 
     DWORD access = 0;
     switch (desc.access)
@@ -319,7 +322,7 @@ Opal::Expected<Opal::File, Opal::ErrorCode> Opal::File::Open(StringViewUtf8 path
     } while (fd < 0 && errno == EINTR);
     if (fd < 0)
     {
-        if (errno == ENOENT)
+        if (errno == ENOENT || errno == ENOTDIR)
         {
             return Result(ErrorCode::PathNotFound);
         }
@@ -517,6 +520,13 @@ Opal::ErrorCode Opal::File::Flush()
 #if defined(OPAL_PLATFORM_WINDOWS)
     return FlushFileBuffers(ToHandle(m_handle)) != 0 ? ErrorCode::Success : RecordOSFailure();
 #elif defined(OPAL_PLATFORM_POSIX)
+#if defined(OPAL_PLATFORM_MACOS)
+    // fsync there hands the data to the drive without waiting for the drive to write it. Not every file system has the full form.
+    if (fcntl(ToFd(m_handle), F_FULLFSYNC) == 0)
+    {
+        return ErrorCode::Success;
+    }
+#endif
     return fsync(ToFd(m_handle)) == 0 ? ErrorCode::Success : RecordOSFailure();
 #endif
 }

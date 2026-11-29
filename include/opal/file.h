@@ -58,7 +58,7 @@ struct FileOpenDesc
  * name their offset and can be called from several threads at once; after one, the position is unspecified until the next Seek.
  *
  * A File that was not opened, was moved from or was closed is invalid, and every operation on it returns
- * ErrorCode::InvalidArgument. An OS failure is ErrorCode::OSFailure, with its reason recorded for GetLastOSError.
+ * ErrorCode::InvalidArgument, except Close, which has nothing to do and succeeds. An OS failure is ErrorCode::OSFailure, with its reason recorded for GetLastOSError.
  */
 class File
 {
@@ -70,10 +70,11 @@ public:
      * Open a file.
      * @param path Path to the file.
      * @param desc What the file is opened for, and what to do when it exists or does not.
-     * @return The open file; ErrorCode::PathNotFound when it has to exist and does not, or a directory on its path does not;
-     *         ErrorCode::AlreadyExists for FileCreation::CreateNew on a file that exists; ErrorCode::InvalidArgument for
-     *         FileOpenDesc::append with FileAccess::Read; ErrorCode::OutOfMemory when the path could not be converted for the OS; or
-     *         ErrorCode::OSFailure.
+     * @return The open file; ErrorCode::PathNotFound when it has to exist and does not, or its path goes through something that
+     *         does not exist or is not a directory; ErrorCode::AlreadyExists for FileCreation::CreateNew on a file that exists;
+     *         ErrorCode::InvalidArgument for FileOpenDesc::append with FileAccess::Read, or for a path the OS cannot be given: not
+     *         valid UTF-8 on Windows, too long elsewhere; ErrorCode::OutOfMemory when the path could not be converted for the OS;
+     *         or ErrorCode::OSFailure.
      */
     [[nodiscard]] static Expected<File, ErrorCode> Open(StringViewUtf8 path, const FileOpenDesc& desc = {});
 
@@ -104,6 +105,7 @@ public:
     /**
      * Write all of the data at the position, or at the end of the file when it was opened with FileOpenDesc::append, and move the
      * position past it. Data too large for one system call goes in several, and another writer's data can land between them.
+     * On failure a leading part of the data may have been written, and the position has moved past that part.
      */
     [[nodiscard]] ErrorCode Write(ArrayView<const u8> data);
 
@@ -118,7 +120,8 @@ public:
 
     /**
      * Write all of the data at an offset, extending the file when it reaches past its end.
-     * @return ErrorCode::Success, or ErrorCode::InvalidArgument on a file opened with FileOpenDesc::append.
+     * @return ErrorCode::Success, or ErrorCode::InvalidArgument on a file opened with FileOpenDesc::append, which writes nothing.
+     *         On any other failure a leading part of the data may have been written.
      */
     [[nodiscard]] ErrorCode WriteAt(u64 offset, ArrayView<const u8> data);
 
