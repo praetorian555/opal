@@ -88,6 +88,10 @@ inline constexpr T k_degrees_to_radians = static_cast<T>(0.017453292519943295769
 /** Multiply radians by this to get degrees. */
 template <FloatingPoint T>
 inline constexpr T k_radians_to_degrees = static_cast<T>(57.295779513082320876798154814105170332405472466564321549160243861);
+template <FloatingPoint T>
+inline constexpr T k_infinity = static_cast<T>(k_inf_double);
+template <FloatingPoint T>
+inline constexpr T k_nan = static_cast<T>(k_nan_double);
 /** Difference between one and the next larger representable value. */
 template <FloatingPoint T>
 inline constexpr T k_machine_epsilon = SameAs<T, f32> ? static_cast<T>(FLT_EPSILON) : static_cast<T>(DBL_EPSILON);

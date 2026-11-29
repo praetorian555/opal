@@ -1,7 +1,5 @@
 #pragma once
 
-#include <math.h>
-
 #include "opal/math/matrix.h"
 #include "opal/math/point4.h"
 #include "opal/math/quaternion.h"

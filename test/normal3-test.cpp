@@ -441,6 +441,9 @@ TEST_CASE("Normal3 normalize", "[math][normal3]")
         const Normal3d norm = Normalize(vec);
         CHECK(Opal::IsEqual(Opal::Length(norm), 1.0, 0.00001));
     }
+#if defined(OPAL_DEBUG)
+    REQUIRE_CONTRACT_VIOLATION(Normalize(Normal3f(0, 0, 0)));
+#endif
 }
 
 TEST_CASE("Normal3 misc", "[math][normal3]")

@@ -62,6 +62,19 @@ template <typename T>
 [[nodiscard]] constexpr bool IsEqual(T a, T b, T epsilon);
 
 /**
+ * @brief Checks if the given values are equal within an epsilon relative to their size.
+ * @tparam T Value type. Must be a floating point type.
+ * @param a First value.
+ * @param b Second value.
+ * @param relative_epsilon Largest difference that still counts as equal, as a fraction of the larger magnitude of the two.
+ * @return True if the values are equal or differ by no more than relative_epsilon times the larger magnitude, false otherwise.
+ * Nothing but zero is equal to zero, so for values that can be near zero, combine it with IsEqual. Two infinities of the same
+ * sign are equal, an infinity is equal to no finite value and NaN is equal to nothing.
+ */
+template <FloatingPoint T>
+[[nodiscard]] constexpr bool IsEqualRelative(T a, T b, T relative_epsilon);
+
+/**
  * @brief Returns the minimum of the given values.
  * @tparam T Value type.
  * @param a First value.
@@ -541,6 +554,13 @@ template <typename T>
 constexpr bool Opal::IsEqual(T a, T b, T epsilon)
 {
     return a == b || Abs(a - b) <= epsilon;
+}
+
+template <Opal::FloatingPoint T>
+constexpr bool Opal::IsEqualRelative(T a, T b, T relative_epsilon)
+{
+    const T largest = Max(Abs(a), Abs(b));
+    return a == b || (largest < k_infinity<T> && Abs(a - b) <= relative_epsilon * largest);
 }
 
 template <typename T>

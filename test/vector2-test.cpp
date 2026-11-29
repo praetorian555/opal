@@ -553,6 +553,9 @@ TEST_CASE("Vector2 normalize", "[math][vector2]")
         const Vec2d norm = Normalize(vec);
         CHECK(Opal::IsEqual(Opal::Length(norm), 1.0, 0.00001));
     }
+#if defined(OPAL_DEBUG)
+    REQUIRE_CONTRACT_VIOLATION(Normalize(Vec2f(0, 0)));
+#endif
 }
 
 TEST_CASE("Vector2 min, max and permute", "[math][vector2]")
@@ -645,6 +648,9 @@ TEST_CASE("Vector2 reflection", "[math][vector2]")
         CHECK(reflection.x == -1.0);
         CHECK(reflection.y == 0.0);
     }
+#if defined(OPAL_DEBUG)
+    REQUIRE_CONTRACT_VIOLATION(Opal::Reflect(Vec2f(-1, 0), Vec2f(1, 0)));
+#endif
 }
 
 TEST_CASE("Vector2 comparison with IsEqual", "[math][vector2]")

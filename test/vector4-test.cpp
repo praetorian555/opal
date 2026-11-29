@@ -622,6 +622,9 @@ TEST_CASE("Vector4 normalize", "[math][vector4]")
         const Vec4d norm = Normalize(vec);
         CHECK(Opal::IsEqual(Opal::Length(norm), 1.0, 0.00001));
     }
+#if defined(OPAL_DEBUG)
+    REQUIRE_CONTRACT_VIOLATION(Normalize(Vec4f(0, 0, 0, 0)));
+#endif
 }
 
 TEST_CASE("Vector4 misc", "[math][vector4]")

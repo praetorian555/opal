@@ -69,6 +69,14 @@ inline u64 GetNextPowerOf2(u64 value);
 [[nodiscard]] constexpr u64 AlignUp(u64 value, u64 alignment);
 
 /**
+ * @brief Rounds the value down to the previous multiple of the alignment.
+ * @param value The value to round down.
+ * @param alignment The alignment. Must be a power of two.
+ * @return The largest multiple of the alignment that is not greater than the value.
+ */
+[[nodiscard]] constexpr u64 AlignDown(u64 value, u64 alignment);
+
+/**
  * Get number of bits type has.
  * @tparam T Type to check.
  * @return Number of bits.
@@ -201,6 +209,12 @@ constexpr Opal::u64 Opal::AlignUp(u64 value, u64 alignment)
 {
     OPAL_ASSERT(IsPowerOfTwo(alignment), "Alignment has to be a power of two");
     return (value + (alignment - 1)) & ~(alignment - 1);
+}
+
+constexpr Opal::u64 Opal::AlignDown(u64 value, u64 alignment)
+{
+    OPAL_ASSERT(IsPowerOfTwo(alignment), "Alignment has to be a power of two");
+    return value & ~(alignment - 1);
 }
 
 template <>

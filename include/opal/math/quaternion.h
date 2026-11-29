@@ -1,7 +1,6 @@
 #pragma once
 
-#include <math.h>
-
+#include "opal/assert.h"
 #include "opal/math/fixed-point-vector.h"
 #include "opal/math/matrix.h"
 #include "opal/math/point3.h"
@@ -498,11 +497,8 @@ Opal::Quaternion<T> Opal::Normalize(const Quaternion<T>& q)
 template <Opal::FloatingPointOrFixedPoint T>
 Opal::Quaternion<T> Opal::Lerp(T param, const Quaternion<T>& q1, const Quaternion<T>& q2)
 {
-#if _DEBUG
-    constexpr T k_length_epsilon = static_cast<T>(0.001);
-    assert(IsEqual(Length(q1), static_cast<T>(1.0), k_length_epsilon));
-    assert(IsEqual(Length(q2), static_cast<T>(1.0), k_length_epsilon));
-#endif
+    OPAL_ASSERT(IsEqual(Length(q1), static_cast<T>(1.0), static_cast<T>(0.001)), "Interpolating from a quaternion that is not unit length");
+    OPAL_ASSERT(IsEqual(Length(q2), static_cast<T>(1.0), static_cast<T>(0.001)), "Interpolating to a quaternion that is not unit length");
 
     const Quaternion q3 = q1 * (1 - param) + q2 * param;
     return Normalize(q3);
@@ -514,11 +510,8 @@ Opal::Quaternion<T> Opal::Slerp(T param, const Quaternion<T>& q1, const Quaterni
     // Implementation based on: Understanding Slerp, Then Not Using It, Jonathan Blow
     // http://number-none.com/product/Understanding%20Slerp,%20Then%20Not%20Using%20It/
 
-#if _DEBUG
-    constexpr T k_length_epsilon = static_cast<T>(0.001);
-    assert(IsEqual(Length(q1), static_cast<T>(1.0), k_length_epsilon));
-    assert(IsEqual(Length(q2), static_cast<T>(1.0), k_length_epsilon));
-#endif
+    OPAL_ASSERT(IsEqual(Length(q1), static_cast<T>(1.0), static_cast<T>(0.001)), "Interpolating from a quaternion that is not unit length");
+    OPAL_ASSERT(IsEqual(Length(q2), static_cast<T>(1.0), static_cast<T>(0.001)), "Interpolating to a quaternion that is not unit length");
     constexpr T k_parallel_epsilon = static_cast<T>(0.0001);
 
     const T cos_theta0 = Dot(q1, q2);
@@ -548,7 +541,7 @@ template <Opal::FloatingPointOrFixedPoint T>
 Opal::Quaternion<T> Opal::Inverse(const Quaternion<T>& q)
 {
     const T length_squared = LengthSquared(q);
-    assert(length_squared != 0);
+    OPAL_ASSERT(length_squared != 0, "Can't invert a zero quaternion");
     return Conjugate(q) / length_squared;
 }
 

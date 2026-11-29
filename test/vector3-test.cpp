@@ -625,6 +625,9 @@ TEST_CASE("Vector3 normalize", "[math][vector3]")
         const Vec3d norm = Normalize(vec);
         CHECK(Opal::IsEqual(Opal::Length(norm), 1.0, 0.00001));
     }
+#if defined(OPAL_DEBUG)
+    REQUIRE_CONTRACT_VIOLATION(Normalize(Vec3f(0, 0, 0)));
+#endif
 }
 
 TEST_CASE("Vector3 misc", "[math][vector3]")
@@ -731,6 +734,9 @@ TEST_CASE("Vector3 reflection", "[math][vector3]")
         CHECK(reflection.y == 0.0);
         CHECK(reflection.z == 0.0);
     }
+#if defined(OPAL_DEBUG)
+    REQUIRE_CONTRACT_VIOLATION(Opal::Reflect(Vec3f(-1, 0, 0), Vec3f(1, 0, 0)));
+#endif
 }
 
 TEST_CASE("Vector3 comparison with IsEqual", "[math][vector3]")

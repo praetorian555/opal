@@ -596,6 +596,11 @@ TEST_CASE("Quaternion inverse", "[math][quaternion]")
         CHECK(IsEqual(q2.vec.y, -1.0 / 15.0, k_machine_epsilon_double));
         CHECK(IsEqual(q2.vec.z, -1.0 / 10.0, k_machine_epsilon_double));
     }
+#if defined(OPAL_DEBUG)
+    REQUIRE_CONTRACT_VIOLATION(Inverse(Quatf(0, 0, 0, 0)));
+    REQUIRE_CONTRACT_VIOLATION(Lerp(0.5f, Quatf(2, 0, 0, 0), Quatf::Identity()));
+    REQUIRE_CONTRACT_VIOLATION(Slerp(0.5f, Quatf::Identity(), Quatf(0, 0, 0, 3)));
+#endif
 }
 
 TEST_CASE("Quaternion rotate a point", "[math][quaternion]")

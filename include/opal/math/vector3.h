@@ -1,5 +1,6 @@
 #pragma once
 
+#include "opal/assert.h"
 #include "opal/math-base.h"
 
 namespace Opal
@@ -194,7 +195,7 @@ T Cross2D(const Vector3<T>& vec1, const Vector3<T>& vec2);
 /**
  * Returns the normalized vector.
  * @tparam T The type of the vector components.
- * @param vec The vector to normalize.
+ * @param vec The vector to normalize. Must not be zero; a zero vector is a contract violation, checked in debug builds.
  * @return The normalized vector.
  */
 template <typename T>
@@ -527,10 +528,7 @@ template <typename T>
 Opal::Vector3<T> Opal::Normalize(const Vector3<T>& vec)
 {
     const RealType<T> length = Length(vec);
-    if (length == 0.0)
-    {
-        return vec;
-    }
+    OPAL_ASSERT(length > 0, "Can't normalize zero vector");
     return vec / length;
 }
 
@@ -586,6 +584,6 @@ int Opal::MaxDimension(const Vector3<T>& vec)
 template <typename T>
 Opal::Vector3<T> Opal::Reflect(const Vector3<T>& incidence, const Vector3<T>& normal)
 {
-    assert(Dot(incidence, normal) >= 0);
+    OPAL_ASSERT(Dot(incidence, normal) >= 0, "Incidence has to point to the same side as the normal");
     return 2 * Dot(incidence, normal) * normal - incidence;
 }

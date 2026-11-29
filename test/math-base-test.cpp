@@ -721,3 +721,28 @@ TEST_CASE("Log2 is exact on powers of two", "[BaseTests]")
     CHECK(mismatches == 0);
     CHECK(static_cast<Opal::i32>(Opal::Log2(8.0)) == 3);
 }
+
+TEST_CASE("IsEqualRelative", "[BaseTests]")
+{
+    static_assert(Opal::IsEqualRelative(100.0, 100.5, 0.01));
+    CHECK(Opal::IsEqualRelative(1e20f, 1.0000001e20f, 1e-6f));
+    CHECK_FALSE(Opal::IsEqualRelative(1e20f, 1.1e20f, 1e-6f));
+    CHECK(Opal::IsEqualRelative(-3.0, -3.0000000001, 1e-9));
+    CHECK_FALSE(Opal::IsEqualRelative(-3.0, 3.0, 1e-9));
+    CHECK(Opal::IsEqualRelative(0.0, 0.0, 1e-9));
+    CHECK(Opal::IsEqualRelative(0.0, -0.0, 1e-9));
+    CHECK_FALSE(Opal::IsEqualRelative(0.0, 1e-300, 1e-9));
+    CHECK(Opal::IsEqualRelative(Opal::k_infinity<double>, Opal::k_infinity<double>, 1e-9));
+    CHECK_FALSE(Opal::IsEqualRelative(Opal::k_infinity<double>, Opal::k_largest_double, 0.5));
+    CHECK_FALSE(Opal::IsEqualRelative(Opal::k_largest_double, -Opal::k_largest_double, 1.0));
+    CHECK_FALSE(Opal::IsEqualRelative(Opal::k_nan<float>, Opal::k_nan<float>, 1.0f));
+    CHECK_FALSE(Opal::IsEqualRelative(1.0f, Opal::k_nan<float>, 1.0f));
+}
+
+TEST_CASE("Infinity and NaN templates", "[BaseTests]")
+{
+    STATIC_REQUIRE(Opal::k_infinity<float> == Opal::k_inf_float);
+    STATIC_REQUIRE(Opal::k_infinity<double> == Opal::k_inf_double);
+    CHECK(Opal::IsNaN(Opal::k_nan<float>));
+    CHECK(Opal::IsNaN(Opal::k_nan<double>));
+}

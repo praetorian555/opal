@@ -48,6 +48,19 @@ TEST_CASE("AlignUp", "[bit]")
 #endif
 }
 
+TEST_CASE("AlignDown", "[bit]")
+{
+    static_assert(AlignDown(31, 16) == 16);
+    CHECK(AlignDown(0, 16) == 0);
+    CHECK(AlignDown(16, 16) == 16);
+    CHECK(AlignDown(15, 16) == 0);
+    CHECK(AlignDown(5, 1) == 5);
+    CHECK(AlignDown(~0ull, 4096) == ~0ull - 4095);
+#if defined(OPAL_DEBUG)
+    REQUIRE_CONTRACT_VIOLATION(AlignDown(5, 6));
+#endif
+}
+
 TEST_CASE("BitMask", "[bit-mask]")
 {
     SECTION("32 bit")

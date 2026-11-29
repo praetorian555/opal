@@ -821,8 +821,8 @@ T FixedPointArcTanUnitRatio(T ratio)
 template <FixedPointStorage T, u32 k_frac_bits>
 T FixedPointArcTan2(T y, T x)
 {
-    constexpr T k_half_pi = FixedPointScale<T>(0.5 * k_pi_double, k_frac_bits);
-    constexpr T k_whole_pi = FixedPointScale<T>(k_pi_double, k_frac_bits);
+    constexpr T k_raw_half_pi = FixedPointScale<T>(0.5 * k_pi_double, k_frac_bits);
+    constexpr T k_raw_pi = FixedPointScale<T>(k_pi_double, k_frac_bits);
 
     if (x == 0 && y == 0)
     {
@@ -841,12 +841,12 @@ T FixedPointArcTan2(T y, T x)
     else
     {
         const T ratio = FixedPointDivShift<T>(x_magnitude, y_magnitude, k_frac_bits);
-        angle = FixedPointSub<T>(k_half_pi, FixedPointArcTanUnitRatio<T, k_frac_bits>(ratio));
+        angle = FixedPointSub<T>(k_raw_half_pi, FixedPointArcTanUnitRatio<T, k_frac_bits>(ratio));
     }
 
     if (x < 0)
     {
-        angle = FixedPointSub<T>(k_whole_pi, angle);
+        angle = FixedPointSub<T>(k_raw_pi, angle);
     }
     return y < 0 ? FixedPointNegate<T>(angle) : angle;
 }

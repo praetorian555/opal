@@ -190,7 +190,7 @@ T AbsDot(const Vector3<T>& vec, const Normal3<T>& n);
 /**
  * Returns the normalized normal.
  * @tparam T The type of the normal components.
- * @param n The normal to normalize.
+ * @param n The normal to normalize. Must not be zero; a zero normal is a contract violation, checked in debug builds.
  * @return The normalized normal.
  */
 template <typename T>

@@ -180,7 +180,7 @@ T Cross(const Vector2<T>& vec1, const Vector2<T>& vec2);
 /**
  * Returns the normalized vector.
  * @tparam T The type of the vector components.
- * @param vec The vector to normalize.
+ * @param vec The vector to normalize. Must not be zero; a zero vector is a contract violation, checked in debug builds.
  * @return The normalized vector.
  */
 template <typename T>
@@ -553,6 +553,6 @@ int Opal::MaxDimension(const Vector2<T>& vec)
 template <typename T>
 Opal::Vector2<T> Opal::Reflect(const Vector2<T>& incidence, const Vector2<T>& normal)
 {
-    assert(Dot(incidence, normal) >= 0);
+    OPAL_ASSERT(Dot(incidence, normal) >= 0, "Incidence has to point to the same side as the normal");
     return 2 * Dot(incidence, normal) * normal - incidence;
 }
