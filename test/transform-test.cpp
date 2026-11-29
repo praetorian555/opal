@@ -657,3 +657,129 @@ TEST_CASE("Transform look at with left-handed coordinate system", "[math][transf
         CHECK(IsEqual(t, ref, 10 * k_machine_epsilon_float));
     }
 }
+
+namespace
+{
+template <typename T>
+bool IsSameRotation(const Quaternion<T>& a, const Quaternion<T>& b, T epsilon)
+{
+    return IsEqual(Abs(Dot(a, b)), static_cast<T>(1), epsilon);
+}
+
+template <typename T>
+bool IsOrthonormal(const Matrix4x4<T>& m, T epsilon)
+{
+    const Vector3<T> x(m.elements[0][0], m.elements[1][0], m.elements[2][0]);
+    const Vector3<T> y(m.elements[0][1], m.elements[1][1], m.elements[2][1]);
+    const Vector3<T> z(m.elements[0][2], m.elements[1][2], m.elements[2][2]);
+    return IsEqual(Length(x), static_cast<T>(1), epsilon) && IsEqual(Length(y), static_cast<T>(1), epsilon) &&
+           IsEqual(Length(z), static_cast<T>(1), epsilon) && Abs(Dot(x, y)) <= epsilon && Abs(Dot(x, z)) <= epsilon &&
+           Abs(Dot(y, z)) <= epsilon && IsEqual(Dot(Cross(x, y), z), static_cast<T>(1), epsilon);
+}
+}  // namespace
+
+TEST_CASE("Transform compose", "[math][transform]")
+{
+    const Quatd rotation = Quatd::FromAxisAngleDegrees(Vector3d(1, 2, 3), 40.0);
+    const TransformParts<double> parts{Vector3d(4, -5, 6), rotation, Vector3d(2, 3, 0.5)};
+    const Matrix4d expected = Translate(Vector3d(4, -5, 6)) * Rotate(rotation) * Scale(2.0, 3.0, 0.5);
+    CHECK(IsEqual(Compose(parts), expected, 1e-12));
+}
+
+TEST_CASE("Transform decompose", "[math][transform]")
+{
+    SECTION("Identity")
+    {
+        const Expected<TransformParts<float>, ErrorCode> parts = Decompose(Identity<float>());
+        REQUIRE(parts.HasValue());
+        CHECK_VECTOR3(parts->translation, Vector3f(0, 0, 0), 0.0f);
+        CHECK_VECTOR3(parts->scale, Vector3f(1, 1, 1), 0.0f);
+        CHECK_QUATERNION(parts->rotation, Quatf::Identity(), 0.0f);
+    }
+    SECTION("Translation, rotation and scale, float")
+    {
+        const Quatf rotation = Quatf::FromAxisAngleDegrees(Vector3f(-1, 0.5f, 2), 75.0f);
+        const Matrix4f m = Translate(Vector3f(1, 2, 3)) * Rotate(rotation) * Scale(0.5f, 2.0f, 7.0f);
+        const Expected<TransformParts<float>, ErrorCode> parts = Decompose(m);
+        REQUIRE(parts.HasValue());
+        CHECK_VECTOR3(parts->translation, Vector3f(1, 2, 3), 0.0f);
+        CHECK_VECTOR3(parts->scale, Vector3f(0.5f, 2.0f, 7.0f), 1e-5f);
+        CHECK(IsEqual(Length(parts->rotation), 1.0f, 1e-6f));
+        CHECK(IsSameRotation(parts->rotation, rotation, 1e-6f));
+        CHECK(IsEqual(Compose(*parts), m, 1e-5f));
+    }
+    SECTION("Rotations of every kind, double")
+    {
+        Opal::i32 failures = 0;
+        for (Opal::i32 step = 0; step < 72; ++step)
+        {
+            const double angle = step * 5.0;
+            const Vector3d axis(Sin(static_cast<double>(step)), Cos(static_cast<double>(step) * 0.7), 0.3);
+            const Quatd rotation = Quatd::FromAxisAngleDegrees(axis, angle);
+            const Vector3d scale(1.5, 0.25, 4.0);
+            const Matrix4d m = Translate(Vector3d(-7, 0, 9)) * Rotate(rotation) * Scale(scale.x, scale.y, scale.z);
+            const Expected<TransformParts<double>, ErrorCode> parts = Decompose(m);
+            if (!parts.HasValue())
+            {
+                ++failures;
+                continue;
+            }
+            failures += !IsEqual(parts->scale, scale, 1e-12);
+            failures += !IsSameRotation(parts->rotation, rotation, 1e-12);
+            failures += !IsEqual(Compose(*parts), m, 1e-12);
+        }
+        CHECK(failures == 0);
+    }
+    SECTION("Mirror shows as a negative z scale")
+    {
+        const Quatd rotation = Quatd::FromAxisAngleDegrees(Vector3d(0, 1, 1), 30.0);
+        const Matrix4d m = Translate(Vector3d(1, 1, 1)) * Rotate(rotation) * Scale(-2.0, 3.0, 4.0);
+        const Expected<TransformParts<double>, ErrorCode> parts = Decompose(m);
+        REQUIRE(parts.HasValue());
+        CHECK(parts->scale.x == Catch::Approx(2.0));
+        CHECK(parts->scale.y == Catch::Approx(3.0));
+        CHECK(parts->scale.z == Catch::Approx(-4.0));
+        CHECK(IsOrthonormal(Rotate(parts->rotation), 1e-12));
+        CHECK(IsEqual(Compose(*parts), m, 1e-12));
+    }
+    SECTION("Skew is dropped")
+    {
+        Matrix4d skew = Identity<double>();
+        skew.elements[0][1] = 0.5;
+        skew.elements[1][2] = -0.25;
+        const Quatd rotation = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 60.0);
+        const Matrix4d m = Translate(Vector3d(3, 2, 1)) * Rotate(rotation) * skew * Scale(2.0, 2.0, 2.0);
+        const Expected<TransformParts<double>, ErrorCode> parts = Decompose(m);
+        REQUIRE(parts.HasValue());
+        CHECK(IsEqual(Length(parts->rotation), 1.0, 1e-12));
+        CHECK(IsOrthonormal(Rotate(parts->rotation), 1e-12));
+        CHECK(parts->scale.x == Catch::Approx(2.0));
+        CHECK(parts->scale.y > 0);
+        CHECK(parts->scale.z > 0);
+        CHECK_VECTOR3(parts->translation, Vector3d(3, 2, 1), 0.0);
+        CHECK_VECTOR3(Rotate(parts->rotation) * Vector3d(1, 0, 0), Rotate(rotation) * Vector3d(1, 0, 0), 1e-12);
+    }
+    SECTION("Bottom row is not read")
+    {
+        Matrix4f m = Translate(Vector3f(1, 2, 3)) * Scale(2.0f);
+        m.elements[3][0] = 5.0f;
+        m.elements[3][3] = 9.0f;
+        const Expected<TransformParts<float>, ErrorCode> parts = Decompose(m);
+        REQUIRE(parts.HasValue());
+        CHECK_VECTOR3(parts->scale, Vector3f(2, 2, 2), 0.0f);
+        CHECK_VECTOR3(parts->translation, Vector3f(1, 2, 3), 0.0f);
+    }
+    SECTION("A transform that flattens space")
+    {
+        CHECK(Decompose(Scale(1.0f, 0.0f, 1.0f)).GetError() == ErrorCode::InvalidArgument);
+        CHECK(Decompose(Matrix4d(0.0)).GetError() == ErrorCode::InvalidArgument);
+
+        Matrix4d parallel = Identity<double>();
+        parallel.elements[0][2] = 1.0;
+        parallel.elements[2][2] = 0.0;
+        CHECK(Decompose(parallel).GetError() == ErrorCode::InvalidArgument);
+
+        const Matrix4d nearly_flat = Scale(1e6, 1e6, 1e-20);
+        CHECK(Decompose(nearly_flat).GetError() == ErrorCode::InvalidArgument);
+    }
+}

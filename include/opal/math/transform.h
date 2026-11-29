@@ -152,6 +152,39 @@ Matrix4x4<T> LookAt_RH(const Point3<T>& eye, const Point3<T>& target, const Vect
 template <typename T>
 Matrix4x4<T> LookAt_LH(const Point3<T>& eye, const Point3<T>& target, const Vector3<T>& up);
 
+/**
+ * The translation, rotation and scale an affine transform is made of, applied as scale, then rotation, then translation.
+ * @tparam T The data type. Must be a floating point type.
+ */
+template <FloatingPoint T>
+struct TransformParts
+{
+    Vector3<T> translation;
+    Quaternion<T> rotation;
+    Vector3<T> scale;
+};
+
+/**
+ * Builds the transform that scales, then rotates, then translates.
+ * @tparam T The data type. Must be a floating point type.
+ * @param parts The translation, rotation and scale. The rotation must be unit length.
+ * @return Translate(parts.translation) * Rotate(parts.rotation) * Scale(parts.scale).
+ */
+template <FloatingPoint T>
+[[nodiscard]] Matrix4x4<T> Compose(const TransformParts<T>& parts);
+
+/**
+ * Splits an affine transform into translation, rotation and scale, the inverse of Compose.
+ * @tparam T The data type. Must be a floating point type.
+ * @param m The transform. Its bottom row is not read.
+ * @return The parts, with a unit rotation. Skew is dropped: the x axis keeps its direction and the other two are made
+ * perpendicular to it, so a transform with skew does not compose back from its parts. A mirror shows as a negative z scale.
+ * ErrorCode::InvalidArgument when the transform flattens space, a column of the upper 3x3 being zero or within rounding of the
+ * other columns.
+ */
+template <FloatingPoint T>
+[[nodiscard]] Expected<TransformParts<T>, ErrorCode> Decompose(const Matrix4x4<T>& m);
+
 }  // namespace Math
 
 // Implementation //////////////////////////////////////////////////////////////////////////////////
@@ -362,3 +395,73 @@ Opal::Matrix4x4<T> Opal::LookAt_LH(const Point3<T>& eye,
     return result;
 }
 
+template <Opal::FloatingPoint T>
+Opal::Matrix4x4<T> Opal::Compose(const TransformParts<T>& parts)
+{
+    Matrix4x4<T> result = Rotate(parts.rotation);
+    const T scale[3] = {parts.scale.x, parts.scale.y, parts.scale.z};
+    for (u32 row = 0; row < 3; row++)
+    {
+        for (u32 column = 0; column < 3; column++)
+        {
+            result.elements[row][column] *= scale[column];
+        }
+    }
+    result.elements[0][3] = parts.translation.x;
+    result.elements[1][3] = parts.translation.y;
+    result.elements[2][3] = parts.translation.z;
+    return result;
+}
+
+template <Opal::FloatingPoint T>
+Opal::Expected<Opal::TransformParts<T>, Opal::ErrorCode> Opal::Decompose(const Matrix4x4<T>& m)
+{
+    using Result = Expected<TransformParts<T>, ErrorCode>;
+
+    const Vector3<T> column_x(m.elements[0][0], m.elements[1][0], m.elements[2][0]);
+    const Vector3<T> column_y(m.elements[0][1], m.elements[1][1], m.elements[2][1]);
+    const Vector3<T> column_z(m.elements[0][2], m.elements[1][2], m.elements[2][2]);
+    const T tolerance = Max(Length(column_x), Length(column_y), Length(column_z)) * static_cast<T>(3) * k_machine_epsilon<T>;
+
+    TransformParts<T> parts;
+    parts.translation = Vector3<T>(m.elements[0][3], m.elements[1][3], m.elements[2][3]);
+
+    parts.scale.x = Length(column_x);
+    if (parts.scale.x <= tolerance)
+    {
+        return Result(ErrorCode::InvalidArgument);
+    }
+    const Vector3<T> axis_x = column_x / parts.scale.x;
+
+    const Vector3<T> y_without_skew = column_y - Dot(column_y, axis_x) * axis_x;
+    parts.scale.y = Length(y_without_skew);
+    if (parts.scale.y <= tolerance)
+    {
+        return Result(ErrorCode::InvalidArgument);
+    }
+    const Vector3<T> axis_y = y_without_skew / parts.scale.y;
+
+    const Vector3<T> z_without_skew = column_z - Dot(column_z, axis_x) * axis_x - Dot(column_z, axis_y) * axis_y;
+    parts.scale.z = Length(z_without_skew);
+    if (parts.scale.z <= tolerance)
+    {
+        return Result(ErrorCode::InvalidArgument);
+    }
+    Vector3<T> axis_z = z_without_skew / parts.scale.z;
+    if (Dot(Cross(axis_x, axis_y), axis_z) < 0)
+    {
+        axis_z = -axis_z;
+        parts.scale.z = -parts.scale.z;
+    }
+
+    Matrix4x4<T> rotation(static_cast<T>(1));
+    const Vector3<T> axes[3] = {axis_x, axis_y, axis_z};
+    for (u32 column = 0; column < 3; column++)
+    {
+        rotation.elements[0][column] = axes[column].x;
+        rotation.elements[1][column] = axes[column].y;
+        rotation.elements[2][column] = axes[column].z;
+    }
+    parts.rotation = Normalize(Quaternion<T>(rotation));
+    return Result(Move(parts));
+}

@@ -198,7 +198,8 @@ Quaternion<T> Lerp(T param, const Quaternion<T>& q1, const Quaternion<T>& q2);
  * @param q1 First Quaternion.
  * @param q2 Second Quaternion.
  * @param param Parameter to interpolate between the two Quaternions. Should be between 0 and 1.
- * @return Returns the interpolated Quaternion in a new object.
+ * @return Returns the interpolated Quaternion in a new object. It turns the shorter way between the two rotations, so where q1
+ * and q2 lie on opposite sides it moves towards -q2, which stands for the same rotation, and returns -q2 for a param of 1.
  * @note This operation is not commutative but provides constant angular velocity. If you want less
  * precision and commutative interpolation but can live with non-constant angular velocity, use Lerp
  * instead.
@@ -511,16 +512,22 @@ Opal::Quaternion<T> Opal::Slerp(T param, const Quaternion<T>& q1, const Quaterni
     OPAL_ASSERT(IsEqual(Length(q2), static_cast<T>(1.0), static_cast<T>(0.001)), "Interpolating to a quaternion that is not unit length");
     constexpr T k_parallel_epsilon = static_cast<T>(0.0001);
 
-    const T cos_theta0 = Dot(q1, q2);
+    T cos_theta0 = Dot(q1, q2);
+    Quaternion<T> target = q2;
+    if (cos_theta0 < static_cast<T>(0))
+    {
+        target = -q2;
+        cos_theta0 = -cos_theta0;
+    }
     if (cos_theta0 > static_cast<T>(1.0) - k_parallel_epsilon)
     {
-        return Lerp(param, q1, q2);
+        return Lerp(param, q1, target);
     }
 
     const T theta0 = Opal::ArcCos(cos_theta0);
     const T theta = theta0 * param;
 
-    Quaternion q3 = q2 - q1 * cos_theta0;
+    Quaternion q3 = target - q1 * cos_theta0;
     q3 = Normalize(q3);
 
     return q1 * Opal::Cos(theta) + q3 * Opal::Sin(theta);

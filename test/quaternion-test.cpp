@@ -675,3 +675,33 @@ TEST_CASE("Quaternion to matrix", "[math][quaternion]")
     const Matrix4x4f mat2 = q.ToMatrix4x4();
     CHECK(IsEqual(mat, mat2, 0.0001f));
 }
+
+TEST_CASE("Quaternion slerp takes the shorter path", "[math][quaternion]")
+{
+    SECTION("Second quaternion of the opposite sign")
+    {
+        const Quatd q1 = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 30);
+        const Quatd q2 = -Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 90);
+        const Quatd middle = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 60);
+        const Quatd q3 = Slerp(0.5, q1, q2);
+        CHECK(IsEqual(Length(q3), 1.0, 1e-12));
+        CHECK(IsEqual(Abs(Dot(q3, middle)), 1.0, 1e-12));
+        CHECK_QUATERNION(Slerp(1.0, q1, q2), -q2, 1e-12);
+    }
+    SECTION("Angles either side of zero")
+    {
+        const Quatf q1 = Quatf::FromAxisAngleDegrees(Vector3f(0, 0, 1), 10);
+        const Quatf q2 = Quatf::FromAxisAngleDegrees(Vector3f(0, 0, 1), 350);
+        const Quatf q3 = Slerp(0.5f, q1, q2);
+        CHECK(IsEqual(Abs(Dot(q3, Quatf::Identity())), 1.0f, 1e-6f));
+        const Quatf quarter = Slerp(0.25f, q1, q2);
+        CHECK(IsEqual(Abs(Dot(quarter, Quatf::FromAxisAngleDegrees(Vector3f(0, 0, 1), 5))), 1.0f, 1e-6f));
+    }
+    SECTION("Same rotation of opposite sign")
+    {
+        const Quatd q1 = Quatd::FromAxisAngleDegrees(Vector3d(0, 1, 0), 45);
+        const Quatd q3 = Slerp(0.5, q1, -q1);
+        CHECK(IsEqual(Length(q3), 1.0, 1e-12));
+        CHECK(IsEqual(Abs(Dot(q3, q1)), 1.0, 1e-12));
+    }
+}
