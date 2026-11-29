@@ -1,3 +1,4 @@
+#include <cmath>
 #include <limits>
 
 #include "test-helpers.h"
@@ -437,4 +438,286 @@ TEST_CASE("Power", "[BaseTests]")
         CHECK(Opal::Power(2.0, 2.0) == Catch::Approx(4));
         CHECK(Opal::Power(2.0, 3.0) == Catch::Approx(8));
     }
+}
+
+TEST_CASE("Abs of zero and constant evaluation", "[BaseTests]")
+{
+    static_assert(Opal::Abs(-3) == 3);
+    static_assert(Opal::Abs(-2.5f) == 2.5f);
+    static_assert(Opal::Abs(-0.0) == 0.0);
+    CHECK_FALSE(std::signbit(Opal::Abs(-0.0f)));
+    CHECK_FALSE(std::signbit(Opal::Abs(-0.0)));
+    CHECK(Opal::Abs(Opal::k_neg_inf_float) == Opal::k_inf_float);
+    CHECK(Opal::IsNaN(Opal::Abs(Opal::k_nan_double)));
+}
+
+TEST_CASE("IsEqual", "[BaseTests]")
+{
+    static_assert(Opal::IsEqual(1.0f, 1.05f, 0.1f));
+    CHECK(Opal::IsEqual(Opal::k_inf_float, Opal::k_inf_float, 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Opal::k_inf_float, Opal::k_neg_inf_float, 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Opal::k_nan_double, Opal::k_nan_double, 1.0));
+    CHECK_FALSE(Opal::IsEqual(1.0, 1.2, 0.1));
+    CHECK(Opal::IsEqual(5, 7, 2));
+}
+
+TEST_CASE("Min and Max of NaN", "[BaseTests]")
+{
+    CHECK(Opal::Min(Opal::k_nan_float, 1.0f) == 1.0f);
+    CHECK(Opal::IsNaN(Opal::Min(1.0f, Opal::k_nan_float)));
+    CHECK(Opal::Max(Opal::k_nan_float, 1.0f) == 1.0f);
+    CHECK(Opal::IsNaN(Opal::Max(1.0f, Opal::k_nan_float)));
+}
+
+TEST_CASE("Min and Max of many", "[BaseTests]")
+{
+    static_assert(Opal::Min(3, 1, 2) == 1);
+    static_assert(Opal::Max(3, 1, 2) == 3);
+    CHECK(Opal::Min(5.0f, 4.0f, 3.0f, -1.0f, 2.0f) == -1.0f);
+    CHECK(Opal::Max(5.0, 4.0, 9.0, -1.0, 2.0) == 9.0);
+    const Opal::u8 small = 7;
+    const Opal::u8 large = 9;
+    CHECK(Opal::Min(large, small, large) == small);
+
+    constexpr Opal::MinMaxResult<int> k_range = Opal::MinMax(4, -2);
+    static_assert(k_range.min == -2 && k_range.max == 4);
+    const Opal::MinMaxResult<float> range = Opal::MinMax(1.5f, 2.5f);
+    CHECK(range.min == 1.5f);
+    CHECK(range.max == 2.5f);
+}
+
+TEST_CASE("Constexpr basics", "[BaseTests]")
+{
+    static_assert(Opal::Clamp(7, 0, 5) == 5);
+    static_assert(Opal::Lerp(0.5, 2.0, 4.0) == 3.0);
+    static_assert(Opal::Radians(180.0) == Opal::k_pi<double>);
+    static_assert(Opal::Degrees(Opal::k_pi<double>) == 180.0);
+    static_assert(Opal::IsNaN(Opal::k_nan_float));
+    CHECK(Opal::Radians(180.0f) == Opal::k_pi<float>);
+}
+
+TEST_CASE("Constant templates", "[BaseTests]")
+{
+    STATIC_REQUIRE(Opal::k_pi<float> == Opal::k_pi_float);
+    STATIC_REQUIRE(Opal::k_pi<double> == Opal::k_pi_double);
+    STATIC_REQUIRE(Opal::k_half_pi<double> == Opal::k_pi_over_2_double);
+    STATIC_REQUIRE(Opal::k_quarter_pi<float> == Opal::k_pi_over_4_float);
+    STATIC_REQUIRE(Opal::k_inv_pi<double> == Opal::k_inv_pi_double);
+    STATIC_REQUIRE(Opal::k_inv_two_pi<double> == Opal::k_inv_2pi_double);
+    STATIC_REQUIRE(Opal::k_sqrt_2<float> == Opal::k_sqrt_2_float);
+    STATIC_REQUIRE(Opal::k_machine_epsilon<float> == Opal::k_machine_epsilon_float);
+    STATIC_REQUIRE(Opal::k_machine_epsilon<double> == Opal::k_machine_epsilon_double);
+    CHECK(Opal::k_two_pi<double> == 2 * Opal::k_pi_double);
+    CHECK(Opal::k_e<double> == Catch::Approx(std::exp(1.0)));
+    CHECK(Opal::k_ln_2<double> == Catch::Approx(std::log(2.0)));
+    CHECK(Opal::k_ln_10<double> == Catch::Approx(std::log(10.0)));
+    CHECK(Opal::k_inv_sqrt_2<double> == Catch::Approx(1.0 / std::sqrt(2.0)));
+    CHECK(Opal::k_degrees_to_radians<double> == Catch::Approx(Opal::k_pi_double / 180.0));
+    CHECK(Opal::k_radians_to_degrees<double> == Catch::Approx(180.0 / Opal::k_pi_double));
+}
+
+TEST_CASE("Square, Sign and Saturate", "[BaseTests]")
+{
+    static_assert(Opal::Square(-3) == 9);
+    CHECK(Opal::Square(1.5f) == 2.25f);
+
+    static_assert(Opal::Sign(-7) == -1);
+    static_assert(Opal::Sign(0) == 0);
+    static_assert(Opal::Sign(12) == 1);
+    CHECK(Opal::Sign(-0.5f) == -1.0f);
+    CHECK(Opal::Sign(2.0) == 1.0);
+    CHECK(Opal::Sign(-0.0) == 0.0);
+    CHECK(Opal::Sign(Opal::k_nan_float) == 0.0f);
+
+    static_assert(Opal::Saturate(1.5) == 1.0);
+    CHECK(Opal::Saturate(-0.5f) == 0.0f);
+    CHECK(Opal::Saturate(0.25f) == 0.25f);
+}
+
+TEST_CASE("Mod of infinity", "[BaseTests]")
+{
+    CHECK(Opal::IsNaN(Opal::Mod(Opal::k_inf_float, 2.0f)));
+    CHECK(Opal::Mod(3.0, Opal::k_inf_double) == 3.0);
+}
+
+TEST_CASE("Sqrt special values", "[BaseTests]")
+{
+    CHECK(Opal::Sqrt(2.0f) == std::sqrt(2.0f));
+    CHECK(Opal::Sqrt(2.0) == std::sqrt(2.0));
+    CHECK(Opal::Sqrt(0.0f) == 0.0f);
+    CHECK(std::signbit(Opal::Sqrt(-0.0)));
+    CHECK(Opal::IsNaN(Opal::Sqrt(-1.0f)));
+    CHECK(Opal::IsNaN(Opal::Sqrt(-1.0)));
+    CHECK(Opal::Sqrt(Opal::k_inf_float) == Opal::k_inf_float);
+
+    CHECK(Opal::InvSqrt(4.0f) == 0.5f);
+    CHECK(Opal::InvSqrt(0.25) == 2.0);
+    CHECK(Opal::InvSqrt(0.0f) == Opal::k_inf_float);
+}
+
+TEST_CASE("Interpolation helpers", "[BaseTests]")
+{
+    static_assert(Opal::InverseLerp(3.0, 2.0, 4.0) == 0.5);
+    CHECK(Opal::InverseLerp(6.0f, 2.0f, 4.0f) == 2.0f);
+    CHECK(Opal::InverseLerp(1.0f, 4.0f, 2.0f) == 1.5f);
+
+    static_assert(Opal::Remap(5.0, 0.0, 10.0, 100.0, 200.0) == 150.0);
+    CHECK(Opal::Remap(-1.0f, 0.0f, 1.0f, 0.0f, 10.0f) == -10.0f);
+
+    CHECK(Opal::SmoothStep(-1.0f, 0.0f, 1.0f) == 0.0f);
+    CHECK(Opal::SmoothStep(0.0f, 0.0f, 1.0f) == 0.0f);
+    CHECK(Opal::SmoothStep(0.5f, 0.0f, 1.0f) == 0.5f);
+    CHECK(Opal::SmoothStep(0.25, 0.0, 1.0) == 0.15625);
+    CHECK(Opal::SmoothStep(1.0f, 0.0f, 1.0f) == 1.0f);
+    CHECK(Opal::SmoothStep(3.0f, 0.0f, 1.0f) == 1.0f);
+
+    static_assert(Opal::MoveTowards(1.0, 5.0, 1.5) == 2.5);
+    CHECK(Opal::MoveTowards(1.0f, 5.0f, 10.0f) == 5.0f);
+    CHECK(Opal::MoveTowards(5.0f, 1.0f, 1.0f) == 4.0f);
+    CHECK(Opal::MoveTowards(3.0f, 3.0f, 0.0f) == 3.0f);
+}
+
+TEST_CASE("Trunc and Fract", "[BaseTests]")
+{
+    CHECK(Opal::Trunc(2.7f) == 2.0f);
+    CHECK(Opal::Trunc(-2.7f) == -2.0f);
+    CHECK(Opal::Trunc(-2.7) == -2.0);
+
+    CHECK(Opal::Fract(2.75f) == 0.75f);
+    CHECK(Opal::Fract(-2.75f) == 0.25f);
+    CHECK(Opal::Fract(3.0) == 0.0);
+}
+
+TEST_CASE("Float to integer", "[BaseTests]")
+{
+    SECTION("FloorToInt")
+    {
+        static_assert(Opal::SameAs<decltype(Opal::FloorToInt(1.0f)), Opal::i32>);
+        static_assert(Opal::SameAs<decltype(Opal::FloorToInt<Opal::i64>(1.0)), Opal::i64>);
+        CHECK(Opal::FloorToInt(1.5f) == 1);
+        CHECK(Opal::FloorToInt(-1.5f) == -2);
+        CHECK(Opal::FloorToInt(-2.0f) == -2);
+        CHECK(Opal::FloorToInt(-0.0f) == 0);
+        CHECK(Opal::FloorToInt(-0.25) == -1);
+        CHECK(Opal::FloorToInt(-2147483648.0f) == -2147483647 - 1);
+        CHECK(Opal::FloorToInt<Opal::i64>(-1e12) == -1000000000000ll);
+    }
+    SECTION("CeilToInt")
+    {
+        CHECK(Opal::CeilToInt(1.5f) == 2);
+        CHECK(Opal::CeilToInt(-1.5f) == -1);
+        CHECK(Opal::CeilToInt(2.0f) == 2);
+        CHECK(Opal::CeilToInt(0.25) == 1);
+        CHECK(Opal::CeilToInt(-0.75) == 0);
+    }
+    SECTION("RoundToInt")
+    {
+        CHECK(Opal::RoundToInt(0.5f) == 1);
+        CHECK(Opal::RoundToInt(1.5f) == 2);
+        CHECK(Opal::RoundToInt(2.5f) == 3);
+        CHECK(Opal::RoundToInt(-2.5f) == -3);
+        CHECK(Opal::RoundToInt(-2.4f) == -2);
+        CHECK(Opal::RoundToInt(0.49999997f) == 0);
+        CHECK(Opal::RoundToInt(0.49999999999999994) == 0);
+        CHECK(Opal::RoundToInt(16777215.0f) == 16777215);
+        CHECK(Opal::RoundToInt<Opal::i64>(4503599627370495.5) == 4503599627370496ll);
+    }
+    SECTION("TruncToInt")
+    {
+        CHECK(Opal::TruncToInt(1.9f) == 1);
+        CHECK(Opal::TruncToInt(-1.9f) == -1);
+        CHECK(Opal::TruncToInt<Opal::i16>(-300.5) == -300);
+    }
+    SECTION("Matches the floating point forms")
+    {
+        Opal::i32 mismatches = 0;
+        for (Opal::i32 step = -4000; step <= 4000; ++step)
+        {
+            const Opal::f32 value = static_cast<Opal::f32>(step) * 0.125f;
+            mismatches += Opal::FloorToInt(value) != static_cast<Opal::i32>(Opal::Floor(value));
+            mismatches += Opal::CeilToInt(value) != static_cast<Opal::i32>(Opal::Ceil(value));
+            mismatches += Opal::RoundToInt(value) != static_cast<Opal::i32>(Opal::Round(value));
+            mismatches += Opal::TruncToInt(value) != static_cast<Opal::i32>(Opal::Trunc(value));
+        }
+        CHECK(mismatches == 0);
+    }
+#if defined(OPAL_DEBUG)
+    SECTION("Out of range")
+    {
+        REQUIRE_CONTRACT_VIOLATION(Opal::FloorToInt(3e9f));
+        REQUIRE_CONTRACT_VIOLATION(Opal::RoundToInt(-3e9));
+        REQUIRE_CONTRACT_VIOLATION(Opal::TruncToInt<Opal::i8>(128.0f));
+        REQUIRE_CONTRACT_VIOLATION(Opal::CeilToInt(Opal::k_nan_float));
+    }
+#endif
+}
+
+TEST_CASE("SinCos", "[BaseTests]")
+{
+    for (const double angle : {0.0, 0.5, -1.25, 3.0, 100.0})
+    {
+        double sin_value = 0;
+        double cos_value = 0;
+        Opal::SinCos(angle, sin_value, cos_value);
+        CHECK(sin_value == std::sin(angle));
+        CHECK(cos_value == std::cos(angle));
+    }
+    float sin_value = 0;
+    float cos_value = 0;
+    Opal::SinCos(0.75f, sin_value, cos_value);
+    CHECK(sin_value == std::sin(0.75f));
+    CHECK(cos_value == std::cos(0.75f));
+}
+
+TEST_CASE("WrapAngle and DeltaAngle", "[BaseTests]")
+{
+    constexpr double k_epsilon = 1e-12;
+    CHECK(Opal::WrapAngle(0.0) == 0.0);
+    CHECK(Opal::IsEqual(Opal::Abs(Opal::WrapAngle(3 * Opal::k_pi<double>)), Opal::k_pi<double>, k_epsilon));
+    CHECK(Opal::IsEqual(Opal::WrapAngle(Opal::k_two_pi<double> + 0.5), 0.5, k_epsilon));
+    CHECK(Opal::IsEqual(Opal::WrapAngle(-Opal::k_two_pi<double> - 0.5), -0.5, k_epsilon));
+    CHECK(Opal::IsEqual(Opal::WrapAngle(10.0), 10.0 - 4 * Opal::k_pi<double>, k_epsilon));
+    CHECK(Opal::IsEqual(Opal::WrapAngle(4.0f), 4.0f - Opal::k_two_pi<float>, 1e-6f));
+
+    Opal::i32 failures = 0;
+    for (Opal::i32 step = -60; step <= 60; ++step)
+    {
+        const double angle = step * 0.37;
+        const double wrapped = Opal::WrapAngle(angle);
+        failures += wrapped < -Opal::k_pi<double> || wrapped > Opal::k_pi<double>;
+        failures += !Opal::IsEqual(std::sin(wrapped), std::sin(angle), 1e-12);
+        failures += !Opal::IsEqual(std::cos(wrapped), std::cos(angle), 1e-12);
+    }
+    CHECK(failures == 0);
+
+    CHECK(Opal::IsEqual(Opal::DeltaAngle(Opal::Radians(350.0), Opal::Radians(10.0)), Opal::Radians(20.0), k_epsilon));
+    CHECK(Opal::IsEqual(Opal::DeltaAngle(Opal::Radians(10.0), Opal::Radians(350.0)), Opal::Radians(-20.0), k_epsilon));
+    CHECK(Opal::IsEqual(Opal::DeltaAngle(1.0f, 2.0f), 1.0f, 1e-6f));
+}
+
+TEST_CASE("Exponentials and logarithms", "[BaseTests]")
+{
+    CHECK(Opal::Exp(0.0f) == 1.0f);
+    CHECK(Opal::Exp(1.0) == Catch::Approx(Opal::k_e<double>));
+    CHECK(Opal::Exp(1000.0) == Opal::k_inf_double);
+
+    CHECK(Opal::Exp2(10.0f) == 1024.0f);
+    CHECK(Opal::Exp2(-1.0) == 0.5);
+
+    CHECK(Opal::Log10(1000.0) == 3.0);
+    CHECK(Opal::Log10(1.0f) == 0.0f);
+    CHECK(Opal::Log10(0.0) == Opal::k_neg_inf_double);
+    CHECK(Opal::IsNaN(Opal::Log10(-1.0f)));
+}
+
+TEST_CASE("Log2 is exact on powers of two", "[BaseTests]")
+{
+    Opal::i32 mismatches = 0;
+    for (Opal::i32 exponent = -30; exponent < 30; ++exponent)
+    {
+        mismatches += Opal::Log2(std::ldexp(1.0f, exponent)) != static_cast<Opal::f32>(exponent);
+        mismatches += Opal::Log2(std::ldexp(1.0, exponent)) != static_cast<Opal::f64>(exponent);
+    }
+    CHECK(mismatches == 0);
+    CHECK(static_cast<Opal::i32>(Opal::Log2(8.0)) == 3);
 }

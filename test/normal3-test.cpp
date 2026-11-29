@@ -384,12 +384,14 @@ TEST_CASE("Normal3 length", "[math][normal3]")
     {
         const Normal3f v1(3, 4, 5);
 
-        CHECK(Opal::Length(v1) == sqrt(50.0));
+        static_assert(Opal::SameAs<decltype(Opal::Length(v1)), Opal::f32>);
+        CHECK(Opal::Length(v1) == Opal::Sqrt(50.0f));
         CHECK(Opal::LengthSquared(v1) == 50.0f);
     }
     {
         const Normal3d v1(3, 4, 5);
 
+        static_assert(Opal::SameAs<decltype(Opal::Length(v1)), Opal::f64>);
         CHECK(Opal::Length(v1) == sqrt(50.0));
         CHECK(Opal::LengthSquared(v1) == 50);
     }
@@ -432,7 +434,7 @@ TEST_CASE("Normal3 normalize", "[math][normal3]")
     {
         const Normal3f vec(2, 3, 5);
         const Normal3f norm = Normalize(vec);
-        CHECK(Opal::IsEqual(Opal::Length(norm), 1.0, 0.00001));
+        CHECK(Opal::IsEqual(Opal::Length(norm), 1.0f, 0.00001f));
     }
     {
         const Normal3d vec(2, 3, 5);

@@ -23,9 +23,6 @@ bool IsCloseTo(FixedType value, double expected, double tolerance)
 // them a few steps of room. Q31.32 is limited by the approximating polynomial rather than by its own resolution.
 constexpr double k_q16_tolerance = 3e-4;
 constexpr double k_q32_tolerance = 1e-5;
-
-constexpr double k_pi = 3.14159265358979324;
-constexpr double k_quarter_pi = 0.25 * k_pi;
 }  // namespace
 
 TEST_CASE("FixedPoint traits", "[math][fixed-point]")
@@ -375,29 +372,29 @@ TEST_CASE("FixedPoint inverse trigonometry", "[math][fixed-point]")
     SECTION("Anchor points")
     {
         CHECK(ArcTan(Q16(0)) == Q16(0));
-        CHECK(IsCloseTo(ArcTan(Q16(1)), k_quarter_pi, k_q16_tolerance));
-        CHECK(IsCloseTo(ArcTan(Q16(-1)), -k_quarter_pi, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcTan(Q16(1)), k_quarter_pi<double>, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcTan(Q16(-1)), -k_quarter_pi<double>, k_q16_tolerance));
         CHECK(ArcSin(Q16(0)) == Q16(0));
-        CHECK(IsCloseTo(ArcSin(Q16(1)), 0.5 * k_pi, k_q16_tolerance));
-        CHECK(IsCloseTo(ArcSin(Q16(-1)), -0.5 * k_pi, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcSin(Q16(1)), 0.5 * k_pi<double>, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcSin(Q16(-1)), -0.5 * k_pi<double>, k_q16_tolerance));
         CHECK(ArcCos(Q16(1)) == Q16(0));
-        CHECK(IsCloseTo(ArcCos(Q16(0)), 0.5 * k_pi, k_q16_tolerance));
-        CHECK(IsCloseTo(ArcCos(Q16(-1)), k_pi, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcCos(Q16(0)), 0.5 * k_pi<double>, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcCos(Q16(-1)), k_pi<double>, k_q16_tolerance));
     }
     SECTION("Arc tangent of two arguments covers every quadrant")
     {
-        CHECK(IsCloseTo(ArcTan2(Q16(1), Q16(1)), 0.25 * k_pi, k_q16_tolerance));
-        CHECK(IsCloseTo(ArcTan2(Q16(1), Q16(-1)), 0.75 * k_pi, k_q16_tolerance));
-        CHECK(IsCloseTo(ArcTan2(Q16(-1), Q16(-1)), -0.75 * k_pi, k_q16_tolerance));
-        CHECK(IsCloseTo(ArcTan2(Q16(-1), Q16(1)), -0.25 * k_pi, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcTan2(Q16(1), Q16(1)), 0.25 * k_pi<double>, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcTan2(Q16(1), Q16(-1)), 0.75 * k_pi<double>, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcTan2(Q16(-1), Q16(-1)), -0.75 * k_pi<double>, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcTan2(Q16(-1), Q16(1)), -0.25 * k_pi<double>, k_q16_tolerance));
     }
     SECTION("Arc tangent of two arguments on the axes")
     {
         CHECK(ArcTan2(Q16(0), Q16(0)) == Q16(0));
         CHECK(ArcTan2(Q16(0), Q16(2)) == Q16(0));
-        CHECK(IsCloseTo(ArcTan2(Q16(0), Q16(-2)), k_pi, k_q16_tolerance));
-        CHECK(IsCloseTo(ArcTan2(Q16(2), Q16(0)), 0.5 * k_pi, k_q16_tolerance));
-        CHECK(IsCloseTo(ArcTan2(Q16(-2), Q16(0)), -0.5 * k_pi, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcTan2(Q16(0), Q16(-2)), k_pi<double>, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcTan2(Q16(2), Q16(0)), 0.5 * k_pi<double>, k_q16_tolerance));
+        CHECK(IsCloseTo(ArcTan2(Q16(-2), Q16(0)), -0.5 * k_pi<double>, k_q16_tolerance));
     }
     SECTION("Sweeps the arc tangent")
     {
@@ -456,9 +453,9 @@ TEST_CASE("FixedPoint inverse trigonometry", "[math][fixed-point]")
     {
         using Q8 = FixedPoint<i16, 8>;
         CHECK(ArcTan(Q8(0)) == Q8(0));
-        CHECK(IsCloseTo(ArcTan(Q8(1)), k_quarter_pi, 0.02));
-        CHECK(IsCloseTo(ArcTan2(Q8(-1), Q8(-1)), -0.75 * k_pi, 0.02));
-        CHECK(IsCloseTo(ArcCos(Q8(0.5)), k_pi / 3.0, 0.02));
+        CHECK(IsCloseTo(ArcTan(Q8(1)), k_quarter_pi<double>, 0.02));
+        CHECK(IsCloseTo(ArcTan2(Q8(-1), Q8(-1)), -0.75 * k_pi<double>, 0.02));
+        CHECK(IsCloseTo(ArcCos(Q8(0.5)), k_pi<double> / 3.0, 0.02));
     }
 }
 

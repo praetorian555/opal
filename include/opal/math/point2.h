@@ -130,11 +130,11 @@ bool IsEqual(const Point2<T>& p1, const Point2<T>& p2, T epsilon);
  * @tparam T The type of the point components.
  * @param p1 The first point.
  * @param p2 The second point.
- * @return The distance between the two points.
+ * @return The distance between the two points, as T for a floating point T and as f64 otherwise.
  */
 template <typename T>
     requires(!IsFixedPoint<T>)
-double Distance(const Point2<T>& p1, const Point2<T>& p2);
+[[nodiscard]] RealType<T> Distance(const Point2<T>& p1, const Point2<T>& p2);
 
 /**
  * Calculates the squared distance between two points.
@@ -391,7 +391,7 @@ bool Opal::IsEqual(const Point2<T>& p1, const Point2<T>& p2, T epsilon)
 
 template <typename T>
     requires(!Opal::IsFixedPoint<T>)
-double Opal::Distance(const Point2<T>& p1, const Point2<T>& p2)
+Opal::RealType<T> Opal::Distance(const Point2<T>& p1, const Point2<T>& p2)
 {
     return Length(p1 - p2);
 }

@@ -1,9 +1,16 @@
 #pragma once
 
-#include <math.h>
+#include <cmath>
+#include <type_traits>
 
-#include "opal/type-traits.h"
+#if defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
+#define OPAL_MATH_SSE2 1
+#include <emmintrin.h>
+#endif
+
+#include "opal/assert.h"
 #include "opal/math-constants.h"
+#include "opal/type-traits.h"
 
 namespace Opal
 {
@@ -26,44 +33,90 @@ template <typename T>
 concept FloatingPointOrFixedPoint = FloatingPoint<T> || IsFixedPoint<T>;
 
 /**
+ * @brief The type a length or a distance between values of type T is measured in: T itself when it is a floating point type,
+ * f64 otherwise.
+ * @tparam T Component type.
+ */
+template <typename T>
+using RealType = ConditionalType<FloatingPoint<T>, T, f64>;
+
+/**
  * @brief Returns the absolute value of the given value.
  * @tparam T Value type.
  * @param value The value to take the absolute value of.
- * @return The absolute value of the given value.
+ * @return The absolute value of the given value. For a floating point type, positive zero for either zero.
  */
 template <typename T>
-T Abs(T value);
+[[nodiscard]] constexpr T Abs(T value);
 
 /**
  * @brief Checks if the given values are equal within the given epsilon.
  * @tparam T Value type.
  * @param a First value.
  * @param b Second value.
- * @param epsilon Epsilon.
- * @return True if the values are equal within the given epsilon, false otherwise.
+ * @param epsilon Largest absolute difference that still counts as equal.
+ * @return True if the values are equal or differ by no more than epsilon, false otherwise. Two infinities of the same sign are
+ * equal. NaN is equal to nothing.
  */
 template <typename T>
-bool IsEqual(T a, T b, T epsilon);
+[[nodiscard]] constexpr bool IsEqual(T a, T b, T epsilon);
 
 /**
  * @brief Returns the minimum of the given values.
  * @tparam T Value type.
- * @param A First value.
- * @param B Second value.
- * @return Returns the minimum of the given values.
+ * @param a First value.
+ * @param b Second value.
+ * @return The smaller of the two values. When they are unordered, because either is NaN, the second one.
  */
 template <typename T>
-T Min(T A, T B);
+[[nodiscard]] constexpr T Min(T a, T b);
+
+/**
+ * @brief Returns the minimum of three or more values, all of the same type.
+ * @return The smallest of the values, comparing them left to right as Min of two does.
+ */
+template <typename T, typename... Rest>
+    requires(SameAs<T, Rest> && ...)
+[[nodiscard]] constexpr T Min(T a, T b, T c, Rest... rest);
 
 /**
  * @brief Returns the maximum of the given values.
  * @tparam T Value type.
- * @param A First value.
- * @param B Second value.
- * @return Returns the maximum of the given values.
+ * @param a First value.
+ * @param b Second value.
+ * @return The larger of the two values. When they are unordered, because either is NaN, the second one.
  */
 template <typename T>
-T Max(T A, T B);
+[[nodiscard]] constexpr T Max(T a, T b);
+
+/**
+ * @brief Returns the maximum of three or more values, all of the same type.
+ * @return The largest of the values, comparing them left to right as Max of two does.
+ */
+template <typename T, typename... Rest>
+    requires(SameAs<T, Rest> && ...)
+[[nodiscard]] constexpr T Max(T a, T b, T c, Rest... rest);
+
+/**
+ * @brief The smaller and the larger of two values.
+ * @tparam T Value type.
+ */
+template <typename T>
+struct MinMaxResult
+{
+    T min;
+    T max;
+};
+
+/**
+ * @brief Returns both the minimum and the maximum of the given values.
+ * @tparam T Value type.
+ * @param a First value.
+ * @param b Second value.
+ * @return Min(a, b) and Max(a, b).
+ */
+template <typename T>
+[[nodiscard]] constexpr MinMaxResult<T> MinMax(T a, T b);
 
 /**
  * Checks if the given value is NaN.
@@ -72,7 +125,7 @@ T Max(T A, T B);
  * @return True if the given value is NaN, false otherwise.
  */
 template <typename T>
-bool IsNaN(T value);
+[[nodiscard]] constexpr bool IsNaN(T value);
 
 /**
  * @brief Checks if the given value is finite.
@@ -81,7 +134,7 @@ bool IsNaN(T value);
  * @return True if the given value is finite, false otherwise. A type with no infinities is always finite.
  */
 template <typename T>
-bool IsFinite(T value);
+[[nodiscard]] bool IsFinite(T value);
 
 /**
  * @brief Converts the given degrees to radians.
@@ -90,7 +143,7 @@ bool IsFinite(T value);
  * @return The given degrees in radians.
  */
 template <FloatingPoint T>
-T Radians(T degrees);
+[[nodiscard]] constexpr T Radians(T degrees);
 
 /**
  * @brief Converts the given radians to degrees.
@@ -99,37 +152,74 @@ T Radians(T degrees);
  * @return The given radians in degrees.
  */
 template <FloatingPoint T>
-T Degrees(T radians);
+[[nodiscard]] constexpr T Degrees(T radians);
 
 /**
  * Clamps the given value between the given low and high values.
  * @tparam T Value type.
  * @param value Value to clamp.
  * @param low Low value.
- * @param high High value.
+ * @param high High value. Must not be less than low.
  * @return The clamped value.
  */
 template <typename T>
-T Clamp(T value, T low, T high);
+[[nodiscard]] constexpr T Clamp(T value, T low, T high);
+
+/**
+ * @brief Clamps the given value between zero and one.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value Value to clamp.
+ * @return The clamped value.
+ */
+template <FloatingPoint T>
+[[nodiscard]] constexpr T Saturate(T value);
+
+/**
+ * @brief Returns the value multiplied by itself.
+ * @tparam T Value type.
+ * @param value The value to square.
+ * @return value * value.
+ */
+template <typename T>
+[[nodiscard]] constexpr T Square(T value);
+
+/**
+ * @brief Returns the sign of the given value.
+ * @tparam T Value type. Must be a floating point or a signed integer type.
+ * @param value The value to take the sign of.
+ * @return Minus one for a negative value, one for a positive one and zero for zero, either zero and NaN.
+ */
+template <typename T>
+    requires(FloatingPoint<T> || SignedIntegral<T>)
+[[nodiscard]] constexpr T Sign(T value);
 
 /**
  * @brief Returns the remainder of A / B.
  * @param a The dividend.
- * @param b The divisor.
- * @return The remainder of A / B. Result will have the same sign as A. If A or B is NAN or B is 0,
- * NAN is returned.
+ * @param b The divisor. Must not be zero for an integer type.
+ * @return The remainder of A / B. Result will have the same sign as A. If A or B is NaN, A is infinite or B is 0, NaN is
+ * returned.
  */
 template <typename T>
-T Mod(T a, T b);
+[[nodiscard]] T Mod(T a, T b);
 
 /**
  * @brief Returns the square root of the given value.
  * @tparam T Value type. Must be a floating point type.
  * @param value The value to take the square root of.
- * @return The square root of the given value.
+ * @return The square root of the given value. NaN for a negative value.
  */
 template <FloatingPoint T>
-T Sqrt(T value);
+[[nodiscard]] T Sqrt(T value);
+
+/**
+ * @brief Returns one divided by the square root of the given value.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The value to take the inverse square root of.
+ * @return 1 / Sqrt(value). Positive infinity for zero.
+ */
+template <FloatingPoint T>
+[[nodiscard]] T InvSqrt(T value);
 
 /**
  * Returns the linear interpolation between the given values.
@@ -140,7 +230,53 @@ T Sqrt(T value);
  * @return The linear interpolation between the given values.
  */
 template <FloatingPoint T>
-T Lerp(T t, T p0, T p1);
+[[nodiscard]] constexpr T Lerp(T t, T p0, T p1);
+
+/**
+ * @brief Returns the interpolation factor that gives the value when interpolating between p0 and p1, the inverse of Lerp.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The value to find the factor of.
+ * @param p0 The value at factor zero.
+ * @param p1 The value at factor one. Must differ from p0.
+ * @return The factor, outside of zero to one when the value lies outside of p0 to p1.
+ */
+template <FloatingPoint T>
+[[nodiscard]] constexpr T InverseLerp(T value, T p0, T p1);
+
+/**
+ * @brief Maps the value from one range onto another, keeping where it lies relative to the ends.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The value to map.
+ * @param in_low Start of the range the value is in.
+ * @param in_high End of the range the value is in. Must differ from in_low.
+ * @param out_low Start of the range to map onto.
+ * @param out_high End of the range to map onto.
+ * @return The mapped value. Not clamped to the output range.
+ */
+template <FloatingPoint T>
+[[nodiscard]] constexpr T Remap(T value, T in_low, T in_high, T out_low, T out_high);
+
+/**
+ * @brief Hermite interpolation between zero and one as the value moves from edge0 to edge1.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The value to interpolate by.
+ * @param edge0 The value at which the result is zero.
+ * @param edge1 The value at which the result is one. Must differ from edge0.
+ * @return Zero at or before edge0, one at or after edge1 and a smooth curve between them.
+ */
+template <FloatingPoint T>
+[[nodiscard]] constexpr T SmoothStep(T value, T edge0, T edge1);
+
+/**
+ * @brief Moves the current value towards the target by no more than the given step.
+ * @tparam T Value type. Must be a floating point type.
+ * @param current The value to move.
+ * @param target The value to move towards.
+ * @param max_delta The largest step to take. Must not be negative.
+ * @return The target if it is within max_delta of the current value, otherwise the current value moved by max_delta towards it.
+ */
+template <FloatingPoint T>
+[[nodiscard]] constexpr T MoveTowards(T current, T target, T max_delta);
 
 /**
  * @brief Returns the rounded value.
@@ -150,7 +286,7 @@ T Lerp(T t, T p0, T p1);
  * done away from zero.
  */
 template <FloatingPoint T>
-T Round(T value);
+[[nodiscard]] T Round(T value);
 
 /**
  * @brief Returns the floor of the given value.
@@ -159,7 +295,7 @@ T Round(T value);
  * @return The floor of the given value.
  */
 template <FloatingPoint T>
-T Floor(T value);
+[[nodiscard]] T Floor(T value);
 
 /**
  * @brief Returns the ceil of the given value.
@@ -168,7 +304,66 @@ T Floor(T value);
  * @return The ceil of the given value.
  */
 template <FloatingPoint T>
-T Ceil(T value);
+[[nodiscard]] T Ceil(T value);
+
+/**
+ * @brief Returns the given value with its fractional part removed.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The value to truncate.
+ * @return The integer closest to the value that is not further from zero than it.
+ */
+template <FloatingPoint T>
+[[nodiscard]] T Trunc(T value);
+
+/**
+ * @brief Returns the fractional part of the given value.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The value to take the fractional part of.
+ * @return value - Floor(value), which is zero or more and less than one, except that it rounds to one for a negative value
+ * very close to an integer.
+ */
+template <FloatingPoint T>
+[[nodiscard]] T Fract(T value);
+
+/**
+ * @brief Rounds the value down to an integer and returns it as an integer type.
+ * @tparam R Integer type to return. Defaults to i32.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The value to round. The result must fit in R; anything else, NaN included, is a contract violation.
+ * @return The largest integer that is not greater than the value.
+ */
+template <SignedIntegral R = i32, FloatingPoint T>
+[[nodiscard]] R FloorToInt(T value);
+
+/**
+ * @brief Rounds the value up to an integer and returns it as an integer type.
+ * @tparam R Integer type to return. Defaults to i32.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The value to round. The result must fit in R; anything else, NaN included, is a contract violation.
+ * @return The smallest integer that is not less than the value.
+ */
+template <SignedIntegral R = i32, FloatingPoint T>
+[[nodiscard]] R CeilToInt(T value);
+
+/**
+ * @brief Rounds the value to the nearest integer and returns it as an integer type.
+ * @tparam R Integer type to return. Defaults to i32.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The value to round. The result must fit in R; anything else, NaN included, is a contract violation.
+ * @return The nearest integer, away from zero when the value is halfway between two, as Round does.
+ */
+template <SignedIntegral R = i32, FloatingPoint T>
+[[nodiscard]] R RoundToInt(T value);
+
+/**
+ * @brief Drops the fractional part of the value and returns it as an integer type.
+ * @tparam R Integer type to return. Defaults to i32.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The value to truncate. The result must fit in R; anything else, NaN included, is a contract violation.
+ * @return The integer closest to the value that is not further from zero than it.
+ */
+template <SignedIntegral R = i32, FloatingPoint T>
+[[nodiscard]] R TruncToInt(T value);
 
 /**
  * @brief Returns the sine of the given value.
@@ -177,7 +372,7 @@ T Ceil(T value);
  * @return The sine of the given value.
  */
 template <FloatingPoint T>
-T Sin(T radians);
+[[nodiscard]] T Sin(T radians);
 
 /**
  * @brief Returns the cosine of the given value.
@@ -186,7 +381,17 @@ T Sin(T radians);
  * @return The cosine of the given value.
  */
 template <FloatingPoint T>
-T Cos(T radians);
+[[nodiscard]] T Cos(T radians);
+
+/**
+ * @brief Computes the sine and the cosine of the given value together.
+ * @tparam T Value type. Must be a floating point type.
+ * @param radians The angle in radians.
+ * @param out_sin Receives the sine of the angle.
+ * @param out_cos Receives the cosine of the angle.
+ */
+template <FloatingPoint T>
+void SinCos(T radians, T& out_sin, T& out_cos);
 
 /**
  * @brief Returns the tangent of the given value.
@@ -195,7 +400,7 @@ T Cos(T radians);
  * @return The tangent of the given value.
  */
 template <FloatingPoint T>
-T Tan(T radians);
+[[nodiscard]] T Tan(T radians);
 
 /**
  * @brief Returns the arc sine of the given value.
@@ -204,7 +409,7 @@ T Tan(T radians);
  * @return The arc sine of the given value in radians, in the range of minus half pi to half pi.
  */
 template <FloatingPoint T>
-T ArcSin(T value);
+[[nodiscard]] T ArcSin(T value);
 
 /**
  * @brief Returns the arc cosine of the given value.
@@ -213,7 +418,7 @@ T ArcSin(T value);
  * @return The arc cosine of the given value in radians, in the range of zero to pi.
  */
 template <FloatingPoint T>
-T ArcCos(T value);
+[[nodiscard]] T ArcCos(T value);
 
 /**
  * @brief Returns the arc tangent of the given value.
@@ -222,7 +427,7 @@ T ArcCos(T value);
  * @return The arc tangent of the given value in radians, in the range of minus half pi to half pi.
  */
 template <FloatingPoint T>
-T ArcTan(T value);
+[[nodiscard]] T ArcTan(T value);
 
 /**
  * @brief Returns the angle between the positive x axis and the point (x, y).
@@ -232,7 +437,26 @@ T ArcTan(T value);
  * @return The angle in radians, in the range of minus pi to pi. Zero when both coordinates are zero.
  */
 template <FloatingPoint T>
-T ArcTan2(T y, T x);
+[[nodiscard]] T ArcTan2(T y, T x);
+
+/**
+ * @brief Wraps the angle into the range of minus pi to pi.
+ * @tparam T Value type. Must be a floating point type.
+ * @param radians The angle in radians.
+ * @return The same direction as an angle from minus pi to pi.
+ */
+template <FloatingPoint T>
+[[nodiscard]] T WrapAngle(T radians);
+
+/**
+ * @brief Returns the shortest signed angle that turns one direction into another.
+ * @tparam T Value type. Must be a floating point type.
+ * @param from The starting angle in radians.
+ * @param to The target angle in radians.
+ * @return The angle in radians, from minus pi to pi, that added to from points the same way as to.
+ */
+template <FloatingPoint T>
+[[nodiscard]] T DeltaAngle(T from, T to);
 
 /**
  * @brief Returns the base raised to the exponent power.
@@ -242,7 +466,25 @@ T ArcTan2(T y, T x);
  * @return The base raised to the exponent power.
  */
 template <FloatingPoint T>
-T Power(T base, T exponent);
+[[nodiscard]] T Power(T base, T exponent);
+
+/**
+ * @brief Returns e raised to the given power.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The exponent.
+ * @return e raised to the value. Positive infinity when the result is too large to represent.
+ */
+template <FloatingPoint T>
+[[nodiscard]] T Exp(T value);
+
+/**
+ * @brief Returns two raised to the given power.
+ * @tparam T Value type. Must be a floating point type.
+ * @param value The exponent.
+ * @return Two raised to the value, exact when the value is an integer and the result is representable.
+ */
+template <FloatingPoint T>
+[[nodiscard]] T Exp2(T value);
 
 /**
  * @brief Returns the logarithm base e of the given value.
@@ -253,48 +495,88 @@ T Power(T base, T exponent);
  * is negative, negative infinity or NaN, it returns NaN.
  */
 template <FloatingPoint T>
-T LogNatural(T value);
+[[nodiscard]] T LogNatural(T value);
 
 /**
  * @brief Returns the logarithm base 2 of the given value.
  * @param value The value to take the logarithm base 2 of.
- * @return The logarithm base 2 of the given value. If value is 1 it returns 0. If value is 0 it
+ * @return The logarithm base 2 of the given value, exact for a power of two. If value is 1 it returns 0. If value is 0 it
  * returns negative infinity. If value is positive infinity, it returns positive infinity. If value
  * is negative, negative infinity or NaN, it returns NaN.
  */
 template <FloatingPoint T>
-T Log2(T value);
+[[nodiscard]] T Log2(T value);
+
+/**
+ * @brief Returns the logarithm base 10 of the given value.
+ * @param value The value to take the logarithm base 10 of.
+ * @return The logarithm base 10 of the given value, exact for a power of ten that is representable. Zero, infinity, a negative
+ * value and NaN give what they give for LogNatural.
+ */
+template <FloatingPoint T>
+[[nodiscard]] T Log10(T value);
 
 }  // namespace Opal
 
 // Implementation //////////////////////////////////////////////////////////////////////////////////
 
 template <typename T>
-T Opal::Abs(T value)
+constexpr T Opal::Abs(T value)
 {
+    if constexpr (FloatingPoint<T>)
+    {
+        if (!std::is_constant_evaluated())
+        {
+            return std::fabs(value);
+        }
+        if (value == 0)
+        {
+            return T(0);
+        }
+    }
     return value >= 0 ? value : -value;
 }
 
 template <typename T>
-bool Opal::IsEqual(T a, T b, T epsilon)
+constexpr bool Opal::IsEqual(T a, T b, T epsilon)
 {
-    return Abs(a - b) <= epsilon;
+    return a == b || Abs(a - b) <= epsilon;
 }
 
 template <typename T>
-T Opal::Min(T A, T B)
+constexpr T Opal::Min(T a, T b)
 {
-    return A < B ? A : B;
+    return a < b ? a : b;
+}
+
+template <typename T, typename... Rest>
+    requires(Opal::SameAs<T, Rest> && ...)
+constexpr T Opal::Min(T a, T b, T c, Rest... rest)
+{
+    return Min(Min(a, b), c, rest...);
 }
 
 template <typename T>
-T Opal::Max(T A, T B)
+constexpr T Opal::Max(T a, T b)
 {
-    return A > B ? A : B;
+    return a > b ? a : b;
+}
+
+template <typename T, typename... Rest>
+    requires(Opal::SameAs<T, Rest> && ...)
+constexpr T Opal::Max(T a, T b, T c, Rest... rest)
+{
+    return Max(Max(a, b), c, rest...);
 }
 
 template <typename T>
-bool Opal::IsNaN(T value)
+constexpr Opal::MinMaxResult<T> Opal::MinMax(T a, T b)
+{
+    return {Min(a, b), Max(a, b)};
+}
+
+template <typename T>
+constexpr bool Opal::IsNaN(T value)
 {
     return value != value;
 }
@@ -304,7 +586,7 @@ bool Opal::IsFinite(T value)
 {
     if constexpr (FloatingPoint<T>)
     {
-        return isfinite(value);
+        return std::isfinite(value);
     }
     else
     {
@@ -313,132 +595,281 @@ bool Opal::IsFinite(T value)
 }
 
 template <Opal::FloatingPoint T>
-T Opal::Radians(T degrees)
+constexpr T Opal::Radians(T degrees)
 {
-    constexpr T k_half_circle_degrees = static_cast<T>(180.0);
-    constexpr T k_pi = static_cast<T>(k_pi_double);
-    return (k_pi / k_half_circle_degrees) * degrees;
+    return k_degrees_to_radians<T> * degrees;
 }
 
 template <Opal::FloatingPoint T>
-T Opal::Degrees(T radians)
+constexpr T Opal::Degrees(T radians)
 {
-    constexpr T k_half_circle_degrees = static_cast<T>(180.0);
-    constexpr T k_pi = static_cast<T>(k_pi_double);
-    return (k_half_circle_degrees / k_pi) * radians;
+    return k_radians_to_degrees<T> * radians;
 }
 
 template <typename T>
-T Opal::Clamp(T value, T low, T high)
+constexpr T Opal::Clamp(T value, T low, T high)
 {
     return Min(Max(value, low), high);
+}
+
+template <Opal::FloatingPoint T>
+constexpr T Opal::Saturate(T value)
+{
+    return Clamp(value, T(0), T(1));
+}
+
+template <typename T>
+constexpr T Opal::Square(T value)
+{
+    return value * value;
+}
+
+template <typename T>
+    requires(Opal::FloatingPoint<T> || Opal::SignedIntegral<T>)
+constexpr T Opal::Sign(T value)
+{
+    return static_cast<T>(static_cast<int>(T(0) < value) - static_cast<int>(value < T(0)));
 }
 
 template <typename T>
 T Opal::Mod(T a, T b)
 {
-    if constexpr (std::is_integral_v<T>)
+    if constexpr (FloatingPoint<T>)
     {
-        return a % b;
+        return std::fmod(a, b);
     }
     else
     {
-        if (IsNaN(a) || IsNaN(b) || b == 0)
-        {
-            return static_cast<T>(k_nan_double);
-        }
-        return static_cast<T>(fmod(a, b));
+        return a % b;
     }
 }
 
 template <Opal::FloatingPoint T>
 T Opal::Sqrt(T value)
 {
-    return static_cast<T>(sqrt(value));
+#if defined(OPAL_MATH_SSE2)
+    if constexpr (SameAs<T, f32>)
+    {
+        return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ps1(value)));
+    }
+    else
+    {
+        const __m128d v = _mm_set1_pd(value);
+        return _mm_cvtsd_f64(_mm_sqrt_sd(v, v));
+    }
+#else
+    return std::sqrt(value);
+#endif
 }
 
 template <Opal::FloatingPoint T>
-T Opal::Lerp(T t, T p0, T p1)
+T Opal::InvSqrt(T value)
+{
+    return T(1) / Sqrt(value);
+}
+
+template <Opal::FloatingPoint T>
+constexpr T Opal::Lerp(T t, T p0, T p1)
 {
     return (1 - t) * p0 + t * p1;
 }
 
 template <Opal::FloatingPoint T>
+constexpr T Opal::InverseLerp(T value, T p0, T p1)
+{
+    return (value - p0) / (p1 - p0);
+}
+
+template <Opal::FloatingPoint T>
+constexpr T Opal::Remap(T value, T in_low, T in_high, T out_low, T out_high)
+{
+    return Lerp(InverseLerp(value, in_low, in_high), out_low, out_high);
+}
+
+template <Opal::FloatingPoint T>
+constexpr T Opal::SmoothStep(T value, T edge0, T edge1)
+{
+    const T t = Saturate(InverseLerp(value, edge0, edge1));
+    return t * t * (T(3) - T(2) * t);
+}
+
+template <Opal::FloatingPoint T>
+constexpr T Opal::MoveTowards(T current, T target, T max_delta)
+{
+    const T delta = target - current;
+    if (Abs(delta) <= max_delta)
+    {
+        return target;
+    }
+    return current + Sign(delta) * max_delta;
+}
+
+template <Opal::FloatingPoint T>
 T Opal::Round(T value)
 {
-    return static_cast<T>(round(value));
+    return std::round(value);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::Floor(T value)
 {
-    return static_cast<T>(floor(value));
+    return std::floor(value);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::Ceil(T value)
 {
-    return static_cast<T>(ceil(value));
+    return std::ceil(value);
+}
+
+template <Opal::FloatingPoint T>
+T Opal::Trunc(T value)
+{
+    return std::trunc(value);
+}
+
+template <Opal::FloatingPoint T>
+T Opal::Fract(T value)
+{
+    return value - Floor(value);
+}
+
+namespace Opal::Impl
+{
+/** Whether a cast of the value to R is defined: the value lies in [min, max + 1) of R, so NaN does not. */
+template <SignedIntegral R, FloatingPoint T>
+constexpr bool IsInIntegerRange(T value)
+{
+    constexpr T k_limit = static_cast<T>(static_cast<u64>(1) << (sizeof(R) * 8 - 1));
+    return value >= -k_limit && value < k_limit;
+}
+}  // namespace Opal::Impl
+
+template <Opal::SignedIntegral R, Opal::FloatingPoint T>
+R Opal::FloorToInt(T value)
+{
+    OPAL_ASSERT(Impl::IsInIntegerRange<R>(value), "Value does not fit in the integer type");
+    const R whole = static_cast<R>(value);
+    return static_cast<R>(whole - static_cast<R>(static_cast<T>(whole) > value));
+}
+
+template <Opal::SignedIntegral R, Opal::FloatingPoint T>
+R Opal::CeilToInt(T value)
+{
+    OPAL_ASSERT(Impl::IsInIntegerRange<R>(value), "Value does not fit in the integer type");
+    const R whole = static_cast<R>(value);
+    return static_cast<R>(whole + static_cast<R>(static_cast<T>(whole) < value));
+}
+
+template <Opal::SignedIntegral R, Opal::FloatingPoint T>
+R Opal::RoundToInt(T value)
+{
+    OPAL_ASSERT(Impl::IsInIntegerRange<R>(value), "Value does not fit in the integer type");
+    const R whole = static_cast<R>(value);
+    const T fraction = value - static_cast<T>(whole);
+    return static_cast<R>(whole + static_cast<R>(fraction >= T(0.5)) - static_cast<R>(fraction <= T(-0.5)));
+}
+
+template <Opal::SignedIntegral R, Opal::FloatingPoint T>
+R Opal::TruncToInt(T value)
+{
+    OPAL_ASSERT(Impl::IsInIntegerRange<R>(value), "Value does not fit in the integer type");
+    return static_cast<R>(value);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::Sin(T radians)
 {
-    return static_cast<T>(sin(radians));
+    return std::sin(radians);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::Cos(T radians)
 {
-    return static_cast<T>(cos(radians));
+    return std::cos(radians);
+}
+
+template <Opal::FloatingPoint T>
+void Opal::SinCos(T radians, T& out_sin, T& out_cos)
+{
+    out_sin = std::sin(radians);
+    out_cos = std::cos(radians);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::Tan(T radians)
 {
-    return static_cast<T>(tan(radians));
+    return std::tan(radians);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::ArcSin(T value)
 {
-    return static_cast<T>(asin(value));
+    return std::asin(value);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::ArcCos(T value)
 {
-    return static_cast<T>(acos(value));
+    return std::acos(value);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::ArcTan(T value)
 {
-    return static_cast<T>(atan(value));
+    return std::atan(value);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::ArcTan2(T y, T x)
 {
-    return static_cast<T>(atan2(y, x));
+    return std::atan2(y, x);
+}
+
+template <Opal::FloatingPoint T>
+T Opal::WrapAngle(T radians)
+{
+    return radians - k_two_pi<T> * Round(radians * k_inv_two_pi<T>);
+}
+
+template <Opal::FloatingPoint T>
+T Opal::DeltaAngle(T from, T to)
+{
+    return WrapAngle(to - from);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::Power(T base, T exponent)
 {
-    return static_cast<T>(pow(base, exponent));
+    return std::pow(base, exponent);
+}
+
+template <Opal::FloatingPoint T>
+T Opal::Exp(T value)
+{
+    return std::exp(value);
+}
+
+template <Opal::FloatingPoint T>
+T Opal::Exp2(T value)
+{
+    return std::exp2(value);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::LogNatural(T value)
 {
-    return static_cast<T>(log(value));
+    return std::log(value);
 }
 
 template <Opal::FloatingPoint T>
 T Opal::Log2(T value)
 {
-    constexpr T k_inv_log2 =
-        static_cast<T>(1.4426950408889634073599246810018921374266459541529859341354494069);
-    return static_cast<T>(log(value)) * k_inv_log2;
+    return std::log2(value);
+}
+
+template <Opal::FloatingPoint T>
+T Opal::Log10(T value)
+{
+    return std::log10(value);
 }

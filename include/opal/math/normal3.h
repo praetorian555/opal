@@ -126,11 +126,11 @@ template <typename T>
  * Returns the length of the normal.
  * @tparam T The type of the normal components.
  * @param n The normal to get the length of.
- * @return The length of the normal.
+ * @return The length of the normal, as T for a floating point T and as f64 otherwise.
  */
 template <typename T>
     requires(!IsFixedPoint<T>)
-[[nodiscard]] double Length(const Normal3<T>& n);
+[[nodiscard]] RealType<T> Length(const Normal3<T>& n);
 
 /**
  * Checks if the normals are equal within a given epsilon.
@@ -470,9 +470,9 @@ T Opal::LengthSquared(const Normal3<T>& n)
 
 template <typename T>
     requires(!Opal::IsFixedPoint<T>)
-double Opal::Length(const Normal3<T>& n)
+Opal::RealType<T> Opal::Length(const Normal3<T>& n)
 {
-    return Opal::Sqrt(static_cast<double>(LengthSquared(n)));
+    return Opal::Sqrt(static_cast<RealType<T>>(LengthSquared(n)));
 }
 
 template <typename T>
@@ -522,7 +522,7 @@ template <typename T>
     requires(!Opal::IsFixedPoint<T>)
 Opal::Normal3<T> Opal::Normalize(const Normal3<T>& n)
 {
-    double length = Length(n);
+    const RealType<T> length = Length(n);
     OPAL_ASSERT(length > 0, "Can't normalize a zero vector");
     return n / length;
 }

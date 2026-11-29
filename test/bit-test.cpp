@@ -24,6 +24,30 @@ TEST_CASE("Count trailing zeros", "[bit]")
     REQUIRE(count2 == 39);
 }
 
+TEST_CASE("IsPowerOfTwo", "[bit]")
+{
+    static_assert(IsPowerOfTwo(1));
+    static_assert(IsPowerOfTwo(64));
+    static_assert(!IsPowerOfTwo(0));
+    CHECK(IsPowerOfTwo(1ull << 63));
+    CHECK_FALSE(IsPowerOfTwo(3));
+    CHECK_FALSE(IsPowerOfTwo(96));
+    CHECK_FALSE(IsPowerOfTwo(~0ull));
+}
+
+TEST_CASE("AlignUp", "[bit]")
+{
+    static_assert(AlignUp(0, 16) == 0);
+    CHECK(AlignUp(1, 16) == 16);
+    CHECK(AlignUp(16, 16) == 16);
+    CHECK(AlignUp(17, 16) == 32);
+    CHECK(AlignUp(5, 1) == 5);
+    CHECK(AlignUp(4097, 4096) == 8192);
+#if defined(OPAL_DEBUG)
+    REQUIRE_CONTRACT_VIOLATION(AlignUp(5, 3));
+#endif
+}
+
 TEST_CASE("BitMask", "[bit-mask]")
 {
     SECTION("32 bit")

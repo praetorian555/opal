@@ -2,6 +2,7 @@
 
 #include <stdlib.h>
 
+#include "opal/bit.h"
 #include "opal/casts.h"
 #include "opal/math-base.h"
 #include "opal/os-error.h"
@@ -16,24 +17,6 @@
 #endif
 
 #include "opal/assert.h"
-
-namespace
-{
-bool IsPowerOfTwo(Opal::u64 value)
-{
-    return value != 0 && (value & (value - 1)) == 0;
-}
-
-Opal::u64 AlignForward(Opal::u64 address, Opal::u64 alignment)
-{
-    Opal::u64 modulo = address & (alignment - 1);
-    if (modulo != 0)
-    {
-        return address + (alignment - modulo);
-    }
-    return address;
-}
-}  // namespace
 
 bool Opal::AllocatorBase::Resize(void*, u64, u64)
 {
@@ -254,7 +237,7 @@ void* Opal::LinearAllocator::Alloc(u64 size, u64 alignment)
         size = 1;
     }
     u64 current_address = reinterpret_cast<u64>(m_memory) + m_offset;
-    u64 new_address = AlignForward(current_address, alignment);
+    u64 new_address = AlignUp(current_address, alignment);
     u64 next_address = new_address + size;
     if (!CommitUpTo(next_address - reinterpret_cast<u64>(m_memory)))
     {

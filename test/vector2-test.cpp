@@ -448,18 +448,21 @@ TEST_CASE("Vector2 length", "[math][vector2]")
     {
         const Vec2f v1(3, 4);
 
-        CHECK(Opal::Length(v1) == sqrt(25.0));
+        static_assert(Opal::SameAs<decltype(Opal::Length(v1)), Opal::f32>);
+        CHECK(Opal::Length(v1) == Opal::Sqrt(25.0f));
         CHECK(Opal::LengthSquared(v1) == 25.0f);
     }
     {
         const Vec2d v1(3, 4);
 
+        static_assert(Opal::SameAs<decltype(Opal::Length(v1)), Opal::f64>);
         CHECK(Opal::Length(v1) == sqrt(25.0));
         CHECK(Opal::LengthSquared(v1) == 25);
     }
     {
         const Vec2i v1(3, 4);
 
+        static_assert(Opal::SameAs<decltype(Opal::Length(v1)), Opal::f64>);
         CHECK(Opal::Length(v1) == sqrt(25.0));
         CHECK(Opal::LengthSquared(v1) == 25);
     }
@@ -543,7 +546,7 @@ TEST_CASE("Vector2 normalize", "[math][vector2]")
     {
         const Vec2f vec(2, 3);
         const Vec2f norm = Normalize(vec);
-        CHECK(Opal::IsEqual(Opal::Length(norm), 1.0, 0.00001));
+        CHECK(Opal::IsEqual(Opal::Length(norm), 1.0f, 0.00001f));
     }
     {
         const Vec2d vec(2, 3);

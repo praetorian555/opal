@@ -121,11 +121,11 @@ template <typename T>
  * Returns the length of the vector.
  * @tparam T The type of the vector components.
  * @param vec The vector to get the length of.
- * @return The length of the vector.
+ * @return The length of the vector, as T for a floating point T and as f64 otherwise.
  */
 template <typename T>
     requires(!IsFixedPoint<T>)
-[[nodiscard]] double Length(const Vector4<T>& vec);
+[[nodiscard]] RealType<T> Length(const Vector4<T>& vec);
 
 /**
  * Checks if the vectors are equal within a given epsilon.
@@ -456,9 +456,9 @@ T Opal::LengthSquared(const Vector4<T>& vec)
 
 template <typename T>
     requires(!Opal::IsFixedPoint<T>)
-double Opal::Length(const Vector4<T>& vec)
+Opal::RealType<T> Opal::Length(const Vector4<T>& vec)
 {
-    return Opal::Sqrt(static_cast<double>(LengthSquared(vec)));
+    return Opal::Sqrt(static_cast<RealType<T>>(LengthSquared(vec)));
 }
 
 template <typename T>
@@ -490,7 +490,7 @@ template <typename T>
     requires(!Opal::IsFixedPoint<T>)
 Opal::Vector4<T> Opal::Normalize(const Vector4<T>& vec)
 {
-    double length = Length(vec);
+    const RealType<T> length = Length(vec);
     if (length == 0)
     {
         return vec;

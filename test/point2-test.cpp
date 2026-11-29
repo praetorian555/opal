@@ -491,13 +491,15 @@ TEST_CASE("Point2 distance", "[math][point2]")
         const Point2f p1(3, 4);
         const Point2f p2(6, 8);
 
-        CHECK(Opal::Distance(p1, p2) == 5.0);
+        static_assert(Opal::SameAs<decltype(Opal::Distance(p1, p2)), Opal::f32>);
+        CHECK(Opal::Distance(p1, p2) == 5.0f);
         CHECK(Opal::DistanceSquared(p1, p2) == 25.0f);
     }
     {
         const Point2d p1(3, 4);
         const Point2d p2(6, 8);
 
+        static_assert(Opal::SameAs<decltype(Opal::Distance(p1, p2)), Opal::f64>);
         CHECK(Opal::Distance(p1, p2) == 5.0);
         CHECK(Opal::DistanceSquared(p1, p2) == 25.0);
     }
@@ -505,6 +507,7 @@ TEST_CASE("Point2 distance", "[math][point2]")
         const Point2i p1(3, 4);
         const Point2i p2(6, 8);
 
+        static_assert(Opal::SameAs<decltype(Opal::Distance(p1, p2)), Opal::f64>);
         CHECK(Opal::Distance(p1, p2) == 5.0);
         CHECK(Opal::DistanceSquared(p1, p2) == 25);
     }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "opal/assert.h"
 #include "opal/types.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -51,6 +52,21 @@ inline u64 CountSetBits(u64 value);
  * @return Value that is power of 2. If the value is 0 or 1, it returns 1.
  */
 inline u64 GetNextPowerOf2(u64 value);
+
+/**
+ * @brief Checks if the value is a power of two.
+ * @param value The value to check.
+ * @return True if exactly one bit of the value is set, false otherwise, so false for zero.
+ */
+[[nodiscard]] constexpr bool IsPowerOfTwo(u64 value);
+
+/**
+ * @brief Rounds the value up to the next multiple of the alignment.
+ * @param value The value to round up. Must leave room below the largest u64 for the rounding.
+ * @param alignment The alignment. Must be a power of two.
+ * @return The smallest multiple of the alignment that is not less than the value.
+ */
+[[nodiscard]] constexpr u64 AlignUp(u64 value, u64 alignment);
 
 /**
  * Get number of bits type has.
@@ -174,6 +190,17 @@ inline Opal::u64 Opal::CountSetBits(u64 value)
 inline Opal::u64 Opal::GetNextPowerOf2(u64 value)
 {
     return value <= 1 ? 1ull : 1ull << (64ull - CountLeadingZeros(value - 1));
+}
+
+constexpr bool Opal::IsPowerOfTwo(u64 value)
+{
+    return value != 0 && (value & (value - 1)) == 0;
+}
+
+constexpr Opal::u64 Opal::AlignUp(u64 value, u64 alignment)
+{
+    OPAL_ASSERT(IsPowerOfTwo(alignment), "Alignment has to be a power of two");
+    return (value + (alignment - 1)) & ~(alignment - 1);
 }
 
 template <>
