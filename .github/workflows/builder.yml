@@ -6,7 +6,7 @@ name: Builder
 
 on:
   push:
-    branches: [ "main", "web", "improvements" ]
+    branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
 
