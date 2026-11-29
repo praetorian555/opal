@@ -378,7 +378,10 @@ and describes the call stack.
 
 `OPAL_TRY(expression)` returns from the enclosing function with the error of an `ErrorCode` or `Expected` expression, and
 `OPAL_TRY_LET(declaration, expression)` does that or moves the value into what it declares or names. Both are in `opal/try.h`.
-Use them where a function only passes a failure on; write the `if` where the error is translated.
+Use them where a function only passes a failure on; write the `if` where the error is translated. In a function with
+another error type they convert the error on the way out, through a constructor of that type that is not `explicit` or a
+specialization of `Opal::ErrorConversion<From, To>`. `ErrorCode` is Opal's own list and closed to other libraries, which use an
+error type of their own.
 
 Work that has to be undone when a later step fails gets a guard next to it, from `opal/scope-guard.h`:
 `auto undo = MakeScopeGuard([&] { ... });` and `undo.Dismiss();` once the work is kept. `OPAL_DEFER { ... };` runs on every path,

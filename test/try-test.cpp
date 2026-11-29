@@ -283,3 +283,159 @@ TEST_CASE("OPAL_TRY_LET", "[Try]")
         REQUIRE_FALSE(error.GetError());
     }
 }
+
+namespace
+{
+
+enum class EngineError : u8
+{
+    None,
+    NoMemory,
+    FromOpal,
+    ShaderFailed,
+};
+
+struct DetailedError
+{
+    DetailedError(ErrorCode opal_code) : code(opal_code) {}
+
+    ErrorCode code;
+    i32 line = 0;
+};
+
+struct ReportedError
+{
+    ReportedError(EngineError engine_error) : engine(engine_error) {}
+
+    EngineError engine;
+};
+
+struct GuardedError
+{
+    explicit GuardedError(ErrorCode opal_code) : code(opal_code) {}
+
+    ErrorCode code;
+};
+
+struct PlainError
+{
+    ErrorCode code;
+    i32 line;
+};
+
+}  // namespace
+
+template <>
+struct Opal::ErrorConversion<ErrorCode, EngineError>
+{
+    static EngineError Convert(ErrorCode error) { return error == ErrorCode::OutOfMemory ? EngineError::NoMemory : EngineError::FromOpal; }
+};
+
+namespace
+{
+
+Expected<i32, EngineError> EngineNumber(ErrorCode step, i32& reached)
+{
+    reached = 0;
+    OPAL_TRY(Step(step));
+    reached = 1;
+    OPAL_TRY_LET(const i32 number, Number(41, step));
+    return number + 1;
+}
+
+EngineError EngineStep(ErrorCode step)
+{
+    OPAL_TRY(Number(1, step));
+    OPAL_TRY(Step(step));
+    return EngineError::None;
+}
+
+Expected<StringUtf8, DetailedError> DetailedText(ErrorCode error)
+{
+    OPAL_TRY(Step(error));
+    OPAL_TRY_LET(StringUtf8 text, Text("opal", error));
+    return text;
+}
+
+Expected<i32, ReportedError> ReportedNumber(ErrorCode step)
+{
+    i32 reached = 0;
+    OPAL_TRY_LET(const i32 number, EngineNumber(step, reached));
+    return number;
+}
+
+static_assert(std::is_convertible_v<Impl::TryFailure<ErrorCode>, ErrorCode>);
+static_assert(std::is_convertible_v<Impl::TryFailure<ErrorCode>, Expected<i32, ErrorCode>>);
+static_assert(std::is_convertible_v<Impl::TryFailure<ErrorCode>, EngineError>);
+static_assert(std::is_convertible_v<Impl::TryFailure<ErrorCode>, Expected<StringUtf8, EngineError>>);
+static_assert(std::is_convertible_v<Impl::TryFailure<ErrorCode>, DetailedError>);
+static_assert(std::is_convertible_v<Impl::TryFailure<EngineError>, Expected<i32, ReportedError>>);
+
+static_assert(!std::is_convertible_v<Impl::TryFailure<EngineError>, ErrorCode>);
+static_assert(!std::is_convertible_v<Impl::TryFailure<EngineError>, Expected<i32, ErrorCode>>);
+static_assert(!std::is_convertible_v<Impl::TryFailure<ErrorCode>, GuardedError>);
+static_assert(!std::is_convertible_v<Impl::TryFailure<ErrorCode>, Expected<i32, GuardedError>>);
+static_assert(!std::is_convertible_v<Impl::TryFailure<ErrorCode>, PlainError>);
+static_assert(!std::is_convertible_v<Impl::TryFailure<ErrorCode>, Expected<i32, PlainError>>);
+static_assert(!std::is_convertible_v<Impl::TryFailure<ErrorCode>, bool>);
+static_assert(!std::is_convertible_v<Impl::TryFailure<ErrorCode>, i32>);
+static_assert(!std::is_convertible_v<Impl::TryFailure<ErrorCode>, Expected<ErrorCode, bool>>);
+
+}  // namespace
+
+TEST_CASE("OPAL_TRY converts to the error type of the function", "[Try]")
+{
+    g_evaluation_count = 0;
+
+    SECTION("Through a specialization of ErrorConversion, into an Expected")
+    {
+        i32 reached = -1;
+        Expected<i32, EngineError> value = EngineNumber(ErrorCode::Success, reached);
+        REQUIRE(value.HasValue());
+        REQUIRE(value.GetValue() == 42);
+        REQUIRE(reached == 1);
+
+        Expected<i32, EngineError> no_memory = EngineNumber(ErrorCode::OutOfMemory, reached);
+        REQUIRE_FALSE(no_memory.HasValue());
+        REQUIRE(no_memory.GetError() == EngineError::NoMemory);
+        REQUIRE(reached == 0);
+
+        Expected<i32, EngineError> other = EngineNumber(ErrorCode::OutOfBounds, reached);
+        REQUIRE_FALSE(other.HasValue());
+        REQUIRE(other.GetError() == EngineError::FromOpal);
+    }
+    SECTION("Through a specialization of ErrorConversion, into the error itself")
+    {
+        REQUIRE(EngineStep(ErrorCode::Success) == EngineError::None);
+        REQUIRE(EngineStep(ErrorCode::OutOfMemory) == EngineError::NoMemory);
+        REQUIRE(EngineStep(ErrorCode::TimedOut) == EngineError::FromOpal);
+    }
+    SECTION("Through a converting constructor")
+    {
+        Expected<StringUtf8, DetailedError> text = DetailedText(ErrorCode::Success);
+        REQUIRE(text.HasValue());
+        REQUIRE(text.GetValue() == "opal");
+
+        Expected<StringUtf8, DetailedError> error = DetailedText(ErrorCode::PathNotFound);
+        REQUIRE_FALSE(error.HasValue());
+        REQUIRE(error.GetError().code == ErrorCode::PathNotFound);
+        REQUIRE(error.GetError().line == 0);
+    }
+    SECTION("One conversion after another")
+    {
+        Expected<i32, ReportedError> value = ReportedNumber(ErrorCode::Success);
+        REQUIRE(value.HasValue());
+        REQUIRE(value.GetValue() == 42);
+
+        Expected<i32, ReportedError> error = ReportedNumber(ErrorCode::OutOfMemory);
+        REQUIRE_FALSE(error.HasValue());
+        REQUIRE(error.GetError().engine == EngineError::NoMemory);
+    }
+    SECTION("The expression is still evaluated once")
+    {
+        i32 reached = -1;
+        g_evaluation_count = 0;
+        REQUIRE_FALSE(EngineNumber(ErrorCode::OutOfBounds, reached).HasValue());
+        REQUIRE(g_evaluation_count == 1);
+    }
+}

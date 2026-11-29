@@ -126,6 +126,34 @@ Opal::Expected<Config, Opal::ErrorCode> LoadConfig(Opal::StringViewUtf8 path)
 They hide a `return`, so nothing is undone on the way out except what destructors undo. Write the `if` where the error has to be
 turned into another one.
 
+`ErrorCode` lists what Opal itself reports. It is closed: a library built on Opal does not add codes to it, and Opal may add one
+in any release, so a `switch` over it keeps a `default`. Such a library has an error type of its own, an enum or a struct, and
+uses it as the error of `Expected`. `OPAL_TRY` and `OPAL_TRY_LET` then carry an Opal error across: in a function whose error
+type is the library's, they convert the `ErrorCode` on the way out. A type with a constructor from `ErrorCode` that is not
+`explicit` converts through it. An enum says how by specializing `Opal::ErrorConversion`:
+
+```cpp
+enum class EngineError : Opal::u8 { None, NoMemory, FileSystem, ShaderFailed };
+
+template <>
+struct Opal::ErrorConversion<Opal::ErrorCode, EngineError>
+{
+    static EngineError Convert(Opal::ErrorCode error)
+    {
+        return error == Opal::ErrorCode::OutOfMemory ? EngineError::NoMemory : EngineError::FileSystem;
+    }
+};
+
+Opal::Expected<Shader, EngineError> LoadShader(Opal::StringViewUtf8 path)
+{
+    OPAL_TRY_LET(Opal::StringUtf8 source, Opal::ReadFileAsString(path));   // an ErrorCode leaves as an EngineError
+    return Compile(source);
+}
+```
+
+The conversion is between any two error types, so the same works between two libraries. A pair that has neither a constructor
+nor a specialization does not compile, which is where to write the `if`.
+
 `ErrorCode::OSFailure` says only that the operating system refused. What it said is kept for the thread that called: after a call
 returns `OSFailure`, `GetLastOSError()` from `opal/os-error.h` gives the OS's own error number, and `DescribeOSError` gives its text,
 for a log line or a message to the user. It stays until the next `OSFailure` on that thread, so read it before anything else can fail.

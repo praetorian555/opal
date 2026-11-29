@@ -5,12 +5,51 @@
 #include "opal/error-codes.h"
 #include "opal/type-traits.h"
 
-namespace Opal::Impl
+namespace Opal
 {
 
 /**
+ * How an error of type From becomes an error of type To when OPAL_TRY or OPAL_TRY_LET passes a failure up through a function
+ * whose error type is To. Where From converts to To by itself, through a constructor of To that is not explicit, that is the
+ * conversion. For a pair with no such constructor, two enums for one, specialize this with a static `To Convert(From error)`.
+ * A pair with neither does not convert, and the macro does not compile there.
+ *
+ *     template <>
+ *     struct Opal::ErrorConversion<Opal::ErrorCode, EngineError>
+ *     {
+ *         static EngineError Convert(Opal::ErrorCode error);
+ *     };
+ */
+template <typename From, typename To>
+struct ErrorConversion
+{
+    static To Convert(From error)
+        requires std::is_convertible_v<From, To>
+    {
+        return Move(error);
+    }
+};
+
+}  // namespace Opal
+
+namespace Opal::Impl
+{
+
+template <typename From, typename To>
+concept ConvertibleError = !SameAs<From, To> && requires(From error) {
+    { ErrorConversion<From, To>::Convert(Move(error)) } -> SameAs<To>;
+};
+
+template <typename T>
+inline constexpr bool k_is_expected_value = false;
+
+template <typename T, typename E>
+inline constexpr bool k_is_expected_value<Expected<T, E>> = true;
+
+/**
  * What OPAL_TRY and OPAL_TRY_LET return when they pass a failure up. It converts to the error itself and to an Expected of any
- * value type holding that error, so the macros work in a function returning either.
+ * value type holding that error, so the macros work in a function returning either, and to both forms of another error type
+ * that ErrorConversion reaches.
  */
 template <typename E>
 class TryFailure
@@ -24,6 +63,20 @@ public:
     operator Expected<T, E>() &&
     {
         return Unexpected<E>(Move(m_error));
+    }
+
+    template <typename To>
+        requires(ConvertibleError<E, To> && !k_is_expected_value<To>)
+    operator To() &&
+    {
+        return ErrorConversion<E, To>::Convert(Move(m_error));
+    }
+
+    template <typename T, typename To>
+        requires ConvertibleError<E, To>
+    operator Expected<T, To>() &&
+    {
+        return Unexpected<To>(ErrorConversion<E, To>::Convert(Move(m_error)));
     }
 
 private:
@@ -65,7 +118,8 @@ E TakeTryError(const Expected<T, E>& result)
  * it failed. A value the Expected holds is dropped; use OPAL_TRY_LET to keep it.
  *
  * The enclosing function has to return the error type, which is ErrorCode for an ErrorCode expression, or an Expected with that
- * error type. Inside a lambda it returns from the lambda. Nothing is undone on the way out except what destructors undo.
+ * error type, or either form of another error type that ErrorConversion converts it to. Inside a lambda it returns from the
+ * lambda. Nothing is undone on the way out except what destructors undo.
  *
  *     OPAL_TRY(names.PushBack(Move(name)));
  */
