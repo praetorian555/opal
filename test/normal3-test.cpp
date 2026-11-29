@@ -564,6 +564,6 @@ TEST_CASE("Normal3 face forward", "[math][normal3]")
 
 TEST_CASE("Normal3 IsEqual with infinite components", "[math][normal3]")
 {
-    CHECK(Opal::IsEqual(Normal3f(Opal::k_inf_float, 1, 2), Normal3f(Opal::k_inf_float, 1, 2), 0.001f));
-    CHECK_FALSE(Opal::IsEqual(Normal3f(Opal::k_inf_float, 1, 2), Normal3f(-Opal::k_inf_float, 1, 2), 0.001f));
+    CHECK(Opal::IsEqual(Normal3f(Opal::k_infinity<Opal::f32>, 1, 2), Normal3f(Opal::k_infinity<Opal::f32>, 1, 2), 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Normal3f(Opal::k_infinity<Opal::f32>, 1, 2), Normal3f(-Opal::k_infinity<Opal::f32>, 1, 2), 0.001f));
 }

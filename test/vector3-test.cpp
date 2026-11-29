@@ -817,6 +817,6 @@ TEST_CASE("Vector3 min and max dimension", "[math][vector3]")
 
 TEST_CASE("Vector3 IsEqual with infinite components", "[math][vector3]")
 {
-    CHECK(Opal::IsEqual(Vec3f(Opal::k_inf_float, 1, 2), Vec3f(Opal::k_inf_float, 1, 2), 0.001f));
-    CHECK_FALSE(Opal::IsEqual(Vec3f(Opal::k_inf_float, 1, 2), Vec3f(-Opal::k_inf_float, 1, 2), 0.001f));
+    CHECK(Opal::IsEqual(Vec3f(Opal::k_infinity<Opal::f32>, 1, 2), Vec3f(Opal::k_infinity<Opal::f32>, 1, 2), 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Vec3f(Opal::k_infinity<Opal::f32>, 1, 2), Vec3f(-Opal::k_infinity<Opal::f32>, 1, 2), 0.001f));
 }

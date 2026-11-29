@@ -731,6 +731,6 @@ TEST_CASE("Vector2 min and max dimension", "[math][vector2]")
 
 TEST_CASE("Vector2 IsEqual with infinite components", "[math][vector2]")
 {
-    CHECK(Opal::IsEqual(Vec2f(Opal::k_inf_float, 1), Vec2f(Opal::k_inf_float, 1), 0.001f));
-    CHECK_FALSE(Opal::IsEqual(Vec2f(Opal::k_inf_float, 1), Vec2f(-Opal::k_inf_float, 1), 0.001f));
+    CHECK(Opal::IsEqual(Vec2f(Opal::k_infinity<Opal::f32>, 1), Vec2f(Opal::k_infinity<Opal::f32>, 1), 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Vec2f(Opal::k_infinity<Opal::f32>, 1), Vec2f(-Opal::k_infinity<Opal::f32>, 1), 0.001f));
 }

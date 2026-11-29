@@ -664,6 +664,6 @@ TEST_CASE("Point2 round", "[math][point2]")
 
 TEST_CASE("Point2 IsEqual with infinite components", "[math][point2]")
 {
-    CHECK(Opal::IsEqual(Point2f(Opal::k_inf_float, 1), Point2f(Opal::k_inf_float, 1), 0.001f));
-    CHECK_FALSE(Opal::IsEqual(Point2f(Opal::k_inf_float, 1), Point2f(-Opal::k_inf_float, 1), 0.001f));
+    CHECK(Opal::IsEqual(Point2f(Opal::k_infinity<Opal::f32>, 1), Point2f(Opal::k_infinity<Opal::f32>, 1), 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Point2f(Opal::k_infinity<Opal::f32>, 1), Point2f(-Opal::k_infinity<Opal::f32>, 1), 0.001f));
 }

@@ -7,15 +7,15 @@
 
 TEST_CASE("Constants", "[BaseTests]")
 {
-    CHECK(Opal::k_inf_float == Catch::Approx(std::numeric_limits<float>::infinity()));
-    CHECK(Opal::k_neg_inf_float == Catch::Approx(-std::numeric_limits<float>::infinity()));
-    CHECK(Opal::k_smallest_float == Catch::Approx(std::numeric_limits<float>::lowest()));
-    CHECK(Opal::k_largest_float == Catch::Approx(std::numeric_limits<float>::max()));
+    CHECK(Opal::k_infinity<Opal::f32> == Catch::Approx(std::numeric_limits<float>::infinity()));
+    CHECK(-Opal::k_infinity<Opal::f32> == Catch::Approx(-std::numeric_limits<float>::infinity()));
+    CHECK(Opal::k_lowest<Opal::f32> == Catch::Approx(std::numeric_limits<float>::lowest()));
+    CHECK(Opal::k_largest<Opal::f32> == Catch::Approx(std::numeric_limits<float>::max()));
 
-    CHECK(Opal::k_inf_double == Catch::Approx(std::numeric_limits<double>::infinity()));
-    CHECK(Opal::k_neg_inf_double == Catch::Approx(-std::numeric_limits<double>::infinity()));
-    CHECK(Opal::k_smallest_double == Catch::Approx(std::numeric_limits<double>::lowest()));
-    CHECK(Opal::k_largest_double == Catch::Approx(std::numeric_limits<double>::max()));
+    CHECK(Opal::k_infinity<Opal::f64> == Catch::Approx(std::numeric_limits<double>::infinity()));
+    CHECK(-Opal::k_infinity<Opal::f64> == Catch::Approx(-std::numeric_limits<double>::infinity()));
+    CHECK(Opal::k_lowest<Opal::f64> == Catch::Approx(std::numeric_limits<double>::lowest()));
+    CHECK(Opal::k_largest<Opal::f64> == Catch::Approx(std::numeric_limits<double>::max()));
 }
 
 TEST_CASE("NaN", "[BaseTests]")
@@ -24,7 +24,7 @@ TEST_CASE("NaN", "[BaseTests]")
     {
         const float a = 5;
         const float b = 10.2f;
-        const float c = Opal::k_nan_float;
+        const float c = Opal::k_nan<Opal::f32>;
         CHECK_FALSE(Opal::IsNaN(a));
         CHECK_FALSE(Opal::IsNaN(b));
         CHECK(Opal::IsNaN(c));
@@ -33,7 +33,7 @@ TEST_CASE("NaN", "[BaseTests]")
     {
         const double a = 5;
         const double b = 10.2;
-        const double c = Opal::k_nan_double;  // using nanf as in the original test
+        const double c = Opal::k_nan<Opal::f64>;  // using nanf as in the original test
         CHECK_FALSE(Opal::IsNaN(a));
         CHECK_FALSE(Opal::IsNaN(b));
         CHECK(Opal::IsNaN(c));
@@ -51,7 +51,7 @@ TEST_CASE("IsFinite", "[BaseTests]")
     {
         const float a = 5;
         const float b = 10.2f;
-        const float c = Opal::k_nan_float;
+        const float c = Opal::k_nan<Opal::f32>;
         CHECK(Opal::IsFinite(a));
         CHECK(Opal::IsFinite(b));
         CHECK_FALSE(Opal::IsFinite(c));
@@ -60,7 +60,7 @@ TEST_CASE("IsFinite", "[BaseTests]")
     {
         const double a = 5;
         const double b = 10.2;
-        const double c = Opal::k_nan_double;
+        const double c = Opal::k_nan<Opal::f64>;
         CHECK(Opal::IsFinite(a));
         CHECK(Opal::IsFinite(b));
         CHECK_FALSE(Opal::IsFinite(c));
@@ -183,13 +183,13 @@ TEST_CASE("Radians", "[BaseTests]")
 {
     SECTION("float")
     {
-        CHECK(Opal::Radians(180.0f) == Catch::Approx(Opal::k_pi_float));
-        CHECK(Opal::Radians(90.0f) == Catch::Approx(Opal::k_pi_over_2_float));
+        CHECK(Opal::Radians(180.0f) == Catch::Approx(Opal::k_pi<Opal::f32>));
+        CHECK(Opal::Radians(90.0f) == Catch::Approx(Opal::k_half_pi<Opal::f32>));
     }
     SECTION("double")
     {
-        CHECK(Opal::Radians(180.0) == Catch::Approx(Opal::k_pi_double));
-        CHECK(Opal::Radians(90.0) == Catch::Approx(Opal::k_pi_over_2_double));
+        CHECK(Opal::Radians(180.0) == Catch::Approx(Opal::k_pi<Opal::f64>));
+        CHECK(Opal::Radians(90.0) == Catch::Approx(Opal::k_half_pi<Opal::f64>));
     }
 }
 
@@ -197,13 +197,13 @@ TEST_CASE("Degrees", "[BaseTests]")
 {
     SECTION("float")
     {
-        CHECK(Opal::Degrees(Opal::k_pi_float) == Catch::Approx(180.0f));
-        CHECK(Opal::Degrees(Opal::k_pi_over_2_float) == Catch::Approx(90.0f));
+        CHECK(Opal::Degrees(Opal::k_pi<Opal::f32>) == Catch::Approx(180.0f));
+        CHECK(Opal::Degrees(Opal::k_half_pi<Opal::f32>) == Catch::Approx(90.0f));
     }
     SECTION("double")
     {
-        CHECK(Opal::Degrees(Opal::k_pi_double) == Catch::Approx(180.0));
-        CHECK(Opal::Degrees(Opal::k_pi_over_2_double) == Catch::Approx(90.0));
+        CHECK(Opal::Degrees(Opal::k_pi<Opal::f64>) == Catch::Approx(180.0));
+        CHECK(Opal::Degrees(Opal::k_half_pi<Opal::f64>) == Catch::Approx(90.0));
     }
 }
 
@@ -336,41 +336,41 @@ TEST_CASE("Trigonometry", "[BaseTests]")
     {
         constexpr float k_epsilon = 1e-6f;
         CHECK(Opal::Sin(0.0f) == Catch::Approx(0.0f));
-        CHECK(Opal::Sin(Opal::k_pi_over_2_float) == Catch::Approx(1.0f));
-        CHECK(Opal::Sin(Opal::k_pi_float + Opal::k_pi_over_2_float) == Catch::Approx(-1.0f));
-        CHECK(Opal::IsEqual(0.0f, Opal::Sin(Opal::k_pi_float), k_epsilon));
-        CHECK(Opal::IsEqual(0.0f, Opal::Sin(Opal::k_pi_float * 2), k_epsilon));
+        CHECK(Opal::Sin(Opal::k_half_pi<Opal::f32>) == Catch::Approx(1.0f));
+        CHECK(Opal::Sin(Opal::k_pi<Opal::f32> + Opal::k_half_pi<Opal::f32>) == Catch::Approx(-1.0f));
+        CHECK(Opal::IsEqual(0.0f, Opal::Sin(Opal::k_pi<Opal::f32>), k_epsilon));
+        CHECK(Opal::IsEqual(0.0f, Opal::Sin(Opal::k_pi<Opal::f32> * 2), k_epsilon));
 
         CHECK(Opal::Cos(0.0f) == Catch::Approx(1.0f));
-        CHECK(Opal::Cos(Opal::k_pi_float * 2) == Catch::Approx(1.0f));
-        CHECK(Opal::Cos(Opal::k_pi_float) == Catch::Approx(-1.0f));
-        CHECK(Opal::IsEqual(0.0f, Opal::Cos(Opal::k_pi_float + Opal::k_pi_over_2_float), k_epsilon));
-        CHECK(Opal::IsEqual(0.0f, Opal::Cos(Opal::k_pi_over_2_float), k_epsilon));
+        CHECK(Opal::Cos(Opal::k_pi<Opal::f32> * 2) == Catch::Approx(1.0f));
+        CHECK(Opal::Cos(Opal::k_pi<Opal::f32>) == Catch::Approx(-1.0f));
+        CHECK(Opal::IsEqual(0.0f, Opal::Cos(Opal::k_pi<Opal::f32> + Opal::k_half_pi<Opal::f32>), k_epsilon));
+        CHECK(Opal::IsEqual(0.0f, Opal::Cos(Opal::k_half_pi<Opal::f32>), k_epsilon));
 
         CHECK(Opal::Tan(0.0f) == Catch::Approx(0.0f));
-        CHECK(Opal::Tan(Opal::k_pi_over_4_float) == Catch::Approx(1.0f));
-        CHECK(Opal::IsEqual(1.0f, Opal::Tan(Opal::k_pi_float + Opal::k_pi_over_4_float), k_epsilon));
-        CHECK(Opal::IsEqual(0.0f, Opal::Tan(Opal::k_pi_float * 2), k_epsilon));
+        CHECK(Opal::Tan(Opal::k_quarter_pi<Opal::f32>) == Catch::Approx(1.0f));
+        CHECK(Opal::IsEqual(1.0f, Opal::Tan(Opal::k_pi<Opal::f32> + Opal::k_quarter_pi<Opal::f32>), k_epsilon));
+        CHECK(Opal::IsEqual(0.0f, Opal::Tan(Opal::k_pi<Opal::f32> * 2), k_epsilon));
     }
     SECTION("double")
     {
         constexpr double k_epsilon = 1e-15;
         CHECK(Opal::Sin(0.0) == Catch::Approx(0.0));
-        CHECK(Opal::Sin(Opal::k_pi_over_2_double) == Catch::Approx(1.0));
-        CHECK(Opal::Sin(Opal::k_pi_double + Opal::k_pi_over_2_double) == Catch::Approx(-1.0));
-        CHECK(Opal::IsEqual(0.0, Opal::Sin(Opal::k_pi_double), k_epsilon));
-        CHECK(Opal::IsEqual(0.0, Opal::Sin(Opal::k_pi_double * 2), k_epsilon));
+        CHECK(Opal::Sin(Opal::k_half_pi<Opal::f64>) == Catch::Approx(1.0));
+        CHECK(Opal::Sin(Opal::k_pi<Opal::f64> + Opal::k_half_pi<Opal::f64>) == Catch::Approx(-1.0));
+        CHECK(Opal::IsEqual(0.0, Opal::Sin(Opal::k_pi<Opal::f64>), k_epsilon));
+        CHECK(Opal::IsEqual(0.0, Opal::Sin(Opal::k_pi<Opal::f64> * 2), k_epsilon));
 
         CHECK(Opal::Cos(0.0) == Catch::Approx(1.0));
-        CHECK(Opal::Cos(Opal::k_pi_double * 2) == Catch::Approx(1.0));
-        CHECK(Opal::Cos(Opal::k_pi_double) == Catch::Approx(-1.0));
-        CHECK(Opal::IsEqual(0.0, Opal::Cos(Opal::k_pi_double + Opal::k_pi_over_2_double), k_epsilon));
-        CHECK(Opal::IsEqual(0.0, Opal::Cos(Opal::k_pi_over_2_double), k_epsilon));
+        CHECK(Opal::Cos(Opal::k_pi<Opal::f64> * 2) == Catch::Approx(1.0));
+        CHECK(Opal::Cos(Opal::k_pi<Opal::f64>) == Catch::Approx(-1.0));
+        CHECK(Opal::IsEqual(0.0, Opal::Cos(Opal::k_pi<Opal::f64> + Opal::k_half_pi<Opal::f64>), k_epsilon));
+        CHECK(Opal::IsEqual(0.0, Opal::Cos(Opal::k_half_pi<Opal::f64>), k_epsilon));
 
         CHECK(Opal::Tan(0.0) == Catch::Approx(0.0));
-        CHECK(Opal::Tan(Opal::k_pi_over_4_double) == Catch::Approx(1.0));
-        CHECK(Opal::IsEqual(1.0, Opal::Tan(Opal::k_pi_double + Opal::k_pi_over_4_double), k_epsilon));
-        CHECK(Opal::IsEqual(0.0, Opal::Tan(Opal::k_pi_double * 2), k_epsilon));
+        CHECK(Opal::Tan(Opal::k_quarter_pi<Opal::f64>) == Catch::Approx(1.0));
+        CHECK(Opal::IsEqual(1.0, Opal::Tan(Opal::k_pi<Opal::f64> + Opal::k_quarter_pi<Opal::f64>), k_epsilon));
+        CHECK(Opal::IsEqual(0.0, Opal::Tan(Opal::k_pi<Opal::f64> * 2), k_epsilon));
     }
 }
 
@@ -381,10 +381,10 @@ TEST_CASE("LogNatural", "[BaseTests]")
         CHECK(Opal::LogNatural(128.0f) == Catch::Approx(4.852030263919617f));
         CHECK(Opal::LogNatural(1024.0f) == Catch::Approx(6.931471805599453f));
         CHECK(Opal::LogNatural(1.0f) == Catch::Approx(0.0f));
-        CHECK(Opal::LogNatural(0.0f) == Catch::Approx(-Opal::k_inf_float));
+        CHECK(Opal::LogNatural(0.0f) == Catch::Approx(-Opal::k_infinity<Opal::f32>));
         CHECK(Opal::IsNaN(Opal::LogNatural(-1.0f)));
-        CHECK(Opal::LogNatural(Opal::k_inf_float) == Catch::Approx(Opal::k_inf_float));
-        CHECK(Opal::IsNaN(Opal::LogNatural(Opal::k_neg_inf_float)));
+        CHECK(Opal::LogNatural(Opal::k_infinity<Opal::f32>) == Catch::Approx(Opal::k_infinity<Opal::f32>));
+        CHECK(Opal::IsNaN(Opal::LogNatural(-Opal::k_infinity<Opal::f32>)));
         CHECK(Opal::IsNaN(Opal::LogNatural(NAN)));
     }
     SECTION("double")
@@ -392,10 +392,10 @@ TEST_CASE("LogNatural", "[BaseTests]")
         CHECK(Opal::LogNatural(128.0) == Catch::Approx(4.852030263919617));
         CHECK(Opal::LogNatural(1024.0) == Catch::Approx(6.931471805599453));
         CHECK(Opal::LogNatural(1.0) == Catch::Approx(0.0));
-        CHECK(Opal::LogNatural(0.0) == Catch::Approx(-Opal::k_inf_double));
+        CHECK(Opal::LogNatural(0.0) == Catch::Approx(-Opal::k_infinity<Opal::f64>));
         CHECK(Opal::IsNaN(Opal::LogNatural(-1.0)));
-        CHECK(Opal::LogNatural(Opal::k_inf_double) == Catch::Approx(Opal::k_inf_double));
-        CHECK(Opal::IsNaN(Opal::LogNatural(Opal::k_neg_inf_double)));
+        CHECK(Opal::LogNatural(Opal::k_infinity<Opal::f64>) == Catch::Approx(Opal::k_infinity<Opal::f64>));
+        CHECK(Opal::IsNaN(Opal::LogNatural(-Opal::k_infinity<Opal::f64>)));
         CHECK(Opal::IsNaN(Opal::LogNatural(NAN)));
     }
 }
@@ -407,10 +407,10 @@ TEST_CASE("Log2", "[BaseTests]")
         CHECK(Opal::Log2(128.0f) == Catch::Approx(7.0f));
         CHECK(Opal::Log2(1024.0f) == Catch::Approx(10.0f));
         CHECK(Opal::Log2(1.0f) == Catch::Approx(0.0f));
-        CHECK(Opal::Log2(0.0f) == Catch::Approx(-Opal::k_inf_float));
+        CHECK(Opal::Log2(0.0f) == Catch::Approx(-Opal::k_infinity<Opal::f32>));
         CHECK(Opal::IsNaN(Opal::Log2(-1.0f)));
-        CHECK(Opal::Log2(Opal::k_inf_float) == Catch::Approx(Opal::k_inf_float));
-        CHECK(Opal::IsNaN(Opal::Log2(Opal::k_neg_inf_float)));
+        CHECK(Opal::Log2(Opal::k_infinity<Opal::f32>) == Catch::Approx(Opal::k_infinity<Opal::f32>));
+        CHECK(Opal::IsNaN(Opal::Log2(-Opal::k_infinity<Opal::f32>)));
         CHECK(Opal::IsNaN(Opal::Log2(NAN)));
     }
     SECTION("double")
@@ -418,10 +418,10 @@ TEST_CASE("Log2", "[BaseTests]")
         CHECK(Opal::Log2(128.0) == Catch::Approx(7.0));
         CHECK(Opal::Log2(1024.0) == Catch::Approx(10.0));
         CHECK(Opal::Log2(1.0) == Catch::Approx(0.0));
-        CHECK(Opal::Log2(0.0) == Catch::Approx(-Opal::k_inf_double));
+        CHECK(Opal::Log2(0.0) == Catch::Approx(-Opal::k_infinity<Opal::f64>));
         CHECK(Opal::IsNaN(Opal::Log2(-1.0)));
-        CHECK(Opal::Log2(Opal::k_inf_double) == Catch::Approx(Opal::k_inf_double));
-        CHECK(Opal::IsNaN(Opal::Log2(Opal::k_neg_inf_double)));
+        CHECK(Opal::Log2(Opal::k_infinity<Opal::f64>) == Catch::Approx(Opal::k_infinity<Opal::f64>));
+        CHECK(Opal::IsNaN(Opal::Log2(-Opal::k_infinity<Opal::f64>)));
         CHECK(Opal::IsNaN(Opal::Log2(NAN)));
     }
 }
@@ -447,26 +447,26 @@ TEST_CASE("Abs of zero and constant evaluation", "[BaseTests]")
     static_assert(Opal::Abs(-0.0) == 0.0);
     CHECK_FALSE(std::signbit(Opal::Abs(-0.0f)));
     CHECK_FALSE(std::signbit(Opal::Abs(-0.0)));
-    CHECK(Opal::Abs(Opal::k_neg_inf_float) == Opal::k_inf_float);
-    CHECK(Opal::IsNaN(Opal::Abs(Opal::k_nan_double)));
+    CHECK(Opal::Abs(-Opal::k_infinity<Opal::f32>) == Opal::k_infinity<Opal::f32>);
+    CHECK(Opal::IsNaN(Opal::Abs(Opal::k_nan<Opal::f64>)));
 }
 
 TEST_CASE("IsEqual", "[BaseTests]")
 {
     static_assert(Opal::IsEqual(1.0f, 1.05f, 0.1f));
-    CHECK(Opal::IsEqual(Opal::k_inf_float, Opal::k_inf_float, 0.001f));
-    CHECK_FALSE(Opal::IsEqual(Opal::k_inf_float, Opal::k_neg_inf_float, 0.001f));
-    CHECK_FALSE(Opal::IsEqual(Opal::k_nan_double, Opal::k_nan_double, 1.0));
+    CHECK(Opal::IsEqual(Opal::k_infinity<Opal::f32>, Opal::k_infinity<Opal::f32>, 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Opal::k_infinity<Opal::f32>, -Opal::k_infinity<Opal::f32>, 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Opal::k_nan<Opal::f64>, Opal::k_nan<Opal::f64>, 1.0));
     CHECK_FALSE(Opal::IsEqual(1.0, 1.2, 0.1));
     CHECK(Opal::IsEqual(5, 7, 2));
 }
 
 TEST_CASE("Min and Max of NaN", "[BaseTests]")
 {
-    CHECK(Opal::Min(Opal::k_nan_float, 1.0f) == 1.0f);
-    CHECK(Opal::IsNaN(Opal::Min(1.0f, Opal::k_nan_float)));
-    CHECK(Opal::Max(Opal::k_nan_float, 1.0f) == 1.0f);
-    CHECK(Opal::IsNaN(Opal::Max(1.0f, Opal::k_nan_float)));
+    CHECK(Opal::Min(Opal::k_nan<Opal::f32>, 1.0f) == 1.0f);
+    CHECK(Opal::IsNaN(Opal::Min(1.0f, Opal::k_nan<Opal::f32>)));
+    CHECK(Opal::Max(Opal::k_nan<Opal::f32>, 1.0f) == 1.0f);
+    CHECK(Opal::IsNaN(Opal::Max(1.0f, Opal::k_nan<Opal::f32>)));
 }
 
 TEST_CASE("Min and Max of many", "[BaseTests]")
@@ -492,28 +492,35 @@ TEST_CASE("Constexpr basics", "[BaseTests]")
     static_assert(Opal::Lerp(0.5, 2.0, 4.0) == 3.0);
     static_assert(Opal::Radians(180.0) == Opal::k_pi<double>);
     static_assert(Opal::Degrees(Opal::k_pi<double>) == 180.0);
-    static_assert(Opal::IsNaN(Opal::k_nan_float));
+    static_assert(Opal::IsNaN(Opal::k_nan<Opal::f32>));
     CHECK(Opal::Radians(180.0f) == Opal::k_pi<float>);
 }
 
 TEST_CASE("Constant templates", "[BaseTests]")
 {
-    STATIC_REQUIRE(Opal::k_pi<float> == Opal::k_pi_float);
-    STATIC_REQUIRE(Opal::k_pi<double> == Opal::k_pi_double);
-    STATIC_REQUIRE(Opal::k_half_pi<double> == Opal::k_pi_over_2_double);
-    STATIC_REQUIRE(Opal::k_quarter_pi<float> == Opal::k_pi_over_4_float);
-    STATIC_REQUIRE(Opal::k_inv_pi<double> == Opal::k_inv_pi_double);
-    STATIC_REQUIRE(Opal::k_inv_two_pi<double> == Opal::k_inv_2pi_double);
-    STATIC_REQUIRE(Opal::k_sqrt_2<float> == Opal::k_sqrt_2_float);
-    STATIC_REQUIRE(Opal::k_machine_epsilon<float> == Opal::k_machine_epsilon_float);
-    STATIC_REQUIRE(Opal::k_machine_epsilon<double> == Opal::k_machine_epsilon_double);
-    CHECK(Opal::k_two_pi<double> == 2 * Opal::k_pi_double);
+    STATIC_REQUIRE(Opal::k_pi<Opal::f32> == 3.14159265358979323846f);
+    STATIC_REQUIRE(Opal::k_pi<Opal::f64> == 3.14159265358979323846);
+    STATIC_REQUIRE(Opal::k_half_pi<Opal::f64> == 0.5 * Opal::k_pi<Opal::f64>);
+    STATIC_REQUIRE(Opal::k_quarter_pi<Opal::f32> == 0.25f * Opal::k_pi<Opal::f32>);
+    STATIC_REQUIRE(Opal::k_two_pi<Opal::f64> == 2 * Opal::k_pi<Opal::f64>);
+    STATIC_REQUIRE(Opal::k_machine_epsilon<Opal::f32> == std::numeric_limits<float>::epsilon());
+    STATIC_REQUIRE(Opal::k_machine_epsilon<Opal::f64> == std::numeric_limits<double>::epsilon());
+    STATIC_REQUIRE(Opal::k_largest<Opal::f32> == std::numeric_limits<float>::max());
+    STATIC_REQUIRE(Opal::k_largest<Opal::f64> == std::numeric_limits<double>::max());
+    STATIC_REQUIRE(Opal::k_lowest<Opal::f32> == std::numeric_limits<float>::lowest());
+    STATIC_REQUIRE(Opal::k_lowest<Opal::f64> == std::numeric_limits<double>::lowest());
+    CHECK(Opal::k_inv_pi<Opal::f64> == Catch::Approx(1.0 / Opal::k_pi<Opal::f64>));
+    CHECK(Opal::k_inv_two_pi<Opal::f64> == Catch::Approx(0.5 / Opal::k_pi<Opal::f64>));
+    CHECK(Opal::k_inv_four_pi<Opal::f64> == Catch::Approx(0.25 / Opal::k_pi<Opal::f64>));
+    CHECK(Opal::k_inv_four_pi<Opal::f32> == Catch::Approx(0.25f / Opal::k_pi<Opal::f32>));
+    CHECK(Opal::k_sqrt_2<Opal::f64> == std::sqrt(2.0));
+    CHECK(Opal::k_sqrt_2<Opal::f32> == std::sqrt(2.0f));
     CHECK(Opal::k_e<double> == Catch::Approx(std::exp(1.0)));
     CHECK(Opal::k_ln_2<double> == Catch::Approx(std::log(2.0)));
     CHECK(Opal::k_ln_10<double> == Catch::Approx(std::log(10.0)));
     CHECK(Opal::k_inv_sqrt_2<double> == Catch::Approx(1.0 / std::sqrt(2.0)));
-    CHECK(Opal::k_degrees_to_radians<double> == Catch::Approx(Opal::k_pi_double / 180.0));
-    CHECK(Opal::k_radians_to_degrees<double> == Catch::Approx(180.0 / Opal::k_pi_double));
+    CHECK(Opal::k_degrees_to_radians<double> == Catch::Approx(Opal::k_pi<Opal::f64> / 180.0));
+    CHECK(Opal::k_radians_to_degrees<double> == Catch::Approx(180.0 / Opal::k_pi<Opal::f64>));
 }
 
 TEST_CASE("Square, Sign and Saturate", "[BaseTests]")
@@ -527,7 +534,7 @@ TEST_CASE("Square, Sign and Saturate", "[BaseTests]")
     CHECK(Opal::Sign(-0.5f) == -1.0f);
     CHECK(Opal::Sign(2.0) == 1.0);
     CHECK(Opal::Sign(-0.0) == 0.0);
-    CHECK(Opal::Sign(Opal::k_nan_float) == 0.0f);
+    CHECK(Opal::Sign(Opal::k_nan<Opal::f32>) == 0.0f);
 
     static_assert(Opal::Saturate(1.5) == 1.0);
     CHECK(Opal::Saturate(-0.5f) == 0.0f);
@@ -536,8 +543,8 @@ TEST_CASE("Square, Sign and Saturate", "[BaseTests]")
 
 TEST_CASE("Mod of infinity", "[BaseTests]")
 {
-    CHECK(Opal::IsNaN(Opal::Mod(Opal::k_inf_float, 2.0f)));
-    CHECK(Opal::Mod(3.0, Opal::k_inf_double) == 3.0);
+    CHECK(Opal::IsNaN(Opal::Mod(Opal::k_infinity<Opal::f32>, 2.0f)));
+    CHECK(Opal::Mod(3.0, Opal::k_infinity<Opal::f64>) == 3.0);
 }
 
 TEST_CASE("Sqrt special values", "[BaseTests]")
@@ -548,11 +555,11 @@ TEST_CASE("Sqrt special values", "[BaseTests]")
     CHECK(std::signbit(Opal::Sqrt(-0.0)));
     CHECK(Opal::IsNaN(Opal::Sqrt(-1.0f)));
     CHECK(Opal::IsNaN(Opal::Sqrt(-1.0)));
-    CHECK(Opal::Sqrt(Opal::k_inf_float) == Opal::k_inf_float);
+    CHECK(Opal::Sqrt(Opal::k_infinity<Opal::f32>) == Opal::k_infinity<Opal::f32>);
 
     CHECK(Opal::InvSqrt(4.0f) == 0.5f);
     CHECK(Opal::InvSqrt(0.25) == 2.0);
-    CHECK(Opal::InvSqrt(0.0f) == Opal::k_inf_float);
+    CHECK(Opal::InvSqrt(0.0f) == Opal::k_infinity<Opal::f32>);
 }
 
 TEST_CASE("Interpolation helpers", "[BaseTests]")
@@ -665,7 +672,7 @@ TEST_CASE("Float to integer", "[BaseTests]")
         REQUIRE_CONTRACT_VIOLATION(Opal::FloorToInt(3e9f));
         REQUIRE_CONTRACT_VIOLATION(Opal::RoundToInt(-3e9));
         REQUIRE_CONTRACT_VIOLATION(Opal::TruncToInt<Opal::i8>(128.0f));
-        REQUIRE_CONTRACT_VIOLATION(Opal::CeilToInt(Opal::k_nan_float));
+        REQUIRE_CONTRACT_VIOLATION(Opal::CeilToInt(Opal::k_nan<Opal::f32>));
     }
 #endif
 }
@@ -717,14 +724,14 @@ TEST_CASE("Exponentials and logarithms", "[BaseTests]")
 {
     CHECK(Opal::Exp(0.0f) == 1.0f);
     CHECK(Opal::Exp(1.0) == Catch::Approx(Opal::k_e<double>));
-    CHECK(Opal::Exp(1000.0) == Opal::k_inf_double);
+    CHECK(Opal::Exp(1000.0) == Opal::k_infinity<Opal::f64>);
 
     CHECK(Opal::Exp2(10.0f) == 1024.0f);
     CHECK(Opal::Exp2(-1.0) == 0.5);
 
     CHECK(Opal::Log10(1000.0) == 3.0);
     CHECK(Opal::Log10(1.0f) == 0.0f);
-    CHECK(Opal::Log10(0.0) == Opal::k_neg_inf_double);
+    CHECK(Opal::Log10(0.0) == -Opal::k_infinity<Opal::f64>);
     CHECK(Opal::IsNaN(Opal::Log10(-1.0f)));
 }
 
@@ -751,16 +758,17 @@ TEST_CASE("IsEqualRelative", "[BaseTests]")
     CHECK(Opal::IsEqualRelative(0.0, -0.0, 1e-9));
     CHECK_FALSE(Opal::IsEqualRelative(0.0, 1e-300, 1e-9));
     CHECK(Opal::IsEqualRelative(Opal::k_infinity<double>, Opal::k_infinity<double>, 1e-9));
-    CHECK_FALSE(Opal::IsEqualRelative(Opal::k_infinity<double>, Opal::k_largest_double, 0.5));
-    CHECK_FALSE(Opal::IsEqualRelative(Opal::k_largest_double, -Opal::k_largest_double, 1.0));
+    CHECK_FALSE(Opal::IsEqualRelative(Opal::k_infinity<double>, Opal::k_largest<Opal::f64>, 0.5));
+    CHECK_FALSE(Opal::IsEqualRelative(Opal::k_largest<Opal::f64>, -Opal::k_largest<Opal::f64>, 1.0));
     CHECK_FALSE(Opal::IsEqualRelative(Opal::k_nan<float>, Opal::k_nan<float>, 1.0f));
     CHECK_FALSE(Opal::IsEqualRelative(1.0f, Opal::k_nan<float>, 1.0f));
 }
 
 TEST_CASE("Infinity and NaN templates", "[BaseTests]")
 {
-    STATIC_REQUIRE(Opal::k_infinity<float> == Opal::k_inf_float);
-    STATIC_REQUIRE(Opal::k_infinity<double> == Opal::k_inf_double);
+    STATIC_REQUIRE(Opal::k_infinity<Opal::f32> == std::numeric_limits<float>::infinity());
+    STATIC_REQUIRE(Opal::k_infinity<Opal::f64> == std::numeric_limits<double>::infinity());
+    STATIC_REQUIRE(-Opal::k_infinity<Opal::f32> == -std::numeric_limits<float>::infinity());
     CHECK(Opal::IsNaN(Opal::k_nan<float>));
     CHECK(Opal::IsNaN(Opal::k_nan<double>));
 }

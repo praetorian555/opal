@@ -290,7 +290,7 @@ TEST_CASE("Transform rotation", "[math][transform]")
         CHECK(around_z(3, 3) == 1.0f);
 
         const Matrix4f around_axis = Rotate(degrees, Vector3f(0, 0, 1));
-        CHECK(IsEqual(around_axis, around_z, k_machine_epsilon_float));
+        CHECK(IsEqual(around_axis, around_z, k_machine_epsilon<f32>));
     }
     SECTION("double")
     {
@@ -353,7 +353,7 @@ TEST_CASE("Transform rotation", "[math][transform]")
         CHECK(around_z(3, 3) == 1.0);
 
         const Matrix4d around_axis = Rotate(degrees, Vector3d(0, 0, 1));
-        CHECK(IsEqual(around_axis, around_z, k_machine_epsilon_double));
+        CHECK(IsEqual(around_axis, around_z, k_machine_epsilon<f64>));
     }
 }
 
@@ -364,21 +364,21 @@ TEST_CASE("Transform rotation with quaternions", "[math][transform]")
         const Quatf q = Quatf::FromAxisAngleDegrees(Vector3f(0, 0, 1), 45.0f);
         const Matrix4f t = Rotate(q);
         const Matrix4f ref = RotateZ(45.0f);
-        CHECK(IsEqual(t, ref, k_machine_epsilon_float));
+        CHECK(IsEqual(t, ref, k_machine_epsilon<f32>));
     }
     SECTION("double - Rotate around Z by 45 degrees")
     {
         const Quatd q = Quatd::FromAxisAngleDegrees(Vector3d(0, 0, 1), 45.0);
         const Matrix4d t = Rotate(q);
         const Matrix4d ref = RotateZ(45.0);
-        CHECK(IsEqual(t, ref, k_machine_epsilon_double));
+        CHECK(IsEqual(t, ref, k_machine_epsilon<f64>));
     }
     SECTION("float - Rotate around X by 45 degrees")
     {
         const Quatf q = Quatf::FromAxisAngleDegrees(Vector3f(1, 0, 0), 45.0f);
         const Matrix4f t = Rotate(q);
         const Matrix4f ref = RotateX(45.0f);
-        CHECK(IsEqual(t, ref, k_machine_epsilon_float));
+        CHECK(IsEqual(t, ref, k_machine_epsilon<f32>));
     }
 }
 
@@ -389,30 +389,30 @@ TEST_CASE("Transform rotation with rotator", "[math][transform]")
         const Rotf rot1(45.0f, 0.0f, 0.0f);
         const Matrix4f t1 = Rotate(rot1);
         const Matrix4f ref1 = RotateZ(45.0f);
-        CHECK(IsEqual(t1, ref1, k_machine_epsilon_float));
+        CHECK(IsEqual(t1, ref1, k_machine_epsilon<f32>));
         const Rotf rot2(0.0f, 45.0f, 0.0f);
         const Matrix4f t2 = Rotate(rot2);
         const Matrix4f ref2 = RotateY(45.0f);
-        CHECK(IsEqual(t2, ref2, k_machine_epsilon_float));
+        CHECK(IsEqual(t2, ref2, k_machine_epsilon<f32>));
         const Rotf rot3(0.0f, 0.0f, 45.0f);
         const Matrix4f t3 = Rotate(rot3);
         const Matrix4f ref3 = RotateX(45.0f);
-        CHECK(IsEqual(t3, ref3, k_machine_epsilon_float));
+        CHECK(IsEqual(t3, ref3, k_machine_epsilon<f32>));
     }
     SECTION("double")
     {
         const Rotd rot1(45.0, 0.0, 0.0);
         const Matrix4d t1 = Rotate(rot1);
         const Matrix4d ref1 = RotateZ(45.0);
-        CHECK(IsEqual(t1, ref1, k_machine_epsilon_double));
+        CHECK(IsEqual(t1, ref1, k_machine_epsilon<f64>));
         const Rotd rot2(0.0, 45.0, 0.0);
         const Matrix4d t2 = Rotate(rot2);
         const Matrix4d ref2 = RotateY(45.0);
-        CHECK(IsEqual(t2, ref2, k_machine_epsilon_double));
+        CHECK(IsEqual(t2, ref2, k_machine_epsilon<f64>));
         const Rotd rot3(0.0, 0.0, 45.0);
         const Matrix4d t3 = Rotate(rot3);
         const Matrix4d ref3 = RotateX(45.0);
-        CHECK(IsEqual(t3, ref3, k_machine_epsilon_double));
+        CHECK(IsEqual(t3, ref3, k_machine_epsilon<f64>));
     }
 }
 
@@ -468,10 +468,10 @@ TEST_CASE("Transform rotation and translation", "[math][transform]")
         const double c1 = Cos(Radians(degrees));
         const Matrix4d t1 = RotateAndTranslate(rot1, Vector3d(2, 3, 5));
         CHECK(t1(0, 0) == c1);
-        CHECK(IsEqual(t1(0, 1), -s1, k_machine_epsilon_double));
+        CHECK(IsEqual(t1(0, 1), -s1, k_machine_epsilon<f64>));
         CHECK(t1(0, 2) == 0);
         CHECK(t1(0, 3) == 2);
-        CHECK(IsEqual(t1(1, 0), s1, k_machine_epsilon_double));
+        CHECK(IsEqual(t1(1, 0), s1, k_machine_epsilon<f64>));
         CHECK(t1(1, 1) == c1);
         CHECK(t1(1, 2) == 0);
         CHECK(t1(1, 3) == 3);
@@ -486,10 +486,10 @@ TEST_CASE("Transform rotation and translation", "[math][transform]")
 
         const Matrix4d t2 = RotateAndTranslate(rot1, Point3d(2, 3, 5));
         CHECK(t2(0, 0) == c1);
-        CHECK(IsEqual(t2(0, 1), -s1, k_machine_epsilon_double));
+        CHECK(IsEqual(t2(0, 1), -s1, k_machine_epsilon<f64>));
         CHECK(t2(0, 2) == 0);
         CHECK(t2(0, 3) == 2);
-        CHECK(IsEqual(t2(1, 0), s1, k_machine_epsilon_double));
+        CHECK(IsEqual(t2(1, 0), s1, k_machine_epsilon<f64>));
         CHECK(t2(1, 1) == c1);
         CHECK(t2(1, 2) == 0);
         CHECK(t2(1, 3) == 3);
@@ -594,7 +594,7 @@ TEST_CASE("Transform look at right-handed coordinate system", "[math][transform]
         const Vector3f up(0, 1, 0);
         const Matrix4f t = LookAt_RH(eye, target, up);
         const Matrix4f ref = RotateY(-180.0f);
-        CHECK(IsEqual(t, ref, k_machine_epsilon_float));
+        CHECK(IsEqual(t, ref, k_machine_epsilon<f32>));
     }
     {
         const Point3f eye(0, 0, 0);
@@ -602,7 +602,7 @@ TEST_CASE("Transform look at right-handed coordinate system", "[math][transform]
         const Vector3f up(0, 1, 0);
         const Matrix4f t = LookAt_RH(eye, target, up);
         const Matrix4f ref = Identity<float>();
-        CHECK(IsEqual(t, ref, k_machine_epsilon_float));
+        CHECK(IsEqual(t, ref, k_machine_epsilon<f32>));
     }
     {
         const Point3f eye(0, 0, 0);
@@ -610,7 +610,7 @@ TEST_CASE("Transform look at right-handed coordinate system", "[math][transform]
         const Vector3f up(0, 1, 0);
         const Matrix4f t = LookAt_RH(eye, target, up);
         const Matrix4f ref = RotateY(90.0f);
-        CHECK(IsEqual(t, ref, k_machine_epsilon_float));
+        CHECK(IsEqual(t, ref, k_machine_epsilon<f32>));
     }
     {
         const Point3f eye(0, 0, 5);
@@ -618,7 +618,7 @@ TEST_CASE("Transform look at right-handed coordinate system", "[math][transform]
         const Vector3f up(0, 1, 0);
         const Matrix4f t = LookAt_RH(eye, target, up);
         const Matrix4f ref = RotateY(-45.0f) * Translate(Point3<float>(0, 0, -5));
-        CHECK(IsEqual(t, ref, 10 * k_machine_epsilon_float));
+        CHECK(IsEqual(t, ref, 10 * k_machine_epsilon<f32>));
     }
 }
 
@@ -630,7 +630,7 @@ TEST_CASE("Transform look at with left-handed coordinate system", "[math][transf
         const Vector3f up(0, 1, 0);
         const Matrix4f t = LookAt_LH(eye, target, up);
         const Matrix4f ref = Identity<float>();
-        CHECK(IsEqual(t, ref, k_machine_epsilon_float));
+        CHECK(IsEqual(t, ref, k_machine_epsilon<f32>));
     }
     {
         const Point3f eye(0, 0, 0);
@@ -638,7 +638,7 @@ TEST_CASE("Transform look at with left-handed coordinate system", "[math][transf
         const Vector3f up(0, 1, 0);
         const Matrix4f t = LookAt_LH(eye, target, up);
         const Matrix4f ref = RotateY(-180.0f);
-        CHECK(IsEqual(t, ref, k_machine_epsilon_float));
+        CHECK(IsEqual(t, ref, k_machine_epsilon<f32>));
     }
     {
         const Point3f eye(0, 0, 0);
@@ -646,7 +646,7 @@ TEST_CASE("Transform look at with left-handed coordinate system", "[math][transf
         const Vector3f up(0, 1, 0);
         const Matrix4f t = LookAt_LH(eye, target, up);
         const Matrix4f ref = RotateY(-90.0f);
-        CHECK(IsEqual(t, ref, k_machine_epsilon_float));
+        CHECK(IsEqual(t, ref, k_machine_epsilon<f32>));
     }
     {
         const Point3f eye(0, 0, 5);
@@ -654,7 +654,7 @@ TEST_CASE("Transform look at with left-handed coordinate system", "[math][transf
         const Vector3f up(0, 1, 0);
         const Matrix4f t = LookAt_LH(eye, target, up);
         Matrix4f ref = RotateY(135.0f) * Translate(Point3<float>(0, 0, -5));
-        CHECK(IsEqual(t, ref, 10 * k_machine_epsilon_float));
+        CHECK(IsEqual(t, ref, 10 * k_machine_epsilon<f32>));
     }
 }
 
@@ -816,15 +816,15 @@ TEST_CASE("Transform decompose of extreme values", "[math][transform]")
     SECTION("Values that are not finite")
     {
         Matrix4f with_nan = Identity<float>();
-        with_nan.elements[0][0] = k_nan_float;
+        with_nan.elements[0][0] = k_nan<f32>;
         CHECK(Decompose(with_nan).GetError() == ErrorCode::InvalidArgument);
 
         Matrix4d with_nan_off_diagonal = Identity<double>();
-        with_nan_off_diagonal.elements[1][2] = k_nan_double;
+        with_nan_off_diagonal.elements[1][2] = k_nan<f64>;
         CHECK(Decompose(with_nan_off_diagonal).GetError() == ErrorCode::InvalidArgument);
 
         Matrix4f with_infinity = Identity<float>();
-        with_infinity.elements[2][2] = k_inf_float;
+        with_infinity.elements[2][2] = k_infinity<f32>;
         CHECK(Decompose(with_infinity).GetError() == ErrorCode::InvalidArgument);
     }
     SECTION("Very small scale")

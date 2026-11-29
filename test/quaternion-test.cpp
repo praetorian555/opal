@@ -24,13 +24,13 @@ TEST_CASE("Quaternion constructors", "[math][quaternion]")
         const Quatf q2 = Quatf::FromAxisAngleDegrees(Vector3f(0, 0, 2), 60);
         CHECK(q2.vec.x == 0.0f);
         CHECK(q2.vec.y == 0.0f);
-        CHECK(IsEqual(q2.vec.z, 0.5f, k_machine_epsilon_float));
-        CHECK(IsEqual(q2.w, 0.866025403784438646763723170752f, k_machine_epsilon_float));
+        CHECK(IsEqual(q2.vec.z, 0.5f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(q2.w, 0.866025403784438646763723170752f, k_machine_epsilon<f32>));
         const Quatf q3 = Quatf::FromAxisAngleRadians(Vector3f(0, 0, 2), Radians(60.0f));
         CHECK(q3.vec.x == 0.0f);
         CHECK(q3.vec.y == 0.0f);
-        CHECK(IsEqual(q3.vec.z, 0.5f, k_machine_epsilon_float));
-        CHECK(IsEqual(q2.w, 0.866025403784438646763723170752f, k_machine_epsilon_float));
+        CHECK(IsEqual(q3.vec.z, 0.5f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(q2.w, 0.866025403784438646763723170752f, k_machine_epsilon<f32>));
         const Quatf q4 = Quatf::Identity();
         CHECK(q4.vec.x == 0.0f);
         CHECK(q4.vec.y == 0.0f);
@@ -47,13 +47,13 @@ TEST_CASE("Quaternion constructors", "[math][quaternion]")
         const Quatd q2 = Quatd::FromAxisAngleDegrees(Vector3d(0, 0, 2), 60);
         CHECK(q2.vec.x == 0);
         CHECK(q2.vec.y == 0);
-        CHECK(IsEqual(q2.vec.z, 0.5, k_machine_epsilon_double));
-        CHECK(IsEqual(q2.w, 0.866025403784438646763723170752, k_machine_epsilon_double));
+        CHECK(IsEqual(q2.vec.z, 0.5, k_machine_epsilon<f64>));
+        CHECK(IsEqual(q2.w, 0.866025403784438646763723170752, k_machine_epsilon<f64>));
         const Quatd q3 = Quatd::FromAxisAngleRadians(Vector3d(0, 0, 2), Radians(60.0));
         CHECK(q3.vec.x == 0);
         CHECK(q3.vec.y == 0);
-        CHECK(IsEqual(q3.vec.z, 0.5, k_machine_epsilon_double));
-        CHECK(IsEqual(q2.w, 0.866025403784438646763723170752, k_machine_epsilon_double));
+        CHECK(IsEqual(q3.vec.z, 0.5, k_machine_epsilon<f64>));
+        CHECK(IsEqual(q2.w, 0.866025403784438646763723170752, k_machine_epsilon<f64>));
         const Quatd q4 = Quatd::Identity();
         CHECK(q4.vec.x == 0);
         CHECK(q4.vec.y == 0);
@@ -324,17 +324,17 @@ TEST_CASE("Quaternion multiplication", "[math][quaternion]")
         {
             const Quatd q1 = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 90);
             const Vector3d Res = q1 * Vector3d(0, 1, 0);
-            CHECK(IsEqual(Res.x, 0.0, k_machine_epsilon_double));
-            CHECK(IsEqual(Res.y, 0.0, k_machine_epsilon_double));
-            CHECK(IsEqual(Res.z, 1.0, k_machine_epsilon_double));
+            CHECK(IsEqual(Res.x, 0.0, k_machine_epsilon<f64>));
+            CHECK(IsEqual(Res.y, 0.0, k_machine_epsilon<f64>));
+            CHECK(IsEqual(Res.z, 1.0, k_machine_epsilon<f64>));
         }
         SECTION("Multiply 3D point")
         {
             const Quatd q1 = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 90);
             const Point3d Res = q1 * Point3d(0, 0, 1);
-            CHECK(IsEqual(Res.x, 0.0, k_machine_epsilon_double));
-            CHECK(IsEqual(Res.y, -1.0, k_machine_epsilon_double));
-            CHECK(IsEqual(Res.z, 0.0, k_machine_epsilon_double));
+            CHECK(IsEqual(Res.x, 0.0, k_machine_epsilon<f64>));
+            CHECK(IsEqual(Res.y, -1.0, k_machine_epsilon<f64>));
+            CHECK(IsEqual(Res.z, 0.0, k_machine_epsilon<f64>));
         }
     }
 }
@@ -402,15 +402,15 @@ TEST_CASE("Quaternion NaN and non-finite", "[math][quaternion]")
     }
     SECTION("double")
     {
-        const Quatd q1(1, 1, k_nan_double, 3);
+        const Quatd q1(1, 1, k_nan<f64>, 3);
         CHECK(ContainsNaN(q1));
         CHECK(ContainsNonFinite(q1));
-        const Quatd q2(k_nan_double, 1, 2, 3);
+        const Quatd q2(k_nan<f64>, 1, 2, 3);
         CHECK(ContainsNaN(q2));
         CHECK(ContainsNonFinite(q2));
-        const Quatd q3(1, 1, k_inf_double, 3);
+        const Quatd q3(1, 1, k_infinity<f64>, 3);
         CHECK(ContainsNonFinite(q3));
-        const Quatd q4(k_inf_double, 1, 2, 3);
+        const Quatd q4(k_infinity<f64>, 1, 2, 3);
         CHECK(ContainsNonFinite(q4));
     }
 }
@@ -453,13 +453,13 @@ TEST_CASE("Quaternion normalize", "[math][quaternion]")
     {
         const Quatf q1(4, 1, 2, 3);
         const Quatf q2 = Normalize(q1);
-        CHECK(IsEqual(Length(q2), 1.0f, k_machine_epsilon_float));
+        CHECK(IsEqual(Length(q2), 1.0f, k_machine_epsilon<f32>));
     }
     SECTION("double")
     {
         const Quatd q1(4, 1, 2, 3);
         const Quatd q2 = Normalize(q1);
-        CHECK(IsEqual(Length(q2), 1.0, k_machine_epsilon_double));
+        CHECK(IsEqual(Length(q2), 1.0, k_machine_epsilon<f64>));
     }
     REQUIRE_CONTRACT_VIOLATION(Normalize(Quatf(0, 0, 0, 0)));
 }
@@ -472,10 +472,10 @@ TEST_CASE("Quaternion lerp", "[math][quaternion]")
         const Quatf q2 = Quatf::FromAxisAngleDegrees(Vector3f(1, 0, 0), 90);
         const Quatf q3 = Lerp(0.5f, q1, q2);
         const Quatf q4 = Quatf::FromAxisAngleDegrees(Vector3f(1, 0, 0), 60);
-        CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon_float));
+        CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon<f32>));
         CHECK(q3.vec.y == q4.vec.y);
         CHECK(q3.vec.z == q4.vec.z);
-        CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon_float));
+        CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon<f32>));
     }
     SECTION("float with 0.4 parameter")
     {
@@ -483,10 +483,10 @@ TEST_CASE("Quaternion lerp", "[math][quaternion]")
         const Quatf q2 = Quatf::FromAxisAngleDegrees(Vector3f(1, 0, 0), 90);
         const Quatf q3 = Lerp(0.4f, q1, q2);
         const Quatf q4 = Quatf::FromAxisAngleDegrees(Vector3f(1, 0, 0), 54);
-        CHECK(IsEqual(q3.vec.x, q4.vec.x, 10'000 * k_machine_epsilon_float));
+        CHECK(IsEqual(q3.vec.x, q4.vec.x, 10'000 * k_machine_epsilon<f32>));
         CHECK(q3.vec.y == q4.vec.y);
         CHECK(q3.vec.z == q4.vec.z);
-        CHECK(IsEqual(q3.w, q4.w, 10'000 * k_machine_epsilon_float));
+        CHECK(IsEqual(q3.w, q4.w, 10'000 * k_machine_epsilon<f32>));
     }
     SECTION("double")
     {
@@ -494,10 +494,10 @@ TEST_CASE("Quaternion lerp", "[math][quaternion]")
         const Quatd q2 = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 90);
         const Quatd q3 = Lerp(0.5, q1, q2);
         const Quatd q4 = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 60);
-        CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon_double));
+        CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon<f64>));
         CHECK(q3.vec.y == q4.vec.y);
         CHECK(q3.vec.z == q4.vec.z);
-        CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon_double));
+        CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon<f64>));
     }
 }
 
@@ -511,10 +511,10 @@ TEST_CASE("Quaternion slerp", "[math][quaternion]")
             const Quatf q2 = Quatf::FromAxisAngleDegrees(Vector3f(1, 0, 0), 90);
             const Quatf q3 = Slerp(0.5f, q1, q2);
             const Quatf q4 = Quatf::FromAxisAngleDegrees(Vector3f(1, 0, 0), 60);
-            CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon_float));
+            CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon<f32>));
             CHECK(q3.vec.y == q4.vec.y);
             CHECK(q3.vec.z == q4.vec.z);
-            CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon_float));
+            CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon<f32>));
         }
         SECTION("parameter 0.4")
         {
@@ -522,10 +522,10 @@ TEST_CASE("Quaternion slerp", "[math][quaternion]")
             const Quatf q2 = Quatf::FromAxisAngleDegrees(Vector3f(1, 0, 0), 90);
             const Quatf q3 = Slerp(0.4f, q1, q2);
             const Quatf q4 = Quatf::FromAxisAngleDegrees(Vector3f(1, 0, 0), 54);
-            CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon_float));
+            CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon<f32>));
             CHECK(q3.vec.y == q4.vec.y);
             CHECK(q3.vec.z == q4.vec.z);
-            CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon_float));
+            CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon<f32>));
         }
     }
     SECTION("double")
@@ -536,10 +536,10 @@ TEST_CASE("Quaternion slerp", "[math][quaternion]")
             const Quatd q2 = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 90);
             const Quatd q3 = Slerp(0.5, q1, q2);
             const Quatd q4 = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 60);
-            CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon_double));
+            CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon<f64>));
             CHECK(q3.vec.y == q4.vec.y);
             CHECK(q3.vec.z == q4.vec.z);
-            CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon_double));
+            CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon<f64>));
         }
         SECTION("parameter 0.4")
         {
@@ -547,10 +547,10 @@ TEST_CASE("Quaternion slerp", "[math][quaternion]")
             const Quatd q2 = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 90);
             const Quatd q3 = Slerp(0.4, q1, q2);
             const Quatd q4 = Quatd::FromAxisAngleDegrees(Vector3d(1, 0, 0), 54);
-            CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon_double));
+            CHECK(IsEqual(q3.vec.x, q4.vec.x, k_machine_epsilon<f64>));
             CHECK(q3.vec.y == q4.vec.y);
             CHECK(q3.vec.z == q4.vec.z);
-            CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon_double));
+            CHECK(IsEqual(q3.w, q4.w, k_machine_epsilon<f64>));
         }
     }
 }
@@ -583,19 +583,19 @@ TEST_CASE("Quaternion inverse", "[math][quaternion]")
     {
         const Quatf q1(4, 1, 2, 3);
         const Quatf q2 = Inverse(q1);
-        CHECK(IsEqual(q2.w, 2.0f / 15.0f, k_machine_epsilon_float));
-        CHECK(IsEqual(q2.vec.x, -1.0f / 30.0f, k_machine_epsilon_float));
-        CHECK(IsEqual(q2.vec.y, -1.0f / 15.0f, k_machine_epsilon_float));
-        CHECK(IsEqual(q2.vec.z, -1.0f / 10.0f, k_machine_epsilon_float));
+        CHECK(IsEqual(q2.w, 2.0f / 15.0f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(q2.vec.x, -1.0f / 30.0f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(q2.vec.y, -1.0f / 15.0f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(q2.vec.z, -1.0f / 10.0f, k_machine_epsilon<f32>));
     }
     SECTION("double")
     {
         const Quatd q1(4, 1, 2, 3);
         const Quatd q2 = Inverse(q1);
-        CHECK(IsEqual(q2.w, 2.0 / 15.0, k_machine_epsilon_double));
-        CHECK(IsEqual(q2.vec.x, -1.0 / 30.0, k_machine_epsilon_double));
-        CHECK(IsEqual(q2.vec.y, -1.0 / 15.0, k_machine_epsilon_double));
-        CHECK(IsEqual(q2.vec.z, -1.0 / 10.0, k_machine_epsilon_double));
+        CHECK(IsEqual(q2.w, 2.0 / 15.0, k_machine_epsilon<f64>));
+        CHECK(IsEqual(q2.vec.x, -1.0 / 30.0, k_machine_epsilon<f64>));
+        CHECK(IsEqual(q2.vec.y, -1.0 / 15.0, k_machine_epsilon<f64>));
+        CHECK(IsEqual(q2.vec.z, -1.0 / 10.0, k_machine_epsilon<f64>));
     }
 #if defined(OPAL_DEBUG)
     REQUIRE_CONTRACT_VIOLATION(Inverse(Quatf(0, 0, 0, 0)));
@@ -611,15 +611,15 @@ TEST_CASE("Quaternion rotate a point", "[math][quaternion]")
         // Rotate point around an axis
         const Quatf q = Quatf::FromAxisAngleDegrees(Vector3f(0, 0, 1), 90);
         const Point3f p = q * Point3f(1, 0, 0);
-        CHECK(IsEqual(p.x, 0.0f, k_machine_epsilon_float));
-        CHECK(IsEqual(p.y, 1.0f, k_machine_epsilon_float));
-        CHECK(IsEqual(p.z, 0.0f, k_machine_epsilon_float));
+        CHECK(IsEqual(p.x, 0.0f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p.y, 1.0f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p.z, 0.0f, k_machine_epsilon<f32>));
         // Rotate using an inverse, should be in the opposite direction by the same amount
         const Quatf q_inv = Inverse(q);
         const Point3f p_inv = q_inv * Point3f(1, 0, 0);
-        CHECK(IsEqual(p_inv.x, 0.0f, k_machine_epsilon_float));
-        CHECK(IsEqual(p_inv.y, -1.0f, k_machine_epsilon_float));
-        CHECK(IsEqual(p_inv.z, 0.0f, k_machine_epsilon_float));
+        CHECK(IsEqual(p_inv.x, 0.0f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p_inv.y, -1.0f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p_inv.z, 0.0f, k_machine_epsilon<f32>));
     }
     SECTION("rotate point using a composition of two rotations")
     {
@@ -628,9 +628,9 @@ TEST_CASE("Quaternion rotate a point", "[math][quaternion]")
         const Quatf q2 = Quatf::FromAxisAngleDegrees(Vector3f(1, 0, 0), 90);
         const Quatf q_comp = q2 * q1;
         const Point3f p = q_comp * Point3f(1, 0, 0);
-        CHECK(IsEqual(p.x, 0.0f, k_machine_epsilon_float));
-        CHECK(IsEqual(p.y, 0.0f, k_machine_epsilon_float));
-        CHECK(IsEqual(p.z, 1.0f, k_machine_epsilon_float));
+        CHECK(IsEqual(p.x, 0.0f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p.y, 0.0f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p.z, 1.0f, k_machine_epsilon<f32>));
     }
     SECTION("rotate a point using a quaternion and a quaternion multiplied by -1")
     {
@@ -638,12 +638,12 @@ TEST_CASE("Quaternion rotate a point", "[math][quaternion]")
         const Quatf q2 = -1.0f * q1;
         const Point3f p1 = q1 * Point3f(1, 0, 0);
         const Point3f p2 = q2 * Point3f(1, 0, 0);
-        CHECK(IsEqual(p1.x, 0.7071068f, k_machine_epsilon_float));
-        CHECK(IsEqual(p1.y, 0.7071068f, k_machine_epsilon_float));
-        CHECK(IsEqual(p1.z, 0.0f, k_machine_epsilon_float));
-        CHECK(IsEqual(p2.x, 0.7071068f, k_machine_epsilon_float));
-        CHECK(IsEqual(p2.y, 0.7071068f, k_machine_epsilon_float));
-        CHECK(IsEqual(p2.z, 0.0f, k_machine_epsilon_float));
+        CHECK(IsEqual(p1.x, 0.7071068f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p1.y, 0.7071068f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p1.z, 0.0f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p2.x, 0.7071068f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p2.y, 0.7071068f, k_machine_epsilon<f32>));
+        CHECK(IsEqual(p2.z, 0.0f, k_machine_epsilon<f32>));
     }
 }
 

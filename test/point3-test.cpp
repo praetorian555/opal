@@ -733,6 +733,6 @@ TEST_CASE("Point3 round", "[math][point3]")
 
 TEST_CASE("Point3 IsEqual with infinite components", "[math][point3]")
 {
-    CHECK(Opal::IsEqual(Point3f(Opal::k_inf_float, 1, 2), Point3f(Opal::k_inf_float, 1, 2), 0.001f));
-    CHECK_FALSE(Opal::IsEqual(Point3f(Opal::k_inf_float, 1, 2), Point3f(-Opal::k_inf_float, 1, 2), 0.001f));
+    CHECK(Opal::IsEqual(Point3f(Opal::k_infinity<Opal::f32>, 1, 2), Point3f(Opal::k_infinity<Opal::f32>, 1, 2), 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Point3f(Opal::k_infinity<Opal::f32>, 1, 2), Point3f(-Opal::k_infinity<Opal::f32>, 1, 2), 0.001f));
 }

@@ -803,6 +803,6 @@ TEST_CASE("Vector4 min and max dimensions", "[math][vector4]")
 
 TEST_CASE("Vector4 IsEqual with infinite components", "[math][vector4]")
 {
-    CHECK(Opal::IsEqual(Vec4f(Opal::k_inf_float, 1, 2, 3), Vec4f(Opal::k_inf_float, 1, 2, 3), 0.001f));
-    CHECK_FALSE(Opal::IsEqual(Vec4f(Opal::k_inf_float, 1, 2, 3), Vec4f(-Opal::k_inf_float, 1, 2, 3), 0.001f));
+    CHECK(Opal::IsEqual(Vec4f(Opal::k_infinity<Opal::f32>, 1, 2, 3), Vec4f(Opal::k_infinity<Opal::f32>, 1, 2, 3), 0.001f));
+    CHECK_FALSE(Opal::IsEqual(Vec4f(Opal::k_infinity<Opal::f32>, 1, 2, 3), Vec4f(-Opal::k_infinity<Opal::f32>, 1, 2, 3), 0.001f));
 }
