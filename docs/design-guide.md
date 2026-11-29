@@ -70,7 +70,19 @@ converted the same way on every platform and under every locale: no encoding rea
 
 What is listed here is known and meant to change. It is not a reason to add more of the same.
 
-Nothing is listed at the moment.
+- **Working memory comes from the default allocator** (pillar 4). A function that is given an allocator uses it for what it
+  returns. What it needs along the way, such as a path converted for the OS, a list of directories still to visit or a command
+  line, it takes from the default allocator: the file, path, process and program argument functions do. A `NullAllocator`
+  passed to one of them therefore does not show that the call takes no memory.
+- **`CollectDirectoryContents` takes its path as a `StringUtf8`** (pillar 4), where every other function that only reads a path
+  takes a `StringViewUtf8`.
+- **An iterator is not checked** (pillar 2). Dereferencing one that is at the end, or one that a container left behind when it
+  grew, is checked in a debug build at most, and nothing in its name says so. The accessors that take an index are the checked
+  way in.
+- **`DynamicArray::Remove` and `RemoveWithSwap` do not say whether they found the value** (pillars 1 and 3). They return nothing,
+  where `HashSet::Erase` and `HashMap::Erase` return an `ErrorCode` for a key that is not there.
+- **`Exists`, `IsFile` and `IsDirectory` answer false for every failure** (pillar 1). A path the OS would not let the program look
+  at reads the same as one that is not there. `GetFileStatus` returns the failure.
 
 ## Failure
 
