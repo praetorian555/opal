@@ -1,3 +1,4 @@
+#include "allocation-failure.h"
 #include "test-helpers.h"
 
 #include <chrono>
@@ -53,7 +54,7 @@ SharedPtr<Impl::QueueSPSC<T, UseSignaling>> CreateQueueOrFail(size_t capacity)
     return std::move(queue.GetValue());
 }
 
-// Thread-safe, so it gets past CreateThread's assert, and hands back nothing, so the thread state cannot be allocated.
+// Thread-safe, so CreateThread accepts it, and hands back nothing, so the thread state cannot be allocated.
 struct ThreadSafeNullAllocator final : AllocatorBase
 {
     ThreadSafeNullAllocator() : AllocatorBase("ThreadSafeNullAllocator") {}
@@ -189,6 +190,88 @@ TEST_CASE("Create a thread out of memory", "[Thread]")
     const Expected<ThreadHandle, ErrorCode> handle = CreateThread([]() {});
     REQUIRE_FALSE(handle.HasValue());
     CHECK(handle.GetError() == ErrorCode::OutOfMemory);
+}
+
+TEST_CASE("Create a thread with an allocator", "[Thread]")
+{
+    SECTION("The state of the thread comes from the allocator and goes back to it")
+    {
+        FailingAllocator allocator;
+        i32 value = 0;
+        const Expected<ThreadHandle, ErrorCode> handle = CreateThread(&allocator, [&value]() { value = 5; });
+        REQUIRE(handle.HasValue());
+        JoinThread(handle.GetValue());
+        CHECK(value == 5);
+        CHECK(allocator.GetAllocationCount() == 1);
+        CHECK(allocator.GetLiveCount() == 0);
+    }
+    SECTION("Arguments go to the function, not to the allocator")
+    {
+        FailingAllocator allocator;
+        AllocatorBase* base = &allocator;
+        i32 value = 0;
+        const Expected<ThreadHandle, ErrorCode> handle = CreateThread(base, [](i32* out, i32 in) { *out = in; }, &value, 7);
+        REQUIRE(handle.HasValue());
+        JoinThread(handle.GetValue());
+        CHECK(value == 7);
+        CHECK(allocator.GetLiveCount() == 0);
+    }
+    SECTION("A null allocator means the default one")
+    {
+        FailingAllocator allocator;
+        const ScopedDefaultAllocator default_allocator(&allocator);
+        const Expected<ThreadHandle, ErrorCode> handle = CreateThread(nullptr, []() {});
+        REQUIRE(handle.HasValue());
+        JoinThread(handle.GetValue());
+        CHECK(allocator.GetAllocationCount() == 1);
+        CHECK(allocator.GetLiveCount() == 0);
+    }
+    SECTION("An allocator that is not thread safe is refused")
+    {
+        LinearAllocator allocator("Not thread safe");
+        const u64 mark = allocator.Mark();
+        const Expected<ThreadHandle, ErrorCode> handle = CreateThread(&allocator, []() {});
+        REQUIRE_FALSE(handle.HasValue());
+        CHECK(handle.GetError() == ErrorCode::InvalidArgument);
+        CHECK(allocator.Mark() == mark);
+    }
+    SECTION("An allocator with nothing to give is reported")
+    {
+        ThreadSafeNullAllocator allocator;
+        const Expected<ThreadHandle, ErrorCode> handle = CreateThread(&allocator, []() {});
+        REQUIRE_FALSE(handle.HasValue());
+        CHECK(handle.GetError() == ErrorCode::OutOfMemory);
+    }
+}
+
+TEST_CASE("Thread pool starts its workers from its own allocator", "[Thread]")
+{
+    FailingAllocator allocator;
+    {
+        ThreadSafeNullAllocator no_default;
+        const ScopedDefaultAllocator default_allocator(&no_default);
+        ThreadPoolDesc desc;
+        desc.thread_count = 2;
+        desc.allocator = &allocator;
+        const Expected<ScopePtr<ThreadPool>, ErrorCode> pool = ThreadPool::Create(desc);
+        REQUIRE(pool.HasValue());
+    }
+    CHECK(allocator.GetLiveCount() == 0);
+}
+
+TEST_CASE("CPU topology is built on the allocator it is given", "[Thread]")
+{
+    FailingAllocator allocator;
+    {
+        ThreadSafeNullAllocator no_default;
+        const ScopedDefaultAllocator default_allocator(&no_default);
+        const Expected<CpuInfo, ErrorCode> cpu_info = GetCpuInfo(&allocator);
+        REQUIRE(cpu_info.HasValue());
+        CHECK(cpu_info.GetValue().logical_cores_count > 0);
+        CHECK(&cpu_info.GetValue().physical_processors.GetAllocator() == &allocator);
+        CHECK(&cpu_info.GetValue().l3_domains.GetAllocator() == &allocator);
+    }
+    CHECK(allocator.GetLiveCount() == 0);
 }
 
 TEST_CASE("CPU topology reports the L3 caches the cores share", "[Thread]")

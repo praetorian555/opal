@@ -895,6 +895,8 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     CloseHandle(process_info.hThread);
 
     Process process;
+    process.m_stdout_text = StringUtf8(desc.allocator);
+    process.m_stderr_text = StringUtf8(desc.allocator);
     process.m_process = FromHandle(process_info.hProcess);
     process.m_job = job != nullptr ? FromHandle(job) : k_no_handle;
     process.m_id = process_info.dwProcessId;
@@ -905,7 +907,7 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
         {
             return ErrorCode::Success;
         }
-        AllocatorBase* allocator = GetDefaultAllocator();
+        AllocatorBase* allocator = desc.allocator != nullptr ? desc.allocator : GetDefaultAllocator();
         PipeState* state = New<PipeState>(allocator);
         if (state == nullptr)
         {
@@ -1586,6 +1588,8 @@ Opal::Expected<Opal::Process, Opal::ErrorCode> Opal::Process::Spawn(const Proces
     }
 
     Process process;
+    process.m_stdout_text = StringUtf8(desc.allocator);
+    process.m_stderr_text = StringUtf8(desc.allocator);
     process.m_process = static_cast<u64>(pid);
     process.m_id = static_cast<u32>(pid);
     // A pidfd lets one poll wait for the exit and the streams together; kernels before 5.3 fall back to polling the exit.

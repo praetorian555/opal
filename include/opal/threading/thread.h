@@ -70,19 +70,27 @@ Expected<ThreadHandle, ErrorCode> CreateThread(ThreadDataBase* data);
 }  // namespace Impl
 
 /**
- * Creates and starts a new thread using the @p function for a body and @p for function arguments.
+ * Creates and starts a new thread using the @p function for a body and @p args for function arguments.
  * @tparam Function Type of function used for a thread body.
  * @tparam Args Variable list of types of the function arguments.
+ * @param allocator Allocator for the state the thread needs to start, which the thread gives back as it finishes. Must be thread
+ * safe. If nullptr, the default allocator is used.
  * @param function Function used for the thread body.
  * @param args Arguments passed to the function.
- * @note The state the thread needs to start is taken from the default allocator.
- * @return Handle of the started thread, ErrorCode::OutOfMemory when the thread state could not be allocated, or ErrorCode::OSFailure
- *         when the OS refused to start the thread.
+ * @return Handle of the started thread, ErrorCode::InvalidArgument when the allocator is not thread safe, ErrorCode::OutOfMemory
+ *         when the thread state could not be allocated, or ErrorCode::OSFailure when the OS refused to start the thread.
  */
 template <typename Function, typename... Args>
-[[nodiscard]] Expected<ThreadHandle, ErrorCode> CreateThread(Function&& function, Args&&... args)
+[[nodiscard]] Expected<ThreadHandle, ErrorCode> CreateThread(AllocatorBase* allocator, Function&& function, Args&&... args)
 {
-    AllocatorBase* allocator = GetDefaultAllocator();
+    if (allocator == nullptr)
+    {
+        allocator = GetDefaultAllocator();
+    }
+    if (!allocator->IsThreadSafe())
+    {
+        return Expected<ThreadHandle, ErrorCode>(ErrorCode::InvalidArgument);
+    }
 
     Impl::ThreadDataBase* data =
         Opal::New<Impl::ThreadData<Function, Args...>>(allocator, allocator, std::forward<Function>(function), std::forward<Args>(args)...);
@@ -91,6 +99,21 @@ template <typename Function, typename... Args>
         return Expected<ThreadHandle, ErrorCode>(ErrorCode::OutOfMemory);
     }
     return Impl::CreateThread(data);
+}
+
+/**
+ * Creates and starts a new thread, taking the state it needs to start from the default allocator.
+ * @param function Function used for the thread body.
+ * @param args Arguments passed to the function.
+ * @return Handle of the started thread, ErrorCode::OutOfMemory when the thread state could not be allocated, or ErrorCode::OSFailure
+ *         when the OS refused to start the thread.
+ */
+template <typename Function, typename... Args>
+    requires(!std::is_convertible_v<Function, AllocatorBase*>)
+[[nodiscard]] Expected<ThreadHandle, ErrorCode> CreateThread(Function&& function, Args&&... args)
+{
+    AllocatorBase* default_allocator = nullptr;
+    return CreateThread(default_allocator, std::forward<Function>(function), std::forward<Args>(args)...);
 }
 
 /**
@@ -179,11 +202,13 @@ struct CpuInfo
  * Also reports which logical cores share an L3 cache, from the cache relations on Windows and from
  * /sys/devices/system/cpu/cpuN/cache/ on Linux.
  *
+ * @param allocator Allocator for the arrays in the result and for what is needed while reading the topology. If nullptr, the
+ * default allocator is used.
  * @return CpuInfo containing the logical core count, an array of PhysicalCoreInfo entries and the L3 domains,
  *         ErrorCode::OutOfMemory when the result could not be grown, or ErrorCode::OSFailure when the topology could not be read.
  * @note Limited to 64 logical cores due to BitMask<u64>.
  */
-[[nodiscard]] Expected<CpuInfo, ErrorCode> GetCpuInfo();
+[[nodiscard]] Expected<CpuInfo, ErrorCode> GetCpuInfo(AllocatorBase* allocator = nullptr);
 
 /**
  * Calls GetCpuInfo and prints all the gathered data using the logger with the "General" category.

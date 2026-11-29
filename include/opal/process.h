@@ -41,6 +41,8 @@ struct ProcessDesc
     ArrayView<const StringViewUtf8> environment;
     ProcessOutput stdout_mode = ProcessOutput::Capture;
     ProcessOutput stderr_mode = ProcessOutput::Capture;
+    /** Allocator for the captured output and for what the Process keeps while the child runs. If null, uses the default allocator. */
+    AllocatorBase* allocator = nullptr;
 };
 
 /** How a child process ended and what it wrote. */

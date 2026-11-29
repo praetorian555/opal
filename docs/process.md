@@ -43,6 +43,7 @@ for.
 | `environment`         | `"NAME=VALUE"` entries added to the environment, replacing inherited entries of the same name       |
 | `stdout_mode`         | Where stdout goes: `Capture` (the default), `Inherit` or `Discard`                                  |
 | `stderr_mode`         | As `stdout_mode`, plus `MergeWithStdout` to interleave stderr into stdout in the order it was written |
+| `allocator`           | Allocator for the captured output and for what the `Process` keeps while the child runs; null is the default one |
 
 The child's stdin is always the null device, so a child that reads input sees end of file instead of hanging.
 

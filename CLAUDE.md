@@ -320,7 +320,7 @@ m_allocator = (allocator == nullptr) ? GetDefaultAllocator() : allocator;
 ```
 
 A container copies the elements it is given onto its own allocator. A function that returns memory takes the allocator last
-and defaulted; one whose last parameter is variadic (`Format`, `Paths::Combine`) has an overload taking it first.
+and defaulted; one whose last parameter is variadic (`Format`, `Paths::Combine`, `CreateThread`) has an overload taking it first.
 
 Allocator hierarchy: `AllocatorBase` (abstract) -> `MallocAllocator`, `LinearAllocator`, `NullAllocator`, `SystemMemoryAllocator`.
 

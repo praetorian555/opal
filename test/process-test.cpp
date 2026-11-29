@@ -21,6 +21,7 @@
 #include "opal/threading/thread.h"
 #include "opal/time.h"
 
+#include "allocation-failure.h"
 #include "test-helpers.h"
 
 using namespace Opal;
@@ -210,6 +211,24 @@ TEST_CASE("Process captures large output on both streams", "[Process]")
     REQUIRE(result.stderr_text.GetSize() == 3145728);
     REQUIRE(*result.stdout_text[0] == 'o');
     REQUIRE(*result.stderr_text[result.stderr_text.GetSize() - 1] == 'e');
+}
+
+TEST_CASE("Process output is captured on the allocator it is given", "[Process]")
+{
+    FailingAllocator allocator;
+    {
+        const StringViewUtf8 arguments[] = {"write", "100000", "50000"};
+        ProcessDesc desc = HelperDesc(arguments);
+        desc.allocator = &allocator;
+        const ProcessResult result = RunOrFail(desc);
+        REQUIRE(result.exit_code == 0);
+        REQUIRE(result.stdout_text.GetSize() == 100000);
+        REQUIRE(result.stderr_text.GetSize() == 50000);
+        CHECK(&result.stdout_text.GetAllocator() == &allocator);
+        CHECK(&result.stderr_text.GetAllocator() == &allocator);
+        CHECK(allocator.GetAllocationCount() > 0);
+    }
+    CHECK(allocator.GetLiveCount() == 0);
 }
 
 TEST_CASE("Process output modes", "[Process]")

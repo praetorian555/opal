@@ -20,6 +20,7 @@
 #endif
 #include "opal/program-arguments.h"
 #include "opal/sort.h"
+#include "opal/threading/thread.h"
 
 using namespace Opal;
 
@@ -880,9 +881,15 @@ TEST_CASE("InPlaceArray Create recovers from every failed allocation", "[Allocat
         });
 }
 
+TEST_CASE("GetCpuInfo recovers from every failed allocation", "[AllocationFailure]")
+{
+    CheckEachAllocationFailing([](AllocatorBase& allocator) { return GetCpuInfo(&allocator).HasValue(); });
+}
+
 TEST_CASE("Functions that return memory take it from the allocator they are given", "[AllocationFailure]")
 {
     NullAllocator none;
+    REQUIRE_FALSE(GetCpuInfo(&none).HasValue());
     REQUIRE_FALSE(Paths::GetCurrentWorkingDirectory(&none).HasValue());
     REQUIRE_FALSE(Paths::NormalizePath("some/relative/path/that/is/long/enough", &none).HasValue());
     REQUIRE_FALSE(Paths::Combine(&none, "a directory with a long name", "file.txt").HasValue());

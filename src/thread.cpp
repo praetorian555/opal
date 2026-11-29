@@ -397,27 +397,33 @@ Opal::u64 ParseCacheSize(const char* text)
 
 }  // namespace
 
-Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
+Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo(AllocatorBase* allocator)
 {
     using Result = Expected<CpuInfo, ErrorCode>;
+    if (allocator == nullptr)
+    {
+        allocator = GetDefaultAllocator();
+    }
+    CpuInfo info{.logical_cores_count = 0,
+                 .physical_processors = DynamicArray<PhysicalCoreInfo>(allocator),
+                 .l3_domains = DynamicArray<CacheDomainInfo>(allocator)};
 #if defined(OPAL_PLATFORM_WINDOWS)
-    CpuInfo info;
     DWORD buffer_size = 0;
     PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX buffer = NULL;
     GetLogicalProcessorInformationEx(RelationAll, NULL, &buffer_size);
-    buffer = static_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(GetDefaultAllocator()->Alloc(buffer_size, 1));
+    buffer = static_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(allocator->Alloc(buffer_size, 1));
     if (buffer == nullptr)
     {
         return Result(ErrorCode::OutOfMemory);
     }
-    OPAL_DEFER { GetDefaultAllocator()->Free(buffer); };
+    OPAL_DEFER { allocator->Free(buffer); };
     if (GetLogicalProcessorInformationEx(RelationAll, buffer, &buffer_size) == FALSE)
     {
         return Result(RecordOSFailure());
     }
     BYTE* ptr = reinterpret_cast<BYTE*>(buffer);
     const BYTE* end = ptr + buffer_size;
-    DynamicArray<L3Domain> l3_domains;
+    DynamicArray<L3Domain> l3_domains(allocator);
 
     while (ptr < end)
     {
@@ -465,7 +471,6 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
 #elif defined(OPAL_PLATFORM_MACOS)
     // macOS reports counts, not which logical cores share a physical one, so they are numbered in order: each physical core takes
     // the next logical_count / physical_count logical cores.
-    CpuInfo info;
     u64 logical_count = ReadSysctl("hw.logicalcpu");
     const u64 physical_count = ReadSysctl("hw.physicalcpu");
     if (logical_count == 0 || physical_count == 0)
@@ -490,7 +495,7 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
         }
     }
     // Apple silicon has no L3; an Intel Mac has one, shared by every core.
-    DynamicArray<L3Domain> l3_domains;
+    DynamicArray<L3Domain> l3_domains(allocator);
     const u64 l3_size = ReadSysctl("hw.l3cachesize");
     if (l3_size > 0 && AddL3Domain(l3_domains, all_cores, l3_size) != ErrorCode::Success) [[unlikely]]
     {
@@ -502,8 +507,6 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
     }
     return Result(Move(info));
 #elif defined(OPAL_PLATFORM_LINUX)
-    CpuInfo info;
-
     DIR* cpu_dir = opendir("/sys/devices/system/cpu");
     if (cpu_dir == nullptr)
     {
@@ -517,8 +520,8 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
         u32 core_id;
         u64 mask;
     };
-    DynamicArray<CoreAccum> accums;
-    DynamicArray<L3Domain> l3_domains;
+    DynamicArray<CoreAccum> accums(allocator);
+    DynamicArray<L3Domain> l3_domains(allocator);
 
     struct dirent* entry;
     while ((entry = readdir(cpu_dir)) != nullptr)
@@ -630,7 +633,6 @@ Opal::Expected<Opal::CpuInfo, Opal::ErrorCode> Opal::GetCpuInfo()
     return Result(Move(info));
 #elif defined(OPAL_PLATFORM_WEB)
     // The page runs on one thread, however many cores the machine has.
-    CpuInfo info;
     PhysicalCoreInfo pp_info;
     pp_info.id = 0;
     pp_info.logical_cores = BitMask<u64>(u64{1});

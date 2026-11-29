@@ -31,6 +31,14 @@ Opal::Mutex<int> counter(0);
 It returns `Expected<ThreadHandle, ErrorCode>`: `ErrorCode::OutOfMemory` when the thread state could not be allocated, and
 `ErrorCode::OSFailure` when the OS refused to start the thread.
 
+The state a thread needs to start comes from the default allocator. To take it from another one, pass the allocator first. The
+thread gives the state back as it finishes, on its own thread, so the allocator has to be thread safe: one that is not is refused
+with `ErrorCode::InvalidArgument`.
+
+```cpp
+auto thread = Opal::CreateThread(&allocator, [](int x) { /* work */ }, 42);
+```
+
 ```cpp
 auto thread = Opal::CreateThread([]() { /* work */ });
 if (!thread.HasValue())
@@ -168,7 +176,8 @@ with two CCDs, each complex has its own L3, and handing data between cores of di
 costs within one, so threads that talk to each other belong in one domain. A virtual machine reports whatever its hypervisor
 presents, often a single domain.
 
-`GetCpuInfo` reports `ErrorCode::OSFailure` when the topology could not be read and `ErrorCode::OutOfMemory` when the result could not
+`GetCpuInfo` takes an optional allocator, for the arrays in the result and for what it needs while reading the topology. It
+reports `ErrorCode::OSFailure` when the topology could not be read and `ErrorCode::OutOfMemory` when the result could not
 be grown. `PrintCpuInfo` forwards whatever it reported and prints nothing on failure.
 
 Limited to 64 logical cores due to `BitMask<u64>`.
