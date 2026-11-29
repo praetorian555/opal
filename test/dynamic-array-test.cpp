@@ -2176,7 +2176,7 @@ TEST_CASE("Pop back", "[Array]")
         SECTION("Empty array")
         {
             DynamicArray<i32> int_arr;
-            int_arr.PopBack();
+            REQUIRE(int_arr.PopBack() == ErrorCode::OutOfBounds);
             REQUIRE(int_arr.GetCapacity() == 0);
             REQUIRE(int_arr.GetSize() == 0);
             REQUIRE(int_arr.GetData() == nullptr);
@@ -2184,7 +2184,7 @@ TEST_CASE("Pop back", "[Array]")
         SECTION("Non-empty array")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            int_arr.PopBack();
+            REQUIRE(int_arr.PopBack() == ErrorCode::Success);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -2201,7 +2201,7 @@ TEST_CASE("Pop back", "[Array]")
             g_destroy_call_count = 0;
             {
                 DynamicArray<NonPod> non_pod_arr;
-                non_pod_arr.PopBack();
+                REQUIRE(non_pod_arr.PopBack() == ErrorCode::OutOfBounds);
                 REQUIRE(non_pod_arr.GetCapacity() == 0);
                 REQUIRE(non_pod_arr.GetSize() == 0);
                 REQUIRE(non_pod_arr.GetData() == nullptr);
@@ -2217,7 +2217,7 @@ TEST_CASE("Pop back", "[Array]")
             g_destroy_call_count = 0;
             {
                 DynamicArray<NonPod> non_pod_arr = DynamicArray<NonPod>::Create(3, NonPod(42)).GetValue();
-                non_pod_arr.PopBack();
+                REQUIRE(non_pod_arr.PopBack() == ErrorCode::Success);
                 REQUIRE(non_pod_arr.GetCapacity() == 3);
                 REQUIRE(non_pod_arr.GetSize() == 2);
                 REQUIRE(non_pod_arr.GetData() != nullptr);
@@ -2786,7 +2786,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from mid")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cbegin() + 1);
+            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cbegin() + 1).GetValue();
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2797,7 +2797,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from end")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cend() - 1);
+            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cend() - 1).GetValue();
             REQUIRE(it - int_arr.begin() == int_arr.cend() - int_arr.cbegin());
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2808,7 +2808,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from beginning")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cbegin());
+            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.cbegin()).GetValue();
             REQUIRE(it == int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2820,7 +2820,8 @@ TEST_CASE("Erase", "[Array]")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             auto it = int_arr.Erase(int_arr.cend());
-            REQUIRE(it == int_arr.end());
+            REQUIRE_FALSE(it.HasValue());
+            REQUIRE(it.GetError() == ErrorCode::OutOfBounds);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -2831,7 +2832,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from mid non-const")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.begin() + 1);
+            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.begin() + 1).GetValue();
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2842,7 +2843,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from end non-const")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.end() - 1);
+            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.end() - 1).GetValue();
             REQUIRE(it - int_arr.begin() == int_arr.end() - int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2853,7 +2854,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from beginning non-const")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.begin());
+            DynamicArray<i32>::iterator it = int_arr.Erase(int_arr.begin()).GetValue();
             REQUIRE(it == int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2865,7 +2866,8 @@ TEST_CASE("Erase", "[Array]")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
             auto it = int_arr.Erase(int_arr.end());
-            REQUIRE(it == int_arr.end());
+            REQUIRE_FALSE(it.HasValue());
+            REQUIRE(it.GetError() == ErrorCode::OutOfBounds);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -2879,7 +2881,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from mid")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.cbegin() + 1);
+            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.cbegin() + 1).GetValue();
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2890,7 +2892,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from end")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.cend() - 1);
+            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.cend() - 1).GetValue();
             REQUIRE(it - int_arr.begin() == int_arr.cend() - int_arr.cbegin());
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2901,7 +2903,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from beginning")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.cbegin());
+            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.cbegin()).GetValue();
             REQUIRE(it == int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2912,7 +2914,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("out of bounds")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            int_arr.EraseWithSwap(int_arr.cend());
+            REQUIRE(int_arr.EraseWithSwap(int_arr.cend()).GetError() == ErrorCode::OutOfBounds);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -2923,7 +2925,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from mid non-const")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.begin() + 1);
+            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.begin() + 1).GetValue();
             REQUIRE(it - int_arr.begin() == 1);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2934,7 +2936,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from end non-const")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.end() - 1);
+            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.end() - 1).GetValue();
             REQUIRE(it - int_arr.begin() == int_arr.end() - int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2945,7 +2947,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("from beginning non-const")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.begin());
+            DynamicArray<i32>::iterator it = int_arr.EraseWithSwap(int_arr.begin()).GetValue();
             REQUIRE(it == int_arr.begin());
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 2);
@@ -2956,7 +2958,7 @@ TEST_CASE("Erase", "[Array]")
         SECTION("out of bounds non-const")
         {
             DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();
-            int_arr.EraseWithSwap(int_arr.end());
+            REQUIRE(int_arr.EraseWithSwap(int_arr.end()).GetError() == ErrorCode::OutOfBounds);
             REQUIRE(int_arr.GetCapacity() == 3);
             REQUIRE(int_arr.GetSize() == 3);
             REQUIRE(int_arr.GetData() != nullptr);
@@ -3280,7 +3282,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("Erase the first element through an iterator")
     {
         DynamicArray<NonPod> arr = make();
-        arr.Erase(arr.begin());
+        REQUIRE(arr.Erase(arr.begin()).HasValue());
         REQUIRE(g_destroy_call_count == 1);  // exactly one element left the array
         REQUIRE(arr.GetSize() == 2);
         REQUIRE(*arr[0]->ptr == 2);
@@ -3289,7 +3291,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("Erase the first element through a const iterator")
     {
         DynamicArray<NonPod> arr = make();
-        arr.Erase(arr.cbegin());
+        REQUIRE(arr.Erase(arr.cbegin()).HasValue());
         REQUIRE(g_destroy_call_count == 1);
         REQUIRE(arr.GetSize() == 2);
         REQUIRE(*arr[0]->ptr == 2);
@@ -3298,7 +3300,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("Erase the last element, which shifts nothing")
     {
         DynamicArray<NonPod> arr = make();
-        arr.Erase(arr.end() - 1);
+        REQUIRE(arr.Erase(arr.end() - 1).HasValue());
         REQUIRE(g_destroy_call_count == 1);
         REQUIRE(arr.GetSize() == 2);
         REQUIRE(*arr[0]->ptr == 1);
@@ -3307,7 +3309,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
     SECTION("EraseWithSwap moves the last element into the hole")
     {
         DynamicArray<NonPod> arr = make();
-        arr.EraseWithSwap(arr.begin());
+        REQUIRE(arr.EraseWithSwap(arr.begin()).HasValue());
         REQUIRE(g_destroy_call_count == 1);
         REQUIRE(arr.GetSize() == 2);
         REQUIRE(*arr[0]->ptr == 3);
@@ -3333,7 +3335,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         // The other branch of EraseWithSwap: there is no element to move into the hole, so it
         // only destroys. Covered for i32 but never for a type where a missed destructor shows.
         DynamicArray<NonPod> arr = make();
-        DynamicArray<NonPod>::iterator it = arr.EraseWithSwap(arr.end() - 1);
+        DynamicArray<NonPod>::iterator it = arr.EraseWithSwap(arr.end() - 1).GetValue();
         REQUIRE(it == arr.end());
         REQUIRE(g_destroy_call_count == 1);
         REQUIRE(arr.GetSize() == 2);
@@ -3345,7 +3347,7 @@ TEST_CASE("Erase of an owning element type", "[Array]")
         DynamicArray<NonPod> arr;
         REQUIRE(arr.PushBack(NonPod(1)) == ErrorCode::Success);
         g_destroy_call_count = 0;
-        arr.EraseWithSwap(arr.begin());
+        REQUIRE(arr.EraseWithSwap(arr.begin()).HasValue());
         REQUIRE(g_destroy_call_count == 1);
         REQUIRE(arr.GetSize() == 0);
     }

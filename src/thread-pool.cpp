@@ -235,7 +235,7 @@ Opal::ErrorCode Opal::ThreadPool::Post(SharedPtr<Runnable>&& work)
     while (!t_deferred.IsEmpty())
     {
         SharedPtr<Runnable> deferred = std::move(t_deferred.GetUnchecked(t_deferred.GetSize() - 1));
-        t_deferred.PopBack();
+        (void)t_deferred.PopBack();
         SendMakingRoom(std::move(deferred));
     }
     return ErrorCode::Success;

@@ -459,9 +459,10 @@ public:
     void Clear();
 
     /**
-     * Remove the last code unit from the string. Does nothing when the string is empty.
+     * Remove the last code unit from the string.
+     * @return ErrorCode::Success, or ErrorCode::OutOfBounds when the string is empty.
      */
-    void PopBack();
+    ErrorCode PopBack();
 
     /**
      * Give up any capacity beyond what the current contents need. Does nothing when the string is small enough to live inline. Invalidates
@@ -2207,15 +2208,16 @@ void CLASS_HEADER::Clear()
 }
 
 TEMPLATE_HEADER
-void CLASS_HEADER::PopBack()
+Opal::ErrorCode CLASS_HEADER::PopBack()
 {
     const size_type sz = GetSize();
     if (sz == 0)
     {
-        return;
+        return ErrorCode::OutOfBounds;
     }
     SetSize(sz - 1);
     GetData()[sz - 1] = 0;
+    return ErrorCode::Success;
 }
 
 TEMPLATE_HEADER

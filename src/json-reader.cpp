@@ -500,7 +500,7 @@ public:
                     ++m_pos;
                     ++m_column;
                     value = JsonValue(std::move(m_stack.Back()->obj));
-                    m_stack.PopBack();
+                    (void)m_stack.PopBack();
                     continue;
                 }
                 if (c != ',')
@@ -533,7 +533,7 @@ public:
                     ++m_pos;
                     ++m_column;
                     value = JsonValue(std::move(m_stack.Back()->arr));
-                    m_stack.PopBack();
+                    (void)m_stack.PopBack();
                     continue;
                 }
                 if (c != ',')

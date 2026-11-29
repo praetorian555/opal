@@ -445,8 +445,9 @@ public:
 
     /**
      * Remove the last element from the array.
+     * @return ErrorCode::Success, or ErrorCode::OutOfBounds when the array is empty.
      */
-    void PopBack();
+    ErrorCode PopBack();
 
     /**
      * Insert a new element at the specified position. `value` may be an element of this array.
@@ -505,16 +506,18 @@ public:
     /**
      * Erase the element at the specified position. Does not deallocate memory.
      * @param position Iterator pointing to the element to erase.
-     * @return Iterator pointing to the element following the erased element. Returns @ref end() if @p position is out of bounds.
+     * @return Iterator pointing to the element following the erased element, or ErrorCode::OutOfBounds if @p position is out of
+     * bounds, in which case nothing is erased.
      */
-    iterator Erase(const_iterator position);
+    Expected<iterator, ErrorCode> Erase(const_iterator position);
 
     /**
      * Erase the element at the specified position by swapping it with the last element. Does not deallocate memory.
      * @param position Iterator pointing to the element to erase.
-     * @return Iterator pointing to the new element at the @pos position, or @ref end() if @p position is out of bounds.
+     * @return Iterator pointing to the new element at the @p position, which is @ref end() when the last element was the one
+     * erased, or ErrorCode::OutOfBounds if @p position is out of bounds, in which case nothing is erased.
      */
-    iterator EraseWithSwap(const_iterator position);
+    Expected<iterator, ErrorCode> EraseWithSwap(const_iterator position);
 
     /**
      * Erase elements in the range [start, end). Does not deallocate memory.
@@ -1261,7 +1264,7 @@ Opal::ErrorCode CLASS_HEADER::Resize(DynamicArray::size_type new_size, const T& 
         {
             while (m_size > old_size)
             {
-                PopBack();
+                (void)PopBack();
             }
         });
     while (m_size < new_size)
@@ -1358,7 +1361,7 @@ Opal::ErrorCode CLASS_HEADER::Append(const ContainerClass& container)
         {
             while (m_size > old_size)
             {
-                PopBack();
+                (void)PopBack();
             }
         });
     for (const auto& element : container)
@@ -1384,17 +1387,18 @@ Opal::ErrorCode CLASS_HEADER::Append(ContainerClass&& container)
 }
 
 TEMPLATE_HEADER
-void CLASS_HEADER::PopBack()
+Opal::ErrorCode CLASS_HEADER::PopBack()
 {
     if (m_size == 0)
     {
-        return;
+        return ErrorCode::OutOfBounds;
     }
     if constexpr (!IsPOD<T>)
     {
         m_data[m_size - 1].~T();  // Invokes destructor on allocated memory
     }
     m_size--;
+    return ErrorCode::Success;
 }
 
 TEMPLATE_HEADER
@@ -1723,11 +1727,11 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::E
 }
 
 TEMPLATE_HEADER
-typename CLASS_HEADER::iterator CLASS_HEADER::Erase(const_iterator position)
+Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::Erase(const_iterator position)
 {
     if (position < cbegin() || position >= cend())
     {
-        return end();
+        return Expected<iterator, ErrorCode>(ErrorCode::OutOfBounds);
     }
     difference_type pos_offset = position - cbegin();
     iterator mut_position = begin() + pos_offset;
@@ -1742,15 +1746,15 @@ typename CLASS_HEADER::iterator CLASS_HEADER::Erase(const_iterator position)
     }
     (*(end() - 1)).~T();  // Invokes destructor on allocated memory
     m_size--;
-    return begin() + pos_offset;
+    return Expected<iterator, ErrorCode>(begin() + pos_offset);
 }
 
 TEMPLATE_HEADER
-typename CLASS_HEADER::iterator CLASS_HEADER::EraseWithSwap(DynamicArray::const_iterator position)
+Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::EraseWithSwap(DynamicArray::const_iterator position)
 {
     if (position < cbegin() || position >= cend())
     {
-        return end();
+        return Expected<iterator, ErrorCode>(ErrorCode::OutOfBounds);
     }
     iterator mut_position = begin() + (position - cbegin());
     // As in Erase: overwrite the element with the last one while both are alive, and destroy
@@ -1760,11 +1764,11 @@ typename CLASS_HEADER::iterator CLASS_HEADER::EraseWithSwap(DynamicArray::const_
         *mut_position = Move(*(end() - 1));
         (*(end() - 1)).~T();  // Invokes destructor on allocated memory
         m_size--;
-        return mut_position;
+        return Expected<iterator, ErrorCode>(mut_position);
     }
     (*mut_position).~T();  // Invokes destructor on allocated memory
     m_size--;
-    return end();
+    return Expected<iterator, ErrorCode>(end());
 }
 
 TEMPLATE_HEADER
@@ -1891,7 +1895,7 @@ void CLASS_HEADER::Remove(const T& value)
     {
         if (*it == value)
         {
-            Erase(it);
+            (void)Erase(it);
             return;
         }
         ++it;
@@ -1906,7 +1910,7 @@ void CLASS_HEADER::RemoveWithSwap(const T& value)
     {
         if (*it == value)
         {
-            EraseWithSwap(it);
+            (void)EraseWithSwap(it);
             return;
         }
         ++it;

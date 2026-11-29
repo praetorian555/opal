@@ -70,12 +70,12 @@ code that has already checked it.
 ```cpp
 arr.PushBack(42);                  // Append, returns ErrorCode
 arr.EmplaceBack(arg1, arg2);       // Construct in place, returns Expected<T&, ErrorCode>
-arr.PopBack();                     // Remove last
+arr.PopBack();                     // Remove last, returns ErrorCode (OutOfBounds when empty)
 arr.Insert(pos, value);            // Returns Expected<iterator, ErrorCode>
 arr.Insert(pos, count, value);     // Returns Expected<iterator, ErrorCode>
 arr.Emplace(pos, arg1, arg2);      // Returns Expected<iterator, ErrorCode>
-arr.Erase(pos);                    // Remove at position
-arr.EraseWithSwap(pos);            // O(1) erase by swapping with last element
+arr.Erase(pos);                    // Remove at position, returns Expected<iterator, ErrorCode>
+arr.EraseWithSwap(pos);            // O(1) erase by swapping with last element, returns Expected<iterator, ErrorCode>
 arr.Remove(value);                 // Remove first matching value
 arr.RemoveWithSwap(value);         // O(1) remove first matching value
 arr.Append(other_container);       // Returns ErrorCode

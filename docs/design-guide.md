@@ -151,7 +151,7 @@ Opal::ErrorCode AddAll(Opal::DynamicArray<Item>& items, const Batch& batch)
         {
             while (items.GetSize() > old_size)
             {
-                items.PopBack();
+                (void)items.PopBack();
             }
         });
     for (const Item& item : batch)

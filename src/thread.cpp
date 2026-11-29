@@ -315,7 +315,7 @@ Opal::ErrorCode FinishL3Domains(Opal::CpuInfo& info, Opal::DynamicArray<L3Domain
             return Opal::ErrorCode::OutOfMemory;
         }
         domains.GetUnchecked(lowest) = domains.GetUnchecked(domains.GetSize() - 1);
-        domains.PopBack();
+        (void)domains.PopBack();
     }
     return Opal::ErrorCode::Success;
 }

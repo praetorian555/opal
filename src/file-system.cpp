@@ -377,7 +377,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
     while (!directories.IsEmpty())
     {
         const StringWide dir_wide = Move(*directories.Back());
-        directories.PopBack();
+        (void)directories.PopBack();
 
         StringWide pattern;
         OPAL_TRY(pattern.Append(dir_wide));
@@ -473,7 +473,7 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
     while (!directories.IsEmpty())
     {
         StringUtf8 dir_path = std::move(*directories.Back());
-        directories.PopBack();
+        (void)directories.PopBack();
         DIR* dir = opendir(*dir_path);
         if (dir == nullptr)
         {

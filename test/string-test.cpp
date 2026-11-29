@@ -5248,7 +5248,7 @@ TEST_CASE("PopBack", "[String]")
     SECTION("Removes the last code unit")
     {
         StringUtf8 str("abc");
-        str.PopBack();
+        REQUIRE(str.PopBack() == ErrorCode::Success);
         REQUIRE(str == StringUtf8("ab"));
         REQUIRE(str.GetSize() == 2);
         REQUIRE(str.GetData()[2] == 0);
@@ -5256,20 +5256,20 @@ TEST_CASE("PopBack", "[String]")
     SECTION("Down to empty")
     {
         StringUtf8 str("a");
-        str.PopBack();
+        REQUIRE(str.PopBack() == ErrorCode::Success);
         REQUIRE(str.IsEmpty());
     }
-    SECTION("Empty string does nothing")
+    SECTION("Empty string reports out of bounds")
     {
         StringUtf8 str;
-        REQUIRE_NOTHROW(str.PopBack());
+        REQUIRE(str.PopBack() == ErrorCode::OutOfBounds);
         REQUIRE(str.IsEmpty());
     }
     SECTION("Long string")
     {
         StringUtf8 str = StringUtf8::Create("Hello there and then some more, long enough to be on the heap").GetValue();
         const u64 old_size = str.GetSize();
-        str.PopBack();
+        REQUIRE(str.PopBack() == ErrorCode::Success);
         REQUIRE(str.GetSize() == old_size - 1);
         REQUIRE(str.GetData()[str.GetSize()] == 0);
     }

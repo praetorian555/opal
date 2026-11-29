@@ -68,7 +68,7 @@ public:
                 {
                     (void)m_sorted.Resize(frame.sorted_begin);
                 }
-                m_stack.PopBack();
+                (void)m_stack.PopBack();
                 CloseContainer(is_object);
                 continue;
             }

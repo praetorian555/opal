@@ -188,7 +188,7 @@ void Opal::Logger::RemoveSink(const SharedPtr<LogSink>& sink)
     {
         if (*it == sink)
         {
-            m_sinks.Erase(it);
+            (void)m_sinks.Erase(it);
             return;
         }
     }

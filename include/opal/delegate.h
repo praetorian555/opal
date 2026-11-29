@@ -130,7 +130,7 @@ struct MultiDelegate<void(Args...), k_capacity>
         {
             if (it->handle == handle)
             {
-                m_bindings.Erase(it);
+                (void)m_bindings.Erase(it);
                 return;
             }
         }
