@@ -763,7 +763,8 @@ for (Opal::StringViewUtf8 word : Opal::SplitToRange(text, " "))
 
 A key type gets this from its `HashLookupKey` specialization, which names the lookup type and, with a static `MakeKey(lookup,
 allocator)` returning `Expected<Key, ErrorCode>`, says how to make a key from it. `String` and `InPlaceString` have both; an
-`InPlaceString` key returns `ErrorCode::InsufficientSpace` for a view too long for it.
+`InPlaceString` key returns `ErrorCode::InsufficientSpace` for a view too long for it. `HashSet::Insert` takes the same three
+kinds of key.
 
 ### Size and Capacity
 

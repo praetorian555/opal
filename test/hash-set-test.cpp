@@ -1,7 +1,10 @@
 #include "test-helpers.h"
 
+#include "allocation-failure.h"
+
 #include "opal/container/dynamic-array.h"
 #include "opal/container/hash-set.h"
+#include "opal/container/in-place-string.h"
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/hash.h"
@@ -963,5 +966,49 @@ TEST_CASE("HashSet lookup without building a key", "[hash-set]")
         ScopedDefaultAllocator no_allocations(&null_allocator);
         REQUIRE(set.Contains(k_key));
         REQUIRE(set.Erase(k_key) == ErrorCode::Success);
+    }
+}
+
+TEST_CASE("HashSet insert by a lookup type", "[hash-set]")
+{
+    SECTION("Builds a key only for a word not seen before")
+    {
+        FailingAllocator allocator;
+        HashSet<StringUtf8> words(&allocator);
+        const StringViewUtf8 text = "the cat and the dog and the bird, all of them with names long enough to need memory";
+        for (const StringViewUtf8 word : SplitToRange(text, " "))
+        {
+            REQUIRE(words.Insert(word) == ErrorCode::Success);
+        }
+        REQUIRE(words.Contains("the"));
+        REQUIRE(words.Contains("memory"));
+
+        const u64 allocations = allocator.GetAllocationCount();
+        for (const StringViewUtf8 word : SplitToRange(text, " "))
+        {
+            REQUIRE(words.Insert(word) == ErrorCode::Success);
+        }
+        REQUIRE(allocator.GetAllocationCount() == allocations);
+    }
+    SECTION("A key that cannot be made leaves the set as it was")
+    {
+        HashSet<InPlaceStringUtf8<8>> names;
+        REQUIRE(names.Insert(StringViewUtf8("short")) == ErrorCode::Success);
+        REQUIRE(names.Insert(StringViewUtf8("much too long for eight")) == ErrorCode::InsufficientSpace);
+        REQUIRE(names.GetSize() == 1);
+    }
+    SECTION("A const reference is copied onto the set's allocator, once")
+    {
+        FailingAllocator allocator;
+        HashSet<StringUtf8> names(&allocator);
+        const StringUtf8 name = StringUtf8::Create("a name the caller keeps, long enough for the heap").GetValue();
+        REQUIRE(names.Insert(name) == ErrorCode::Success);
+        REQUIRE(name == "a name the caller keeps, long enough for the heap");
+        REQUIRE(&(*names.begin()).GetAllocator() == &allocator);
+
+        const u64 allocations = allocator.GetAllocationCount();
+        REQUIRE(names.Insert(name) == ErrorCode::Success);
+        REQUIRE(allocator.GetAllocationCount() == allocations);
+        REQUIRE(names.GetSize() == 1);
     }
 }

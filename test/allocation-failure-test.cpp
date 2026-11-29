@@ -357,6 +357,25 @@ TEST_CASE("HashMap and HashSet recover from every failed allocation", "[Allocati
                 return *map.GetValue("of") == 3 && *map.GetValue("them") == 2;
             });
     }
+    SECTION("HashSet Insert by a view")
+    {
+        CheckEachAllocationFailing(
+            [](AllocatorBase& allocator)
+            {
+                HashSet<StringUtf8> words(&allocator);
+                const StringViewUtf8 text = "a list of words, some of them long enough to need memory, some of them seen twice";
+                for (const StringViewUtf8 word : SplitToRange(text, " "))
+                {
+                    const u64 size_before = words.GetSize();
+                    if (words.Insert(word) != ErrorCode::Success)
+                    {
+                        CHECK(words.GetSize() == size_before);
+                        return false;
+                    }
+                }
+                return words.GetSize() == 13 && words.Contains("twice");
+            });
+    }
     SECTION("HashMap Clone and ToArrayOfKeys")
     {
         CheckEachAllocationFailing(

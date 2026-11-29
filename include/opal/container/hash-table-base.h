@@ -1,6 +1,10 @@
 #pragma once
 
+#include "opal/allocator.h"
 #include "opal/bit.h"
+#include "opal/container/expected.h"
+#include "opal/error-codes.h"
+#include "opal/hash.h"
 #include "opal/type-traits.h"
 #include "opal/types.h"
 
@@ -267,3 +271,17 @@ inline void SetControlByte(u64 index, i8 control, i8* control_bytes, u64 capacit
 }
 
 }  // namespace Opal::Impl
+
+namespace Opal
+{
+
+/**
+ * Concept: the HashLookupKey of KeyType also makes a key from its lookup type, so a HashMap or a HashSet can be given the lookup
+ * type to insert.
+ */
+template <typename KeyType>
+concept HashLookupMakesKey = requires(const typename HashLookupKey<KeyType>::Type& lookup, AllocatorBase* allocator) {
+    { HashLookupKey<KeyType>::MakeKey(lookup, allocator) } -> SameAs<Expected<KeyType, ErrorCode>>;
+};
+
+}  // namespace Opal

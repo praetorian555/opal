@@ -226,12 +226,20 @@ public:
     bool Contains(const LookupType& key) const;
 
     /**
-     * Adds a key. A key equal to one already in the set replaces it.
+     * Adds a key. Nothing is made from it unless the set does not hold an equal key:
+     * - an rvalue is moved in, and replaces an equal key the set holds;
+     * - a const reference is copied, with Opal::Clone onto the set's allocator;
+     * - the lookup type HashLookupKey names for key_type, a view for a string key, or anything that converts to it, is made into a
+     *   key with that HashLookupKey's MakeKey. Adding words given as views then builds a string only for a word not seen before.
      * @param key Key to add.
-     * @return ErrorCode::Success if the operation was successful, ErrorCode::OutOfMemory if memory allocation failed.
+     * @return ErrorCode::Success; ErrorCode::OutOfMemory when the set had to grow and could not; or the error copying or making the
+     * key reported. On failure the keys the set holds are as they were.
      */
-    ErrorCode Insert(const key_type& key) requires IsPOD<KeyType>;
+    ErrorCode Insert(const key_type& key);
     ErrorCode Insert(key_type&& key);
+    template <typename LookupType>
+        requires HashLookupFor<KeyType, LookupType> && HashLookupMakesKey<KeyType>
+    ErrorCode Insert(const LookupType& key);
 
     /**
      * Removes a key.
@@ -307,6 +315,9 @@ private:
     bool FindLookupIndex(const LookupType& key, u64& out_index) const;
     void OccupySlot(const key_type& key, u64 hash, u64 index) requires IsPOD<KeyType>;
     void OccupySlot(key_type&& key, u64 hash, u64 index);
+    // Probes for `probe`, and on a miss makes room and stores the key make_key() returns, an Expected<key_type, ErrorCode>.
+    template <typename ProbeType, typename MakeKeyFunction>
+    ErrorCode InsertMade(const ProbeType& probe, u64 hash, MakeKeyFunction&& make_key);
     void DeleteSlot(u64 index);
     void DestroyAllKeys();
     ErrorCode Grow();
@@ -678,26 +689,43 @@ void Opal::HashSet<KeyType>::DeleteSlot(u64 index)
 }
 
 template <typename KeyType>
-Opal::ErrorCode Opal::HashSet<KeyType>::Insert(const key_type& key) requires IsPOD<KeyType>
+template <typename ProbeType, typename MakeKeyFunction>
+Opal::ErrorCode Opal::HashSet<KeyType>::InsertMade(const ProbeType& probe, u64 hash, MakeKeyFunction&& make_key)
 {
-    const u64 hash = CalculateHash(key);
     u64 index = 0;
-    const bool has_key = FindIndex(key, hash, index);
-    if (has_key)
+    if (FindIndex(probe, hash, index))
     {
-        m_slots[index] = key;
         return ErrorCode::Success;
     }
-
     if (m_capacity - m_growth_left >= Impl::GetGrowthThreshold(m_capacity))
     {
         OPAL_TRY(Grow());
-        // We have to get the index again since we rehashed the table
-        FindIndex(key, hash, index);
+        FindIndex(probe, hash, index);
     }
-
-    OccupySlot(key, hash, index);
+    Expected<key_type, ErrorCode> key = make_key();
+    if (!key.HasValue())
+    {
+        return key.GetError();
+    }
+    OccupySlot(Move(key.GetValue()), hash, index);
     return ErrorCode::Success;
+}
+
+template <typename KeyType>
+Opal::ErrorCode Opal::HashSet<KeyType>::Insert(const key_type& key)
+{
+    return InsertMade(key, CalculateHash(key), [this, &key] { return Opal::Clone(key, m_allocator); });
+}
+
+template <typename KeyType>
+template <typename LookupType>
+    requires Opal::HashLookupFor<KeyType, LookupType> && Opal::HashLookupMakesKey<KeyType>
+Opal::ErrorCode Opal::HashSet<KeyType>::Insert(const LookupType& key)
+{
+    using LookupKeyType = typename HashLookupKey<KeyType>::Type;
+    const LookupKeyType lookup_key(key);
+    return InsertMade(lookup_key, Hasher<LookupKeyType>{}(lookup_key),
+                      [this, &lookup_key] { return HashLookupKey<KeyType>::MakeKey(lookup_key, m_allocator); });
 }
 
 template <typename KeyType>

@@ -146,12 +146,6 @@ private:
     u32 m_next_mask = 0;
 };
 
-/** Concept: the HashLookupKey of KeyType also makes a key from its lookup type, so a HashMap can be given the lookup type to insert. */
-template <typename KeyType>
-concept HashLookupMakesKey = requires(const typename HashLookupKey<KeyType>::Type& lookup, AllocatorBase* allocator) {
-    { HashLookupKey<KeyType>::MakeKey(lookup, allocator) } -> SameAs<Expected<KeyType, ErrorCode>>;
-};
-
 /**
  * @brief Unordered collection of values stored under unique keys, with average constant time lookup, insertion and removal.
  *
