@@ -8,6 +8,7 @@
 #include "opal/file.h"
 #include "opal/os-error.h"
 #include "opal/paths.h"
+#include "opal/scope-guard.h"
 #include "opal/threading/thread.h"
 
 using namespace Opal;
@@ -88,6 +89,20 @@ TEST_CASE("Opening a file", "[File]")
         REQUIRE(too_long.Resize(64 * 1024, 'a') == ErrorCode::Success);
         REQUIRE(File::Open(too_long).GetError() == ErrorCode::InvalidArgument);
 #endif
+    }
+    SECTION("A directory")
+    {
+        REQUIRE(File::Open(".").GetError() == ErrorCode::OSFailure);
+        REQUIRE(GetLastOSError() != 0);
+        REQUIRE(File::Open(".", {.access = FileAccess::ReadWrite}).GetError() == ErrorCode::OSFailure);
+        REQUIRE(ReadFileAsBytes(".").GetError() == ErrorCode::OSFailure);
+    }
+    SECTION("Emptying a file opened for reading only is refused, and the file is left alone")
+    {
+        REQUIRE(WriteStringToFile(temp.GetPath(), "kept") == ErrorCode::Success);
+        REQUIRE(File::Open(temp.GetPath(), {.access = FileAccess::Read, .creation = FileCreation::CreateOrTruncate}).GetError() ==
+                ErrorCode::InvalidArgument);
+        REQUIRE(*ReadFileAsString(temp.GetPath()) == "kept");
     }
     SECTION("CreateNew fails on a file that exists")
     {
@@ -322,6 +337,10 @@ TEST_CASE("Reads and writes go in pieces", "[File]")
     TempFile temp("file-test-pieces.bin");
     const u64 piece_size = GENERATE(as<u64>{}, 1, 3, 64);
     const u64 previous = Impl::SetFileTransferPieceSize(piece_size);
+    OPAL_DEFER
+    {
+        (void)Impl::SetFileTransferPieceSize(previous);
+    };
 
     DynamicArray<u8> content = DynamicArray<u8>::Create(200).GetValue();
     for (u64 i = 0; i < content.GetSize(); ++i)
@@ -334,7 +353,6 @@ TEST_CASE("Reads and writes go in pieces", "[File]")
     DynamicArray<u8> read_back = DynamicArray<u8>::Create(250).GetValue();
     const ErrorCode read_error = file.ReadExactAt(0, ArrayView<u8>(read_back));
     const Expected<u64, ErrorCode> single = file.ReadAt(0, ArrayView<u8>(read_back));
-    (void)Impl::SetFileTransferPieceSize(previous);
 
     REQUIRE(write_error == ErrorCode::Success);
     REQUIRE(write_at_error == ErrorCode::Success);

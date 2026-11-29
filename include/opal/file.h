@@ -24,7 +24,7 @@ enum class FileCreation : u8
     OpenExisting,
     /** Create the file, which must not exist: ErrorCode::AlreadyExists when it does. */
     CreateNew,
-    /** Create the file, or empty it when it exists. */
+    /** Create the file, or empty it when it exists. Needs FileAccess::Write or FileAccess::ReadWrite. */
     CreateOrTruncate,
     /** Open the file, or create it empty when it does not exist. */
     OpenOrCreate,
@@ -72,9 +72,9 @@ public:
      * @param desc What the file is opened for, and what to do when it exists or does not.
      * @return The open file; ErrorCode::PathNotFound when it has to exist and does not, or its path goes through something that
      *         does not exist or is not a directory; ErrorCode::AlreadyExists for FileCreation::CreateNew on a file that exists;
-     *         ErrorCode::InvalidArgument for FileOpenDesc::append with FileAccess::Read, or for a path the OS cannot be given: not
-     *         valid UTF-8 on Windows, too long elsewhere; ErrorCode::OutOfMemory when the path could not be converted for the OS;
-     *         or ErrorCode::OSFailure.
+     *         ErrorCode::InvalidArgument for FileOpenDesc::append or FileCreation::CreateOrTruncate with FileAccess::Read, or for a
+     *         path the OS cannot be given: not valid UTF-8 on Windows, too long elsewhere; ErrorCode::OutOfMemory when the path
+     *         could not be converted for the OS; or ErrorCode::OSFailure, which is also what a directory gives.
      */
     [[nodiscard]] static Expected<File, ErrorCode> Open(StringViewUtf8 path, const FileOpenDesc& desc = {});
 

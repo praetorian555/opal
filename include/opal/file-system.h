@@ -147,9 +147,10 @@ struct DirectoryEntry
  * @brief Read the entire contents of a file as a UTF-8 string.
  * @param path Path to the file to read.
  * @param allocator Allocator for the result. If nullptr, the default allocator is used.
- * @return String containing the file contents, ErrorCode::PathNotFound when the file does not exist,
+ * @return String containing the file contents, ErrorCode::PathNotFound when the file does not exist or its path goes through
+ *         something that is not a directory, ErrorCode::InvalidArgument for a path the platform does not accept,
  *         ErrorCode::OutOfMemory, ErrorCode::EndOfFile when the file got shorter while it was read, or ErrorCode::OSFailure for any
- *         other failure.
+ *         other failure, a path that names a directory among them.
  */
 [[nodiscard]] Expected<StringUtf8, ErrorCode> ReadFileAsString(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
 
@@ -157,9 +158,10 @@ struct DirectoryEntry
  * @brief Read the entire contents of a file as a byte array.
  * @param path Path to the file to read.
  * @param allocator Allocator for the result. If nullptr, the default allocator is used.
- * @return Array of bytes containing the file contents, ErrorCode::PathNotFound when the file does not exist,
+ * @return Array of bytes containing the file contents, ErrorCode::PathNotFound when the file does not exist or its path goes
+ *         through something that is not a directory, ErrorCode::InvalidArgument for a path the platform does not accept,
  *         ErrorCode::OutOfMemory, ErrorCode::EndOfFile when the file got shorter while it was read, or ErrorCode::OSFailure for any
- *         other failure.
+ *         other failure, a path that names a directory among them.
  */
 [[nodiscard]] Expected<DynamicArray<u8>, ErrorCode> ReadFileAsBytes(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
 
@@ -167,7 +169,8 @@ struct DirectoryEntry
  * @brief Write a string to a file, replacing any existing content. Creates the file if it does not exist.
  * @param path Path to the file to write.
  * @param content String content to write.
- * @return ErrorCode::Success, ErrorCode::PathNotFound when the parent directory does not exist, or
+ * @return ErrorCode::Success, ErrorCode::PathNotFound when the parent directory does not exist, ErrorCode::InvalidArgument for
+ *         a path the platform does not accept, ErrorCode::OutOfMemory when the path could not be converted, or
  *         ErrorCode::OSFailure for any other failure.
  */
 [[nodiscard]] ErrorCode WriteStringToFile(StringViewUtf8 path, StringViewUtf8 content);
@@ -186,7 +189,8 @@ struct DirectoryEntry
  * @brief Write bytes to a file, replacing any existing content. Creates the file if it does not exist.
  * @param path Path to the file to write.
  * @param content Byte data to write.
- * @return ErrorCode::Success, ErrorCode::PathNotFound when the parent directory does not exist, or
+ * @return ErrorCode::Success, ErrorCode::PathNotFound when the parent directory does not exist, ErrorCode::InvalidArgument for
+ *         a path the platform does not accept, ErrorCode::OutOfMemory when the path could not be converted, or
  *         ErrorCode::OSFailure for any other failure.
  */
 [[nodiscard]] ErrorCode WriteBytesToFile(StringViewUtf8 path, ArrayView<const u8> content);
@@ -195,7 +199,8 @@ struct DirectoryEntry
  * @brief Append a string to a file. Creates the file if it does not exist.
  * @param path Path to the file to append to.
  * @param content String content to append.
- * @return ErrorCode::Success, ErrorCode::PathNotFound when the parent directory does not exist, or
+ * @return ErrorCode::Success, ErrorCode::PathNotFound when the parent directory does not exist, ErrorCode::InvalidArgument for
+ *         a path the platform does not accept, ErrorCode::OutOfMemory when the path could not be converted, or
  *         ErrorCode::OSFailure for any other failure.
  */
 [[nodiscard]] ErrorCode AppendStringToFile(StringViewUtf8 path, StringViewUtf8 content);
@@ -204,7 +209,8 @@ struct DirectoryEntry
  * @brief Append bytes to a file. Creates the file if it does not exist.
  * @param path Path to the file to append to.
  * @param content Byte data to append.
- * @return ErrorCode::Success, ErrorCode::PathNotFound when the parent directory does not exist, or
+ * @return ErrorCode::Success, ErrorCode::PathNotFound when the parent directory does not exist, ErrorCode::InvalidArgument for
+ *         a path the platform does not accept, ErrorCode::OutOfMemory when the path could not be converted, or
  *         ErrorCode::OSFailure for any other failure.
  */
 [[nodiscard]] ErrorCode AppendBytesToFile(StringViewUtf8 path, ArrayView<const u8> content);

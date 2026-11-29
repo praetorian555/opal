@@ -226,7 +226,7 @@ Opal::u64 Opal::Impl::SetFileTransferPieceSize(u64 size)
 Opal::Expected<Opal::File, Opal::ErrorCode> Opal::File::Open(StringViewUtf8 path, const FileOpenDesc& desc)
 {
     using Result = Expected<File, ErrorCode>;
-    if (desc.append && desc.access == FileAccess::Read)
+    if (desc.access == FileAccess::Read && (desc.append || desc.creation == FileCreation::CreateOrTruncate))
     {
         return Result(ErrorCode::InvalidArgument);
     }
@@ -333,6 +333,19 @@ Opal::Expected<Opal::File, Opal::ErrorCode> Opal::File::Open(StringViewUtf8 path
         return Result(RecordOSFailure());
     }
     file.m_handle = static_cast<u64>(fd);
+    if (desc.access == FileAccess::Read)
+    {
+        // A directory opens for reading and then fails every read; opening it for writing fails here already.
+        struct stat info = {};
+        if (fstat(fd, &info) != 0)
+        {
+            return Result(RecordOSFailure());
+        }
+        if (S_ISDIR(info.st_mode))
+        {
+            return Result(RecordOSFailure(EISDIR));
+        }
+    }
 #else
 #error "Platform not supported"
 #endif
