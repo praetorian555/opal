@@ -1139,6 +1139,11 @@ TEST_CASE("Get or insert with a function", "[HashMap]")
         HashMap<i32, i32> map;
         REQUIRE_CONTRACT_VIOLATION(
             (void)map.GetOrInsertWith(1, []() -> Expected<Pair<i32, i32>, ErrorCode> { return Pair<i32, i32>{2, 0}; }));
+
+        HashMap<StringUtf8, i32> names;
+        REQUIRE_CONTRACT_VIOLATION((void)names.GetOrInsertWith(StringViewUtf8("asked"),
+                                                               []() -> Expected<Pair<StringUtf8, i32>, ErrorCode>
+                                                               { return Pair<StringUtf8, i32>{StringUtf8("made"), 0}; }));
     }
     SECTION("A function that adds to the map or removes from it is a contract violation")
     {
