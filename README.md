@@ -5,8 +5,8 @@ A modern C++20 utility library providing data structures, math primitives, threa
 ## Requirements
 
 - **C++20** compiler (MSVC, Clang, or GCC)
-- **CMake 3.28+**
-- **Platforms:** Windows, Linux, macOS, web
+- **CMake 3.28+**, or builder, which CI uses
+- **Platforms:** Windows, Linux, Android, macOS 14.4 or newer, and the web (emscripten, wasm64)
 
 No external dependencies. Third-party libraries (Catch2, rapidhash) are vendored.
 
@@ -40,6 +40,14 @@ cmake --build build
 ```bash
 cd build
 ctest
+```
+
+With builder, the tests need exceptions, since Catch2 does; the library itself builds without them:
+
+```bash
+builder test --exceptions                              # Debug, the host's default toolchain
+builder test --exceptions --sanitize=address,undefined # ASan and UBSan
+builder build                                          # The library alone, no exceptions
 ```
 
 ### Running Benchmarks
@@ -105,9 +113,7 @@ Many Opal types delete their copy constructor and copy assignment operator. This
 All containers and resource-owning types follow this pattern, including `DynamicArray`, `Deque`, `String`, `HashMap`, `HashSet`, `InPlaceArray`, `SharedPtr`, `Variant`, `Ref`, `ScopePtr`, and any type derived from `ClonableBase`.
 
 ```cpp
-Opal::DynamicArray<int> original;
-original.PushBack(1);
-original.PushBack(2);
+Opal::DynamicArray<int> original = Opal::DynamicArray<int>::Create({1, 2}).GetValue();
 
 // Transfer ownership (no allocation, original is left in a moved-from state)
 Opal::DynamicArray<int> moved = std::move(original);
@@ -174,6 +180,7 @@ default you can change for the whole process.
 | `LinearAllocator` | Bump/arena allocator with mark/reset, not thread-safe |
 | `SystemMemoryAllocator` | Virtual memory allocator (VirtualAlloc/mmap), not thread-safe |
 | `NullAllocator` | Always fails to allocate, used for moved-from state, thread-safe |
+| `SmallBlockAllocator` | Per-thread caches for small blocks often freed on another thread, such as thread pool tasks, thread-safe |
 
 ```cpp
 #include "opal/allocator.h"
@@ -244,11 +251,15 @@ See [docs/process.md](docs/process.md) for the full guide.
 | `opal/container/in-place-array.h` | Fixed-capacity array with stack storage |
 | `opal/container/string.h` | Full-featured UTF-8 string |
 | `opal/container/string-view.h` | Non-owning UTF-8 string view |
+| `opal/container/in-place-string.h` | Fixed-capacity string held inside the object, no allocator |
+| `opal/container/string-format.h` | `Format`, `AppendFormat` and `FormatTo` with compile-time checked format strings |
 | `opal/container/string-encoding.h` | UTF-8, UTF-16, UTF-32 and Windows-1250, 1251 and 1252 encoding support |
 | `opal/container/string-hash.h` | String hashing utilities |
 | `opal/container/hash-map.h` | Hash map using Swiss tables algorithm |
 | `opal/container/hash-set.h` | Hash set using Swiss tables algorithm |
 | `opal/container/expected.h` | Result type `Expected<T, E>` for error handling |
+| `opal/container/optional.h` | Value that may be absent |
+| `opal/container/function.h` | Type-erased callable |
 | `opal/container/scope-ptr.h` | Unique ownership smart pointer |
 | `opal/container/shared-ptr.h` | Reference-counted smart pointer with thread-safe and single-threaded policies |
 | `opal/container/ref.h` | Reference wrapper with Clone support |
@@ -284,11 +295,13 @@ Linear algebra types for 2D/3D applications.
 | `opal/math-constants.h` | Common mathematical constants |
 
 ```cpp
-#include "opal/math/vector3.h"
 #include "opal/math/quaternion.h"
+#include "opal/math/vector3.h"
+#include "opal/math-constants.h"
 
-Opal::Vector3f direction = {1.0f, 0.0f, 0.0f};
-Opal::Quaternionf rotation = Opal::Quaternionf::FromAxisAngle({0, 1, 0}, Opal::kPi / 2);
+const Opal::Vector3<Opal::f32> direction(1.0f, 0.0f, 0.0f);
+const auto rotation = Opal::Quaternion<Opal::f32>::FromAxisAngleRadians(Opal::Vector3<Opal::f32>(0.0f, 1.0f, 0.0f),
+                                                                         Opal::k_pi<Opal::f32> / 2.0f);
 ```
 
 ### Threading
@@ -303,12 +316,14 @@ Cross-platform threading primitives and concurrency utilities.
 | `opal/threading/condition-variable.h` | Condition variable |
 | `opal/threading/signal.h` | Lightweight signaling primitive (WaitOnAddress/futex) |
 | `opal/threading/channel-spsc.h` | Single-producer, single-consumer channel |
+| `opal/threading/channel-mpsc.h` | Multi-producer, single-consumer channel |
 | `opal/threading/channel-mpmc.h` | Multi-producer, multi-consumer channel |
 | `opal/threading/thread-pool.h` | Task-based thread pool |
 | `opal/threading/future.h` | Future and promise for a value produced on another thread |
 | `opal/threading/executor.h` | Interface for anything that runs submitted work |
 | `opal/threading/task-queue.h` | Executor drained by its owner thread, such as a UI thread |
 | `opal/threading/cpu-pause.h` | CPU pause/yield hint and `SpinBackoff` for spin-wait loops |
+| `opal/threading/atomic.h` | `Atomic<T>` with the memory order as a template argument |
 
 Channels split into a `Transmitter` (producer) and `Receiver` (consumer) that can be moved to separate threads. Both SPSC and MPMC channels accept a `bool UseSignaling` template parameter that controls how blocking operations wait:
 
@@ -323,7 +338,7 @@ Both default to `true` (signaling).
 // Default: uses OS signaling (UseSignaling = true)
 Opal::ChannelSPSC<int> channel(128);
 channel.transmitter.Send(42);
-int val = channel.receiver.Receive();
+Opal::Expected<int, Opal::ErrorCode> val = channel.receiver.Receive();   // ChannelClosed once closed and drained
 
 // Explicit: use spin-waiting for lowest latency
 Opal::ChannelSPSC<int, false> fast_channel(128);
@@ -409,24 +424,29 @@ value.VisitPartial(Opal::Overloaded{
 
 ### JSON
 
-Read and write JSON with allocator support.
+Read and write JSON with allocator support. Malformed input is returned as a `JsonParseError` with the line, column and reason,
+never a crash: the reader is fuzzed, and arrays and objects may nest at most `JsonReader::k_max_depth` (256) deep.
 
 ```cpp
 #include "opal/container/json-reader.h"
 #include "opal/container/json-writer.h"
 
 // Parse
-Opal::JsonReader reader = Opal::JsonReader::Parse(R"({"name":"Alice","score":100})");
-const Opal::JsonValue& root = reader.GetRoot();
-Opal::StringViewUtf8 name = *root["name"]->GetString();
+Opal::Expected<Opal::JsonReader, Opal::JsonParseError> parsed = Opal::JsonReader::Parse(R"({"name":"Alice","score":100})");
+if (!parsed.HasValue())
+{
+    // parsed.GetError().line, .column, .GetMessage()
+}
+const Opal::JsonValue& root = parsed.GetValue().GetRoot();
+Opal::Expected<Opal::StringViewUtf8, Opal::ErrorCode> name = (*root["name"]).GetString();
 
 // Serialize (compact)
-Opal::StringUtf8 json = Opal::JsonWriter::Serialize(root);
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> json = Opal::JsonWriter::Serialize(root);
 
 // Serialize (pretty)
 Opal::JsonWriteOptions options;
 options.pretty = true;
-Opal::StringUtf8 pretty_json = Opal::JsonWriter::Serialize(root, options);
+Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> pretty_json = Opal::JsonWriter::Serialize(root, options);
 ```
 
 See [docs/json-reader.md](docs/json-reader.md) and [docs/json-writer.md](docs/json-writer.md) for the full guides.
