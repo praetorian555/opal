@@ -445,6 +445,10 @@ Platform-specific code uses preprocessor:
 #endif
 ```
 
+File I/O goes through `File` (`opal/file.h`, `src/file.cpp`), which calls the OS directly - `CreateFileW`/`ReadFile` on Windows,
+`open`/`pread` elsewhere - in pieces under 4 GiB. The whole-file functions in `file-system.cpp` are thin wrappers over it; add
+platform file code to `File`, not beside it.
+
 Compiler detection: `OPAL_COMPILER_MSVC`, `OPAL_COMPILER_CLANG`, `OPAL_COMPILER_GCC`.
 
 Warning suppression macros: `OPAL_START_DISABLE_WARNINGS`, `OPAL_DISABLE_WARNING(name)`, `OPAL_END_DISABLE_WARNINGS`.

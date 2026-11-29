@@ -11,6 +11,7 @@
 #include "opal/container/string-format.h"
 #include "opal/container/string.h"
 #include "opal/file-system.h"
+#include "opal/file.h"
 #include "opal/logging.h"
 #include "opal/os-error.h"
 #include "opal/paths.h"
@@ -634,6 +635,31 @@ TEST_CASE("Join recovers from every failed allocation", "[AllocationFailure]")
             Expected<StringUtf8, ErrorCode> joined = Join({"another list", "of parts", "joined on the allocator"}, " / ", &allocator);
             return joined.HasValue() && text.GetSize() == 58;
         });
+}
+
+TEST_CASE("File recovers from every failed allocation", "[AllocationFailure]")
+{
+#if defined(OPAL_PLATFORM_WEB)
+    const StringUtf8 path = Paths::Combine(".", "allocation-failure-file.bin").GetValue();
+#else
+    const StringUtf8 path = Paths::Combine(Paths::GetCurrentWorkingDirectory().GetValue(), "allocation-failure-file.bin").GetValue();
+#endif
+    CheckEachAllocationFailing(
+        [&path](AllocatorBase&)
+        {
+            Expected<File, ErrorCode> file =
+                File::Open(path, {.access = FileAccess::ReadWrite, .creation = FileCreation::CreateOrTruncate});
+            if (!file.HasValue())
+            {
+                CHECK(file.GetError() == ErrorCode::OutOfMemory);
+                return false;
+            }
+            const u8 data[] = {1, 2, 3};
+            u8 read_back[3] = {};
+            return file.GetValue().Write(ArrayView<const u8>(data)) == ErrorCode::Success &&
+                   file.GetValue().ReadExactAt(0, ArrayView<u8>(read_back)) == ErrorCode::Success && read_back[2] == 3;
+        });
+    (void)DeleteFile(path);
 }
 
 TEST_CASE("Logger recovers from every failed allocation", "[AllocationFailure]")

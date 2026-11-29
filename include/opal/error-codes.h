@@ -43,6 +43,8 @@ enum class [[nodiscard]] ErrorCode : u8
     TimedOut = 24,
     /** The promise behind a future was destroyed without a value or an error being set. */
     BrokenPromise = 25,
+    /** A read needed more bytes than were left before the end of the file. */
+    EndOfFile = 26,
 };
 
 /** @return The name of an error code as it is spelled in the enum, such as "OutOfMemory", or "Unknown" for a value it does not have. */
@@ -102,6 +104,8 @@ constexpr const char* GetErrorCodeName(ErrorCode code)
             return "TimedOut";
         case ErrorCode::BrokenPromise:
             return "BrokenPromise";
+        case ErrorCode::EndOfFile:
+            return "EndOfFile";
     }
     return "Unknown";
 }

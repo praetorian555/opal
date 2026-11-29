@@ -147,8 +147,9 @@ struct DirectoryEntry
  * @brief Read the entire contents of a file as a UTF-8 string.
  * @param path Path to the file to read.
  * @param allocator Allocator for the result. If nullptr, the default allocator is used.
- * @return String containing the file contents, ErrorCode::PathNotFound when the file does not exist, or
- *         ErrorCode::OSFailure for any other failure.
+ * @return String containing the file contents, ErrorCode::PathNotFound when the file does not exist,
+ *         ErrorCode::OutOfMemory, ErrorCode::EndOfFile when the file got shorter while it was read, or ErrorCode::OSFailure for any
+ *         other failure.
  */
 [[nodiscard]] Expected<StringUtf8, ErrorCode> ReadFileAsString(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
 
@@ -156,8 +157,9 @@ struct DirectoryEntry
  * @brief Read the entire contents of a file as a byte array.
  * @param path Path to the file to read.
  * @param allocator Allocator for the result. If nullptr, the default allocator is used.
- * @return Array of bytes containing the file contents, ErrorCode::PathNotFound when the file does not exist, or
- *         ErrorCode::OSFailure for any other failure.
+ * @return Array of bytes containing the file contents, ErrorCode::PathNotFound when the file does not exist,
+ *         ErrorCode::OutOfMemory, ErrorCode::EndOfFile when the file got shorter while it was read, or ErrorCode::OSFailure for any
+ *         other failure.
  */
 [[nodiscard]] Expected<DynamicArray<u8>, ErrorCode> ReadFileAsBytes(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
 

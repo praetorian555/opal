@@ -58,6 +58,7 @@ set(OPAL_FILES
         src/sha256.cpp
         src/rng.cpp
         src/file-system.cpp
+        src/file.cpp
         src/program-arguments.cpp
         src/string.cpp
         src/thread.cpp
@@ -92,6 +93,7 @@ set(OPAL_FILES
         include/opal/time.h
         include/opal/paths.h
         include/opal/file-system.h
+        include/opal/file.h
         include/opal/socket.h
         include/opal/process.h
         include/opal/common.h
@@ -240,6 +242,7 @@ if (OPAL_BUILD_TESTS)
             test/sort-test.cpp
             test/paths-test.cpp
             test/os-error-test.cpp
+            test/file-test.cpp
             test/in-place-string-test.cpp
             test/scope-ptr-test.cpp
             test/in-place-array-test.cpp

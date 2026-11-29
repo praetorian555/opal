@@ -440,10 +440,30 @@ See [docs/json-reader.md](docs/json-reader.md) and [docs/json-writer.md](docs/js
 | `opal/time.h` | Time measurement utilities |
 | `opal/paths.h` | Cross-platform path manipulation |
 | `opal/file-system.h` | File and directory operations |
+| `opal/file.h` | `File`: an open file read and written in blocks, at its position or at an offset |
 | `opal/bit.h` | Bitwise utility functions |
 | `opal/hash.h` | Hash functions (rapidhash) |
 | `opal/rng.h` | Random number generation |
 | `opal/source-location.h` | Source code location information |
+
+### Files
+
+`opal/file-system.h` reads and writes whole files in one call. `opal/file.h` has `File` for everything else: streaming a file too
+large to hold, reading parts of a pack file, or writing a log as it grows. It goes straight to the operating system with no buffering
+of its own, so read and write in large blocks. `ReadAt` and `WriteAt` name their offset, so several threads can read one file at
+once.
+
+```cpp
+OPAL_TRY_LET(Opal::File pack, Opal::File::Open("assets.pak"));
+Opal::InPlaceArray<Opal::u8, 64> header;
+OPAL_TRY(pack.ReadExactAt(0, Opal::ArrayView<Opal::u8>(header.GetData(), header.GetSize())));   // EndOfFile when it is shorter
+
+OPAL_TRY_LET(Opal::File log, Opal::File::Open("game.log", {.access = Opal::FileAccess::Write,
+                                                            .creation = Opal::FileCreation::OpenOrCreate}));
+OPAL_TRY(log.Seek(0, Opal::SeekOrigin::End));
+OPAL_TRY(log.Write(Opal::AsBytes(line)));
+OPAL_TRY(log.Close());   // Closing can fail too; the destructor closes without saying
+```
 
 ### Narrow Cast
 

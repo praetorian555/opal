@@ -1,4 +1,5 @@
 #include "opal/file-system.h"
+#include "opal/file.h"
 #include "opal/scope-guard.h"
 #include "opal/try.h"
 
@@ -24,7 +25,6 @@
 #include "opal/container/dynamic-array.h"
 #include "opal/container/in-place-string.h"
 #include "opal/threading/atomic.h"
-#include "file-transfer.h"
 #include "opal/os-error.h"
 #include "platform-path.h"
 
@@ -68,93 +68,7 @@ Opal::FileStatus ToFileStatus(const struct stat& info)
 }
 #endif
 
-constexpr Opal::u64 k_default_transfer_piece_size = Opal::u64{1} << 30;
-Opal::Atomic<Opal::u64> g_transfer_piece_size{k_default_transfer_piece_size};
-
-Opal::u64 GetTransferPiece(Opal::u64 remaining)
-{
-    const Opal::u64 piece_size = g_transfer_piece_size.Load();
-    return remaining < piece_size ? remaining : piece_size;
-}
-
-#if defined(OPAL_PLATFORM_WINDOWS)
-// ReadFile and WriteFile take a 32-bit count, so a file of 4 GiB or more goes in pieces. A file that ends early, having shrunk since
-// its size was taken, fails as reaching the end of the file.
-Opal::ErrorCode ReadWhole(HANDLE file, Opal::u8* data, Opal::u64 size)
-{
-    Opal::u64 done = 0;
-    while (done < size)
-    {
-        DWORD read_count = 0;
-        if (ReadFile(file, data + done, static_cast<DWORD>(GetTransferPiece(size - done)), &read_count, nullptr) == 0)
-        {
-            return Opal::RecordOSFailure();
-        }
-        if (read_count == 0)
-        {
-            return Opal::RecordOSFailure(ERROR_HANDLE_EOF);
-        }
-        done += read_count;
-    }
-    return Opal::ErrorCode::Success;
-}
-
-Opal::ErrorCode WriteWhole(HANDLE file, const Opal::u8* data, Opal::u64 size)
-{
-    Opal::u64 done = 0;
-    while (done < size)
-    {
-        DWORD written_count = 0;
-        if (WriteFile(file, data + done, static_cast<DWORD>(GetTransferPiece(size - done)), &written_count, nullptr) == 0)
-        {
-            return Opal::RecordOSFailure();
-        }
-        if (written_count == 0)
-        {
-            return Opal::RecordOSFailure(ERROR_WRITE_FAULT);
-        }
-        done += written_count;
-    }
-    return Opal::ErrorCode::Success;
-}
-#elif defined(OPAL_PLATFORM_POSIX)
-Opal::ErrorCode ReadWhole(FILE* file, Opal::u8* data, Opal::u64 size)
-{
-    Opal::u64 done = 0;
-    while (done < size)
-    {
-        const Opal::u64 read_count = fread(data + done, 1, GetTransferPiece(size - done), file);
-        if (read_count == 0)
-        {
-            return Opal::RecordOSFailure(ferror(file) != 0 ? errno : 0);
-        }
-        done += read_count;
-    }
-    return Opal::ErrorCode::Success;
-}
-
-Opal::ErrorCode WriteWhole(FILE* file, const Opal::u8* data, Opal::u64 size)
-{
-    Opal::u64 done = 0;
-    while (done < size)
-    {
-        const Opal::u64 written_count = fwrite(data + done, 1, GetTransferPiece(size - done), file);
-        if (written_count == 0)
-        {
-            return Opal::RecordOSFailure(ferror(file) != 0 ? errno : 0);
-        }
-        done += written_count;
-    }
-    return Opal::ErrorCode::Success;
-}
-#endif
-
 }  // namespace
-
-Opal::u64 Opal::Impl::SetFileTransferPieceSize(u64 size)
-{
-    return g_transfer_piece_size.Exchange(size == 0 ? k_default_transfer_piece_size : size);
-}
 
 Opal::ErrorCode Opal::CreateFile(StringViewUtf8 path, bool fail_if_already_exists)
 {
@@ -642,242 +556,60 @@ Opal::Expected<Opal::DynamicArray<Opal::DirectoryEntry>, Opal::ErrorCode> Opal::
 
 Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::ReadFileAsString(StringViewUtf8 path, AllocatorBase* allocator)
 {
-    using Result = Expected<StringUtf8, ErrorCode>;
-#if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
-    OPAL_TRY(ToWidePath(path, path_wide));
-
-    constexpr DWORD k_share_mode = FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE;
-    HANDLE file_handle = CreateFileW(path_wide.GetData(), GENERIC_READ, k_share_mode, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file_handle == INVALID_HANDLE_VALUE)
-    {
-        const DWORD win32_err = GetLastError();
-        if (win32_err == ERROR_FILE_NOT_FOUND || win32_err == ERROR_PATH_NOT_FOUND)
-        {
-            return Result(ErrorCode::PathNotFound);
-        }
-        return Result(RecordOSFailure(static_cast<i32>(win32_err)));
-    }
-    OPAL_DEFER { CloseHandle(file_handle); };
-
-    LARGE_INTEGER file_size;
-    if (GetFileSizeEx(file_handle, &file_size) == 0)
-    {
-        return Result(RecordOSFailure());
-    }
-
+    OPAL_TRY_LET(File file, File::Open(path));
+    OPAL_TRY_LET(const u64 size, file.GetSize());
     StringUtf8 result(allocator);
-    OPAL_TRY(result.Resize(static_cast<u64>(file_size.QuadPart), '\0'));
-    OPAL_TRY(ReadWhole(file_handle, reinterpret_cast<u8*>(result.GetData()), result.GetSize()));
-
-    return Result(Move(result));
-#elif defined(OPAL_PLATFORM_POSIX)
-    NativePath native_path;
-    if (const ErrorCode error = ToNativePath(path, native_path); error != ErrorCode::Success)
-    {
-        return Result(error);
-    }
-    FILE* file = fopen(native_path.data, "rb");
-    if (file == nullptr)
-    {
-        if (errno == ENOENT)
-        {
-            return Result(ErrorCode::PathNotFound);
-        }
-        return Result(RecordOSFailure());
-    }
-    OPAL_DEFER { fclose(file); };
-
-    fseek(file, 0, SEEK_END);
-    const long file_size = ftell(file);
-    fseek(file, 0, SEEK_SET);
-    if (file_size < 0)
-    {
-        return Result(RecordOSFailure());
-    }
-
-    StringUtf8 result(allocator);
-    OPAL_TRY(result.Resize(static_cast<u64>(file_size), '\0'));
-    OPAL_TRY(ReadWhole(file, reinterpret_cast<u8*>(result.GetData()), result.GetSize()));
-
-    return Result(Move(result));
-#else
-#error "Platform not supported"
-#endif
+    OPAL_TRY(result.Resize(size, '\0'));
+    OPAL_TRY(file.ReadExact(ArrayView<u8>(reinterpret_cast<u8*>(result.GetData()), result.GetSize())));
+    return result;
 }
 
 Opal::Expected<Opal::DynamicArray<Opal::u8>, Opal::ErrorCode> Opal::ReadFileAsBytes(StringViewUtf8 path, AllocatorBase* allocator)
 {
-    using Result = Expected<DynamicArray<u8>, ErrorCode>;
-#if defined(OPAL_PLATFORM_WINDOWS)
-    StringWide path_wide;
-    OPAL_TRY(ToWidePath(path, path_wide));
-
-    constexpr DWORD k_share_mode = FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE;
-    HANDLE file_handle = CreateFileW(path_wide.GetData(), GENERIC_READ, k_share_mode, nullptr,
-                                     OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file_handle == INVALID_HANDLE_VALUE)
-    {
-        const DWORD win32_err = GetLastError();
-        if (win32_err == ERROR_FILE_NOT_FOUND || win32_err == ERROR_PATH_NOT_FOUND)
-        {
-            return Result(ErrorCode::PathNotFound);
-        }
-        return Result(RecordOSFailure(static_cast<i32>(win32_err)));
-    }
-    OPAL_DEFER { CloseHandle(file_handle); };
-
-    LARGE_INTEGER file_size;
-    if (GetFileSizeEx(file_handle, &file_size) == 0)
-    {
-        return Result(RecordOSFailure());
-    }
-
+    OPAL_TRY_LET(File file, File::Open(path));
+    OPAL_TRY_LET(const u64 size, file.GetSize());
     DynamicArray<u8> result(allocator);
-    OPAL_TRY(result.Resize(static_cast<u64>(file_size.QuadPart), static_cast<u8>(0)));
-    OPAL_TRY(ReadWhole(file_handle, result.GetData(), result.GetSize()));
-
-    return Result(Move(result));
-#elif defined(OPAL_PLATFORM_POSIX)
-    NativePath native_path;
-    if (const ErrorCode error = ToNativePath(path, native_path); error != ErrorCode::Success)
-    {
-        return Result(error);
-    }
-    FILE* file = fopen(native_path.data, "rb");
-    if (file == nullptr)
-    {
-        if (errno == ENOENT)
-        {
-            return Result(ErrorCode::PathNotFound);
-        }
-        return Result(RecordOSFailure());
-    }
-    OPAL_DEFER { fclose(file); };
-
-    fseek(file, 0, SEEK_END);
-    const long file_size = ftell(file);
-    fseek(file, 0, SEEK_SET);
-    if (file_size < 0)
-    {
-        return Result(RecordOSFailure());
-    }
-
-    DynamicArray<u8> result(allocator);
-    OPAL_TRY(result.Resize(static_cast<u64>(file_size), static_cast<u8>(0)));
-    OPAL_TRY(ReadWhole(file, result.GetData(), result.GetSize()));
-
-    return Result(Move(result));
-#else
-#error "Platform not supported"
-#endif
+    OPAL_TRY(result.Resize(size, static_cast<u8>(0)));
+    OPAL_TRY(file.ReadExact(ArrayView<u8>(result.GetData(), result.GetSize())));
+    return result;
 }
 
 namespace
 {
 
-#if defined(OPAL_PLATFORM_WINDOWS)
-Opal::ErrorCode WriteToFileWin32(Opal::StringViewUtf8 path, const void* data, Opal::u64 size, DWORD creation_disposition)
+Opal::ErrorCode WriteToFile(Opal::StringViewUtf8 path, Opal::ArrayView<const Opal::u8> data, bool append)
 {
     using namespace Opal;
-
-    StringWide path_wide;
-    OPAL_TRY(ToWidePath(path, path_wide));
-
-    constexpr DWORD k_share_mode = FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE;
-    HANDLE file_handle =
-        CreateFileW(path_wide.GetData(), GENERIC_WRITE, k_share_mode, nullptr, creation_disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file_handle == INVALID_HANDLE_VALUE)
+    const FileOpenDesc desc{.access = FileAccess::Write, .creation = append ? FileCreation::OpenOrCreate : FileCreation::CreateOrTruncate};
+    OPAL_TRY_LET(File file, File::Open(path, desc));
+    if (append)
     {
-        const DWORD win32_err = GetLastError();
-        if (win32_err == ERROR_PATH_NOT_FOUND)
-        {
-            return ErrorCode::PathNotFound;
-        }
-        return RecordOSFailure(static_cast<i32>(win32_err));
+        OPAL_TRY(file.Seek(0, SeekOrigin::End));
     }
-    OPAL_DEFER { CloseHandle(file_handle); };
-
-    if (creation_disposition == OPEN_ALWAYS)
-    {
-        const LARGE_INTEGER no_move = {};
-        if (SetFilePointerEx(file_handle, no_move, nullptr, FILE_END) == 0)
-        {
-            return RecordOSFailure();
-        }
-    }
-
-    return WriteWhole(file_handle, static_cast<const u8*>(data), size);
+    OPAL_TRY(file.Write(data));
+    return file.Close();
 }
-#elif defined(OPAL_PLATFORM_POSIX)
-Opal::ErrorCode WriteToFileLinux(Opal::StringViewUtf8 path, const void* data, Opal::u64 size, const char* mode)
-{
-    using namespace Opal;
-
-    NativePath native_path;
-    if (const ErrorCode error = ToNativePath(path, native_path); error != ErrorCode::Success)
-    {
-        return error;
-    }
-    FILE* file = fopen(native_path.data, mode);
-    if (file == nullptr)
-    {
-        if (errno == ENOENT)
-        {
-            return ErrorCode::PathNotFound;
-        }
-        return RecordOSFailure();
-    }
-    OPAL_DEFER { fclose(file); };
-
-    return WriteWhole(file, static_cast<const u8*>(data), size);
-}
-#endif
 
 }  // namespace
 
 Opal::ErrorCode Opal::WriteStringToFile(StringViewUtf8 path, StringViewUtf8 content)
 {
-#if defined(OPAL_PLATFORM_WINDOWS)
-    return WriteToFileWin32(path, content.GetData(), content.GetSize(), CREATE_ALWAYS);
-#elif defined(OPAL_PLATFORM_POSIX)
-    return WriteToFileLinux(path, content.GetData(), content.GetSize(), "wb");
-#else
-#error "Platform not supported"
-#endif
+    return WriteToFile(path, AsBytes(content), false);
 }
 
 Opal::ErrorCode Opal::WriteBytesToFile(StringViewUtf8 path, ArrayView<const u8> content)
 {
-#if defined(OPAL_PLATFORM_WINDOWS)
-    return WriteToFileWin32(path, content.GetData(), content.GetSize(), CREATE_ALWAYS);
-#elif defined(OPAL_PLATFORM_POSIX)
-    return WriteToFileLinux(path, content.GetData(), content.GetSize(), "wb");
-#else
-#error "Platform not supported"
-#endif
+    return WriteToFile(path, content, false);
 }
 
 Opal::ErrorCode Opal::AppendStringToFile(StringViewUtf8 path, StringViewUtf8 content)
 {
-#if defined(OPAL_PLATFORM_WINDOWS)
-    return WriteToFileWin32(path, content.GetData(), content.GetSize(), OPEN_ALWAYS);
-#elif defined(OPAL_PLATFORM_POSIX)
-    return WriteToFileLinux(path, content.GetData(), content.GetSize(), "ab");
-#else
-#error "Platform not supported"
-#endif
+    return WriteToFile(path, AsBytes(content), true);
 }
 
 Opal::ErrorCode Opal::AppendBytesToFile(StringViewUtf8 path, ArrayView<const u8> content)
 {
-#if defined(OPAL_PLATFORM_WINDOWS)
-    return WriteToFileWin32(path, content.GetData(), content.GetSize(), OPEN_ALWAYS);
-#elif defined(OPAL_PLATFORM_POSIX)
-    return WriteToFileLinux(path, content.GetData(), content.GetSize(), "ab");
-#else
-#error "Platform not supported"
-#endif
+    return WriteToFile(path, content, true);
 }
 
 Opal::Expected<Opal::FileStatus, Opal::ErrorCode> Opal::GetFileStatus(StringViewUtf8 path)
