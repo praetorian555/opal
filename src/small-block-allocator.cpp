@@ -327,6 +327,7 @@ Opal::SmallBlockAllocator::~SmallBlockAllocator()
 
 void* Opal::SmallBlockAllocator::Alloc(u64 size, u64 alignment)
 {
+    OPAL_VERIFY(alignment != 0 && (alignment & (alignment - 1)) == 0, "Alignment has to be a power of two");
     if (size == 0)
     {
         size = 1;

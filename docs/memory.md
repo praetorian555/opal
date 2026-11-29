@@ -21,6 +21,9 @@ struct AllocatorBase
 };
 ```
 
+`Alloc` takes a size of zero as one, so every block has an address of its own, and an alignment that is not a power of two is a
+contract violation. It returns `nullptr` when there is no memory to give.
+
 `Resize` changes the size of a block without moving it and returns whether it did. An allocator that cannot do that keeps the
 default, which refuses, and loses nothing: `DynamicArray` and `String` ask before they grow, shrink or are reserved, and take a new
 block and free the old one when they are refused. Of the allocators here only `LinearAllocator` resizes.
@@ -32,18 +35,18 @@ AllocatorBase (pure virtual)
  +-- MallocAllocator       Stateless, thread-safe, wraps aligned malloc/free
  +-- SystemMemoryAllocator  Reserve/commit via VirtualAlloc/mmap, not thread-safe
  +-- LinearAllocator        Bump allocator backed by SystemMemoryAllocator, not thread-safe
- +-- NullAllocator          Always fails to allocate, not thread-safe
+ +-- NullAllocator          Always fails to allocate, thread-safe
  +-- SmallBlockAllocator    Per-thread caches of small blocks, thread-safe
 ```
 
 ### MallocAllocator
 
-General-purpose heap allocator. Thread-safe. All instances are equivalent (`operator==` returns `true`). Uses `_aligned_malloc`/`_aligned_free` on Windows, `aligned_alloc`/`free` on Linux.
+General-purpose heap allocator. Thread-safe. All instances are equivalent. Uses `_aligned_malloc`/`_aligned_free` on Windows, `aligned_alloc`/`free` on Linux.
 In case that user doesn't provide a default stack, system provides an instance of MallocAllocator. The debug name is always `"MallocAllocator"`.
 
 ### SystemMemoryAllocator
 
-Reserves a virtual address range upfront (`VirtualAlloc` with `MEM_RESERVE` on Windows, `mmap` with `PROT_NONE` on Linux), then commits pages on demand. Not thread-safe. Used internally by `LinearAllocator` as its backing store. Allocations are page-aligned. `Free` is a no-op.
+Reserves a virtual address range upfront (`VirtualAlloc` with `MEM_RESERVE` on Windows, `mmap` with `PROT_NONE` on Linux), then commits pages on demand. Not thread-safe. Used internally by `LinearAllocator` as its backing store. Allocations are page-aligned, so an alignment larger than a page is a contract violation. `Free` is a no-op.
 
 Configuration via `SystemMemoryAllocatorDesc`:
 
@@ -58,6 +61,7 @@ Additional API:
 | Method              | Description                                                            |
 |---------------------|------------------------------------------------------------------------|
 | `Commit(u64 size)`  | Manually commit additional pages, returns `ErrorCode::OutOfMemory` on failure |
+| `Decommit(u64 size_to_keep)` | Give back to the system what is committed past `size_to_keep`, never what `Alloc` handed out; returns `ErrorCode::OSFailure` if the OS refuses. Gives nothing back on the web |
 | `Reset()`           | Reset the offset to 0 (no decommit)     |
 | `GetCommitedSize()` | Total bytes currently committed          |
 | `GetPageSize()`     | OS page size                             |
@@ -65,7 +69,7 @@ Additional API:
 
 ### LinearAllocator
 
-Bump/arena allocator. Not thread-safe. Non-copyable, non-movable. Backed by an internal `SystemMemoryAllocator`. Allocations advance a pointer with proper alignment. `Free` is a no-op. Memory is reclaimed in bulk via `Reset()` or `Reset(position)` using `Mark()`/`Reset()` pairs. A position past what is allocated, which a mark taken before an earlier reset can be, is a contract violation. `operator==` always returns `false` (each instance is unique).
+Bump/arena allocator. Not thread-safe. Non-copyable, non-movable. Backed by an internal `SystemMemoryAllocator`. Allocations advance a pointer with proper alignment. `Free` is a no-op. Memory is reclaimed in bulk via `Reset()` or `Reset(position)` using `Mark()`/`Reset()` pairs. A position past what is allocated, which a mark taken before an earlier reset can be, is a contract violation.
 
 When an allocation exceeds the currently committed region, additional pages are committed automatically via the backing `SystemMemoryAllocator`.
 
@@ -88,9 +92,29 @@ arena.Reset(mark);  // c is now invalid, a and b are still valid
 arena.Reset();  // All allocations invalidated
 ```
 
+`LinearAllocatorScope` is the `Mark()`/`Reset()` pair as an object: it takes the mark when it is made and resets to it when it goes
+out of scope.
+
+```cpp
+{
+    LinearAllocatorScope scope(arena);
+    DynamicArray<u32> visible(&arena);
+    // ...
+}  // Everything allocated from arena inside the braces is given back
+```
+
+`Reset` keeps the memory committed, which is what a frame allocator wants: the next frame takes the same pages without asking the
+system for them. An arena that was full once and will not be again holds on to all of that, until `Trim()` gives the memory past
+what is allocated back to the system. It is committed again as allocations need it.
+
+```cpp
+arena.Reset();
+ErrorCode error = arena.Trim();  // ErrorCode::OSFailure if the OS refuses, in which case nothing is given back
+```
+
 ### NullAllocator
 
-Returns `nullptr` from every `Alloc`. `Free` is a no-op. Not thread-safe. Useful for containers that should never allocate (e.g. moved-from state), and for exercising the out-of-memory path in tests. The debug name is always `"NullAllocator"`.
+Returns `nullptr` from every `Alloc`. `Free` is a no-op. Thread-safe, since it has no state. Useful for containers that should never allocate (e.g. moved-from state), and for exercising the out-of-memory path in tests. The debug name is always `"NullAllocator"`.
 
 ### SmallBlockAllocator
 
@@ -184,7 +208,7 @@ Opal::Delete(allocator, obj);
 auto* aligned = Opal::New<MyClass, 64>(allocator, arg1);
 ```
 
-A `nullptr` allocator passed to `New` is a contract violation. `New` returns `nullptr` when the allocator has no memory. `Delete` falls back to `GetDefaultAllocator()` if the allocator is `nullptr`.
+A `nullptr` allocator means the default one, for `New` as for `Delete`. `New` returns `nullptr` when the allocator has no memory.
 
 ---
 

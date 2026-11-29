@@ -4,6 +4,7 @@
 #include <thread>
 
 #include "opal/allocator.h"
+#include "opal/small-block-allocator.h"
 #include "opal/threading/thread.h"
 
 TEST_CASE("Malloc allocator", "[Allocator]")
@@ -274,6 +275,160 @@ TEST_CASE("Allocators that cannot resize a block where it is refuse", "[Allocato
     REQUIRE_FALSE(null_allocator.Resize(&null_allocator, 0, 8));
 }
 
+TEST_CASE("A block of no bytes still has an address of its own", "[Allocator]")
+{
+    SECTION("Malloc allocator")
+    {
+        Opal::MallocAllocator allocator;
+        void* first = allocator.Alloc(0, 8);
+        void* second = allocator.Alloc(0, 8);
+        REQUIRE(first != nullptr);
+        REQUIRE(second != nullptr);
+        REQUIRE(first != second);
+        allocator.Free(first);
+        allocator.Free(second);
+    }
+    SECTION("Linear allocator")
+    {
+        Opal::LinearAllocator allocator("Linear Allocator");
+        void* first = allocator.Alloc(0, 8);
+        void* second = allocator.Alloc(0, 8);
+        REQUIRE(first != nullptr);
+        REQUIRE(second != nullptr);
+        REQUIRE(first != second);
+    }
+    SECTION("System memory allocator")
+    {
+        Opal::SystemMemoryAllocator allocator("System Memory Allocator");
+        void* first = allocator.Alloc(0, 8);
+        void* second = allocator.Alloc(0, 8);
+        REQUIRE(first != nullptr);
+        REQUIRE(second != nullptr);
+        REQUIRE(first != second);
+    }
+}
+
+TEST_CASE("An alignment that is not a power of two is a contract violation", "[Allocator]")
+{
+    SECTION("Malloc allocator")
+    {
+        Opal::MallocAllocator allocator;
+        REQUIRE_CONTRACT_VIOLATION(allocator.Alloc(16, 0));
+        REQUIRE_CONTRACT_VIOLATION(allocator.Alloc(16, 24));
+    }
+    SECTION("Linear allocator")
+    {
+        Opal::LinearAllocator allocator("Linear Allocator");
+        const Opal::u64 mark = allocator.Mark();
+        REQUIRE_CONTRACT_VIOLATION(allocator.Alloc(16, 0));
+        REQUIRE_CONTRACT_VIOLATION(allocator.Alloc(16, 24));
+        REQUIRE(allocator.Mark() == mark);
+    }
+    SECTION("System memory allocator, which also cannot align to more than a page")
+    {
+        Opal::SystemMemoryAllocator allocator("System Memory Allocator");
+        REQUIRE_CONTRACT_VIOLATION(allocator.Alloc(16, 0));
+        REQUIRE_CONTRACT_VIOLATION(allocator.Alloc(16, 24));
+        REQUIRE_CONTRACT_VIOLATION(allocator.Alloc(16, 2 * allocator.GetPageSize()));
+        REQUIRE(allocator.Alloc(16, allocator.GetPageSize()) != nullptr);
+    }
+    SECTION("Small block allocator")
+    {
+        Opal::SmallBlockAllocator allocator;
+        REQUIRE_CONTRACT_VIOLATION(allocator.Alloc(16, 0));
+        REQUIRE_CONTRACT_VIOLATION(allocator.Alloc(16, 24));
+    }
+}
+
+TEST_CASE("Linear allocator scope gives back what was allocated inside it", "[Allocator]")
+{
+    Opal::LinearAllocator allocator("Linear Allocator");
+    void* kept = allocator.Alloc(64, 8);
+    REQUIRE(kept != nullptr);
+    const Opal::u64 mark = allocator.Mark();
+    void* inside = nullptr;
+    {
+        const Opal::LinearAllocatorScope scope(allocator);
+        inside = allocator.Alloc(128, 8);
+        REQUIRE(inside != nullptr);
+        {
+            const Opal::LinearAllocatorScope inner(allocator);
+            REQUIRE(allocator.Alloc(256, 8) != nullptr);
+        }
+        REQUIRE(allocator.Mark() == mark + 128);
+    }
+    REQUIRE(allocator.Mark() == mark);
+    REQUIRE(allocator.Alloc(128, 8) == inside);
+}
+
+TEST_CASE("System memory allocator gives committed memory back", "[Allocator]")
+{
+    const Opal::SystemMemoryAllocatorDesc desc{
+        .bytes_to_reserve = OPAL_MB(1), .bytes_to_initially_alloc = 0, .commit_step_size = OPAL_KB(64)};
+    Opal::SystemMemoryAllocator allocator("System Memory Allocator", desc);
+    REQUIRE(allocator.IsValid());
+
+    SECTION("Down to what it is told to keep, and commits it again when asked")
+    {
+        REQUIRE(allocator.Commit(OPAL_KB(512)) == Opal::ErrorCode::Success);
+        REQUIRE(allocator.GetCommitedSize() == OPAL_KB(512));
+        REQUIRE(allocator.Decommit(OPAL_KB(64)) == Opal::ErrorCode::Success);
+#if !defined(OPAL_PLATFORM_WEB)
+        REQUIRE(allocator.GetCommitedSize() == OPAL_KB(64));
+#endif
+        REQUIRE(allocator.Commit(OPAL_KB(128)) == Opal::ErrorCode::Success);
+        Opal::u8* memory = static_cast<Opal::u8*>(allocator.GetMemory());
+        memory[OPAL_KB(128) - 1] = 0x5A;
+        REQUIRE(memory[OPAL_KB(128) - 1] == 0x5A);
+    }
+    SECTION("Never what it has handed out")
+    {
+        Opal::u8* block = static_cast<Opal::u8*>(allocator.Alloc(OPAL_KB(128), 8));
+        REQUIRE(block != nullptr);
+        memset(block, 0x5A, OPAL_KB(128));
+        REQUIRE(allocator.Decommit(0) == Opal::ErrorCode::Success);
+        REQUIRE(allocator.GetCommitedSize() >= OPAL_KB(128));
+        REQUIRE(block[0] == 0x5A);
+        REQUIRE(block[OPAL_KB(128) - 1] == 0x5A);
+    }
+    SECTION("Nothing when it is told to keep more than is committed")
+    {
+        REQUIRE(allocator.Commit(OPAL_KB(64)) == Opal::ErrorCode::Success);
+        REQUIRE(allocator.Decommit(OPAL_KB(512)) == Opal::ErrorCode::Success);
+        REQUIRE(allocator.GetCommitedSize() == OPAL_KB(64));
+    }
+}
+
+TEST_CASE("Linear allocator trims what it no longer uses", "[Allocator]")
+{
+    const Opal::SystemMemoryAllocatorDesc desc{
+        .bytes_to_reserve = OPAL_MB(1), .bytes_to_initially_alloc = 0, .commit_step_size = OPAL_KB(64)};
+    Opal::LinearAllocator allocator("Linear Allocator", desc);
+    REQUIRE(allocator.IsValid());
+    Opal::u8* kept = static_cast<Opal::u8*>(allocator.Alloc(OPAL_KB(64), 8));
+    REQUIRE(kept != nullptr);
+    memset(kept, 0x33, OPAL_KB(64));
+    const Opal::u64 mark = allocator.Mark();
+    Opal::u8* large = static_cast<Opal::u8*>(allocator.Alloc(OPAL_KB(512), 8));
+    REQUIRE(large != nullptr);
+    memset(large, 0x5A, OPAL_KB(512));
+
+    allocator.Reset(mark);
+    REQUIRE(allocator.Trim() == Opal::ErrorCode::Success);
+    REQUIRE(kept[0] == 0x33);
+    REQUIRE(kept[OPAL_KB(64) - 1] == 0x33);
+
+    Opal::u8* again = static_cast<Opal::u8*>(allocator.Alloc(OPAL_KB(512), 8));
+    REQUIRE(again == large);
+#if !defined(OPAL_PLATFORM_WEB)
+    // Memory that went back to the system comes back zeroed, which what was only reset does not.
+    REQUIRE(again[0] == 0);
+    REQUIRE(again[OPAL_KB(512) - 1] == 0);
+#endif
+    memset(again, 0x77, OPAL_KB(512));
+    REQUIRE(again[OPAL_KB(512) - 1] == 0x77);
+}
+
 TEST_CASE("Allocators that own memory cannot be copied or moved", "[Allocator]")
 {
     STATIC_REQUIRE_FALSE(std::is_copy_constructible_v<Opal::SystemMemoryAllocator>);
@@ -344,6 +499,29 @@ TEST_CASE("New and delete", "[Allocator]")
     REQUIRE(reinterpret_cast<Opal::u64>(b) % 32 == 0);
     Opal::Delete(allocator, b);
     delete allocator;
+}
+
+TEST_CASE("New with a null allocator takes the default one", "[Allocator]")
+{
+    SECTION("The object is made and can be deleted the same way")
+    {
+        int* value = Opal::New<int>(nullptr, 5);
+        REQUIRE(value != nullptr);
+        REQUIRE(*value == 5);
+        Opal::Delete<int>(nullptr, value);
+
+        int* aligned = Opal::New<int, 64>(nullptr, 7);
+        REQUIRE(aligned != nullptr);
+        REQUIRE(reinterpret_cast<Opal::u64>(aligned) % 64 == 0);
+        Opal::Delete<int>(nullptr, aligned);
+    }
+    SECTION("A default with nothing to give is what refuses")
+    {
+        Opal::NullAllocator none;
+        const ScopedDefaultAllocator default_allocator(&none);
+        REQUIRE(Opal::New<int>(nullptr, 5) == nullptr);
+        REQUIRE(Opal::New<int, 64>(nullptr, 5) == nullptr);
+    }
 }
 
 namespace

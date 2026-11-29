@@ -18,8 +18,8 @@ struct AllocatorBase
 
     /**
      * Allocate a block of memory.
-     * @param size Number of bytes to allocate.
-     * @param alignment Required alignment of the returned address.
+     * @param size Number of bytes to allocate. Zero is taken as one, so that every block has an address of its own.
+     * @param alignment Required alignment of the returned address. Anything but a power of two is a contract violation.
      * @return Address of the block, or nullptr when the allocation could not be satisfied. Running out of memory is an ordinary
      *         outcome for a budgeted allocator.
      */
@@ -78,6 +78,12 @@ struct SystemMemoryAllocator : public AllocatorBase
     /** @return False when the address space could not be reserved, in which case the allocator never has memory to give. */
     [[nodiscard]] bool IsValid() const { return m_memory != nullptr; }
 
+    /**
+     * Allocate whole pages.
+     * @param size Number of bytes, rounded up to a whole number of pages.
+     * @param alignment Required alignment. Every block starts on a page, so one larger than a page is a contract violation.
+     * @return Address of the block, or nullptr when the reservation is exhausted or the OS refuses to commit.
+     */
     void* Alloc(u64 size, u64 alignment) override;
     void Free(void* ptr) override;
 
@@ -89,6 +95,14 @@ struct SystemMemoryAllocator : public AllocatorBase
      * @return ErrorCode::Success, or ErrorCode::OutOfMemory when the reservation is exhausted or the OS refuses the commit.
      */
     [[nodiscard]] ErrorCode Commit(u64 size);
+
+    /**
+     * Give committed memory back to the system. It stays reserved, reads as zero once it is committed again, and what Alloc has
+     * handed out is never given back. On the web nothing is given back, since the memory there cannot be.
+     * @param size_to_keep Number of bytes from the start of the reservation to keep committed, rounded up to whole pages.
+     * @return ErrorCode::Success, or ErrorCode::OSFailure when the OS refuses, in which case nothing is given back.
+     */
+    [[nodiscard]] ErrorCode Decommit(u64 size_to_keep);
 
     void Reset();
 
@@ -122,8 +136,6 @@ struct MallocAllocator final : public AllocatorBase
     MallocAllocator& operator=(const MallocAllocator& other) = default;
     MallocAllocator& operator=(MallocAllocator&& other) = default;
 
-    bool operator==(const MallocAllocator&) const { return true; }
-
     void* Alloc(u64 size, u64 alignment) override;
     void Free(void* ptr) override;
 
@@ -142,8 +154,6 @@ struct NullAllocator final : public AllocatorBase
 
     NullAllocator& operator=(const NullAllocator& other) = default;
     NullAllocator& operator=(NullAllocator&& other) = default;
-
-    bool operator==(const NullAllocator&) const { return true; }
 
     void* Alloc(u64, u64) override { return nullptr; }
     void Free(void*) override {}
@@ -171,8 +181,6 @@ struct LinearAllocator final : public AllocatorBase
     LinearAllocator& operator=(const LinearAllocator& other) = delete;
     LinearAllocator& operator=(LinearAllocator&& other) = delete;
 
-    bool operator==(const LinearAllocator& other) const;
-
     void* Alloc(u64 size, u64 alignment) override;
     void Free(void* ptr) override;
 
@@ -188,7 +196,7 @@ struct LinearAllocator final : public AllocatorBase
     /** @return Where the next allocation starts, to hand to Reset later. */
     u64 Mark() const { return m_offset; }
 
-    /** Give back everything allocated so far. */
+    /** Give back everything allocated so far. The memory stays committed, for the allocations that follow; see Trim. */
     void Reset();
 
     /**
@@ -197,6 +205,13 @@ struct LinearAllocator final : public AllocatorBase
      * is a contract violation.
      */
     void Reset(u64 position);
+
+    /**
+     * Give the memory past what is allocated back to the system, so that an allocator which was once full does not hold on to
+     * all of it. It is committed again as allocations need it. On the web nothing is given back.
+     * @return ErrorCode::Success, or ErrorCode::OSFailure when the OS refuses, in which case nothing is given back.
+     */
+    [[nodiscard]] ErrorCode Trim();
 
     [[nodiscard]] bool IsThreadSafe() const override { return false; }
 
@@ -209,6 +224,25 @@ private:
     u64 m_commit_step_size = 0;
     u64 m_offset = 0;
     u64 m_size = 0;
+};
+
+/**
+ * Gives back, when it goes out of scope, everything allocated from a linear allocator since the scope was made. Nothing allocated
+ * from it in between may be used after that. Resetting the allocator to before the scope while the scope is alive is a contract
+ * violation when the scope ends.
+ */
+class LinearAllocatorScope
+{
+public:
+    explicit LinearAllocatorScope(LinearAllocator& allocator) : m_allocator(allocator), m_mark(allocator.Mark()) {}
+    ~LinearAllocatorScope() { m_allocator.Reset(m_mark); }
+
+    LinearAllocatorScope(const LinearAllocatorScope&) = delete;
+    LinearAllocatorScope& operator=(const LinearAllocatorScope&) = delete;
+
+private:
+    LinearAllocator& m_allocator;
+    u64 m_mark = 0;
 };
 
 /**
@@ -254,14 +288,17 @@ T* ConstructIn(AllocatorBase* allocator, void* memory, Args&&... args)
 
 /**
  * Allocate and construct a single object.
- * @param allocator Allocator used for the object's storage. Must not be null.
+ * @param allocator Allocator used for the object's storage. If nullptr, the default allocator is used.
  * @param args Arguments forwarded to T's constructor.
  * @return Pointer to the constructed object, or nullptr when the allocator could not supply storage.
  */
 template <typename T, class... Args>
 T* New(AllocatorBase* allocator, Args&&... args)
 {
-    OPAL_VERIFY(allocator != nullptr, "Allocator can not be null");
+    if (allocator == nullptr)
+    {
+        allocator = GetDefaultAllocator();
+    }
     void* memory = allocator->Alloc(sizeof(T), alignof(T));
     if (memory == nullptr) [[unlikely]]
     {
@@ -272,14 +309,17 @@ T* New(AllocatorBase* allocator, Args&&... args)
 
 /**
  * Allocate and construct a single object with an explicit alignment.
- * @param allocator Allocator used for the object's storage. Must not be null.
+ * @param allocator Allocator used for the object's storage. If nullptr, the default allocator is used.
  * @param args Arguments forwarded to T's constructor.
  * @return Pointer to the constructed object, or nullptr when the allocator could not supply storage.
  */
 template <typename T, u32 Alignment, class... Args>
 T* New(AllocatorBase* allocator, Args&&... args)
 {
-    OPAL_VERIFY(allocator != nullptr, "Allocator can not be null");
+    if (allocator == nullptr)
+    {
+        allocator = GetDefaultAllocator();
+    }
     void* memory = allocator->Alloc(sizeof(T), Alignment);
     if (memory == nullptr) [[unlikely]]
     {
@@ -304,7 +344,6 @@ void Delete(AllocatorBase* allocator, T* ptr)
     {
         allocator = GetDefaultAllocator();
     }
-    OPAL_ASSERT(allocator != nullptr, "Allocator must not be null!");
     ptr->~T();
     allocator->Free(ptr);
 }

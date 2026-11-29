@@ -4,6 +4,7 @@
 
 #include "opal/casts.h"
 #include "opal/math-base.h"
+#include "opal/os-error.h"
 #include "opal/threading/atomic.h"
 
 #if defined(OPAL_PLATFORM_WINDOWS)
@@ -18,6 +19,11 @@
 
 namespace
 {
+bool IsPowerOfTwo(Opal::u64 value)
+{
+    return value != 0 && (value & (value - 1)) == 0;
+}
+
 Opal::u64 AlignForward(Opal::u64 address, Opal::u64 alignment)
 {
     Opal::u64 modulo = address & (alignment - 1);
@@ -97,8 +103,14 @@ Opal::SystemMemoryAllocator::~SystemMemoryAllocator()
 #endif
 }
 
-void* Opal::SystemMemoryAllocator::Alloc(u64 size, u64)
+void* Opal::SystemMemoryAllocator::Alloc(u64 size, u64 alignment)
 {
+    OPAL_VERIFY(IsPowerOfTwo(alignment), "Alignment has to be a power of two");
+    OPAL_VERIFY(alignment <= m_page_size, "A system memory allocator cannot align a block to more than a page");
+    if (size == 0)
+    {
+        size = 1;
+    }
     if (size % m_page_size != 0)
     {
         size += m_page_size - (size % m_page_size);
@@ -149,6 +161,41 @@ Opal::ErrorCode Opal::SystemMemoryAllocator::Commit(u64 size)
     m_commited_size += size;
     return ErrorCode::Success;
 }
+Opal::ErrorCode Opal::SystemMemoryAllocator::Decommit(u64 size_to_keep)
+{
+    size_to_keep = Max(size_to_keep, m_offset);
+    if (size_to_keep % m_page_size != 0)
+    {
+        size_to_keep += m_page_size - (size_to_keep % m_page_size);
+    }
+    if (size_to_keep >= m_commited_size)
+    {
+        return ErrorCode::Success;
+    }
+#if defined(OPAL_PLATFORM_WEB)
+    return ErrorCode::Success;
+#else
+    void* decommit_addr = reinterpret_cast<void*>(reinterpret_cast<u64>(m_memory) + size_to_keep);
+    const u64 decommit_size = m_commited_size - size_to_keep;
+#if defined(OPAL_PLATFORM_WINDOWS)
+    if (VirtualFree(decommit_addr, decommit_size, MEM_DECOMMIT) == 0)
+    {
+        return RecordOSFailure();
+    }
+#elif defined(OPAL_PLATFORM_POSIX)
+    // Mapping fresh pages over the old ones is what releases them on every POSIX system; an madvise is only a hint on some.
+    if (mmap(decommit_addr, decommit_size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0) == MAP_FAILED)
+    {
+        return RecordOSFailure();
+    }
+#else
+#error "Platform not supported"
+#endif
+    m_commited_size = size_to_keep;
+    return ErrorCode::Success;
+#endif
+}
+
 void Opal::SystemMemoryAllocator::Reset()
 {
     m_offset = 0;
@@ -156,6 +203,11 @@ void Opal::SystemMemoryAllocator::Reset()
 
 void* Opal::MallocAllocator::Alloc(u64 size, u64 alignment)
 {
+    OPAL_VERIFY(IsPowerOfTwo(alignment), "Alignment has to be a power of two");
+    if (size == 0)
+    {
+        size = 1;
+    }
 #if defined(OPAL_PLATFORM_WINDOWS)
     return _aligned_malloc(size, alignment);
 #elif defined(OPAL_PLATFORM_POSIX)
@@ -194,14 +246,13 @@ Opal::LinearAllocator::LinearAllocator(const char* debug_name, const SystemMemor
 
 Opal::LinearAllocator::~LinearAllocator() {}
 
-bool Opal::LinearAllocator::operator==(const Opal::LinearAllocator& other) const
-{
-    (void)other;
-    return false;
-}
-
 void* Opal::LinearAllocator::Alloc(u64 size, u64 alignment)
 {
+    OPAL_VERIFY(IsPowerOfTwo(alignment), "Alignment has to be a power of two");
+    if (size == 0)
+    {
+        size = 1;
+    }
     u64 current_address = reinterpret_cast<u64>(m_memory) + m_offset;
     u64 new_address = AlignForward(current_address, alignment);
     u64 next_address = new_address + size;
@@ -259,6 +310,13 @@ void Opal::LinearAllocator::Reset(u64 position)
 {
     OPAL_VERIFY(position <= m_offset, "A linear allocator can only be reset to a mark taken from what it still holds");
     m_offset = position;
+}
+
+Opal::ErrorCode Opal::LinearAllocator::Trim()
+{
+    const ErrorCode error = m_system_allocator.Decommit(m_offset);
+    m_size = m_system_allocator.GetCommitedSize();
+    return error;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
