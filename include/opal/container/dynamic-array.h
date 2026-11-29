@@ -644,6 +644,10 @@ private:
     T* Allocate(size_type count);
     void Deallocate(T* ptr);
 
+    // Change the capacity to `new_capacity` with the storage staying where it is, which the
+    // allocator may refuse. The elements are not touched either way.
+    bool ResizeStorage(size_type new_capacity);
+
     size_type GetNextCapacity(size_type current_capacity) const;
 
     // Open a gap of `count` slots at `pos_offset` for an insert, moving the elements at and
@@ -688,7 +692,8 @@ private:
 
     // Move every element into fresh storage of `new_capacity` taken from `allocator`, destroy what
     // is left behind, release the old buffer and adopt the allocator. `new_capacity` has to be at
-    // least the current size; zero releases the storage outright.
+    // least the current size; zero releases the storage outright. When the allocator is the one
+    // the array already uses and it can resize the storage where it is, nothing moves.
     ErrorCode Rehome(allocator_type* allocator, size_type new_capacity);
 
     static constexpr f64 k_resize_factor = 1.5;
@@ -994,7 +999,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(size_type count, const T& value)
     // The old elements are gone. Nothing below may leave them looking alive, since anything below
     // can fail and the destructor would then run over them a second time.
     m_size = 0;
-    if (count > m_capacity)
+    if (count > m_capacity && !ResizeStorage(count))
     {
         // Take the new storage before releasing the old, so a failed allocation leaves the array
         // holding a buffer it still owns rather than a freed one.
@@ -1067,7 +1072,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(InputIt start, InputIt end)
     {
         return ErrorCode::Success;
     }
-    if (count > m_capacity)
+    if (count > m_capacity && !ResizeStorage(count))
     {
         // Take the new storage before releasing the old, so a failed allocation leaves the array
         // holding a buffer it still owns rather than a freed one.
@@ -1103,7 +1108,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(std::initializer_list<T> init_list)
     // The list is its own storage, never ours, so nothing here can alias.
     Clear();
     const size_type count = static_cast<size_type>(init_list.size());
-    if (count > m_capacity)
+    if (count > m_capacity && !ResizeStorage(count))
     {
         T* new_data = Allocate(count);
         if (new_data == nullptr) [[unlikely]]
@@ -1479,6 +1484,10 @@ Opal::ErrorCode CLASS_HEADER::Rehome(allocator_type* allocator, size_type new_ca
         m_allocator = allocator;
         return ErrorCode::Success;
     }
+    if (allocator == m_allocator && ResizeStorage(new_capacity))
+    {
+        return ErrorCode::Success;
+    }
     const size_type bytes_to_allocate = new_capacity * sizeof(T);
     T* new_data = static_cast<T*>(allocator->Alloc(bytes_to_allocate, alignof(T)));
     if (new_data == nullptr) [[unlikely]]
@@ -1676,7 +1685,13 @@ Opal::Expected<typename CLASS_HEADER::iterator, Opal::ErrorCode> CLASS_HEADER::I
     difference_type pos_offset = position - cbegin();
     // A range that reads out of this array cannot survive the elements being shifted, so it takes
     // the growing path even when there is room, which builds the result somewhere else entirely.
-    if (m_size + count > m_capacity || RangeReadsOwnStorage(start_it, end_it))
+    const bool reads_own_storage = RangeReadsOwnStorage(start_it, end_it);
+    if (!reads_own_storage && m_size + count > m_capacity)
+    {
+        const size_type geometric = GetNextCapacity(m_capacity);
+        (void)ResizeStorage(m_size + count > geometric ? m_size + count : geometric);
+    }
+    if (reads_own_storage || m_size + count > m_capacity)
     {
         // The gap is filled from the old elements before they are moved out of the way.
         return GrowAndInsert(pos_offset, count,
@@ -1934,6 +1949,17 @@ void CLASS_HEADER::Deallocate(T* ptr)
     {
         m_allocator->Free(ptr);
     }
+}
+
+TEMPLATE_HEADER
+bool CLASS_HEADER::ResizeStorage(size_type new_capacity)
+{
+    if (m_data == nullptr || !m_allocator->Resize(m_data, m_capacity * sizeof(T), new_capacity * sizeof(T)))
+    {
+        return false;
+    }
+    m_capacity = new_capacity;
+    return true;
 }
 
 TEMPLATE_HEADER

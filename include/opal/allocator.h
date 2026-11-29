@@ -25,6 +25,18 @@ struct AllocatorBase
      */
     virtual void* Alloc(u64 size, u64 alignment) = 0;
     virtual void Free(void* ptr) = 0;
+
+    /**
+     * Change the size of a block without moving it. A caller that is refused allocates a new block and frees this one, so an
+     * allocator that cannot do this loses nothing by not overriding it.
+     * @param ptr Block this allocator handed out. Not null.
+     * @param old_size Size in bytes the block was allocated with, or was last resized to.
+     * @param new_size Size in bytes it should have. Its alignment stays what it was.
+     * @return True when the block now has `new_size` bytes at the same address, with the bytes it had before. False when that
+     *         could not be done, in which case the block is as it was.
+     */
+    [[nodiscard]] virtual bool Resize(void* ptr, u64 old_size, u64 new_size);
+
     [[nodiscard]] virtual bool IsThreadSafe() const = 0;
     [[nodiscard]] virtual const char* GetName() const { return m_debug_name; }
 
@@ -164,6 +176,12 @@ struct LinearAllocator final : public AllocatorBase
     void* Alloc(u64 size, u64 alignment) override;
     void Free(void* ptr) override;
 
+    /**
+     * Grows or shrinks the block allocated last, so that the next allocation starts where it now ends. Any other block can be
+     * made smaller, which gives nothing back, and cannot be made larger.
+     */
+    [[nodiscard]] bool Resize(void* ptr, u64 old_size, u64 new_size) override;
+
     /** @return False when the memory could not be reserved, in which case the allocator never has memory to give. */
     [[nodiscard]] bool IsValid() const { return m_system_allocator.IsValid(); }
 
@@ -183,6 +201,9 @@ struct LinearAllocator final : public AllocatorBase
     [[nodiscard]] bool IsThreadSafe() const override { return false; }
 
 private:
+    /** Commit what it takes for the first `end_offset` bytes to be usable. @return False when the system refuses. */
+    bool CommitUpTo(u64 end_offset);
+
     SystemMemoryAllocator m_system_allocator;
     void* m_memory;
     u64 m_commit_step_size = 0;

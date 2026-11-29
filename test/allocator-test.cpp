@@ -210,6 +210,70 @@ TEST_CASE("Linear allocator resets to a mark", "[Allocator]")
     }
 }
 
+TEST_CASE("Linear allocator resizes a block where it is", "[Allocator]")
+{
+    const Opal::SystemMemoryAllocatorDesc desc{
+        .bytes_to_reserve = OPAL_KB(128), .bytes_to_initially_alloc = OPAL_KB(4), .commit_step_size = OPAL_KB(4)};
+    Opal::LinearAllocator allocator("Linear Allocator", desc);
+    REQUIRE(allocator.IsValid());
+    Opal::u8* first = static_cast<Opal::u8*>(allocator.Alloc(64, 8));
+    Opal::u8* last = static_cast<Opal::u8*>(allocator.Alloc(64, 8));
+    REQUIRE(first != nullptr);
+    REQUIRE(last != nullptr);
+    const Opal::u64 mark = allocator.Mark();
+
+    SECTION("The last block grows, and the next allocation starts where it now ends")
+    {
+        memset(last, 0x5A, 64);
+        REQUIRE(allocator.Resize(last, 64, 256));
+        REQUIRE(allocator.Mark() == mark + 192);
+        REQUIRE(last[0] == 0x5A);
+        REQUIRE(last[63] == 0x5A);
+        REQUIRE(allocator.Alloc(8, 8) == last + 256);
+    }
+    SECTION("The last block grows past what is committed")
+    {
+        REQUIRE(allocator.Resize(last, 64, OPAL_KB(64)));
+        memset(last, 0x5A, OPAL_KB(64));
+        REQUIRE(last[OPAL_KB(64) - 1] == 0x5A);
+    }
+    SECTION("The last block shrinks, and what it gave up is handed out again")
+    {
+        REQUIRE(allocator.Resize(last, 64, 16));
+        REQUIRE(allocator.Mark() == mark - 48);
+        REQUIRE(allocator.Alloc(8, 8) == last + 16);
+    }
+    SECTION("Growing past the reservation is refused and changes nothing")
+    {
+        REQUIRE_FALSE(allocator.Resize(last, 64, OPAL_KB(256)));
+        REQUIRE(allocator.Mark() == mark);
+        REQUIRE(allocator.Alloc(8, 8) == last + 64);
+    }
+    SECTION("A block with another one after it cannot grow")
+    {
+        REQUIRE_FALSE(allocator.Resize(first, 64, 128));
+        REQUIRE(allocator.Mark() == mark);
+    }
+    SECTION("A block with another one after it can shrink, which gives nothing back")
+    {
+        REQUIRE(allocator.Resize(first, 64, 16));
+        REQUIRE(allocator.Mark() == mark);
+    }
+}
+
+TEST_CASE("Allocators that cannot resize a block where it is refuse", "[Allocator]")
+{
+    Opal::MallocAllocator malloc_allocator;
+    void* memory = malloc_allocator.Alloc(64, 8);
+    REQUIRE(memory != nullptr);
+    REQUIRE_FALSE(malloc_allocator.Resize(memory, 64, 128));
+    REQUIRE_FALSE(malloc_allocator.Resize(memory, 64, 32));
+    malloc_allocator.Free(memory);
+
+    Opal::NullAllocator null_allocator;
+    REQUIRE_FALSE(null_allocator.Resize(&null_allocator, 0, 8));
+}
+
 TEST_CASE("Allocators that own memory cannot be copied or moved", "[Allocator]")
 {
     STATIC_REQUIRE_FALSE(std::is_copy_constructible_v<Opal::SystemMemoryAllocator>);

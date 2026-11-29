@@ -5243,6 +5243,65 @@ TEST_CASE("Clear", "[String]")
     }
 }
 
+TEST_CASE("String grows where it is on an allocator that can resize a block", "[String]")
+{
+    LinearAllocator allocator("Arena");
+    REQUIRE(allocator.IsValid());
+    const u64 mark = allocator.Mark();
+    const StringViewUtf8 long_text = "a text that is long enough to be kept on the heap";
+    StringUtf8 str = long_text.ToString(&allocator).GetValue();
+    const char8* data = str.GetData();
+    REQUIRE(allocator.Mark() - mark == str.GetCapacity());
+
+    SECTION("Append leaves no outgrown buffer behind")
+    {
+        for (i32 i = 0; i < 200; ++i)
+        {
+            REQUIRE(str.Append(", and more") == ErrorCode::Success);
+        }
+        REQUIRE(str.GetData() == data);
+        REQUIRE(allocator.Mark() - mark == str.GetCapacity());
+        REQUIRE(str.GetSize() == long_text.GetSize() + 200 * 10);
+        REQUIRE(StartsWith(str, long_text));
+        REQUIRE(EndsWith(str, StringViewUtf8(", and more")));
+        REQUIRE(str.GetData()[str.GetSize()] == 0);
+    }
+    SECTION("Reserve and ShrinkToFit")
+    {
+        REQUIRE(str.Reserve(1000) == ErrorCode::Success);
+        REQUIRE(str.GetData() == data);
+        REQUIRE(str.GetCapacity() == 1000);
+        REQUIRE(allocator.Mark() - mark == 1000);
+        REQUIRE(str.ShrinkToFit() == ErrorCode::Success);
+        REQUIRE(str.GetData() == data);
+        REQUIRE(str.GetCapacity() == long_text.GetSize() + 1);
+        REQUIRE(allocator.Mark() - mark == long_text.GetSize() + 1);
+        REQUIRE(str == long_text);
+    }
+    SECTION("Assign of a longer text")
+    {
+        const StringViewUtf8 longer = "a text that is longer still, so that what was reserved for the first one cannot hold all of it";
+        REQUIRE(str.Assign(longer) == ErrorCode::Success);
+        REQUIRE(str.GetData() == data);
+        REQUIRE(str == longer);
+    }
+    SECTION("Append of the string to itself")
+    {
+        REQUIRE(str.Append(str) == ErrorCode::Success);
+        REQUIRE(str.GetData() == data);
+        REQUIRE(str.GetSize() == 2 * long_text.GetSize());
+        REQUIRE(StartsWith(str, long_text));
+        REQUIRE(EndsWith(str, long_text));
+    }
+    SECTION("With another block in the way the string moves, as on any other allocator")
+    {
+        REQUIRE(allocator.Alloc(8, 8) != nullptr);
+        REQUIRE(str.Reserve(1000) == ErrorCode::Success);
+        REQUIRE(str.GetData() != data);
+        REQUIRE(str == long_text);
+    }
+}
+
 TEST_CASE("PopBack", "[String]")
 {
     SECTION("Removes the last code unit")

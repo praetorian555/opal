@@ -29,6 +29,11 @@ Opal::u64 AlignForward(Opal::u64 address, Opal::u64 alignment)
 }
 }  // namespace
 
+bool Opal::AllocatorBase::Resize(void*, u64, u64)
+{
+    return false;
+}
+
 Opal::SystemMemoryAllocator::SystemMemoryAllocator(const char* debug_name, const SystemMemoryAllocatorDesc& desc)
     : AllocatorBase(debug_name)
 {
@@ -200,19 +205,44 @@ void* Opal::LinearAllocator::Alloc(u64 size, u64 alignment)
     u64 current_address = reinterpret_cast<u64>(m_memory) + m_offset;
     u64 new_address = AlignForward(current_address, alignment);
     u64 next_address = new_address + size;
-    if (next_address > reinterpret_cast<u64>(m_memory) + m_size)
+    if (!CommitUpTo(next_address - reinterpret_cast<u64>(m_memory)))
     {
-        u64 needed = next_address - (reinterpret_cast<u64>(m_memory) + m_size);
-        const u64 step_size = Min(m_commit_step_size, m_system_allocator.GetReservedSize() - m_system_allocator.GetCommitedSize());
-        const u64 commit_size = Max(needed, step_size);
-        if (m_system_allocator.Commit(commit_size) != ErrorCode::Success)
-        {
-            return nullptr;
-        }
-        m_size = m_system_allocator.GetCommitedSize();
+        return nullptr;
     }
     m_offset = next_address - reinterpret_cast<u64>(m_memory);
     return reinterpret_cast<void*>(new_address);
+}
+
+bool Opal::LinearAllocator::CommitUpTo(u64 end_offset)
+{
+    if (end_offset <= m_size)
+    {
+        return true;
+    }
+    const u64 needed = end_offset - m_size;
+    const u64 step_size = Min(m_commit_step_size, m_system_allocator.GetReservedSize() - m_system_allocator.GetCommitedSize());
+    if (m_system_allocator.Commit(Max(needed, step_size)) != ErrorCode::Success)
+    {
+        return false;
+    }
+    m_size = m_system_allocator.GetCommitedSize();
+    return true;
+}
+
+bool Opal::LinearAllocator::Resize(void* ptr, u64 old_size, u64 new_size)
+{
+    const u64 block_offset = reinterpret_cast<u64>(ptr) - reinterpret_cast<u64>(m_memory);
+    OPAL_ASSERT(ptr != nullptr && block_offset + old_size <= m_offset, "Block does not belong to this linear allocator");
+    if (block_offset + old_size != m_offset)
+    {
+        return new_size <= old_size;
+    }
+    if (!CommitUpTo(block_offset + new_size))
+    {
+        return false;
+    }
+    m_offset = block_offset + new_size;
+    return true;
 }
 
 void Opal::LinearAllocator::Free(void* ptr)

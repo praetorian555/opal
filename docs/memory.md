@@ -15,10 +15,15 @@ struct AllocatorBase
     AllocatorBase(const char* debug_name);
     virtual void* Alloc(u64 size, u64 alignment) = 0;
     virtual void Free(void* ptr) = 0;
+    virtual bool Resize(void* ptr, u64 old_size, u64 new_size);  // Returns false unless overridden
     virtual bool IsThreadSafe() const = 0;
     virtual const char* GetName() const;  // Returns m_debug_name
 };
 ```
+
+`Resize` changes the size of a block without moving it and returns whether it did. An allocator that cannot do that keeps the
+default, which refuses, and loses nothing: `DynamicArray` and `String` ask before they grow, shrink or are reserved, and take a new
+block and free the old one when they are refused. Of the allocators here only `LinearAllocator` resizes.
 
 ## Allocator Hierarchy
 
@@ -63,6 +68,11 @@ Additional API:
 Bump/arena allocator. Not thread-safe. Non-copyable, non-movable. Backed by an internal `SystemMemoryAllocator`. Allocations advance a pointer with proper alignment. `Free` is a no-op. Memory is reclaimed in bulk via `Reset()` or `Reset(position)` using `Mark()`/`Reset()` pairs. A position past what is allocated, which a mark taken before an earlier reset can be, is a contract violation. `operator==` always returns `false` (each instance is unique).
 
 When an allocation exceeds the currently committed region, additional pages are committed automatically via the backing `SystemMemoryAllocator`.
+
+`Resize` grows or shrinks the block allocated last, so the next allocation starts where that block now ends. An array or a string
+that is the last thing allocated from the arena therefore grows where it is and leaves no outgrown buffers behind it. With another
+block allocated after it, it moves to a new block as it would on any other allocator, and the old one stays taken until the arena
+is reset. Any other block can be made smaller, which gives nothing back, and cannot be made larger.
 
 ```cpp
 LinearAllocator arena("Temp", {.bytes_to_reserve = OPAL_MB(64),

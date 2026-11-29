@@ -2169,6 +2169,119 @@ TEST_CASE("Emplace back", "[Array]")
     }
 }
 
+TEST_CASE("Array grows where it is on an allocator that can resize a block", "[Array]")
+{
+    LinearAllocator allocator("Arena");
+    REQUIRE(allocator.IsValid());
+    const u64 mark = allocator.Mark();
+
+    SECTION("PushBack leaves no outgrown storage behind")
+    {
+        DynamicArray<i32> array(&allocator);
+        REQUIRE(array.PushBack(0) == ErrorCode::Success);
+        const i32* data = array.GetData();
+        for (i32 i = 1; i < 1000; ++i)
+        {
+            REQUIRE(array.PushBack(i) == ErrorCode::Success);
+        }
+        REQUIRE(array.GetData() == data);
+        REQUIRE(allocator.Mark() - mark == array.GetCapacity() * sizeof(i32));
+        for (i32 i = 0; i < 1000; ++i)
+        {
+            REQUIRE(*array[static_cast<u64>(i)] == i);
+        }
+    }
+    SECTION("Elements that are not plain data stay where they are")
+    {
+        DynamicArray<StringUtf8> array(&allocator);
+        REQUIRE(array.PushBack(StringUtf8("first")) == ErrorCode::Success);
+        const StringUtf8* data = array.GetData();
+        for (i32 i = 0; i < 100; ++i)
+        {
+            REQUIRE(array.PushBack(StringUtf8("short")) == ErrorCode::Success);
+        }
+        REQUIRE(array.GetData() == data);
+        REQUIRE(*array[0] == "first");
+        REQUIRE(*array[100] == "short");
+    }
+    SECTION("Reserve and ShrinkToFit")
+    {
+        DynamicArray<i32> array = DynamicArray<i32>::Create({1, 2, 3}, &allocator).GetValue();
+        const i32* data = array.GetData();
+        REQUIRE(array.Reserve(100) == ErrorCode::Success);
+        REQUIRE(array.GetData() == data);
+        REQUIRE(array.GetCapacity() == 100);
+        REQUIRE(allocator.Mark() - mark == 100 * sizeof(i32));
+        REQUIRE(array.ShrinkToFit() == ErrorCode::Success);
+        REQUIRE(array.GetData() == data);
+        REQUIRE(array.GetCapacity() == 3);
+        REQUIRE(allocator.Mark() - mark == 3 * sizeof(i32));
+        REQUIRE(*array[2] == 3);
+    }
+    SECTION("Insert of a range")
+    {
+        DynamicArray<i32> array = DynamicArray<i32>::Create({1, 2, 6}, &allocator).GetValue();
+        const i32* data = array.GetData();
+        const i32 values[] = {3, 4, 5};
+        REQUIRE(array.Insert(array.cbegin() + 2, values, values + 3).HasValue());
+        REQUIRE(array.GetData() == data);
+        REQUIRE(array.GetSize() == 6);
+        for (i32 i = 0; i < 6; ++i)
+        {
+            REQUIRE(*array[static_cast<u64>(i)] == i + 1);
+        }
+    }
+    SECTION("Insert of a range out of the array itself still builds the result elsewhere")
+    {
+        DynamicArray<i32> array = DynamicArray<i32>::Create({1, 2, 3}, &allocator).GetValue();
+        REQUIRE(array.Insert(array.cbegin(), array.cbegin(), array.cend()).HasValue());
+        REQUIRE(array.GetSize() == 6);
+        for (i32 i = 0; i < 6; ++i)
+        {
+            REQUIRE(*array[static_cast<u64>(i)] == (i % 3) + 1);
+        }
+    }
+    SECTION("Assign of more than there is room for")
+    {
+        DynamicArray<i32> array = DynamicArray<i32>::Create({1, 2, 3}, &allocator).GetValue();
+        const i32* data = array.GetData();
+        REQUIRE(array.Assign(50, 7) == ErrorCode::Success);
+        REQUIRE(array.GetData() == data);
+        REQUIRE(array.GetSize() == 50);
+        REQUIRE(*array[49] == 7);
+        REQUIRE(array.Assign({1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+                              27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52}) ==
+                ErrorCode::Success);
+        REQUIRE(array.GetData() == data);
+        REQUIRE(*array[51] == 52);
+    }
+    SECTION("With another block in the way the array moves, as on any other allocator")
+    {
+        DynamicArray<i32> array = DynamicArray<i32>::Create({1, 2, 3}, &allocator).GetValue();
+        const i32* data = array.GetData();
+        REQUIRE(allocator.Alloc(8, 8) != nullptr);
+        REQUIRE(array.Reserve(100) == ErrorCode::Success);
+        REQUIRE(array.GetData() != data);
+        REQUIRE(*array[0] == 1);
+        REQUIRE(*array[2] == 3);
+    }
+}
+
+TEST_CASE("Array is left alone when its allocator has no room to grow it", "[Array]")
+{
+    const SystemMemoryAllocatorDesc desc{.bytes_to_reserve = OPAL_KB(64), .bytes_to_initially_alloc = 0, .commit_step_size = OPAL_KB(4)};
+    LinearAllocator allocator("Small arena", desc);
+    REQUIRE(allocator.IsValid());
+    DynamicArray<i32> array = DynamicArray<i32>::Create({1, 2, 3}, &allocator).GetValue();
+    const i32* data = array.GetData();
+    REQUIRE(array.Reserve(OPAL_KB(64)) == ErrorCode::OutOfMemory);
+    REQUIRE(array.GetData() == data);
+    REQUIRE(array.GetCapacity() == 3);
+    REQUIRE(*array[2] == 3);
+    REQUIRE(array.PushBack(4) == ErrorCode::Success);
+    REQUIRE(array.GetData() == data);
+}
+
 TEST_CASE("Pop back", "[Array]")
 {
     SECTION("POD data")

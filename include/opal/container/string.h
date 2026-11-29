@@ -873,6 +873,23 @@ private:
         return ErrorCode::Success;
     }
 
+    // Changes the capacity of the heap buffer to new_capacity code units with the buffer staying where
+    // it is, which the allocator may refuse. The contents are not touched either way.
+    bool ResizeLarge(size_type new_capacity)
+    {
+        if (IsSmall() || m_storage.large.data == nullptr || new_capacity > k_max_size + 1)
+        {
+            return false;
+        }
+        if (!GetAllocatorPtr()->Resize(m_storage.large.data, m_storage.large.capacity * sizeof(value_type),
+                                       new_capacity * sizeof(value_type)))
+        {
+            return false;
+        }
+        m_storage.large.capacity = new_capacity;
+        return true;
+    }
+
     // Makes room for new_size code units plus a terminator, discarding the current contents. The new
     // buffer is allocated before the old one is released so that a failed allocation leaves the
     // string unchanged rather than holding a dangling pointer.
@@ -882,7 +899,7 @@ private:
         {
             return ErrorCode::OutOfMemory;
         }
-        if (new_size + 1 <= GetCapacity())
+        if (new_size + 1 <= GetCapacity() || ResizeLarge(new_size + 1))
         {
             return ErrorCode::Success;
         }
@@ -2125,7 +2142,7 @@ Opal::Expected<const CodeUnitType&, Opal::ErrorCode> CLASS_HEADER::Back() const
 TEMPLATE_HEADER
 Opal::ErrorCode CLASS_HEADER::Reserve(size_type new_capacity)
 {
-    if (new_capacity <= GetCapacity())
+    if (new_capacity <= GetCapacity() || ResizeLarge(new_capacity))
     {
         return ErrorCode::Success;
     }
@@ -2240,6 +2257,10 @@ Opal::ErrorCode CLASS_HEADER::ShrinkToFit()
         value_type* buf = GetSmallData();
         memcpy(buf, old_data, (sz + 1) * sizeof(value_type));
         Deallocate(old_data);
+        return ErrorCode::Success;
+    }
+    if (ResizeLarge(sz + 1))
+    {
         return ErrorCode::Success;
     }
     value_type* new_data = Allocate(sz + 1);

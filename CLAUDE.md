@@ -324,6 +324,10 @@ and defaulted; one whose last parameter is variadic (`Format`, `Paths::Combine`,
 
 Allocator hierarchy: `AllocatorBase` (abstract) -> `MallocAllocator`, `LinearAllocator`, `NullAllocator`, `SystemMemoryAllocator`.
 
+`AllocatorBase::Resize(ptr, old_size, new_size)` changes the size of a block where it is, and refuses unless an allocator overrides
+it. `LinearAllocator` grants it for the block allocated last. `DynamicArray` and `String` try it before they take a new block, so on
+an arena they grow without leaving outgrown buffers behind. A new container that owns one growing buffer does the same.
+
 The default allocator is one for the whole process: `SetDefaultAllocator(allocator)` replaces it and returns the previous one,
 and null goes back to the `MallocAllocator` it starts as. It has to be thread safe. There is no stack of defaults and no scratch
 allocator; code that wants another allocator names it. Tests change the default for a scope with `ScopedDefaultAllocator` from
