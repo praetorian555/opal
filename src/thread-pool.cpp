@@ -103,9 +103,8 @@ Opal::ErrorCode Opal::ThreadPool::StartWorkers(const ThreadPoolDesc& desc)
     }
     for (size_t i = 0; i < thread_count; ++i)
     {
-        Expected<ThreadHandle, ErrorCode> thread_handle =
-            CreateThread(m_allocator, ThreadFunction, m_communicator.receiver.Clone(), static_cast<const ThreadPool*>(this),
-                         &m_completed_count);
+        Expected<ThreadHandle, ErrorCode> thread_handle = CreateThread(m_allocator, ThreadFunction, m_communicator.receiver.Clone(),
+                                                                       static_cast<const ThreadPool*>(this), &m_completed_count);
         if (!thread_handle.HasValue())
         {
             return thread_handle.GetError();
