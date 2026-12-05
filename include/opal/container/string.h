@@ -40,6 +40,9 @@ public:
     using reference = typename StringClass::reference;
     using pointer = typename StringClass::pointer;
 
+    /** The elements this walks sit one after another in memory. See ContiguousIterator. */
+    static constexpr bool k_is_contiguous = true;
+
     StringIterator() = default;
     explicit StringIterator(pointer ptr) : m_ptr(ptr) {}
 
@@ -81,6 +84,9 @@ public:
     using reference = typename StringClass::const_reference;
     using const_reference = typename StringClass::const_reference;
     using pointer = typename StringClass::const_pointer;
+
+    /** The elements this walks sit one after another in memory. See ContiguousIterator. */
+    static constexpr bool k_is_contiguous = true;
 
     StringConstIterator() = default;
     explicit StringConstIterator(pointer ptr) : m_ptr(ptr) {}

@@ -3935,6 +3935,16 @@ ErrorCode ParseFloatError(const Text& text)
 
 }  // namespace
 
+TEST_CASE("StringToNumber takes the range of a character type from its sign", "[String]")
+{
+    REQUIRE(ParsesTo<char16>("40000", static_cast<char16>(40000)));
+    REQUIRE(ParsesTo<char16>("65535", static_cast<char16>(65535)));
+    REQUIRE(ParseError<char16>("65536") == ErrorCode::OutOfBounds);
+    REQUIRE(ParseError<char16>("-1") == ErrorCode::OutOfBounds);
+    REQUIRE(ParsesTo<uchar32>("4294967295", static_cast<uchar32>(4294967295u)));
+    REQUIRE(ParseError<uchar32>("-1") == ErrorCode::OutOfBounds);
+}
+
 TEST_CASE("StringToNumber signed", "[String]")
 {
     REQUIRE(ParsesTo<i32>("-5", -5));

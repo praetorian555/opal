@@ -1,5 +1,10 @@
 #include "test-helpers.h"
 
+#include <array>
+#include <deque>
+#include <type_traits>
+#include <vector>
+
 #include "opal/container/dynamic-array.h"
 #include "opal/container/in-place-array.h"
 #include "opal/type-traits.h"
@@ -82,7 +87,42 @@ struct NonTrivialType
     i32 x;
 };
 
+struct BaseType
+{
+    i32 base_value = 0;
+};
+
+struct DerivedType : BaseType
+{
+    i32 derived_value = 0;
+};
+
+struct ExplicitFromInt
+{
+    explicit ExplicitFromInt(i32) {}
+};
+
+enum class Color
+{
+    Red,
+};
+
+using TakesInt = void(i32);
+
 }  // namespace
+
+// A container that is no part of Opal and holds nothing of it, with its elements in one block.
+namespace Outside
+{
+struct Bag
+{
+    i32* begin();
+    i32* end();
+    const i32* begin() const;
+    const i32* end() const;
+    bool empty() const;
+};
+}  // namespace Outside
 
 // ------------------------------------------------------------------------------------------------
 // Reference and const removal utilities.
@@ -156,6 +196,12 @@ TEST_CASE("Decay", "[TypeTraits]")
     STATIC_REQUIRE(k_is_same_value<Decay<const i32&>::Type, i32>);
     STATIC_REQUIRE(k_is_same_value<Decay<i32[3]>::Type, i32*>);
     STATIC_REQUIRE(k_is_same_value<Decay<i32[]>::Type, i32*>);
+    STATIC_REQUIRE(k_is_same_value<Decay<const i32[3]>::Type, const i32*>);
+    STATIC_REQUIRE(k_is_same_value<Decay<i32 (&)[3]>::Type, i32*>);
+    STATIC_REQUIRE(k_is_same_value<Decay<const char8 (&)[4]>::Type, const char8*>);
+    STATIC_REQUIRE(k_is_same_value<Decay<void(i32)>::Type, void (*)(i32)>);
+    STATIC_REQUIRE(k_is_same_value<Decay<void (&)(i32)>::Type, void (*)(i32)>);
+    STATIC_REQUIRE(k_is_same_value<Decay<TakesInt&>::Type, void (*)(i32)>);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -227,12 +273,44 @@ TEST_CASE("Convertible concept", "[TypeTraits]")
     STATIC_REQUIRE(Convertible<i32, f64>);
     STATIC_REQUIRE(Convertible<i32, i64>);
     STATIC_REQUIRE_FALSE(Convertible<i32*, i32>);
+
+    SECTION("A reference and a type with no default constructor convert")
+    {
+        STATIC_REQUIRE(Convertible<i32&, i32>);
+        STATIC_REQUIRE(Convertible<const i32&, i64>);
+        STATIC_REQUIRE(Convertible<NonDefaultConstructible, NonDefaultConstructible>);
+    }
+    SECTION("A pointer converts up a class hierarchy and not down it")
+    {
+        STATIC_REQUIRE(Convertible<DerivedType*, BaseType*>);
+        STATIC_REQUIRE_FALSE(Convertible<BaseType*, DerivedType*>);
+        STATIC_REQUIRE(Convertible<i32*, void*>);
+        STATIC_REQUIRE_FALSE(Convertible<void*, i32*>);
+        STATIC_REQUIRE_FALSE(Convertible<const i32*, i32*>);
+    }
+    SECTION("A conversion that has to be asked for does not count")
+    {
+        STATIC_REQUIRE_FALSE(Convertible<i32, ExplicitFromInt>);
+        STATIC_REQUIRE_FALSE(Convertible<i32, Color>);
+        STATIC_REQUIRE_FALSE(Convertible<Color, i32>);
+    }
 }
 
 TEST_CASE("Constructible concept", "[TypeTraits]")
 {
     STATIC_REQUIRE(Constructible<i32, i32>);
     STATIC_REQUIRE(Constructible<i32, f64>);
+    STATIC_REQUIRE(Constructible<i32, ExplicitFromInt>);
+    STATIC_REQUIRE(Constructible<DerivedType*, BaseType*>);
+
+    SECTION("A cast between unrelated types is not a construction")
+    {
+        STATIC_REQUIRE_FALSE(Constructible<i32*, u64>);
+        STATIC_REQUIRE_FALSE(Constructible<u64, i32*>);
+        STATIC_REQUIRE_FALSE(Constructible<f32*, i32*>);
+        STATIC_REQUIRE_FALSE(Constructible<const i32*, i32*>);
+        STATIC_REQUIRE_FALSE(Constructible<BaseType*, DerivedType*>);
+    }
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -435,11 +513,59 @@ TEST_CASE("RandomAccessIterator concept", "[TypeTraits]")
 // Range concept.
 // ------------------------------------------------------------------------------------------------
 
+TEST_CASE("ContiguousIterator concept", "[TypeTraits]")
+{
+    STATIC_REQUIRE(ContiguousIterator<i32*>);
+    STATIC_REQUIRE(ContiguousIterator<const i32*>);
+    STATIC_REQUIRE(ContiguousIterator<DynamicArray<i32>::iterator>);
+    STATIC_REQUIRE(ContiguousIterator<DynamicArray<i32>::const_iterator>);
+    STATIC_REQUIRE(ContiguousIterator<InPlaceArray<i32, 3>::iterator>);
+    STATIC_REQUIRE(ContiguousIterator<InPlaceArray<i32, 3>::const_iterator>);
+    STATIC_REQUIRE_FALSE(ContiguousIterator<i32>);
+
+    SECTION("A reverse iterator reaches by index, but its elements run the other way in memory")
+    {
+        STATIC_REQUIRE(RandomAccessIterator<DynamicArray<i32>::reverse_iterator>);
+        STATIC_REQUIRE_FALSE(ContiguousIterator<DynamicArray<i32>::reverse_iterator>);
+        STATIC_REQUIRE_FALSE(ContiguousIterator<DynamicArray<i32>::const_reverse_iterator>);
+    }
+}
+
 TEST_CASE("Range concept", "[TypeTraits]")
 {
     STATIC_REQUIRE(Range<DynamicArray<i32>>);
+    STATIC_REQUIRE(Range<const DynamicArray<i32>>);
     STATIC_REQUIRE(Range<InPlaceArray<i32, 3>>);
+    STATIC_REQUIRE(Range<const InPlaceArray<i32, 3>>);
     STATIC_REQUIRE_FALSE(Range<i32>);
+    STATIC_REQUIRE_FALSE(Range<i32[3]>);
+
+    SECTION("A container from another namespace is a range by its own members")
+    {
+        STATIC_REQUIRE(Range<Outside::Bag>);
+        STATIC_REQUIRE(Range<const Outside::Bag>);
+        STATIC_REQUIRE(Range<std::vector<i32>>);
+        STATIC_REQUIRE(Range<std::array<i32, 3>>);
+        STATIC_REQUIRE(Range<std::deque<i32>>);
+    }
+}
+
+TEST_CASE("ContiguousRange concept", "[TypeTraits]")
+{
+    STATIC_REQUIRE(ContiguousRange<DynamicArray<i32>>);
+    STATIC_REQUIRE(ContiguousRange<const DynamicArray<i32>>);
+    STATIC_REQUIRE(ContiguousRange<InPlaceArray<i32, 3>>);
+    STATIC_REQUIRE(ContiguousRange<const InPlaceArray<i32, 3>>);
+    STATIC_REQUIRE(ContiguousRange<Outside::Bag>);
+    STATIC_REQUIRE_FALSE(ContiguousRange<i32>);
+
+    SECTION("A standard container says so by handing out its data")
+    {
+        STATIC_REQUIRE(ContiguousRange<std::vector<i32>>);
+        STATIC_REQUIRE(ContiguousRange<const std::vector<i32>>);
+        STATIC_REQUIRE(ContiguousRange<std::array<i32, 3>>);
+        STATIC_REQUIRE_FALSE(ContiguousRange<std::deque<i32>>);
+    }
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -496,11 +622,18 @@ TEST_CASE("SignedIntegral concept", "[TypeTraits]")
     STATIC_REQUIRE(SignedIntegral<i16>);
     STATIC_REQUIRE(SignedIntegral<i32>);
     STATIC_REQUIRE(SignedIntegral<i64>);
-    STATIC_REQUIRE(SignedIntegral<char8>);
-    STATIC_REQUIRE(SignedIntegral<char16>);
+    STATIC_REQUIRE(SignedIntegral<long>);
     STATIC_REQUIRE_FALSE(SignedIntegral<u8>);
     STATIC_REQUIRE_FALSE(SignedIntegral<u32>);
     STATIC_REQUIRE_FALSE(SignedIntegral<f32>);
+    STATIC_REQUIRE_FALSE(SignedIntegral<bool>);
+
+    SECTION("A character type is signed where the platform makes it so")
+    {
+        STATIC_REQUIRE(SignedIntegral<char8> == std::is_signed_v<char8>);
+        STATIC_REQUIRE_FALSE(SignedIntegral<char16>);
+        STATIC_REQUIRE_FALSE(SignedIntegral<uchar32>);
+    }
 }
 
 TEST_CASE("UnsignedIntegral concept", "[TypeTraits]")
@@ -510,8 +643,12 @@ TEST_CASE("UnsignedIntegral concept", "[TypeTraits]")
     STATIC_REQUIRE(UnsignedIntegral<u32>);
     STATIC_REQUIRE(UnsignedIntegral<u64>);
     STATIC_REQUIRE(UnsignedIntegral<uchar32>);
+    STATIC_REQUIRE(UnsignedIntegral<char16>);
+    STATIC_REQUIRE(UnsignedIntegral<unsigned long>);
+    STATIC_REQUIRE(UnsignedIntegral<char8> == std::is_unsigned_v<char8>);
     STATIC_REQUIRE_FALSE(UnsignedIntegral<i32>);
     STATIC_REQUIRE_FALSE(UnsignedIntegral<f32>);
+    STATIC_REQUIRE_FALSE(UnsignedIntegral<bool>);
 }
 
 TEST_CASE("IntegralOrFloatingPoint concept", "[TypeTraits]")

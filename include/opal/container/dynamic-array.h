@@ -35,6 +35,9 @@ public:
     using reference = typename MyArray::reference;
     using pointer = typename MyArray::pointer;
 
+    /** The elements this walks sit one after another in memory. See ContiguousIterator. */
+    static constexpr bool k_is_contiguous = true;
+
     DynamicArrayIterator() = default;
     explicit DynamicArrayIterator(pointer ptr) : m_ptr(ptr) {}
 
@@ -81,6 +84,9 @@ public:
     using difference_type = typename MyArray::difference_type;
     using reference = typename MyArray::const_reference;
     using pointer = typename MyArray::const_pointer;
+
+    /** The elements this walks sit one after another in memory. See ContiguousIterator. */
+    static constexpr bool k_is_contiguous = true;
 
     DynamicArrayConstIterator() = default;
     explicit DynamicArrayConstIterator(pointer ptr) : m_ptr(ptr) {}
@@ -1096,7 +1102,7 @@ Opal::ErrorCode CLASS_HEADER::Assign(InputIt start, InputIt end)
         m_capacity = count;
     }
     InputIt current = start;
-    if constexpr (IsPOD<T>)
+    if constexpr (IsPOD<T> && ContiguousIterator<InputIt> && SameAs<typename Decay<decltype(*start)>::Type, T>)
     {
         memcpy(m_data, &(*current), count * sizeof(T));
         m_size = count;

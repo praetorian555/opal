@@ -1,5 +1,7 @@
 #include "test-helpers.h"
 
+#include <type_traits>
+
 #include "opal/container/ref.h"
 #include "opal/container/scope-ptr.h"
 
@@ -36,8 +38,8 @@ TEST_CASE("ScopePtr creation", "[ScopePtr]")
         {
         };
 
-        ScopePtr<A> ptr = MakeScoped<B>(nullptr);
-        ScopePtr<B> move(Move(ptr));
+        ScopePtr<B> ptr = MakeScoped<B>(nullptr);
+        ScopePtr<A> move(Move(ptr));
         REQUIRE(move.Get() != nullptr);
         REQUIRE(ptr.Get() == nullptr);
     }
@@ -107,6 +109,12 @@ struct BothBases : FirstBase, SecondBase
 
     i32* m_destroyed;
 };
+
+// A pointer converts to one of a base class by itself, and never the other way.
+static_assert(std::is_constructible_v<ScopePtr<FirstBase>, ScopePtr<BothBases>&&>);
+static_assert(std::is_constructible_v<ScopePtr<SecondBase>, ScopePtr<BothBases>&&>);
+static_assert(!std::is_constructible_v<ScopePtr<BothBases>, ScopePtr<FirstBase>&&>);
+static_assert(!std::is_constructible_v<ScopePtr<BothBases>, AllocatorBase*, FirstBase*>);
 }  // namespace
 
 TEST_CASE("ScopePtr destroys an object as the type it was made as", "[ScopePtr]")

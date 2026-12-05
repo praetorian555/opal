@@ -686,6 +686,27 @@ TEST_CASE("Assign with POD data", "[Array]")
         REQUIRE(int_arr.GetData()[1] == 42);
         REQUIRE(int_arr.GetData()[2] == 42);
     }
+    SECTION("Assign from reverse iterators takes the elements back to front")
+    {
+        DynamicArray<i32> source = DynamicArray<i32>::Create({1, 2, 3, 4}).GetValue();
+        DynamicArray<i32> int_arr;
+        REQUIRE(int_arr.Assign(source.rbegin(), source.rend()) == ErrorCode::Success);
+        REQUIRE(int_arr.GetSize() == 4);
+        REQUIRE(*int_arr[0] == 4);
+        REQUIRE(*int_arr[1] == 3);
+        REQUIRE(*int_arr[2] == 2);
+        REQUIRE(*int_arr[3] == 1);
+    }
+    SECTION("Assign converts elements of another type one by one")
+    {
+        const i8 values[3] = {1, -2, 3};
+        DynamicArray<i32> int_arr;
+        REQUIRE(int_arr.Assign(values, values + 3) == ErrorCode::Success);
+        REQUIRE(int_arr.GetSize() == 3);
+        REQUIRE(*int_arr[0] == 1);
+        REQUIRE(*int_arr[1] == -2);
+        REQUIRE(*int_arr[2] == 3);
+    }
     SECTION("Assign with equal iterators")
     {
         DynamicArray<i32> int_arr = DynamicArray<i32>::Create(3, 42).GetValue();

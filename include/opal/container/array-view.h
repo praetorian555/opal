@@ -25,6 +25,9 @@ public:
     using reference = typename MySpan::reference;
     using pointer = typename MySpan::pointer;
 
+    /** The elements this walks sit one after another in memory. See ContiguousIterator. */
+    static constexpr bool k_is_contiguous = true;
+
     ArrayViewIterator() = default;
     explicit ArrayViewIterator(pointer ptr) : m_ptr(ptr) {}
 
@@ -70,6 +73,9 @@ public:
     using reference = typename MySpan::const_reference;
     using const_reference = typename MySpan::const_reference;
     using pointer = typename MySpan::const_pointer;
+
+    /** The elements this walks sit one after another in memory. See ContiguousIterator. */
+    static constexpr bool k_is_contiguous = true;
 
     ArrayViewConstIterator() = default;
     explicit ArrayViewConstIterator(pointer ptr) : m_ptr(ptr) {}
@@ -129,22 +135,22 @@ public:
 
     /**
      * Construct a span from an iterator and a count.
-     * @tparam InputIt Type of iterator. Must be a random access iterator.
+     * @tparam InputIt Type of iterator. Must be a contiguous iterator, since the view reads on from the first element's address.
      * @param first Iterator to the first element.
      * @param count Number of elements.
      */
     template <typename InputIt>
-        requires RandomAccessIterator<InputIt>
+        requires ContiguousIterator<InputIt>
     ArrayView(InputIt first, size_type count);
 
     /**
      * Construct a span from start and end iterators.
-     * @tparam InputIt Type of iterator. Must be a random access iterator.
+     * @tparam InputIt Type of iterator. Must be a contiguous iterator, since the view reads on from the first element's address.
      * @param first Iterator to the first element.
      * @param last Iterator to the element after the last element.
      */
     template <typename InputIt>
-        requires RandomAccessIterator<InputIt>
+        requires ContiguousIterator<InputIt>
     ArrayView(InputIt first, InputIt last);
 
     /**
@@ -157,13 +163,13 @@ public:
 
     /**
      * Construct a span from a container.
-     * @tparam Container Type of container. Must be a range. The value type of the container must match T, and if T is mutable then value
-     * type of the container must be mutable as well.
+     * @tparam Container Type of container. Must be a contiguous range. The value type of the container must match T, and if T is mutable
+     * then value type of the container must be mutable as well.
      * @param container Container to construct the span from.
      */
     template <typename Container>
-        requires Range<Container> && (Opal::SameAs<T, typename Opal::ValueTypeGetter<Container>::Type> ||
-                                      Opal::SameAs<typename Opal::RemoveConstVolatile<T>::Type, typename Opal::ValueTypeGetter<Container>::Type>)
+        requires ContiguousRange<Container> && (Opal::SameAs<T, typename Opal::ValueTypeGetter<Container>::Type> ||
+                                                Opal::SameAs<typename Opal::RemoveConstVolatile<T>::Type, typename Opal::ValueTypeGetter<Container>::Type>)
     ArrayView(Container& container);
 
     ArrayView(const ArrayView& other) = default;
@@ -309,40 +315,43 @@ private:
 
 /**
  * @brief Converts object to a span of bytes.
- * @tparam T Type of object.
+ * @tparam T Type of object. Not a range: the bytes of a range are those of its elements, which the overloads below give, and
+ * a range that does not keep its elements in one block has none to give.
  * @param object Object to convert.
  * @return Span of bytes that can't be modified.
  */
 template <typename T>
+    requires(!Range<T>)
 ArrayView<const u8> AsBytes(T& object);
 
 /**
  * @brief Converts object to a span of bytes.
- * @tparam T Type of object.
+ * @tparam T Type of object. Not a range, as for AsBytes.
  * @param object Object to convert.
  * @return Span of bytes that can be modified.
  */
 template <typename T>
+    requires(!Range<T>)
 ArrayView<u8> AsWritableBytes(T& object);
 
 /**
- * @brief Converts container to a span of bytes.
- * @tparam Container Type of container.
+ * @brief Converts the elements of a container to a span of bytes.
+ * @tparam Container Type of container. Must keep its elements in one block.
  * @param container Container to convert.
  * @return Span of bytes that can't be modified.
  */
 template <typename Container>
-    requires Opal::Range<Container>
+    requires ContiguousRange<Container>
 ArrayView<const u8> AsBytes(Container& container);
 
 /**
- * @brief Converts container to a span of bytes.
- * @tparam Container Type of container.
+ * @brief Converts the elements of a container to a span of bytes.
+ * @tparam Container Type of container. Must keep its elements in one block.
  * @param container Container to convert.
  * @return Span of bytes that can be modified.
  */
 template <typename Container>
-    requires Opal::Range<Container>
+    requires ContiguousRange<Container>
 ArrayView<u8> AsWritableBytes(Container& container);
 
 }  // namespace Opal
@@ -352,7 +361,7 @@ ArrayView<u8> AsWritableBytes(Container& container);
 
 TEMPLATE_HEADER
 template <typename InputIt>
-    requires Opal::RandomAccessIterator<InputIt>
+    requires Opal::ContiguousIterator<InputIt>
 CLASS_HEADER::ArrayView(InputIt first, size_type count) : m_size(count)
 {
     // The iterator is dereferenced only when there is an element to point at. first can be an end iterator when count is zero.
@@ -361,7 +370,7 @@ CLASS_HEADER::ArrayView(InputIt first, size_type count) : m_size(count)
 
 TEMPLATE_HEADER
 template <typename InputIt>
-    requires Opal::RandomAccessIterator<InputIt>
+    requires Opal::ContiguousIterator<InputIt>
 CLASS_HEADER::ArrayView(InputIt first, InputIt last) : m_size(static_cast<size_type>(last - first))
 {
     m_data = m_size == 0 ? nullptr : &(*first);
@@ -375,12 +384,11 @@ CLASS_HEADER::ArrayView(T (&array)[N]) : m_data(array), m_size(N)
 
 TEMPLATE_HEADER
 template <typename Container>
-    requires Opal::Range<Container> && (Opal::SameAs<T, typename Opal::ValueTypeGetter<Container>::Type> ||
-                                        Opal::SameAs<typename Opal::RemoveConstVolatile<T>::Type, typename Opal::ValueTypeGetter<Container>::Type>)
+    requires Opal::ContiguousRange<Container> && (Opal::SameAs<T, typename Opal::ValueTypeGetter<Container>::Type> ||
+                                                  Opal::SameAs<typename Opal::RemoveConstVolatile<T>::Type, typename Opal::ValueTypeGetter<Container>::Type>)
 CLASS_HEADER::ArrayView(Container& container)
 {
-    // TODO: Check if underlying array is contiguous
-    if (Opal::begin(container) == Opal::end(container))
+    if (container.begin() == container.end())
     {
         m_data = nullptr;
         m_size = 0;
@@ -486,19 +494,21 @@ Opal::Expected<const T&, Opal::ErrorCode> CLASS_HEADER::Back() const
 }
 
 template <typename T>
+    requires(!Opal::Range<T>)
 Opal::ArrayView<const Opal::u8> Opal::AsBytes(T& object)
 {
     return {reinterpret_cast<const u8*>(&object), sizeof(T)};
 }
 
 template <typename T>
+    requires(!Opal::Range<T>)
 Opal::ArrayView<Opal::u8> Opal::AsWritableBytes(T& object)
 {
     return {reinterpret_cast<u8*>(&object), sizeof(T)};
 }
 
 template <typename Container>
-    requires Opal::Range<Container>
+    requires Opal::ContiguousRange<Container>
 Opal::ArrayView<const Opal::u8> Opal::AsBytes(Container& container)
 {
     if (container.empty())
@@ -513,7 +523,7 @@ Opal::ArrayView<const Opal::u8> Opal::AsBytes(Container& container)
 }
 
 template <typename Container>
-    requires Opal::Range<Container>
+    requires Opal::ContiguousRange<Container>
 Opal::ArrayView<Opal::u8> Opal::AsWritableBytes(Container& container)
 {
     if (container.empty())

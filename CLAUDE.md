@@ -440,6 +440,17 @@ Making an empty object never fails. Only filling it can.
 
 Custom concepts in `type-traits.h`: `IsPOD`, `Integral`, `FloatingPoint`, `IntegralOrFloatingPoint`, `MoveConstructable`, `RandomAccessIterator`, etc. Used with `requires` clauses.
 
+`Convertible`, `Constructible` and `Decay` are `std::is_convertible`, `std::is_constructible` and `std::decay` under Opal's names;
+do not write them by hand again, since a cast in a `requires` accepts far more than a conversion. `SignedIntegral` and
+`UnsignedIntegral` go by the type's own sign: `char16` and `uchar32` are unsigned, and `char8` is whatever the platform makes `char`,
+which is unsigned on ARM Linux and Android.
+
+A `Range` has the members `begin()` and `end()`, returning random access iterators, and `empty()`. Its elements can be reached by
+index but may be anywhere in memory. Code that takes the address of one element and reads on from it - a `memcpy`, a view, a hash of
+the bytes - asks for `ContiguousRange` or `ContiguousIterator` instead, and before copying bytes also checks that the element type
+is the one it expects. A new iterator class over one block of memory says so with `static constexpr bool k_is_contiguous = true;`
+and names its `reference` and `difference_type`; a reverse iterator never is contiguous.
+
 `if constexpr (IsPOD<T>)` pattern used to optimize for trivial types (memcpy vs placement new).
 
 ## Test Patterns

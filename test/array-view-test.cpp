@@ -1,8 +1,10 @@
 #include "test-helpers.h"
 
 #include <array>
+#include <deque>
 #include <limits>
 #include <type_traits>
+#include <vector>
 
 #include "opal/container/array-view.h"
 #include "opal/container/dynamic-array.h"
@@ -801,3 +803,23 @@ TEST_CASE("Const iterator", "[Span]")
         REQUIRE(sum == 6);
     }
 }
+
+// A view reads on from the address of its first element, so it is built only from elements that sit in one block.
+static_assert(std::is_constructible_v<ArrayView<i32>, DynamicArray<i32>&>);
+static_assert(std::is_constructible_v<ArrayView<const i32>, const DynamicArray<i32>&>);
+static_assert(std::is_constructible_v<ArrayView<i32>, std::vector<i32>&>);
+static_assert(std::is_constructible_v<ArrayView<i32>, DynamicArray<i32>::iterator, u64>);
+static_assert(std::is_constructible_v<ArrayView<i32>, i32*, i32*>);
+static_assert(!std::is_constructible_v<ArrayView<i32>, std::deque<i32>&>);
+static_assert(!std::is_constructible_v<ArrayView<i32>, DynamicArray<i32>::reverse_iterator, u64>);
+static_assert(!std::is_constructible_v<ArrayView<i32>, DynamicArray<i32>::reverse_iterator, DynamicArray<i32>::reverse_iterator>);
+template <typename T>
+concept HasAsBytes = requires(T& elements) { AsBytes(elements); };
+template <typename T>
+concept HasAsWritableBytes = requires(T& elements) { AsWritableBytes(elements); };
+
+static_assert(HasAsBytes<std::vector<i32>>);
+static_assert(HasAsWritableBytes<std::vector<i32>>);
+static_assert(HasAsBytes<i32>);
+static_assert(!HasAsBytes<std::deque<i32>>);
+static_assert(!HasAsWritableBytes<std::deque<i32>>);

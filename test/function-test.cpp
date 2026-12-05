@@ -42,6 +42,13 @@ TEST_CASE("Function holds a function pointer", "[Function]")
     REQUIRE(function(3, 4) == 7);
 }
 
+TEST_CASE("Function holds a free function named without taking its address", "[Function]")
+{
+    Function<i32(i32, i32)> function(FreeAdd);
+    REQUIRE(function.IsBound());
+    REQUIRE(function(2, 3) == 5);
+}
+
 TEST_CASE("Function with void return type", "[Function]")
 {
     i32 counter = 0;

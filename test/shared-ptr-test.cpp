@@ -15,6 +15,10 @@ struct Derived : public Base
     i32 extra = 0;
 };
 
+// A pointer converts to one of a base class, and never the other way.
+static_assert(std::is_constructible_v<SharedPtr<Base>, SharedPtr<Derived>&&>);
+static_assert(!std::is_constructible_v<SharedPtr<Derived>, SharedPtr<Base>&&>);
+
 TEMPLATE_TEST_CASE("SharedPtr default construction", "[SharedPtr]",
                     (std::integral_constant<ThreadingPolicy, ThreadingPolicy::ThreadSafe>),
                     (std::integral_constant<ThreadingPolicy, ThreadingPolicy::SingleThread>))

@@ -170,6 +170,11 @@ int raw[4] = {10, 20, 30, 40};
 Opal::ArrayView<int> view(raw);                     // From C array
 ```
 
+A view reads on from the address of its first element, so it is built only from elements that sit in one block. A container
+has to be an `Opal::ContiguousRange`: any Opal array or string, and a standard container that has `data()`. An iterator has
+to be an `Opal::ContiguousIterator`: a pointer or the forward iterator of an Opal array or string. A reverse iterator and a
+`std::deque` do not compile here.
+
 ### Usage
 
 ```cpp
@@ -192,6 +197,9 @@ Opal::ArrayView<const Opal::u8> bytes = Opal::AsBytes(my_struct);
 Opal::ArrayView<Opal::u8> writable = Opal::AsWritableBytes(my_struct);
 Opal::ArrayView<const Opal::u8> bytes = Opal::AsBytes(my_array);
 ```
+
+A container gives the bytes of its elements, and has to be an `Opal::ContiguousRange` for it. Anything that is not a range gives
+the bytes of the object itself.
 
 ---
 

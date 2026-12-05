@@ -21,6 +21,9 @@ public:
     using reference = typename MyArray::reference;
     using pointer = typename MyArray::pointer;
 
+    /** The elements this walks sit one after another in memory. See ContiguousIterator. */
+    static constexpr bool k_is_contiguous = true;
+
     InPlaceArrayIterator() = default;
     explicit InPlaceArrayIterator(pointer ptr) : m_ptr(ptr) {}
 
@@ -90,8 +93,13 @@ class InPlaceArrayConstIterator
 public:
     using value_type = typename MyArray::value_type;
     using difference_type = typename MyArray::difference_type;
+    using reference = typename MyArray::const_reference;
     using const_reference = typename MyArray::const_reference;
+    using pointer = typename MyArray::const_pointer;
     using const_pointer = typename MyArray::const_pointer;
+
+    /** The elements this walks sit one after another in memory. See ContiguousIterator. */
+    static constexpr bool k_is_contiguous = true;
 
     InPlaceArrayConstIterator() = default;
     explicit InPlaceArrayConstIterator(const_pointer ptr) : m_ptr(ptr) {}

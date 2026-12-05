@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stddef.h>
+#include <type_traits>
 #include <utility>
 
 #include "types.h"
@@ -111,19 +112,13 @@ struct RemoveExtent<T[N]>
 };
 
 /**
- * Performs type decay: strips references, then strips const/volatile qualifiers
- * from non-array types, and converts raw arrays to pointers to their element type.
+ * Performs type decay, the way passing an argument by value does: strips the reference, then turns an array into a pointer to
+ * its element and a function into a pointer to it, and strips const and volatile from anything else. Equivalent to std::decay.
  */
 template <typename T>
 struct Decay
 {
-    using Type = RemoveConstVolatile<RemoveReferenceType<T>>::Type;
-};
-
-template <RawArray T>
-struct Decay<T>
-{
-    using Type = RemoveExtent<T>::Type*;
+    using Type = std::decay_t<T>;
 };
 
 // ------------------------------------------------------------------------------------------------
@@ -192,25 +187,26 @@ inline constexpr bool k_is_array_literal_value = false;
 template <typename T, u64 N>
 inline constexpr bool k_is_array_literal_value<T[N]> = true;
 
-/** True if From is implicitly convertible to To via static_cast. */
-template <typename From, typename To, typename = void>
-inline constexpr bool k_is_convertible_value = false;
-
+/**
+ * True if a From converts to a To by itself, the way an argument converts to a parameter. A conversion that has to be asked
+ * for does not count: an explicit constructor, a pointer to a base class to a pointer to a class derived from it, void* to
+ * another pointer, a number to an enum. Equivalent to std::is_convertible.
+ */
 template <typename From, typename To>
-inline constexpr bool k_is_convertible_value<From, To, decltype(void(static_cast<To>(From{})))> = true;
+inline constexpr bool k_is_convertible_value = std::is_convertible_v<From, To>;
 
-/** True if To can be brace-initialized from From. */
-template <typename From, typename To, typename = void>
-inline constexpr bool k_is_constructible_value = false;
-
+/**
+ * True if a To can be built from a From, as in `To object(from)`. An explicit constructor counts. A cast between unrelated
+ * types, such as a pointer to an integer, does not. Equivalent to std::is_constructible with the arguments swapped.
+ */
 template <typename From, typename To>
-inline constexpr bool k_is_constructible_value<From, To, decltype(void(To(std::declval<From>())))> = true;
+inline constexpr bool k_is_constructible_value = std::is_constructible_v<To, From>;
 
-/** Concept: From is implicitly convertible to To. */
+/** Concept: a From converts to a To by itself. See k_is_convertible_value. */
 template <typename From, typename To>
 concept Convertible = k_is_convertible_value<From, To>;
 
-/** Concept: To can be brace-initialized from From. */
+/** Concept: a To can be built from a From. See k_is_constructible_value. */
 template <typename From, typename To>
 concept Constructible = k_is_constructible_value<From, To>;
 
@@ -455,23 +451,55 @@ concept RandomAccessIterator = BidirectionalIterator<I> && requires(I i, I j, ty
     } -> SameAs<bool>;
 };
 
+/**
+ * Concept: I is a RandomAccessIterator over elements that sit one after another in memory, so the address of one element is
+ * enough to reach those that follow it. A pointer is one. An iterator class says so itself, with
+ * `static constexpr bool k_is_contiguous = true;`. A reverse iterator is not one, and neither is the iterator of a standard
+ * container unless it is a pointer: code that needs the memory of such a container takes the container as a ContiguousRange.
+ */
+template <typename I>
+concept ContiguousIterator = RandomAccessIterator<I> && (Pointer<I> || requires { requires I::k_is_contiguous; });
+
 // ------------------------------------------------------------------------------------------------
-// Range concept.
+// Range concepts.
 // ------------------------------------------------------------------------------------------------
 
-/** Concept: T supports begin(), end() returning RandomAccessIterators, and empty(). */
+/**
+ * Concept: T has the members begin() and end(), returning RandomAccessIterators, and empty(). Its elements can be reached
+ * by index, but may be anywhere in memory: see ContiguousRange.
+ */
 template <typename T>
 concept Range = requires(T& t) {
     {
-        begin(t)
+        t.begin()
     } -> RandomAccessIterator;
     {
-        end(t)
+        t.end()
     } -> RandomAccessIterator;
     {
         t.empty()
     } -> SameAs<bool>;
 };
+
+/**
+ * Concept: T is a Range whose elements sit one after another in memory, so they can be read as one block starting at the
+ * first. It holds when the iterators are ContiguousIterators, or when T hands out a pointer to its first element through
+ * GetData() or data(), which is how a standard container says it.
+ */
+template <typename T>
+concept ContiguousRange = Range<T> && (requires(T& t) {
+    {
+        t.begin()
+    } -> ContiguousIterator;
+} || requires(T& t) {
+    {
+        t.GetData()
+    } -> SameAs<decltype(&*t.begin())>;
+} || requires(T& t) {
+    {
+        t.data()
+    } -> SameAs<decltype(&*t.begin())>;
+});
 
 /**
  * Concept: T is a Range that is not a reference type.
@@ -548,13 +576,16 @@ concept FloatingPoint = AnyOf<T, f32, f64>;
 template <typename T>
 concept Integral = AnyOf<T, u8, u16, u32, u64, i8, i16, i32, i64, long, long unsigned, char8, char16, uchar32>;
 
-/** Concept: T is a signed integral type. */
+/**
+ * Concept: T is an Integral type that can hold a negative value. For a character type the answer is the platform's: char16
+ * and uchar32 never are, and char8 is where the compiler makes plain char signed.
+ */
 template <typename T>
-concept SignedIntegral = AnyOf<T, i8, i16, i32, i64, long, char8, char16>;
+concept SignedIntegral = Integral<T> && (static_cast<T>(-1) < static_cast<T>(1));
 
-/** Concept: T is an unsigned integral type. */
+/** Concept: T is an Integral type that cannot hold a negative value. */
 template <typename T>
-concept UnsignedIntegral = AnyOf<T, u8, u16, u32, u64, long unsigned, uchar32>;
+concept UnsignedIntegral = Integral<T> && (static_cast<T>(-1) > static_cast<T>(1));
 
 /**
  * @brief Concept that checks if a type is either an integral or a floating point type.

@@ -35,14 +35,15 @@ u64 CalcPOD(const T& value, u64 seed = 0);
 
 /**
  * Calculates 64-bit hash using container data. Ranges holding the same elements produce the same hash regardless of the container they
- * come from. Only meaningful for ranges of plain old data, since the bytes of the elements are what gets hashed.
+ * come from. Only meaningful for ranges of plain old data, since the bytes of the elements are what gets hashed, and only possible for
+ * a range that keeps its elements in one block.
  * @tparam T Type of the container.
  * @param range Container object to use.
  * @param seed Specific seed to use. Default is 0.
  * @return Returns 64-bit hash value.
  */
 template <typename T>
-    requires Range<T>
+    requires ContiguousRange<T>
 u64 CalcRange(const T& range, u64 seed = 0);
 
 }  // namespace Hash
@@ -99,11 +100,11 @@ struct Hasher<T>
 };
 
 /**
- * Specialization for ranges.
+ * Specialization for ranges that keep their elements in one block. A range that does not has no hasher until it is given one.
  * @tparam T Range type.
  */
 template <typename T>
-    requires Range<T>
+    requires ContiguousRange<T>
 struct Hasher<T>
 {
     u64 operator()(const T& value) const
@@ -150,13 +151,13 @@ Opal::u64 Opal::Hash::CalcPOD(const T& value, Opal::u64 seed)
 }
 
 template <typename T>
-    requires Opal::Range<T>
+    requires Opal::ContiguousRange<T>
 Opal::u64 Opal::Hash::CalcRange(const T& range, Opal::u64 seed)
 {
     if (range.empty())
     {
         return CalcRawArray(nullptr, 0, seed);
     }
-    const u64 count = Narrow<u64>(end(range) - begin(range));
-    return CalcRawArray(reinterpret_cast<const u8*>(&(*begin(range))), count * sizeof(*begin(range)), seed);
+    const u64 count = Narrow<u64>(range.end() - range.begin());
+    return CalcRawArray(reinterpret_cast<const u8*>(&(*range.begin())), count * sizeof(*range.begin()), seed);
 }
