@@ -208,6 +208,26 @@ TEST_CASE("A size in bytes that does not fit is refused as out of memory", "[Arr
     REQUIRE(*array[1] == 2);
 }
 
+namespace
+{
+struct TreeNode
+{
+    i32 value = 0;
+    DynamicArray<TreeNode> children;
+};
+}  // namespace
+
+TEST_CASE("An array can be a member of its own element type", "[Array]")
+{
+    TreeNode root;
+    root.value = 1;
+    REQUIRE(root.children.PushBack(TreeNode{.value = 2, .children = {}}) == ErrorCode::Success);
+    REQUIRE((*root.children[0]).children.PushBack(TreeNode{.value = 3, .children = {}}) == ErrorCode::Success);
+    REQUIRE(root.children.GetSize() == 1);
+    REQUIRE(root.children[0]->value == 2);
+    REQUIRE(root.children[0]->children[0]->value == 3);
+}
+
 TEST_CASE("Construction with POD data", "[Array]")
 {
     SECTION("Default constructor")

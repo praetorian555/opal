@@ -707,11 +707,12 @@ private:
     ErrorCode Rehome(allocator_type* allocator, size_type new_capacity);
 
     // True when `count` more elements would still have a size in bytes that fits in a size_type.
-    bool CanGrowBy(size_type count) const { return count <= k_max_capacity - m_size; }
+    bool CanGrowBy(size_type count) const { return count <= GetMaxCapacity() - m_size; }
 
     static constexpr f64 k_resize_factor = 1.5;
-    // Most elements whose size in bytes fits in a size_type. A request for more is refused as out of memory.
-    static constexpr size_type k_max_capacity = ~size_type{0} / sizeof(T);
+    // Most elements whose size in bytes fits in a size_type. A request for more is refused as out of memory. A function, so
+    // the class can be instantiated while T is still incomplete, as in a node that holds an array of nodes.
+    static constexpr size_type GetMaxCapacity() { return ~size_type{0} / sizeof(T); }
 
     allocator_type* m_allocator = nullptr;
     size_type m_capacity = 0;
@@ -1500,7 +1501,7 @@ Opal::ErrorCode CLASS_HEADER::Rehome(allocator_type* allocator, size_type new_ca
         m_allocator = allocator;
         return ErrorCode::Success;
     }
-    if (new_capacity > k_max_capacity) [[unlikely]]
+    if (new_capacity > GetMaxCapacity()) [[unlikely]]
     {
         return ErrorCode::OutOfMemory;
     }
@@ -1974,7 +1975,7 @@ TEMPLATE_HEADER
 T* CLASS_HEADER::Allocate(size_type count)
 {
     OPAL_ASSERT(m_allocator, "Allocator should never be null!");
-    if (count > k_max_capacity) [[unlikely]]
+    if (count > GetMaxCapacity()) [[unlikely]]
     {
         return nullptr;
     }
@@ -1996,7 +1997,7 @@ void CLASS_HEADER::Deallocate(T* ptr)
 TEMPLATE_HEADER
 bool CLASS_HEADER::ResizeStorage(size_type new_capacity)
 {
-    if (m_data == nullptr || new_capacity > k_max_capacity || !m_allocator->Resize(m_data, m_capacity * sizeof(T), new_capacity * sizeof(T)))
+    if (m_data == nullptr || new_capacity > GetMaxCapacity() || !m_allocator->Resize(m_data, m_capacity * sizeof(T), new_capacity * sizeof(T)))
     {
         return false;
     }
@@ -2011,9 +2012,9 @@ typename CLASS_HEADER::size_type CLASS_HEADER::GetNextCapacity(size_type current
     {
         return 1;
     }
-    if (current_capacity >= k_max_capacity / 2)
+    if (current_capacity >= GetMaxCapacity() / 2)
     {
-        return k_max_capacity;
+        return GetMaxCapacity();
     }
     return static_cast<size_type>((Narrow<f64>(current_capacity) * k_resize_factor) + 1.0);
 }
