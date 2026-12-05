@@ -49,10 +49,10 @@
 
 // Keep in step with the version passed to project() in CMakeLists.txt.
 #define OPAL_VERSION_MAJOR 0
-#define OPAL_VERSION_MINOR 12
+#define OPAL_VERSION_MINOR 13
 #define OPAL_VERSION_PATCH 0
 
-#define OPAL_VERSION_STRING "0.12.0"
+#define OPAL_VERSION_STRING "0.13.0"
 
 // Keeps a function a call of its own, for one that counts the calls between itself and its caller.
 #if defined(OPAL_COMPILER_MSVC)
