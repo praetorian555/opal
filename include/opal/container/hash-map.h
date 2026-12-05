@@ -29,6 +29,7 @@ struct Pair
     ValueType value;
 
     [[nodiscard]] Expected<Pair, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const
+        requires Clonable<KeyType> && Clonable<ValueType>
     {
         OPAL_TRY_LET(KeyType key_copy, Opal::Clone(key, allocator));
         OPAL_TRY_LET(ValueType value_copy, Opal::Clone(value, allocator));
@@ -212,7 +213,8 @@ public:
      * same allocator.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] Expected<HashMap, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<HashMap, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const
+        requires Clonable<KeyType> && Clonable<ValueType>;
 
     /**
      * Makes room for at least `capacity` pairs. Never makes the map smaller than what it already holds, and does nothing useful when the
@@ -581,6 +583,7 @@ void Opal::HashMap<KeyType, ValueType>::DestroyAllPairs()
 
 template <typename KeyType, typename ValueType>
 Opal::Expected<Opal::HashMap<KeyType, ValueType>, Opal::ErrorCode> Opal::HashMap<KeyType, ValueType>::Clone(AllocatorBase* allocator) const
+    requires Clonable<KeyType> && Clonable<ValueType>
 {
     using Result = Expected<HashMap, ErrorCode>;
     allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;

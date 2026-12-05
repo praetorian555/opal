@@ -55,6 +55,47 @@ void Swap(T& lhs, T& rhs)
     }
 };
 
+namespace Impl
+{
+
+/** Concept: T is plain data, copied by a copy constructor that does nothing but copy its bytes. */
+template <typename T>
+concept CopiesAsPlainData = IsTriviallyCopyable<T> && requires(const T& value) { T(value); };
+
+/** Concept: T has a Clone(AllocatorBase*) that hands back the object itself, so it cannot fail. */
+template <typename T>
+concept ClonesToItself = requires(const T& value, AllocatorBase* allocator) {
+    {
+        value.Clone(allocator)
+    } -> SameAs<T>;
+};
+
+/** Concept: T has a Clone(AllocatorBase*) that hands back the object or the reason there is none. */
+template <typename T>
+concept ClonesToExpected = requires(const T& value, AllocatorBase* allocator) {
+    {
+        value.Clone(allocator)
+    } -> SameAs<Expected<T, ErrorCode>>;
+};
+
+}  // namespace Impl
+
+/**
+ * Concept: a T can be copied with Opal::Clone and Opal::CloneAt. It holds for plain data, which is a trivially copyable type
+ * with a copy constructor that can be called, and for a type with a Clone(AllocatorBase*) const that returns T or
+ * Expected<T, ErrorCode>. Plain data is copied as it is even when it has a Clone as well.
+ *
+ * Whatever holds values of another type - DynamicArray, Deque, HashMap, HashSet, InPlaceArray, Optional, Variant, Pair - has
+ * its own Clone only when those values are Clonable, so this gives the right answer for a container at any depth, and so does
+ * asking whether the container's Clone can be called.
+ *
+ *      static_assert(Clonable<i32>);
+ *      static_assert(Clonable<DynamicArray<StringUtf8>>);
+ *      static_assert(!Clonable<DynamicArray<ScopePtr<i32>>>);
+ */
+template <typename T>
+concept Clonable = Impl::CopiesAsPlainData<T> || Impl::ClonesToItself<T> || Impl::ClonesToExpected<T>;
+
 /**
  * Copies a value: plain data as it is, anything else through its Clone. Generic code that copies a value of a type it does not
  * know calls this, so that every copy has one shape whether the type can fail to copy or not.
@@ -64,9 +105,10 @@ void Swap(T& lhs, T& rhs)
  * what it holds and cannot fail, is copied with it and never gives an error.
  */
 template <typename T>
+    requires Clonable<T>
 [[nodiscard]] Expected<T, ErrorCode> Clone(const T& source, AllocatorBase* allocator = nullptr)
 {
-    if constexpr (IsPOD<T>)
+    if constexpr (Impl::CopiesAsPlainData<T>)
     {
         return Expected<T, ErrorCode>(source);
     }
@@ -84,14 +126,15 @@ template <typename T>
  * @return ErrorCode::Success, or the error the type's Clone reported, in which case the storage still holds no object.
  */
 template <typename T>
+    requires Clonable<T>
 [[nodiscard]] ErrorCode CloneAt(T* destination, const T& source, AllocatorBase* allocator = nullptr)
 {
-    if constexpr (IsPOD<T>)
+    if constexpr (Impl::CopiesAsPlainData<T>)
     {
         new (destination) T(source);
         return ErrorCode::Success;
     }
-    else if constexpr (SameAs<decltype(source.Clone(allocator)), T>)
+    else if constexpr (Impl::ClonesToItself<T>)
     {
         new (destination) T(source.Clone(allocator));
         return ErrorCode::Success;

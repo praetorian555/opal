@@ -272,6 +272,7 @@ public:
      * @note Ends the program through the contract violation handler when the variant is in a moved-from state.
      */
     [[nodiscard]] Expected<Variant, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const
+        requires(Clonable<Ts> && ...)
     {
         VerifyNotEmpty();
         Variant result;

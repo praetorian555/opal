@@ -210,7 +210,8 @@ public:
      * @param allocator Optional allocator to pass to the Clone call of each element that is not plain data.
      * @return The copy, or the error the failing element reported.
      */
-    [[nodiscard]] Expected<InPlaceArray, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<InPlaceArray, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const
+        requires Clonable<T>;
 
     ~InPlaceArray() = default;
 
@@ -435,6 +436,7 @@ void Opal::Swap(InPlaceArray<T, N>& lhs, InPlaceArray<T, N>& rhs)
 
 template <typename T, Opal::u64 N>
 Opal::Expected<Opal::InPlaceArray<T, N>, Opal::ErrorCode> Opal::InPlaceArray<T, N>::Clone(AllocatorBase* allocator) const
+    requires Clonable<T>
 {
     using Result = Expected<InPlaceArray, ErrorCode>;
     Result result(k_in_place);

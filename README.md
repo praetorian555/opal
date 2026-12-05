@@ -136,13 +136,14 @@ if (!copy.HasValue())
 Opal::DynamicArray<int> sure = moved.Clone().GetValue();   // Ends the program if there is no copy
 ```
 
-The free function `Opal::Clone` copies a value of any type and returns `Expected<T, ErrorCode>`: POD types are copied directly,
-other types through their `.Clone(allocator)`.
+The free function `Opal::Clone` copies a value of any type and returns `Expected<T, ErrorCode>`: plain data, which is a trivially
+copyable type, is copied directly, other types through their `.Clone(allocator)`. The concept `Opal::Clonable<T>` says whether a
+type can be copied this way, and a container has a `Clone` only when its elements can.
 
 ```cpp
 #include "opal/common.h"
 
-int x = Opal::Clone(42).GetValue();   // POD, direct copy
+int x = Opal::Clone(42).GetValue();   // Plain data, direct copy
 auto y = Opal::Clone(moved);          // Calls moved.Clone()
 ```
 

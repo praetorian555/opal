@@ -75,7 +75,8 @@ public:
      * Copies the Optional. The value, when there is one, is copied with Opal::Clone.
      * @return The copy, or the error copying the value reported.
      */
-    [[nodiscard]] Expected<Optional, ErrorCode> Clone(struct AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<Optional, ErrorCode> Clone(struct AllocatorBase* allocator = nullptr) const
+        requires Clonable<T>;
 
     bool operator==(const Optional& other) const;
     bool operator!=(const Optional& other) const;
@@ -327,6 +328,7 @@ void Opal::Optional<T>::Reset()
 
 template <typename T>
 Opal::Expected<Opal::Optional<T>, Opal::ErrorCode> Opal::Optional<T>::Clone(AllocatorBase* allocator) const
+    requires Clonable<T>
 {
     using Result = Expected<Optional, ErrorCode>;
     if (!m_has_value)

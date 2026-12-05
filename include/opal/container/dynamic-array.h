@@ -179,8 +179,8 @@ DynamicArrayReverseIteratorBase<MyArray, BaseIterator> operator+(
 /**
  * Represents continuous memory storage on the heap that can dynamically grow in size. Similar to std::vector.
  *
- * The array does not copy. It moves, or it clones through Opal::Clone, so a non-POD element type
- * has to provide Clone(AllocatorBase*) to be stored by value rather than moved in.
+ * The array does not copy. It moves, or it clones through Opal::Clone, so an element type has to be
+ * Clonable to be stored by value rather than moved in.
  *
  * A value or range handed to Assign, Insert, Resize, PushBack or Append may name elements of the
  * array it is being given to. std::vector leaves the range case undefined; this does not.
@@ -251,7 +251,8 @@ public:
      * @param allocator Allocator to be used for the cloned array and its cloned elements. If nullptr, the default allocator is used.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] Expected<DynamicArray, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<DynamicArray, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const
+        requires Clonable<T>;
 
     ~DynamicArray();
 
@@ -873,6 +874,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(std::initiali
 
 template <typename T>
 Opal::Expected<Opal::DynamicArray<T>, Opal::ErrorCode> Opal::DynamicArray<T>::Clone(AllocatorBase* allocator) const
+    requires Clonable<T>
 {
     allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
     DynamicArray clone(allocator);

@@ -152,6 +152,26 @@ TEST_CASE("Function clones", "[Function]")
         Function<void()> copy = original.Clone();
         REQUIRE_FALSE(copy.IsBound());
     }
+    SECTION("Opal::Clone copies a function")
+    {
+        Function<i32()> original([] { return 7; });
+        auto copy = Opal::Clone(original);
+        REQUIRE(copy.HasValue());
+        REQUIRE(copy.GetValue()() == 7);
+    }
+    SECTION("A container of functions clones them")
+    {
+        DynamicArray<Function<i32()>> functions;
+        REQUIRE(functions.PushBack(Function<i32()>([] { return 1; })) == ErrorCode::Success);
+        REQUIRE(functions.PushBack(Function<i32()>([] { return 2; })) == ErrorCode::Success);
+
+        auto clones = functions.Clone();
+        REQUIRE(clones.HasValue());
+        REQUIRE(clones.GetValue().GetSize() == 2);
+        REQUIRE((*clones.GetValue()[0])() == 1);
+        REQUIRE((*clones.GetValue()[1])() == 2);
+        REQUIRE((*functions[1])() == 2);
+    }
 }
 
 TEST_CASE("Function holds a move only callable", "[Function]")

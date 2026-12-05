@@ -22,7 +22,7 @@
  * @endcode
  *
  * @param ... Comma-separated list of member fields to include in the clone operation. Each field type must
- *            either be a POD type or provide its own Clone(AllocatorBase*) method.
+ *            be Clonable: plain data, or a type with its own Clone(AllocatorBase*) method.
  */
 #define OPAL_CLONE_FIELDS(...)        \
     auto GetFields() const            \
@@ -48,7 +48,7 @@ namespace Opal
  * classes are free to define their own constructors.
  *
  * The Clone() method iterates over the fields returned by GetFields() and calls
- * Opal::Clone on each one. POD fields are copied directly, while non-POD fields are
+ * Opal::Clone on each one. Plain data fields are copied directly, while other fields are
  * cloned via their own Clone() method, allowing deep copies of complex object graphs.
  *
  * Usage:

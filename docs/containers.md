@@ -308,7 +308,7 @@ b == Opal::k_null_opt;   // false
 b.Emplace(7);            // Destroys current value, constructs new one in place, returns T&
 b.Reset();               // Destroys value, becomes empty
 b = Opal::k_null_opt;    // Same as Reset()
-auto clone = b.Clone();  // Deep copy, returns Expected (POD copies, non-POD calls .Clone())
+auto clone = b.Clone();  // Deep copy, returns Expected (plain data copies, anything else calls .Clone())
 ```
 
 ### Reference Specialization

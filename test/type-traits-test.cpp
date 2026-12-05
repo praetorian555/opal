@@ -1,6 +1,5 @@
 #include "test-helpers.h"
 
-#include "opal/clonable-base.h"
 #include "opal/container/dynamic-array.h"
 #include "opal/container/in-place-array.h"
 #include "opal/type-traits.h"
@@ -38,17 +37,6 @@ struct NonDefaultConstructible
 struct NonDestructible
 {
     ~NonDestructible() = delete;
-};
-
-struct ClonableType : ClonableBase<ClonableType>
-{
-    i32 value = 0;
-    OPAL_CLONE_FIELDS(value);
-};
-
-struct NonClonableType
-{
-    i32 value = 0;
 };
 
 struct HasDiffType
@@ -354,13 +342,6 @@ TEST_CASE("MoveAssignable concept", "[TypeTraits]")
     STATIC_REQUIRE(MoveAssignable<i32>);
     STATIC_REQUIRE(MoveAssignable<NonCopyable>);
     STATIC_REQUIRE_FALSE(MoveAssignable<NonMovable>);
-}
-
-TEST_CASE("Clonable concept", "[TypeTraits]")
-{
-    STATIC_REQUIRE(Clonable<ClonableType>);
-    STATIC_REQUIRE_FALSE(Clonable<NonClonableType>);
-    STATIC_REQUIRE_FALSE(Clonable<i32>);
 }
 
 TEST_CASE("Destructible concept", "[TypeTraits]")

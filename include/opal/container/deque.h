@@ -147,7 +147,8 @@ public:
      * @param allocator Allocator to be used for the copy. If nullptr, the default allocator is used.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] Expected<Deque, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<Deque, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const
+        requires Clonable<T>;
 
     Deque(const Deque& other) = delete;
     Deque& operator=(const Deque& other) = delete;
@@ -429,6 +430,7 @@ Opal::Expected<CLASS_HEADER, Opal::ErrorCode> CLASS_HEADER::Create(SizeType coun
 
 TEMPLATE_HEADER
 Opal::Expected<CLASS_HEADER, Opal::ErrorCode> Opal::Deque<T>::Clone(AllocatorBase* allocator) const
+    requires Clonable<T>
 {
     allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;
     Deque out(allocator);

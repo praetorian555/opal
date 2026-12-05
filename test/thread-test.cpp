@@ -1046,6 +1046,29 @@ TEST_CASE("MPMC channel ends outlive the channel", "[Thread]")
     REQUIRE(receiver.TryReceive(value) == ErrorCode::ChannelClosed);
 }
 
+TEST_CASE("MPMC channel ends are copied by Opal::Clone", "[Thread]")
+{
+    ChannelMPMC<i32> channel(4);
+    auto transmitter = Opal::Clone(channel.transmitter);
+    auto receiver = Opal::Clone(channel.receiver);
+    REQUIRE(transmitter.HasValue());
+    REQUIRE(receiver.HasValue());
+
+    transmitter.GetValue().Send(7);
+    auto result = receiver.GetValue().Receive();
+    REQUIRE(result.HasValue());
+    REQUIRE(result.GetValue() == 7);
+
+    DynamicArray<TransmitterMPMC<i32>> transmitters;
+    REQUIRE(transmitters.PushBack(Move(transmitter.GetValue())) == ErrorCode::Success);
+    auto clones = transmitters.Clone();
+    REQUIRE(clones.HasValue());
+    clones.GetValue()[0]->Send(8);
+    result = channel.receiver.Receive();
+    REQUIRE(result.HasValue());
+    REQUIRE(result.GetValue() == 8);
+}
+
 TEST_CASE("MPMC channel moves what it is handed", "[Thread]")
 {
     ChannelMPMC<MoveOnly> channel(2);
@@ -1397,6 +1420,10 @@ concept ClonableReceiver = requires(const Receiver& receiver) { receiver.Clone()
 static_assert(!std::is_copy_constructible_v<ReceiverMPSC<i32>>, "An MPSC receiver must not be copyable");
 static_assert(!ClonableReceiver<ReceiverMPSC<i32>>, "An MPSC receiver must not be clonable");
 static_assert(ClonableReceiver<ReceiverMPMC<i32>>, "The clonable check must recognise a receiver that can be cloned");
+static_assert(Clonable<TransmitterMPMC<i32>>, "Opal::Clone must be able to copy an MPMC transmitter");
+static_assert(Clonable<ReceiverMPMC<i32>>, "Opal::Clone must be able to copy an MPMC receiver");
+static_assert(Clonable<TransmitterMPSC<i32>>, "Opal::Clone must be able to copy an MPSC transmitter");
+static_assert(!Clonable<ReceiverMPSC<i32>>, "Opal::Clone must not copy an MPSC receiver");
 
 TEST_CASE("MPSC channel", "[Thread]")
 {

@@ -304,10 +304,17 @@ DynamicArray& operator=(DynamicArray&&) noexcept;
 `Clone` returns `Expected<T, ErrorCode>`: a copy needs memory, and running out is returned like any other failure. There is no
 `TryClone`. Where the copy cannot fail, take the value with `.GetValue()`, which ends the program in every build if there is none.
 
-The free function `Opal::Clone()` in `common.h` copies a value of any type and returns `Expected<T, ErrorCode>`: POD types copy
-directly, anything else goes through `.Clone(allocator)`. A type whose `Clone` hands back the object itself, because it shares what
-it holds (`SharedPtr`, `JsonValue`, `Function`, a channel end), is wrapped and never gives an error. `Opal::CloneAt(destination,
-value, allocator)` builds the copy in raw storage and returns an `ErrorCode`; containers copy their elements through it.
+The free function `Opal::Clone()` in `common.h` copies a value of any type and returns `Expected<T, ErrorCode>`: plain data, a
+trivially copyable type with a usable copy constructor, copies directly, anything else goes through `.Clone(allocator)`. A type
+whose `Clone` hands back the object itself, because it shares what it holds (`SharedPtr`, `JsonValue`, `Function`, a channel
+end), is wrapped and never gives an error. `Opal::CloneAt(destination, value, allocator)` builds the copy in raw storage and
+returns an `ErrorCode`; containers copy their elements through it.
+
+The concept `Clonable<T>` beside them says whether a type can be copied this way: plain data, or a `Clone(AllocatorBase*) const`
+returning `T` or `Expected<T, ErrorCode>`. `Clone` and `CloneAt` require it, and every container puts `requires Clonable<T>` on
+its own `Clone`, so `Clonable<DynamicArray<T>>` and `requires { array.Clone(); }` answer for the element at any depth. A new
+type that clones values of a type parameter does the same, on the declaration and on the definition outside the class. Do not
+test `IsPOD` to decide how a value is copied: standard layout has nothing to do with it.
 
 For user types, inherit `ClonableBase<Derived>` and use `OPAL_CLONE_FIELDS(field1, field2, ...)`.
 

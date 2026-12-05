@@ -393,13 +393,30 @@ The free functions in `opal/common.h` copy a value of any type:
 
 | Type | `Opal::Clone(value, allocator)` |
 |------|---------------------------------|
-| POD | Copies it |
+| Plain data | Copies it |
 | `Clone` returns an `Expected` | Returns what it returned |
 | `Clone` returns the object | Returns it; never an error |
+
+Plain data is a trivially copyable type with a copy constructor that can be called. Whether its members are public, or it has a
+base class with members of its own, does not matter. It is copied as it is even when it has a `Clone` as well.
 
 `Opal::CloneAt(destination, value, allocator)` builds the copy in storage that holds no object yet and returns an `ErrorCode`,
 which is what a container wants when it fills its own memory. Generic code that copies values of a type it does not know should
 call these rather than the members.
+
+`Opal::Clonable<T>` says whether a `T` can be copied this way, and both functions require it. A type that is not plain data
+satisfies it with a `Clone(AllocatorBase*) const` that returns `T` or `Expected<T, ErrorCode>`; a `Clone` that takes no
+allocator, or returns something else, does not count. A container has its `Clone` only when what it holds is `Clonable`, so the
+answer is right at any depth:
+
+```cpp
+static_assert(Opal::Clonable<Opal::DynamicArray<Opal::StringUtf8>>);
+static_assert(!Opal::Clonable<Opal::DynamicArray<Opal::ScopePtr<int>>>);   // ScopePtr has no Clone
+static_assert(!requires(const Opal::DynamicArray<Opal::ScopePtr<int>>& array) { array.Clone(); });
+```
+
+Generic code asks this before it offers a copy. A type of your own that holds values of a type parameter and clones them puts
+`requires Opal::Clonable<T>` on its `Clone`, so that it answers for its elements too.
 
 ### Making your own type clonable
 
@@ -496,7 +513,8 @@ enforced: Opal's own tests do that, so they are built with exceptions.
 - [ ] Default constructor is `noexcept`, takes an optional `AllocatorBase*` and does not allocate.
 - [ ] Move constructor and move assignment are `noexcept` and leave the source in the default-constructed state.
 - [ ] Copy constructor and copy assignment are deleted.
-- [ ] `Clone(AllocatorBase* = nullptr)` exists and returns `Expected<T, ErrorCode>`. `ClonableBase` with `OPAL_CLONE_FIELDS`
+- [ ] `Clone(AllocatorBase* = nullptr)` exists and returns `Expected<T, ErrorCode>`, with `requires Opal::Clonable<T>` on it
+      when the type clones values of a type parameter. `ClonableBase` with `OPAL_CLONE_FIELDS`
   gives it.
 - [ ] No constructor allocates. What needs memory to be built comes from a static `Create` returning `Expected<T, ErrorCode>`.
 - [ ] Operations that can run out of memory return `ErrorCode` or `Expected`. They do not throw.

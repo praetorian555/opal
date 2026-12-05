@@ -4,10 +4,12 @@
 #include "opal/common.h"
 #include "opal/container/deque.h"
 #include "opal/container/dynamic-array.h"
+#include "opal/container/function.h"
 #include "opal/container/hash-map.h"
 #include "opal/container/hash-set.h"
 #include "opal/container/in-place-array.h"
 #include "opal/container/optional.h"
+#include "opal/container/shared-ptr.h"
 #include "opal/container/string.h"
 #include "opal/variant.h"
 
@@ -116,6 +118,80 @@ struct Record : ClonableBase<Record>
     OPAL_CLONE_FIELDS(first, id, second);
 };
 
+// Trivially copyable, but not standard layout: its members differ in access.
+class MixedAccess
+{
+public:
+    MixedAccess() = default;
+    MixedAccess(i32 shown_value, i32 hidden_value) : shown(shown_value), m_hidden(hidden_value) {}
+
+    [[nodiscard]] i32 GetHidden() const { return m_hidden; }
+
+    i32 shown = 0;
+
+private:
+    i32 m_hidden = 0;
+};
+static_assert(IsTriviallyCopyable<MixedAccess>);
+static_assert(!IsPOD<MixedAccess>);
+
+// Trivially copyable through its move alone, and with no Clone: there is no way to copy it.
+struct MoveOnlyData
+{
+    MoveOnlyData() = default;
+    MoveOnlyData(const MoveOnlyData&) = delete;
+    MoveOnlyData& operator=(const MoveOnlyData&) = delete;
+    MoveOnlyData(MoveOnlyData&&) = default;
+    MoveOnlyData& operator=(MoveOnlyData&&) = default;
+
+    i32 value = 0;
+};
+static_assert(IsPOD<MoveOnlyData>);
+
+// The same, but with a Clone, which is then the one way to copy it.
+struct ClonedData
+{
+    ClonedData() = default;
+    ClonedData(const ClonedData&) = delete;
+    ClonedData& operator=(const ClonedData&) = delete;
+    ClonedData(ClonedData&&) = default;
+    ClonedData& operator=(ClonedData&&) = default;
+
+    ClonedData Clone(AllocatorBase* = nullptr) const
+    {
+        ClonedData copy;
+        copy.clone_count = clone_count + 1;
+        return copy;
+    }
+
+    i32 clone_count = 0;
+};
+static_assert(IsPOD<ClonedData>);
+
+// A Clone that Opal::Clone cannot call, since it takes no allocator.
+struct CloneWithoutAllocator
+{
+    CloneWithoutAllocator() = default;
+    CloneWithoutAllocator(const CloneWithoutAllocator&) = delete;
+    CloneWithoutAllocator(CloneWithoutAllocator&&) = default;
+
+    CloneWithoutAllocator Clone() const;
+};
+
+// A Clone that returns something other than the object.
+struct CloneOfAnotherType
+{
+    CloneOfAnotherType() = default;
+    CloneOfAnotherType(const CloneOfAnotherType&) = delete;
+    CloneOfAnotherType(CloneOfAnotherType&&) = default;
+
+    i32 Clone(AllocatorBase* = nullptr) const;
+};
+
+// What code that knows nothing of Opal::Clone asks of a container.
+template <typename T>
+concept HasCallableClone = requires(const T& value) { value.Clone(); };
+
 }  // namespace
 
 TEST_CASE("Default constructors cannot fail", "[common]")
@@ -150,6 +226,97 @@ TEST_CASE("Clone of any type", "[common]")
         auto copy = Opal::Clone(source, &allocator);
         REQUIRE_FALSE(copy.HasValue());
         REQUIRE(copy.GetError() == ErrorCode::OutOfMemory);
+    }
+}
+
+TEST_CASE("Clonable concept", "[common]")
+{
+    SECTION("Plain data")
+    {
+        STATIC_REQUIRE(Clonable<i32>);
+        STATIC_REQUIRE(Clonable<const char*>);
+        STATIC_REQUIRE(Clonable<MixedAccess>);
+        STATIC_REQUIRE_FALSE(Clonable<MoveOnlyData>);
+    }
+    SECTION("Types with a Clone")
+    {
+        STATIC_REQUIRE(Clonable<CloneOnly>);
+        STATIC_REQUIRE(Clonable<ClonedData>);
+        STATIC_REQUIRE(Clonable<Record>);
+        STATIC_REQUIRE(Clonable<StringUtf8>);
+        STATIC_REQUIRE(Clonable<SharedPtr<i32>>);
+        STATIC_REQUIRE(Clonable<Function<i32()>>);
+        STATIC_REQUIRE_FALSE(Clonable<CloneWithoutAllocator>);
+        STATIC_REQUIRE_FALSE(Clonable<CloneOfAnotherType>);
+    }
+    SECTION("A container is clonable when its elements are")
+    {
+        STATIC_REQUIRE(Clonable<DynamicArray<i32>>);
+        STATIC_REQUIRE(Clonable<DynamicArray<StringUtf8>>);
+        STATIC_REQUIRE(Clonable<DynamicArray<DynamicArray<StringUtf8>>>);
+        STATIC_REQUIRE(Clonable<Deque<StringUtf8>>);
+        STATIC_REQUIRE(Clonable<HashSet<StringUtf8>>);
+        STATIC_REQUIRE(Clonable<HashMap<StringUtf8, DynamicArray<i32>>>);
+        STATIC_REQUIRE(Clonable<Pair<StringUtf8, i32>>);
+        STATIC_REQUIRE(Clonable<InPlaceArray<StringUtf8, 2>>);
+        STATIC_REQUIRE(Clonable<Optional<StringUtf8>>);
+        STATIC_REQUIRE(Clonable<Variant<i32, StringUtf8>>);
+
+        STATIC_REQUIRE_FALSE(Clonable<DynamicArray<MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(Clonable<DynamicArray<DynamicArray<MoveOnlyData>>>);
+        STATIC_REQUIRE_FALSE(Clonable<Deque<MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(Clonable<HashSet<MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(Clonable<HashMap<i32, MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(Clonable<HashMap<MoveOnlyData, i32>>);
+        STATIC_REQUIRE_FALSE(Clonable<Pair<i32, MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(Clonable<InPlaceArray<MoveOnlyData, 2>>);
+        STATIC_REQUIRE_FALSE(Clonable<Optional<MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(Clonable<Optional<DynamicArray<MoveOnlyData>>>);
+        STATIC_REQUIRE_FALSE(Clonable<Variant<i32, MoveOnlyData>>);
+    }
+    SECTION("A container whose elements are not clonable has no Clone to call")
+    {
+        STATIC_REQUIRE(HasCallableClone<DynamicArray<StringUtf8>>);
+        STATIC_REQUIRE(HasCallableClone<HashMap<StringUtf8, i32>>);
+        STATIC_REQUIRE(HasCallableClone<Optional<i32>>);
+        STATIC_REQUIRE_FALSE(HasCallableClone<DynamicArray<MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(HasCallableClone<Deque<MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(HasCallableClone<HashSet<MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(HasCallableClone<HashMap<i32, MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(HasCallableClone<InPlaceArray<MoveOnlyData, 2>>);
+        STATIC_REQUIRE_FALSE(HasCallableClone<Optional<MoveOnlyData>>);
+        STATIC_REQUIRE_FALSE(HasCallableClone<Variant<i32, MoveOnlyData>>);
+    }
+}
+
+TEST_CASE("Clone tells plain data by how it copies", "[common]")
+{
+    SECTION("Copies a trivially copyable type that is not standard layout")
+    {
+        const MixedAccess source(1, 2);
+        auto copy = Opal::Clone(source);
+        REQUIRE(copy.HasValue());
+        REQUIRE(copy.GetValue().shown == 1);
+        REQUIRE(copy.GetValue().GetHidden() == 2);
+
+        DynamicArray<MixedAccess> array;
+        REQUIRE(array.PushBack(MixedAccess(3, 4)) == ErrorCode::Success);
+        auto clone = array.Clone();
+        REQUIRE(clone.HasValue());
+        REQUIRE(clone.GetValue()[0]->shown == 3);
+        REQUIRE(clone.GetValue()[0]->GetHidden() == 4);
+    }
+    SECTION("Clones a trivially copyable type whose copy constructor is deleted")
+    {
+        ClonedData source;
+        auto copy = Opal::Clone(source);
+        REQUIRE(copy.HasValue());
+        REQUIRE(copy.GetValue().clone_count == 1);
+
+        alignas(ClonedData) u8 storage[sizeof(ClonedData)];
+        ClonedData* built = reinterpret_cast<ClonedData*>(storage);
+        REQUIRE(Opal::CloneAt(built, source) == ErrorCode::Success);
+        REQUIRE(built->clone_count == 1);
     }
 }
 

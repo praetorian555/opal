@@ -7,6 +7,7 @@
 #include "opal/allocator.h"
 #include "opal/assert.h"
 #include "opal/bit.h"
+#include "opal/common.h"
 #include "opal/container/dynamic-array.h"
 #include "opal/container/expected.h"
 #include "opal/container/shared-ptr.h"
@@ -83,7 +84,7 @@ public:
 
     /** Push a copy of data, or a clone when T cannot be copy-assigned. Blocks while the queue is full. */
     void Push(const T& data)
-        requires(Opal::CopyAssignable<T> || Opal::Clonable<T>)
+        requires(Opal::CopyAssignable<T> || ClonesToItself<T>)
     {
         PushValue(data);
     }
@@ -96,7 +97,7 @@ public:
      * @return True if data was pushed.
      */
     bool TryPush(const T& data)
-        requires(Opal::CopyAssignable<T> || Opal::Clonable<T>)
+        requires(Opal::CopyAssignable<T> || ClonesToItself<T>)
     {
         return TryPushValue(data);
     }
@@ -441,7 +442,7 @@ private:
         }
         else
         {
-            slot_data = data.Clone();
+            slot_data = data.Clone(nullptr);
         }
     }
 
@@ -552,7 +553,11 @@ struct TransmitterMPMC
         return *this;
     }
 
-    TransmitterMPMC Clone() const { return TransmitterMPMC{m_queue.Clone()}; }
+    /**
+     * Makes another transmitter for the same channel.
+     * @param allocator Ignored. It is here so that Opal::Clone, and a container of transmitters, can copy one.
+     */
+    TransmitterMPMC Clone([[maybe_unused]] AllocatorBase* allocator = nullptr) const { return TransmitterMPMC{m_queue.Clone()}; }
 
     bool operator==(const TransmitterMPMC& other) const { return m_queue == other.m_queue; }
 
@@ -609,7 +614,11 @@ struct ReceiverMPMC
         return *this;
     }
 
-    ReceiverMPMC Clone() const { return ReceiverMPMC{m_queue.Clone()}; }
+    /**
+     * Makes another receiver for the same channel.
+     * @param allocator Ignored. It is here so that Opal::Clone, and a container of receivers, can copy one.
+     */
+    ReceiverMPMC Clone([[maybe_unused]] AllocatorBase* allocator = nullptr) const { return ReceiverMPMC{m_queue.Clone()}; }
 
     /**
      * Blocks until an item is available or the channel is closed.

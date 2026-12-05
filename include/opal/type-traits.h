@@ -297,10 +297,6 @@ concept MoveConstructable = requires(T a) { T{Move(a)}; };
 template <typename T>
 concept CopyAssignable = requires(T a, T b) { a = b; };
 
-/** Concept: T provides a Clone() method. */
-template <typename T>
-concept Clonable = requires(T a) { a.Clone(); };
-
 /** Concept: T can be move-assigned. */
 template <typename T>
 concept MoveAssignable = requires(T a, T b) { a = Move(b); };

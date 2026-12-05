@@ -182,7 +182,8 @@ public:
      * @param allocator Allocator the copy should use, or nullptr to use the default allocator. Copied keys are given the same allocator.
      * @return The copy, or ErrorCode::OutOfMemory.
      */
-    [[nodiscard]] Expected<HashSet, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const;
+    [[nodiscard]] Expected<HashSet, ErrorCode> Clone(AllocatorBase* allocator = nullptr) const
+        requires Clonable<KeyType>;
 
     /** @return Number of keys in the set. */
     [[nodiscard]] u64 GetSize() const { return m_size; }
@@ -506,6 +507,7 @@ Opal::ErrorCode Opal::HashSet<KeyType>::Grow()
 
 template <typename KeyType>
 Opal::Expected<Opal::HashSet<KeyType>, Opal::ErrorCode> Opal::HashSet<KeyType>::Clone(AllocatorBase* allocator) const
+    requires Clonable<KeyType>
 {
     using Result = Expected<HashSet, ErrorCode>;
     allocator = allocator == nullptr ? GetDefaultAllocator() : allocator;

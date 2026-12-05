@@ -9,6 +9,8 @@
 namespace Opal
 {
 
+struct AllocatorBase;
+
 namespace Impl
 {
 
@@ -131,11 +133,13 @@ public:
 
     /**
      * Copy this Function and the callable it holds.
+     * @param allocator Ignored, since the copy keeps its callable inside itself. It is here so that Opal::Clone, and a
+     *        container of Functions, can copy one.
      * @return A Function holding a copy of the callable.
      * @note A callable that is not copy constructible cannot be cloned, and asking for it ends the program through the
      *       contract violation handler. Cloning an unbound Function yields an unbound Function.
      */
-    [[nodiscard]] Function Clone() const;
+    [[nodiscard]] Function Clone(AllocatorBase* allocator = nullptr) const;
 
     /**
      * Build a Function that calls k_method on the given instance. The instance is not owned and must outlive the
@@ -211,7 +215,7 @@ CLASS_HEADER::~Function()
 }
 
 TEMPLATE_HEADER
-CLASS_HEADER CLASS_HEADER::Clone() const
+CLASS_HEADER CLASS_HEADER::Clone(AllocatorBase*) const
 {
     Function result;
     if (m_vtable == nullptr)
