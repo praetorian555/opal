@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "opal/assert.h"
+#include "opal/source-location.h"
 #include "opal/type-traits.h"
 
 namespace Opal
@@ -71,10 +72,11 @@ public:
     /**
      * @note Taking the value when there is none is a broken contract: it ends the program through the contract violation handler,
      *       in every build. Check HasValue first, or use GetValueOr.
+     * @param location Where the report of that says the value was taken. Leave it out: it is then the place of the call.
      */
-    T& GetValue() &;
-    const T& GetValue() const &;
-    T&& GetValue() &&;
+    T& GetValue(SourceLocation location = CurrentSourceLocation()) &;
+    const T& GetValue(SourceLocation location = CurrentSourceLocation()) const &;
+    T&& GetValue(SourceLocation location = CurrentSourceLocation()) &&;
     T GetValueOr(const T& default_value) const;
 
     /** @note End the program when there is no value, as GetValue does. */
@@ -87,9 +89,10 @@ public:
     /**
      * @note Taking the error when there is none is a broken contract: it ends the program through the contract violation handler,
      *       in every build. Check HasValue first, or use GetErrorOr.
+     * @param location Where the report of that says the error was taken. Leave it out: it is then the place of the call.
      */
-    E& GetError();
-    const E& GetError() const;
+    E& GetError(SourceLocation location = CurrentSourceLocation());
+    const E& GetError(SourceLocation location = CurrentSourceLocation()) const;
     E GetErrorOr(const E& default_error) const;
 
     /**
@@ -138,9 +141,10 @@ public:
     /**
      * @note Taking the value when there is none is a broken contract: it ends the program through the contract violation handler,
      *       in every build. Check HasValue first, or use GetValueOr.
+     * @param location Where the report of that says the value was taken. Leave it out: it is then the place of the call.
      */
-    T& GetValue();
-    const T& GetValue() const;
+    T& GetValue(SourceLocation location = CurrentSourceLocation());
+    const T& GetValue(SourceLocation location = CurrentSourceLocation()) const;
     T GetValueOr(const T& default_value) const;
 
     /** @note End the program when there is no value, as GetValue does. */
@@ -152,9 +156,10 @@ public:
     /**
      * @note Taking the error when there is none is a broken contract: it ends the program through the contract violation handler,
      *       in every build. Check HasValue first, or use GetErrorOr.
+     * @param location Where the report of that says the error was taken. Leave it out: it is then the place of the call.
      */
-    E& GetError();
-    const E& GetError() const;
+    E& GetError(SourceLocation location = CurrentSourceLocation());
+    const E& GetError(SourceLocation location = CurrentSourceLocation()) const;
     E GetErrorOr(const E& default_error) const;
 
 private:
@@ -374,37 +379,52 @@ Opal::Expected<T&, E>::operator bool() const
 }
 
 template <typename T, typename E>
-T& Opal::Expected<T, E>::GetValue() &
+T& Opal::Expected<T, E>::GetValue(SourceLocation location) &
 {
-    OPAL_VERIFY(m_has_value, "Expected does not have a value");
+    if (!m_has_value) [[unlikely]]
+    {
+        HandleContractViolation("Expected does not have a value", "HasValue()", location.file, static_cast<i32>(location.line));
+    }
     return m_value;
 }
 
 template <typename T, typename E>
-T& Opal::Expected<T&, E>::GetValue()
+T& Opal::Expected<T&, E>::GetValue(SourceLocation location)
 {
-    OPAL_VERIFY(m_has_value, "Expected does not have a value");
+    if (!m_has_value) [[unlikely]]
+    {
+        HandleContractViolation("Expected does not have a value", "HasValue()", location.file, static_cast<i32>(location.line));
+    }
     return *m_value;
 }
 
 template <typename T, typename E>
-const T& Opal::Expected<T, E>::GetValue() const &
+const T& Opal::Expected<T, E>::GetValue(SourceLocation location) const &
 {
-    OPAL_VERIFY(m_has_value, "Expected does not have a value");
+    if (!m_has_value) [[unlikely]]
+    {
+        HandleContractViolation("Expected does not have a value", "HasValue()", location.file, static_cast<i32>(location.line));
+    }
     return m_value;
 }
 
 template <typename T, typename E>
-const T& Opal::Expected<T&, E>::GetValue() const
+const T& Opal::Expected<T&, E>::GetValue(SourceLocation location) const
 {
-    OPAL_VERIFY(m_has_value, "Expected does not have a value");
+    if (!m_has_value) [[unlikely]]
+    {
+        HandleContractViolation("Expected does not have a value", "HasValue()", location.file, static_cast<i32>(location.line));
+    }
     return *m_value;
 }
 
 template <typename T, typename E>
-T&& Opal::Expected<T, E>::GetValue() &&
+T&& Opal::Expected<T, E>::GetValue(SourceLocation location) &&
 {
-    OPAL_VERIFY(m_has_value, "Expected does not have a value");
+    if (!m_has_value) [[unlikely]]
+    {
+        HandleContractViolation("Expected does not have a value", "HasValue()", location.file, static_cast<i32>(location.line));
+    }
     return std::move(m_value);
 }
 
@@ -483,30 +503,42 @@ const T* Opal::Expected<T&, E>::operator->() const
 }
 
 template <typename T, typename E>
-const E& Opal::Expected<T, E>::GetError() const
+const E& Opal::Expected<T, E>::GetError(SourceLocation location) const
 {
-    OPAL_VERIFY(!m_has_value, "Expected does not have an error");
+    if (m_has_value) [[unlikely]]
+    {
+        HandleContractViolation("Expected does not have an error", "!HasValue()", location.file, static_cast<i32>(location.line));
+    }
     return m_error;
 }
 
 template <typename T, typename E>
-const E& Opal::Expected<T&, E>::GetError() const
+const E& Opal::Expected<T&, E>::GetError(SourceLocation location) const
 {
-    OPAL_VERIFY(!m_has_value, "Expected does not have an error");
+    if (m_has_value) [[unlikely]]
+    {
+        HandleContractViolation("Expected does not have an error", "!HasValue()", location.file, static_cast<i32>(location.line));
+    }
     return m_error;
 }
 
 template <typename T, typename E>
-E& Opal::Expected<T, E>::GetError()
+E& Opal::Expected<T, E>::GetError(SourceLocation location)
 {
-    OPAL_VERIFY(!m_has_value, "Expected does not have an error");
+    if (m_has_value) [[unlikely]]
+    {
+        HandleContractViolation("Expected does not have an error", "!HasValue()", location.file, static_cast<i32>(location.line));
+    }
     return m_error;
 }
 
 template <typename T, typename E>
-E& Opal::Expected<T&, E>::GetError()
+E& Opal::Expected<T&, E>::GetError(SourceLocation location)
 {
-    OPAL_VERIFY(!m_has_value, "Expected does not have an error");
+    if (m_has_value) [[unlikely]]
+    {
+        HandleContractViolation("Expected does not have an error", "!HasValue()", location.file, static_cast<i32>(location.line));
+    }
     return m_error;
 }
 

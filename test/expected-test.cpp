@@ -497,3 +497,106 @@ TEST_CASE("Expected constructs its value in place", "[Expected]")
     REQUIRE(value->b == 4);
     REQUIRE(value->moves == 0);
 }
+
+namespace
+{
+std::string g_report_place;
+
+void KeepReportPlace(const char* line)
+{
+    const std::string text(line);
+    if (text.rfind("  at ", 0) == 0)
+    {
+        g_report_place = text;
+    }
+}
+
+struct ScopedKeptReportPlace
+{
+    ScopedKeptReportPlace()
+    {
+        g_report_place.clear();
+        Opal::SetContractReportWriter(&KeepReportPlace);
+    }
+    ~ScopedKeptReportPlace() { Opal::SetContractReportWriter(nullptr); }
+};
+
+bool IsReportedAt(const std::string& place)
+{
+    return g_report_place.size() >= place.size() && g_report_place.compare(g_report_place.size() - place.size(), place.size(), place) == 0;
+}
+
+bool IsReportedAtLineOfThisFile(int32_t line)
+{
+    return IsReportedAt("expected-test.cpp:" + std::to_string(line));
+}
+
+struct HeldValue
+{
+    explicit HeldValue(Expected<int32_t, std::string>& expected) : value(expected.GetValue()) {}
+    int32_t value;
+};
+constexpr int32_t k_held_value_line = __LINE__ - 3;
+}  // namespace
+
+TEST_CASE("Taking the side an Expected does not hold is reported at the place it was taken", "[Expected]")
+{
+    const ScopedThrowingHandler handler;
+    const ScopedKeptReportPlace report;
+
+    SECTION("GetValue")
+    {
+        Expected<int32_t, std::string> expected("Error");
+        const int32_t line = __LINE__ + 1;
+        REQUIRE_THROWS_AS(expected.GetValue(), WrongSideTaken);
+        REQUIRE(IsReportedAtLineOfThisFile(line));
+    }
+    SECTION("GetValue of a const one")
+    {
+        const Expected<int32_t, std::string> expected("Error");
+        const int32_t line = __LINE__ + 1;
+        REQUIRE_THROWS_AS(expected.GetValue(), WrongSideTaken);
+        REQUIRE(IsReportedAtLineOfThisFile(line));
+    }
+    SECTION("GetValue of a temporary")
+    {
+        Expected<int32_t, std::string> expected("Error");
+        const int32_t line = __LINE__ + 1;
+        REQUIRE_THROWS_AS(Move(expected).GetValue(), WrongSideTaken);
+        REQUIRE(IsReportedAtLineOfThisFile(line));
+    }
+    SECTION("GetValue of a reference")
+    {
+        Expected<int32_t&, std::string> expected("Error");
+        const int32_t line = __LINE__ + 1;
+        REQUIRE_THROWS_AS(expected.GetValue(), WrongSideTaken);
+        REQUIRE(IsReportedAtLineOfThisFile(line));
+    }
+    SECTION("GetValue in a member initializer")
+    {
+        Expected<int32_t, std::string> expected("Error");
+        REQUIRE_THROWS_AS(HeldValue(expected), WrongSideTaken);
+        REQUIRE(IsReportedAtLineOfThisFile(k_held_value_line));
+    }
+    SECTION("GetError")
+    {
+        Expected<int32_t, std::string> expected(42);
+        const int32_t line = __LINE__ + 1;
+        REQUIRE_THROWS_AS(expected.GetError(), WrongSideTaken);
+        REQUIRE(IsReportedAtLineOfThisFile(line));
+    }
+    SECTION("GetError of a reference")
+    {
+        int32_t value = 42;
+        Expected<int32_t&, std::string> expected(value);
+        const int32_t line = __LINE__ + 1;
+        REQUIRE_THROWS_AS(expected.GetError(), WrongSideTaken);
+        REQUIRE(IsReportedAtLineOfThisFile(line));
+    }
+    SECTION("A place given by the caller")
+    {
+        Expected<int32_t, std::string> expected("Error");
+        REQUIRE_THROWS_AS(expected.GetValue(SourceLocation{"elsewhere.cpp", "Elsewhere", 7}), WrongSideTaken);
+        REQUIRE(IsReportedAt("elsewhere.cpp:7"));
+    }
+}

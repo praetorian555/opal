@@ -361,7 +361,7 @@ A failure the caller can act on is returned. A failure that means the caller bro
    Both are `[[nodiscard]]` as types, so a dropped result is a warning, and an error on MSVC (`/WX`) and builder. Where a
    failure really changes nothing, discard it with `(void)`. Tests check it with `REQUIRE(... == ErrorCode::Success)`, or
    `OPAL_VERIFY` inside a thread body, where Catch2 cannot be used.
-3. **Contract violations** are not reported back. `OPAL_VERIFY` sends them to the contract violation handler in every build (`GetValue` on an `Expected` that holds an error, a JSON value iterated as an array when it is not one, an argument defined with no name).
+3. **Contract violations** are not reported back. `OPAL_VERIFY` sends them to the contract violation handler in every build (`GetValue` on an `Expected` that holds an error, a JSON value iterated as an array when it is not one, an argument defined with no name). `Expected::GetValue` and `GetError` take a defaulted `SourceLocation`, so their report names the file and line of the call; `*expected` and `expected->` cannot, and name `expected.h`.
 
 Accessors follow one shape. `operator[]`, `Front`, `Back` and every `Get*` that can miss (`HashMap::GetValue`, `Variant::Get`,
 the `JsonValue` getters, `GetPath`, `Logger::GetCategoryLevel`) return `Expected`, with `OutOfBounds`, `NotFound` or
