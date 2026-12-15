@@ -122,13 +122,15 @@ E TakeTryError(const Expected<T, E>& result)
  * lambda. Nothing is undone on the way out except what destructors undo.
  *
  *     OPAL_TRY(names.PushBack(Move(name)));
+ *
+ * The expression may hold a comma outside parentheses, as a list of template arguments does.
  */
-#define OPAL_TRY(expression) OPAL_TRY_IMPL(expression, opal_try_result)
+#define OPAL_TRY(...) OPAL_TRY_IMPL(opal_try_result, __VA_ARGS__)
 
-#define OPAL_TRY_IMPL(expression, result)                                        \
+#define OPAL_TRY_IMPL(result, ...)                                               \
     do                                                                           \
     {                                                                            \
-        auto&& result = (expression);                                            \
+        auto&& result = (__VA_ARGS__);                                           \
         if (::Opal::Impl::IsTryFailure(result)) [[unlikely]]                     \
         {                                                                        \
             return ::Opal::Impl::TryFailure(::Opal::Impl::TakeTryError(result)); \
@@ -145,12 +147,13 @@ E TakeTryError(const Expected<T, E>& result)
  *
  * The expression has to be a temporary: to take the value out of an Expected that has a name, pass Move(name). This expands
  * to more than one statement, so it cannot be the whole body of an if or a loop written without braces, and it names a variable
- * after the line it is on, so a line holds one at most.
+ * after the line it is on, so a line holds one at most. The expression may hold a comma outside parentheses, as a list of
+ * template arguments does; the declaration may not, so a type with such a list is declared with auto.
  */
-#define OPAL_TRY_LET(declaration, expression) OPAL_TRY_LET_IMPL(declaration, expression, OPAL_CONCAT(opal_try_result_, __LINE__))
+#define OPAL_TRY_LET(declaration, ...) OPAL_TRY_LET_IMPL(declaration, OPAL_CONCAT(opal_try_result_, __LINE__), __VA_ARGS__)
 
-#define OPAL_TRY_LET_IMPL(declaration, expression, result)                   \
-    auto result = (expression);                                              \
+#define OPAL_TRY_LET_IMPL(declaration, result, ...)                          \
+    auto result = (__VA_ARGS__);                                             \
     if (!result.HasValue()) [[unlikely]]                                     \
     {                                                                        \
         return ::Opal::Impl::TryFailure(::Opal::Impl::TakeTryError(result)); \

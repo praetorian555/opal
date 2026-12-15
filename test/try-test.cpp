@@ -439,3 +439,50 @@ TEST_CASE("OPAL_TRY converts to the error type of the function", "[Try]")
         REQUIRE(g_evaluation_count == 1);
     }
 }
+
+namespace
+{
+
+template <typename First, typename Second>
+ErrorCode StepOf(ErrorCode result)
+{
+    return result;
+}
+
+template <typename First, typename Second>
+Expected<i32, ErrorCode> NumberOf(i32 value, ErrorCode error)
+{
+    if (error != ErrorCode::Success)
+    {
+        return error;
+    }
+    return value;
+}
+
+ErrorCode StepWithTemplateArguments(ErrorCode error)
+{
+    OPAL_TRY(StepOf<i32, f32>(error));
+    return ErrorCode::Success;
+}
+
+Expected<i32, ErrorCode> NumberWithTemplateArguments(ErrorCode error)
+{
+    OPAL_TRY_LET(const i32 number, NumberOf<i32, f32>(4, error));
+    return number;
+}
+
+}  // namespace
+
+TEST_CASE("OPAL_TRY and OPAL_TRY_LET take an expression with a comma outside parentheses", "[Try]")
+{
+    REQUIRE(StepWithTemplateArguments(ErrorCode::Success) == ErrorCode::Success);
+    REQUIRE(StepWithTemplateArguments(ErrorCode::OutOfMemory) == ErrorCode::OutOfMemory);
+
+    Expected<i32, ErrorCode> number = NumberWithTemplateArguments(ErrorCode::Success);
+    REQUIRE(number.HasValue());
+    REQUIRE(number.GetValue() == 4);
+
+    Expected<i32, ErrorCode> failed = NumberWithTemplateArguments(ErrorCode::OutOfBounds);
+    REQUIRE_FALSE(failed.HasValue());
+    REQUIRE(failed.GetError() == ErrorCode::OutOfBounds);
+}
