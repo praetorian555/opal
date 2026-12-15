@@ -656,3 +656,25 @@ Opal::FormatToResult Opal::FormatTo(char8* buffer, u64 size, FormatString<Args..
     const ErrorCode error = Impl::FormatAll(sink, fmt, std::index_sequence_for<Args...>{}, args...);
     return {sink.GetSize(), error};
 }
+
+namespace Opal::Impl
+{
+
+/** Bytes the description of a failed check can take once it is formatted, its terminator included. */
+inline constexpr u64 k_contract_description_capacity = 1024;
+
+/**
+ * What a failed OPAL_VERIFY calls when its description is a format string with arguments. Formats it into a buffer of its own,
+ * cut off where it does not fit, and ends the program as HandleContractViolation does.
+ */
+template <typename... Args>
+[[noreturn]] OPAL_NOINLINE void FailContract(const char* condition, const char* file, i32 line, FormatString<Args...> fmt,
+                                             const Args&... args)
+{
+    char8 description[k_contract_description_capacity];
+    const FormatToResult result = FormatTo(description, k_contract_description_capacity - 1, fmt, args...);
+    description[result.size] = '\0';
+    HandleContractViolation(description, condition, file, line);
+}
+
+}  // namespace Opal::Impl

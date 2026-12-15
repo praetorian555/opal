@@ -52,6 +52,15 @@ namespace Impl
 {
 /** Set where reports go while no writer is installed. The logger takes this over from stderr when it is first used. */
 void SetDefaultContractReportWriter(ContractReportWriter writer);
+
+/**
+ * What a failed OPAL_VERIFY calls when its description takes no arguments. The form for a format string with arguments is in
+ * opal/container/string-format.h.
+ */
+[[noreturn]] inline void FailContract(const char* condition, const char* file, i32 line, const char* description)
+{
+    HandleContractViolation(description, condition, file, line);
+}
 }  // namespace Impl
 
 }  // namespace Opal
@@ -66,20 +75,22 @@ void SetDefaultContractReportWriter(ContractReportWriter writer);
 // Checks a contract in every build. When the condition does not hold, the program writes what was violated and the call stack
 // that led there, runs the contract violation handler and ends. For what a caller must never get wrong, where losing the check in
 // a release build would turn the mistake into memory read or written out of bounds.
-#define OPAL_VERIFY(condition, description)                                               \
-    do                                                                                    \
-    {                                                                                     \
-        OPAL_ALLOW_CONSTANT_CONDITION                                                     \
-        if (!(condition)) [[unlikely]]                                                    \
-        {                                                                                 \
-            ::Opal::HandleContractViolation(description, #condition, __FILE__, __LINE__); \
-        }                                                                                 \
+// The description is a text, or, where opal/container/string-format.h is included, a format string literal followed by its
+// arguments, which are evaluated only when the check fails: OPAL_VERIFY(index < size, "Index {} of {}", index, size).
+#define OPAL_VERIFY(condition, ...)                                                      \
+    do                                                                                   \
+    {                                                                                    \
+        OPAL_ALLOW_CONSTANT_CONDITION                                                    \
+        if (!(condition)) [[unlikely]]                                                   \
+        {                                                                                \
+            ::Opal::Impl::FailContract(#condition, __FILE__, __LINE__, __VA_ARGS__);     \
+        }                                                                                \
     } while (false)
 
 // OPAL_VERIFY in a debug build and nothing in a release one, where the condition is not evaluated either. For a check too costly
 // to keep on a hot path, or one whose failure a release build can live with.
 #if defined(OPAL_DEBUG)
-#define OPAL_ASSERT(condition, description) OPAL_VERIFY(condition, description)
+#define OPAL_ASSERT(condition, ...) OPAL_VERIFY(condition, __VA_ARGS__)
 #else
-#define OPAL_ASSERT(condition, description)
+#define OPAL_ASSERT(condition, ...)
 #endif

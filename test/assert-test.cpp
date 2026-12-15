@@ -2,6 +2,8 @@
 
 #include "opal/assert.h"
 #include "opal/container/dynamic-array.h"
+#include "opal/container/string-format.h"
+#include "opal/container/string-view.h"
 #include "opal/container/string.h"
 
 using namespace Opal;
@@ -213,5 +215,101 @@ TEST_CASE("Failed contract check", "[Assert]")
         SetContractReportWriter(nullptr);
         REQUIRE(GetContractReportWriter() != nullptr);
         REQUIRE(GetContractReportWriter() != &RecordReportLine);
+    }
+}
+
+namespace
+{
+constexpr u64 k_long_description_size = 3000;
+constexpr u64 k_description_limit = 1023;
+
+i32 g_argument_evaluation_count = 0;
+
+u64 CountedArgument(u64 value)
+{
+    ++g_argument_evaluation_count;
+    return value;
+}
+
+void FailVerifyWithArguments()
+{
+    OPAL_VERIFY(g_size < 2, "Size is {} and the limit is {}", g_size, CountedArgument(2));
+}
+
+void PassVerifyWithArguments()
+{
+    OPAL_VERIFY(g_size > 2, "Size is {} and the limit is {}", g_size, CountedArgument(2));
+}
+
+void FailVerifyWithALongDescription()
+{
+    char8 text[k_long_description_size];
+    for (u64 i = 0; i < k_long_description_size; ++i)
+    {
+        text[i] = static_cast<char8>('a' + (i % 26));
+    }
+    OPAL_VERIFY(g_size < 2, "{}", StringViewUtf8(text, k_long_description_size));
+}
+
+void FailVerifyWithABraceInPlainText()
+{
+    OPAL_VERIFY(g_size < 2, "A '}' was expected {here");
+}
+
+void FailAssertWithArguments()
+{
+    OPAL_ASSERT(g_size < 2, "Size is {}, counted {}", g_size, CountedArgument(1));
+}
+}  // namespace
+
+TEST_CASE("A contract check with a format string and arguments", "[Assert]")
+{
+    const ScopedContractHandler handler(&ThrowViolation);
+    const ScopedReportWriter writer(&RecordReportLine);
+    g_report_lines.Clear();
+    g_argument_evaluation_count = 0;
+
+    SECTION("The report has the formatted description, the condition and the place")
+    {
+        REQUIRE_THROWS_AS(FailVerifyWithArguments(), ViolationThrown);
+        REQUIRE(g_report_lines.GetSize() >= 3);
+        REQUIRE(*g_report_lines[0] == "Opal contract violation: Size is 4 and the limit is 2");
+        REQUIRE(*g_report_lines[1] == "  condition: g_size < 2");
+        REQUIRE(StartsWith(*g_report_lines[2], "  at "));
+        REQUIRE(Contains(*g_report_lines[2], "assert-test.cpp:"));
+    }
+    SECTION("The arguments are evaluated only when the check fails")
+    {
+        PassVerifyWithArguments();
+        REQUIRE(g_argument_evaluation_count == 0);
+        REQUIRE(g_report_lines.IsEmpty());
+        REQUIRE_THROWS_AS(FailVerifyWithArguments(), ViolationThrown);
+        REQUIRE(g_argument_evaluation_count == 1);
+    }
+    SECTION("A description too long for its buffer is cut off")
+    {
+        REQUIRE_THROWS_AS(FailVerifyWithALongDescription(), ViolationThrown);
+        REQUIRE(g_report_lines.GetSize() >= 1);
+        const StringViewUtf8 start("Opal contract violation: ");
+        REQUIRE(StartsWith(*g_report_lines[0], "Opal contract violation: abcdefghijklmnopqrstuvwxyzabc"));
+        REQUIRE(g_report_lines[0]->GetSize() >= 1000);
+        REQUIRE(g_report_lines[0]->GetSize() <= start.GetSize() + k_description_limit);
+    }
+    SECTION("A text with no arguments is not read as a format string")
+    {
+        REQUIRE_THROWS_AS(FailVerifyWithABraceInPlainText(), ViolationThrown);
+        REQUIRE(*g_report_lines[0] == "Opal contract violation: A '}' was expected {here");
+    }
+    SECTION("OPAL_ASSERT formats in a debug build and evaluates nothing in a release one")
+    {
+#if defined(OPAL_DEBUG)
+        REQUIRE_THROWS_AS(FailAssertWithArguments(), ViolationThrown);
+        REQUIRE(g_argument_evaluation_count == 1);
+        REQUIRE(*g_report_lines[0] == "Opal contract violation: Size is 4, counted 1");
+#else
+        REQUIRE_NOTHROW(FailAssertWithArguments());
+        REQUIRE(g_argument_evaluation_count == 0);
+        REQUIRE(g_report_lines.IsEmpty());
+#endif
     }
 }

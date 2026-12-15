@@ -386,7 +386,9 @@ A C function that fills a buffer writes into an `InPlaceString` through `GetData
 room, and the string takes the result with `SetSize(count)` or `TruncateAtNull()`. Prefer that to a raw `char` array.
 
 `OPAL_VERIFY(condition, message)` checks in every build. `OPAL_ASSERT(condition, message)` is the same check in a debug build
-(`OPAL_DEBUG`) and nothing in a release one, where the condition is not evaluated either. A check that fails writes a report - the
+(`OPAL_DEBUG`) and nothing in a release one, where the condition is not evaluated either. Where `opal/container/string-format.h` is
+included the message may be a format string literal followed by its arguments, `OPAL_VERIFY(index < size, "Index {} of {}", index,
+size)`; they are evaluated only when the check fails and the text is formatted without taking memory. A check that fails writes a report - the
 message, the condition, the file and line, the call stack - to the logger once one is in use and to stderr before that
 (`SetContractReportWriter` redirects it), runs the contract violation handler and aborts. `opal/stack-trace.h` has what captures
 and describes the call stack.
