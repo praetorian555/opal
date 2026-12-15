@@ -1,5 +1,7 @@
 #include "test-helpers.h"
 
+#include "allocation-failure.h"
+
 #include "opal/container/shared-ptr.h"
 
 using namespace Opal;
@@ -601,4 +603,43 @@ TEMPLATE_TEST_CASE("MakeShared with constructor arguments", "[SharedPtr]",
     REQUIRE(ptr.IsValid());
     REQUIRE(ptr->a == 3);
     REQUIRE(ptr->b == 7);
+}
+
+TEMPLATE_TEST_CASE("SharedPtr::Create", "[SharedPtr]", (SharedPtr<Base, ThreadingPolicy::ThreadSafe>),
+                   (SharedPtr<Base, ThreadingPolicy::SingleThread>))
+{
+    using Pointer = TestType;
+
+    SECTION("Same type, on the default allocator")
+    {
+        Expected<Pointer, ErrorCode> made = Pointer::Create(nullptr);
+        REQUIRE(made.HasValue());
+        Pointer ptr = Move(made).GetValue();
+        REQUIRE(ptr.IsValid());
+        REQUIRE(ptr->value == 0);
+    }
+    SECTION("Derived type")
+    {
+        Pointer ptr = Pointer::template Create<Derived>(nullptr).GetValue();
+        REQUIRE(ptr.IsValid());
+        static_cast<Derived*>(ptr.Get())->extra = 5;
+        REQUIRE(static_cast<Derived*>(ptr.Get())->extra == 5);
+    }
+    SECTION("No room for the object gives OutOfMemory")
+    {
+        FailingAllocator allocator(0);
+        Expected<Pointer, ErrorCode> made = Pointer::Create(&allocator);
+        REQUIRE_FALSE(made.HasValue());
+        REQUIRE(made.GetError() == ErrorCode::OutOfMemory);
+        REQUIRE(allocator.GetLiveCount() == 0);
+    }
+    SECTION("No room for the reference count gives OutOfMemory and destroys the object")
+    {
+        FailingAllocator allocator(1);
+        Expected<Pointer, ErrorCode> made = Pointer::Create(&allocator);
+        REQUIRE_FALSE(made.HasValue());
+        REQUIRE(made.GetError() == ErrorCode::OutOfMemory);
+        REQUIRE(allocator.GetAllocationCount() == 2);
+        REQUIRE(allocator.GetLiveCount() == 0);
+    }
 }

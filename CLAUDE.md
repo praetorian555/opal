@@ -370,7 +370,7 @@ the `JsonValue` getters, `GetPath`, `Logger::GetCategoryLevel`) return `Expected
 already checked the index or type uses the unchecked form; tests take the value with `*x[i]`. The `Try` prefix is left only on
 threading operations that do not wait (`TryLock`, `TryReceive`, `Future::TryGet`).
 
-Some types report a failed allocation through an empty state they already have instead of a code. `ScopePtr`, `SharedPtr`, `MakeScoped` and `MakeShared` come back invalid, and so does a `SystemMemoryAllocator` or `LinearAllocator` the system refused memory: neither can move, so there is no `Create` to return one from. The caller checks `IsValid()`. A `ThreadSafe` `SharedPtr` given an allocator that is not thread-safe is a contract violation, since that is a bug rather than a shortage.
+Some types report a failed allocation through an empty state they already have instead of a code. `ScopePtr`, `SharedPtr`, `MakeScoped` and `MakeShared` come back invalid, and so does a `SystemMemoryAllocator` or `LinearAllocator` the system refused memory: neither can move, so there is no `Create` to return one from. The caller checks `IsValid()`. A `ThreadSafe` `SharedPtr` given an allocator that is not thread-safe is a contract violation, since that is a bug rather than a shortage. `ScopePtr<T>::Create` and `SharedPtr<T>::Create` are the same construction returning `Expected<..., ErrorCode>`, for a caller that passes `OutOfMemory` on with `OPAL_TRY_LET` or ends on it with `.GetValue()`.
 
 Allocation failure is recoverable, not exceptional. Allocators are pluggable and often budgeted (`LinearAllocator`, `NullAllocator`), so exhausting one is an ordinary event to branch on: return `ErrorCode::OutOfMemory`. `AllocatorBase::Alloc` returns `nullptr` for the same reason.
 

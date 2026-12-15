@@ -121,6 +121,34 @@ public:
         }
     }
 
+    /**
+     * Construct an object and return the SharedPtr that owns it, for a caller that passes a failed allocation on or ends on it.
+     * @tparam Derived Type to construct. Must be convertible to T*. Defaults to T.
+     * @param allocator Allocator used for the object and reference count. If nullptr, the default allocator is used.
+     * @param args Arguments forwarded to the constructor of Derived.
+     * @return The pointer, never invalid, or ErrorCode::OutOfMemory when the object or its reference count could not be
+     *         allocated. In the second case the object is destroyed.
+     * A ThreadSafe policy with an allocator that is not thread-safe is a contract violation.
+     */
+    template <typename Derived = T, typename... Args>
+        requires Convertible<Derived*, T*>
+    [[nodiscard]] static Expected<SharedPtr, ErrorCode> Create(AllocatorBase* allocator, Args&&... args)
+    {
+        allocator = ResolveAllocator(allocator);
+        Derived* object = New<Derived>(allocator, std::forward<Args>(args)...);
+        if (object == nullptr) [[unlikely]]
+        {
+            return ErrorCode::OutOfMemory;
+        }
+        SharedPtr pointer;
+        pointer.Adopt(allocator, object);
+        if (pointer.m_control == nullptr) [[unlikely]]
+        {
+            return ErrorCode::OutOfMemory;
+        }
+        return Move(pointer);
+    }
+
     /** Destructor. Decrements the reference count and destroys the managed object if this was the last owner. */
     ~SharedPtr() { Reset(); }
 

@@ -7,6 +7,7 @@
 #include "opal/container/in-place-array.h"
 #include "opal/container/json-reader.h"
 #include "opal/container/json-writer.h"
+#include "opal/container/scope-ptr.h"
 #include "opal/container/shared-ptr.h"
 #include "opal/container/string-format.h"
 #include "opal/container/string.h"
@@ -781,6 +782,25 @@ TEST_CASE("Reading a file recovers from every failed allocation", "[AllocationFa
             return text.HasValue() && bytes.HasValue();
         });
     REQUIRE(DeleteFile(path) == ErrorCode::Success);
+}
+
+TEST_CASE("ScopePtr::Create and SharedPtr::Create recover from every failed allocation", "[AllocationFailure]")
+{
+    CheckEachAllocationFailing(
+        [](AllocatorBase& allocator)
+        {
+            Expected<ScopePtr<StringUtf8>, ErrorCode> scoped = ScopePtr<StringUtf8>::Create(&allocator);
+            Expected<SharedPtr<StringUtf8>, ErrorCode> shared = SharedPtr<StringUtf8>::Create(&allocator);
+            if (scoped.HasValue())
+            {
+                CHECK(scoped.GetValue().IsValid());
+            }
+            if (shared.HasValue())
+            {
+                CHECK(shared.GetValue().IsValid());
+            }
+            return scoped.HasValue() && shared.HasValue();
+        });
 }
 
 TEST_CASE("SharedPtr recovers from every failed allocation", "[AllocationFailure]")

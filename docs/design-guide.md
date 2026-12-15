@@ -236,7 +236,8 @@ that wants a call stack of its own.
 Owning pointers have an empty state of their own, so they use it. `MakeScoped`, `MakeShared`, `ScopePtr` and `SharedPtr`
 come back invalid when an allocation fails, and the caller checks `IsValid()`. So does an allocator the system refuses memory:
 `SystemMemoryAllocator` and `LinearAllocator` cannot move, so there is no `Create` to return one from, and the caller checks
-`IsValid()` on the allocator before using it.
+`IsValid()` on the allocator before using it. The pointers can move, so each also has a `Create`: `ScopePtr<T>::Create` and
+`SharedPtr<T>::Create` return an `Expected`, for the caller who would rather pass `OutOfMemory` on or end on it.
 
 ## Construction
 

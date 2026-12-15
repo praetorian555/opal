@@ -4,6 +4,7 @@
 
 #include "opal/container/ref.h"
 #include "opal/container/scope-ptr.h"
+#include "opal/try.h"
 
 using namespace Opal;
 
@@ -186,5 +187,76 @@ TEST_CASE("ScopePtr ToRef", "[ScopePtr]")
         const ScopePtr<int> ptr;
         Ref<const int> ref = ptr.ToRef();
         REQUIRE_FALSE(ref.IsValid());
+    }
+}
+
+namespace
+{
+struct CreatedBase
+{
+    virtual ~CreatedBase() = default;
+    [[nodiscard]] virtual i32 GetNumber() const { return 1; }
+};
+
+struct CreatedDerived : CreatedBase
+{
+    CreatedDerived(i32 in_number, i32* in_destroyed) : number(in_number), destroyed(in_destroyed) {}
+    ~CreatedDerived() override { ++*destroyed; }
+    [[nodiscard]] i32 GetNumber() const override { return number; }
+    i32 number;
+    i32* destroyed;
+};
+
+Expected<i32, ErrorCode> PassOnCreatedNumber(AllocatorBase* allocator)
+{
+    OPAL_TRY_LET(ScopePtr<i32> number, ScopePtr<i32>::Create(allocator, 42));
+    return *number;
+}
+}  // namespace
+
+TEST_CASE("ScopePtr::Create", "[ScopePtr]")
+{
+    SECTION("Same type, on the default allocator")
+    {
+        Expected<ScopePtr<i32>, ErrorCode> made = ScopePtr<i32>::Create(nullptr, 42);
+        REQUIRE(made.HasValue());
+        ScopePtr<i32> ptr = Move(made).GetValue();
+        REQUIRE(ptr.IsValid());
+        REQUIRE(*ptr == 42);
+        REQUIRE(ptr.GetAllocator() == GetDefaultAllocator());
+    }
+    SECTION("Derived type, destroyed as it was made")
+    {
+        i32 destroyed = 0;
+        {
+            ScopePtr<CreatedBase> ptr = ScopePtr<CreatedBase>::Create<CreatedDerived>(nullptr, 7, &destroyed).GetValue();
+            REQUIRE(ptr.IsValid());
+            REQUIRE(ptr->GetNumber() == 7);
+            REQUIRE(destroyed == 0);
+        }
+        REQUIRE(destroyed == 1);
+    }
+    SECTION("On the allocator given")
+    {
+        MallocAllocator allocator;
+        ScopePtr<i32> ptr = ScopePtr<i32>::Create(&allocator, 1).GetValue();
+        REQUIRE(ptr.GetAllocator() == &allocator);
+    }
+    SECTION("An allocator with no room gives OutOfMemory")
+    {
+        NullAllocator allocator;
+        Expected<ScopePtr<i32>, ErrorCode> made = ScopePtr<i32>::Create(&allocator, 42);
+        REQUIRE_FALSE(made.HasValue());
+        REQUIRE(made.GetError() == ErrorCode::OutOfMemory);
+    }
+    SECTION("The failure is passed on by OPAL_TRY_LET")
+    {
+        NullAllocator allocator;
+        Expected<i32, ErrorCode> failed = PassOnCreatedNumber(&allocator);
+        REQUIRE_FALSE(failed.HasValue());
+        REQUIRE(failed.GetError() == ErrorCode::OutOfMemory);
+        Expected<i32, ErrorCode> passed = PassOnCreatedNumber(nullptr);
+        REQUIRE(passed.HasValue());
+        REQUIRE(passed.GetValue() == 42);
     }
 }

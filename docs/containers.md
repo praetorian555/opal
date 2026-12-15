@@ -935,6 +935,8 @@ Header: `opal/container/scope-ptr.h`
 Unique ownership smart pointer. The managed object is destroyed when the `ScopePtr` goes out of scope. Similar to `std::unique_ptr`.
 
 `MakeScoped` returns an invalid pointer when the allocator cannot supply storage; check `IsValid()` on a budgeted allocator.
+`ScopePtr<T>::Create` does the same work and returns `Expected<ScopePtr<T>, ErrorCode>`, `OutOfMemory` in that case, for a caller
+that passes the failure on with `OPAL_TRY_LET` or ends on it with `.GetValue()`.
 
 The object is destroyed as the type it was made as, so a `ScopePtr<Base>` holding a `Derived` needs neither a virtual destructor on
 `Base` nor `Base` to be the first base of `Derived`.
@@ -945,6 +947,10 @@ Opal::ScopePtr<Widget> ptr = Opal::MakeScoped<Widget>(nullptr, arg1, arg2);
 
 // Polymorphic: construct Derived, store as Base
 Opal::ScopePtr<Base> ptr = Opal::MakeScoped<Base, Derived>(nullptr, arg1);
+
+// A failed allocation as an error, not an invalid pointer
+OPAL_TRY_LET(Opal::ScopePtr<Widget> ptr, Opal::ScopePtr<Widget>::Create(allocator, arg1, arg2));
+Opal::ScopePtr<Base> ptr = Opal::ScopePtr<Base>::Create<Derived>(nullptr, arg1).GetValue();
 
 // From raw pointer (rarely needed)
 Widget* raw = Opal::New<Widget>(allocator, arg1);
@@ -979,6 +985,7 @@ Reference-counted smart pointer. The managed object is destroyed when the last `
 
 When the object or its reference count cannot be allocated, the constructors and `MakeShared` return an invalid pointer rather than throwing; check `IsValid()` on a budgeted allocator. A `ThreadSafe` pointer given an allocator that is not thread-safe is a contract violation.
 As with `ScopePtr`, the last owner destroys the object as the type it was made as.
+`SharedPtr<T, Policy>::Create` returns `Expected<SharedPtr<T, Policy>, ErrorCode>` instead, `OutOfMemory` when either allocation fails.
 
 ### Threading Policies
 
@@ -999,6 +1006,9 @@ auto ptr = Opal::MakeShared<Widget>(nullptr, arg1, arg2);
 
 // Polymorphic
 auto ptr = Opal::MakeShared<Base, Derived>(nullptr, arg1);
+
+// A failed allocation as an error, not an invalid pointer
+OPAL_TRY_LET(Opal::SharedPtr<Widget> ptr, Opal::SharedPtr<Widget>::Create(allocator, arg1, arg2));
 ```
 
 ### Sharing Ownership

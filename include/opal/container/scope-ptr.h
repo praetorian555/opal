@@ -3,7 +3,9 @@
 #include <utility>
 
 #include "opal/allocator.h"
+#include "opal/container/expected.h"
 #include "opal/container/ref.h"
+#include "opal/error-codes.h"
 #include "opal/type-traits.h"
 
 namespace Opal
@@ -35,6 +37,29 @@ public:
           m_destroy(&Impl::DestroyAs<U>),
           m_allocator(allocator != nullptr ? allocator : GetDefaultAllocator())
     {
+    }
+
+    /**
+     * Construct an object and return the ScopePtr that owns it, for a caller that passes a failed allocation on or ends on it.
+     * @tparam Derived Type to construct. Must be convertible to T*. Defaults to T.
+     * @param allocator Allocator used for the object. If nullptr, the default allocator is used.
+     * @param args Arguments forwarded to the constructor of Derived.
+     * @return The pointer, never invalid, or ErrorCode::OutOfMemory when the allocator could not supply storage.
+     */
+    template <typename Derived = T, typename... Args>
+        requires Convertible<Derived*, T*>
+    [[nodiscard]] static Expected<ScopePtr, ErrorCode> Create(AllocatorBase* allocator, Args&&... args)
+    {
+        if (allocator == nullptr)
+        {
+            allocator = GetDefaultAllocator();
+        }
+        Derived* object = New<Derived>(allocator, std::forward<Args>(args)...);
+        if (object == nullptr) [[unlikely]]
+        {
+            return ErrorCode::OutOfMemory;
+        }
+        return ScopePtr(allocator, object);
     }
 
     ScopePtr(const ScopePtr& other) = delete;
