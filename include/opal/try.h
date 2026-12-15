@@ -159,3 +159,23 @@ E TakeTryError(const Expected<T, E>& result)
         return ::Opal::Impl::TryFailure(::Opal::Impl::TakeTryError(result)); \
     }                                                                        \
     declaration = ::Opal::Move(result).GetValue()
+
+/**
+ * Evaluate an expression that gives an ErrorCode or an Expected, once, and end the program through the contract violation
+ * handler, in every build, if it failed. For a call site with no way to pass the failure on. The report names the expression
+ * and where it stands. A value the Expected holds is dropped; to keep it, take it with GetValue, which ends the program the
+ * same way.
+ *
+ *     OPAL_VERIFY_SUCCESS(names.PushBack(Move(name)));
+ *
+ * The expression may hold a comma outside parentheses, as a list of template arguments does.
+ */
+#define OPAL_VERIFY_SUCCESS(...)                                                                                      \
+    do                                                                                                                \
+    {                                                                                                                 \
+        auto&& opal_verify_result = (__VA_ARGS__);                                                                    \
+        if (::Opal::Impl::IsTryFailure(opal_verify_result)) [[unlikely]]                                              \
+        {                                                                                                             \
+            ::Opal::HandleContractViolation("A call that cannot fail here failed", #__VA_ARGS__, __FILE__, __LINE__); \
+        }                                                                                                             \
+    } while (false)

@@ -1,5 +1,7 @@
 #include "test-helpers.h"
 
+#include "opal/assert.h"
+#include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/try.h"
 
@@ -485,4 +487,123 @@ TEST_CASE("OPAL_TRY and OPAL_TRY_LET take an expression with a comma outside par
     Expected<i32, ErrorCode> failed = NumberWithTemplateArguments(ErrorCode::OutOfBounds);
     REQUIRE_FALSE(failed.HasValue());
     REQUIRE(failed.GetError() == ErrorCode::OutOfBounds);
+}
+
+namespace
+{
+
+struct SuccessViolation
+{
+};
+
+void ThrowSuccessViolation(const char*)
+{
+    throw SuccessViolation{};
+}
+
+StringUtf8 g_kept_report;
+
+void KeepReportLine(const char* line)
+{
+    (void)g_kept_report.Append(StringViewUtf8(line));
+    (void)g_kept_report.Append(StringViewUtf8("\n"));
+}
+
+struct ScopedKeptReport
+{
+    ScopedKeptReport()
+    {
+        g_kept_report.Clear();
+        SetContractViolationHandler(&ThrowSuccessViolation);
+        SetContractReportWriter(&KeepReportLine);
+    }
+    ~ScopedKeptReport()
+    {
+        SetContractReportWriter(nullptr);
+        SetContractViolationHandler(nullptr);
+    }
+};
+
+bool KeptReportHas(StringViewUtf8 text)
+{
+    return g_kept_report.Contains(text);
+}
+
+struct OwnError
+{
+    i32 code = 0;
+};
+
+Expected<i32, OwnError> NumberWithOwnError(bool fail)
+{
+    ++g_evaluation_count;
+    if (fail)
+    {
+        return OwnError{7};
+    }
+    return 3;
+}
+
+void VerifyStep(ErrorCode error)
+{
+    OPAL_VERIFY_SUCCESS(Step(error));
+}
+
+void VerifyNumber(ErrorCode error)
+{
+    OPAL_VERIFY_SUCCESS(Number(5, error));
+}
+
+void VerifyNumberWithOwnError(bool fail)
+{
+    OPAL_VERIFY_SUCCESS(NumberWithOwnError(fail));
+}
+
+void VerifyStepWithTemplateArguments(ErrorCode error)
+{
+    OPAL_VERIFY_SUCCESS(StepOf<i32, f32>(error));
+}
+
+}  // namespace
+
+TEST_CASE("OPAL_VERIFY_SUCCESS", "[Try]")
+{
+    const ScopedKeptReport report;
+    g_evaluation_count = 0;
+
+    SECTION("Goes on when the expression succeeded, having evaluated it once")
+    {
+        VerifyStep(ErrorCode::Success);
+        REQUIRE(g_evaluation_count == 1);
+        VerifyNumber(ErrorCode::Success);
+        REQUIRE(g_evaluation_count == 2);
+        VerifyNumberWithOwnError(false);
+        REQUIRE(g_evaluation_count == 3);
+        VerifyStepWithTemplateArguments(ErrorCode::Success);
+        REQUIRE(g_kept_report.IsEmpty());
+    }
+    SECTION("Ends the program on a failed ErrorCode, naming the expression and where it stands")
+    {
+        REQUIRE_THROWS_AS(VerifyStep(ErrorCode::OutOfMemory), SuccessViolation);
+        REQUIRE(g_evaluation_count == 1);
+        REQUIRE(KeptReportHas("A call that cannot fail here failed"));
+        REQUIRE(KeptReportHas("condition: Step(error)"));
+        REQUIRE(KeptReportHas("try-test.cpp:"));
+    }
+    SECTION("Ends the program on a failed Expected")
+    {
+        REQUIRE_THROWS_AS(VerifyNumber(ErrorCode::OutOfBounds), SuccessViolation);
+        REQUIRE(g_evaluation_count == 1);
+        REQUIRE(KeptReportHas("condition: Number(5, error)"));
+    }
+    SECTION("Ends the program on a failed Expected with an error type of its own")
+    {
+        REQUIRE_THROWS_AS(VerifyNumberWithOwnError(true), SuccessViolation);
+        REQUIRE(KeptReportHas("condition: NumberWithOwnError(fail)"));
+    }
+    SECTION("Takes an expression with a comma outside parentheses")
+    {
+        REQUIRE_THROWS_AS(VerifyStepWithTemplateArguments(ErrorCode::OutOfMemory), SuccessViolation);
+        REQUIRE(KeptReportHas("condition: StepOf<i32, f32>(error)"));
+    }
 }

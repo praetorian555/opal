@@ -394,7 +394,9 @@ message, the condition, the file and line, the call stack - to the logger once o
 and describes the call stack.
 
 `OPAL_TRY(expression)` returns from the enclosing function with the error of an `ErrorCode` or `Expected` expression, and
-`OPAL_TRY_LET(declaration, expression)` does that or moves the value into what it declares or names. Both are in `opal/try.h`.
+`OPAL_TRY_LET(declaration, expression)` does that or moves the value into what it declares or names. `OPAL_VERIFY_SUCCESS(expression)`
+is for a call site with nowhere to pass the failure: it ends the program through the contract violation handler, naming the
+expression. All three are in `opal/try.h`.
 Use them where a function only passes a failure on; write the `if` where the error is translated. In a function with
 another error type they convert the error on the way out, through a constructor of that type that is not `explicit` or a
 specialization of `Opal::ErrorConversion<From, To>`. `ErrorCode` is Opal's own list and closed to other libraries, which use an
