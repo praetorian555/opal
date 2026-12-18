@@ -10,6 +10,17 @@ message(STATUS "OPAL_BUILD_BENCHMARKS: ${OPAL_BUILD_BENCHMARKS}")
 option(OPAL_TEST_PER_CASE "Register one CTest test per test case instead of one for the whole test program" OFF)
 message(STATUS "OPAL_TEST_PER_CASE: ${OPAL_TEST_PER_CASE}")
 
+set(OPAL_PROFILER "none" CACHE STRING "CPU profiler for OPAL_PROFILE_* markers")
+set_property(CACHE OPAL_PROFILER PROPERTY STRINGS none tracy)
+message(STATUS "OPAL_PROFILER: ${OPAL_PROFILER}")
+if (OPAL_PROFILER STREQUAL "tracy")
+    if (NOT CMAKE_SYSTEM_NAME MATCHES "^(Windows|Linux|Darwin)$")
+        message(FATAL_ERROR "OPAL_PROFILER=tracy requires Windows, Linux or macOS. Use -DOPAL_PROFILER=none on ${CMAKE_SYSTEM_NAME}.")
+    endif ()
+elseif (NOT OPAL_PROFILER STREQUAL "none")
+    message(FATAL_ERROR "Unknown OPAL_PROFILER='${OPAL_PROFILER}'. Choose none or tracy.")
+endif ()
+
 # Report the toolchain being used to ease debugging of platform-specific issues.
 message(STATUS "Compiler: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 if (WIN32)
@@ -143,6 +154,7 @@ set(OPAL_FILES
         include/opal/math/dual-quaternion.h
         include/opal/math/transform.h
         include/opal/logging.h
+        include/opal/profile.h
         include/opal/threading/atomic.h
         include/opal/threading/thread.h
         include/opal/threading/mutex.h
@@ -173,6 +185,38 @@ else ()
     target_link_libraries(opal PRIVATE ${CMAKE_DL_LIBS})
 endif ()
 target_compile_features(opal PUBLIC cxx_std_20)
+
+if (OPAL_PROFILER STREQUAL "tracy")
+    if (NOT TARGET Tracy::TracyClient)
+        include(FetchContent)
+        block()
+            set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+            set(TRACY_ENABLE ON)
+            set(TRACY_ON_DEMAND ON)
+            set(TRACY_STATIC ON)
+            FetchContent_Declare(
+                    tracy
+                    URL https://github.com/wolfpld/tracy/archive/refs/tags/v0.11.1.tar.gz
+                    URL_HASH SHA256=2c11ca816f2b756be2730f86b0092920419f3dabc7a7173829ffd897d91888a1
+                    SYSTEM
+                    EXCLUDE_FROM_ALL)
+            FetchContent_MakeAvailable(tracy)
+        endblock()
+    endif ()
+    get_target_property(OPAL_TRACY_TYPE Tracy::TracyClient TYPE)
+    get_target_property(OPAL_TRACY_VERSION Tracy::TracyClient VERSION)
+    get_target_property(OPAL_TRACY_DEFINES Tracy::TracyClient INTERFACE_COMPILE_DEFINITIONS)
+    if (NOT OPAL_TRACY_TYPE STREQUAL "STATIC_LIBRARY"
+            OR NOT OPAL_TRACY_VERSION VERSION_EQUAL "0.11.1"
+            OR NOT OPAL_TRACY_DEFINES MATCHES "(^|;)TRACY_ENABLE(=1)?(;|$)"
+            OR NOT OPAL_TRACY_DEFINES MATCHES "(^|;)TRACY_ON_DEMAND(=1)?(;|$)"
+            OR OPAL_TRACY_DEFINES MATCHES "(^|;)TRACY_MANUAL_LIFETIME(=[^;]*)?(;|$)")
+        message(FATAL_ERROR "Opal requires Tracy::TracyClient v0.11.1 built from source as a static library, with TRACY_STATIC, TRACY_ENABLE and TRACY_ON_DEMAND on and TRACY_MANUAL_LIFETIME off. Add Tracy with FetchContent or add_subdirectory, or use -DOPAL_PROFILER=none.")
+    endif ()
+    target_link_libraries(opal PUBLIC $<BUILD_INTERFACE:Tracy::TracyClient>)
+    target_compile_definitions(opal PUBLIC OPAL_PROFILING OPAL_PROFILER_TRACY)
+    install(CODE "message(FATAL_ERROR \"Refusing to install: OPAL_PROFILER=tracy supports only build-tree use. Reconfigure with -DOPAL_PROFILER=none and -DOPAL_HARDENING=OFF to install.\")")
+endif ()
 
 # Install the library
 include(GNUInstallDirs)
@@ -277,6 +321,7 @@ if (OPAL_BUILD_TESTS)
             test/shared-ptr-test.cpp
             test/atomic-test.cpp
             test/thread-test.cpp
+            test/profile-test.cpp
             test/future-test.cpp
             test/executor-test.cpp
             test/delegate-test.cpp

@@ -1,10 +1,55 @@
 #include "opal/threading/thread-pool.h"
 
+#if defined(OPAL_PROFILER_TRACY)
+#include <atomic>
+#include <common/TracyVersion.hpp>
+#include <cstring>
+#include <new>
+#endif
+
+#include "opal/container/in-place-string.h"
 #include "opal/container/string-format.h"
+#include "opal/profile.h"
 #include "opal/scope-guard.h"
 #include "opal/threading/cpu-pause.h"
 #include "opal/try.h"
 
+#if defined(OPAL_PROFILER_TRACY)
+static_assert(tracy::Version::Major == 0 && tracy::Version::Minor == 11 && tracy::Version::Patch == 1,
+              "Opal::Impl::ProfileThread publishes thread names through Tracy 0.11.1 internals. Check it against this client.");
+
+namespace tracy
+{
+std::atomic<ThreadNameData*>& GetThreadNameData();
+}
+
+void Opal::Impl::ProfileThread(const char* name)
+{
+    thread_local const char* t_last_name = nullptr;
+    if (t_last_name != nullptr && std::strcmp(t_last_name, name) == 0)
+    {
+        return;
+    }
+
+    const size_t bytes = std::strlen(name) + 1;
+    void* storage = tracy::tracy_malloc(sizeof(tracy::ThreadNameData) + bytes);
+    if (storage == nullptr)
+    {
+        return;
+    }
+    auto* data = new (storage) tracy::ThreadNameData{};
+    char* copy = reinterpret_cast<char*>(data + 1);
+    std::memcpy(copy, name, bytes);
+    data->id = tracy::GetThreadHandle();
+    data->name = copy;
+    auto& names = tracy::GetThreadNameData();
+    data->next = names.load(std::memory_order_relaxed);
+    while (!names.compare_exchange_weak(data->next, data, std::memory_order_release, std::memory_order_relaxed))
+    {
+    }
+    t_last_name = copy;
+}
+#endif
 
 namespace
 {
@@ -27,8 +72,23 @@ void RunTask(Opal::SharedPtr<Opal::Runnable>& task, Opal::Atomic<Opal::u64>* com
     completed_count->NotifyAll();
 }
 
-void ThreadFunction(ReceiverType receiver, const Opal::ThreadPool* pool, Opal::Atomic<Opal::u64>* completed_count)
+struct Worker
 {
+#if defined(OPAL_PROFILING)
+    Opal::InPlaceStringUtf8<255> name;
+#endif
+
+    void operator()(ReceiverType receiver, const Opal::ThreadPool* pool, Opal::Atomic<Opal::u64>* completed_count) const;
+};
+
+void Worker::operator()(ReceiverType receiver, const Opal::ThreadPool* pool, Opal::Atomic<Opal::u64>* completed_count) const
+{
+#if defined(OPAL_PROFILING)
+    if (!name.IsEmpty())
+    {
+        OPAL_PROFILE_THREAD(name.GetData());
+    }
+#endif
     t_worker_pool = pool;
     while (true)
     {
@@ -103,7 +163,14 @@ Opal::ErrorCode Opal::ThreadPool::StartWorkers(const ThreadPoolDesc& desc)
     }
     for (size_t i = 0; i < thread_count; ++i)
     {
-        Expected<ThreadHandle, ErrorCode> thread_handle = CreateThread(m_allocator, ThreadFunction, m_communicator.receiver.Clone(),
+        Worker worker;
+#if defined(OPAL_PROFILING)
+        if (!desc.name.IsEmpty() && AppendFormat(worker.name, "{} {}", desc.name, i) != ErrorCode::Success)
+        {
+            worker.name.Clear();
+        }
+#endif
+        Expected<ThreadHandle, ErrorCode> thread_handle = CreateThread(m_allocator, std::move(worker), m_communicator.receiver.Clone(),
                                                                        static_cast<const ThreadPool*>(this), &m_completed_count);
         if (!thread_handle.HasValue())
         {

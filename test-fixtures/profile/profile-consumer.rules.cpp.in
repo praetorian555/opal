@@ -1,0 +1,15 @@
+#include "builder/rules.hpp"
+
+BUILDER_MODULE(ProfileConsumer, m, t)
+{
+    m.cxx_standard = 20;
+    m.private_deps = {"opal::Opal"};
+    m.private_defines = {t.GetBool("expect-tracy") ? "OPAL_TEST_EXPECT_TRACY=1" : "OPAL_TEST_EXPECT_TRACY=0"};
+    m.sources.Add("main.cpp");
+    m.sources.Add("second.cpp");
+}
+
+BUILDER_TARGET(profile_consumer, t, c)
+{
+    t.modules = {"ProfileConsumer"};
+}

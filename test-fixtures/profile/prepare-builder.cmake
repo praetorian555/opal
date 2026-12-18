@@ -1,0 +1,16 @@
+cmake_minimum_required(VERSION 3.28)
+
+get_filename_component(opal_root "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+if (NOT IS_ABSOLUTE "${FIXTURE_DIR}")
+    message(FATAL_ERROR "Set FIXTURE_DIR to an absolute path outside the Opal checkout.")
+endif ()
+cmake_path(IS_PREFIX opal_root "${FIXTURE_DIR}" NORMALIZE inside_opal)
+if (inside_opal)
+    message(FATAL_ERROR "Set FIXTURE_DIR outside the Opal checkout so Builder discovers the consumer as a separate package.")
+endif ()
+
+configure_file("${CMAKE_CURRENT_LIST_DIR}/builder.json.in" "${FIXTURE_DIR}/builder.json" @ONLY)
+configure_file("${CMAKE_CURRENT_LIST_DIR}/profile-consumer.rules.cpp.in" "${FIXTURE_DIR}/profile-consumer.rules.cpp" COPYONLY)
+foreach (file main.cpp second.cpp expect-profile-mode.h)
+    configure_file("${CMAKE_CURRENT_LIST_DIR}/${file}" "${FIXTURE_DIR}/${file}" COPYONLY)
+endforeach ()

@@ -23,6 +23,15 @@ BUILDER_MODULE(Opal, m, t)
 {
     m.cxx_standard = 20;
     m.public_includes = {"include", "third-party/rapidhash/include"};
+    if (t.GetChoice("profiler") == "tracy")
+    {
+        if (t.platform.Is(Platform::Web) || t.platform.Is(Platform::Android))
+        {
+            m.Error("profiler=tracy requires Windows, Linux or macOS. Use -Dprofiler=none, or -Dopal::profiler=none from a package that depends on Opal, on web and Android.");
+        }
+        m.public_defines = {"OPAL_PROFILING", "OPAL_PROFILER_TRACY"};
+        m.public_deps = {"tracy::TracyClient"};
+    }
     // A browser has no process to start and no socket to open.
     if (t.platform.Is(Platform::Web))
     {

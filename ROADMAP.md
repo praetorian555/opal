@@ -62,3 +62,43 @@ What would close it:
   the value to remember that it came from an `f32`, or a second `MakeNumber` that picks the `f64` to store by that rule.
 - Open: whether this is the default or a field of `JsonWriteOptions`. As the default it changes the text existing
   consumers write and none of the values.
+
+## CPU profiling for Opal and its consumers
+
+**Proposed.** A game should be able to follow a frame through Facet, its own code, rndr and Opal's worker pool in one
+capture. Facet already has Tracy zones and a frame marker. rndr's CPU event functions currently do nothing. Put the
+shared CPU instrumentation in Opal so a worker or a headless tool can use it without a rendering or UI dependency.
+
+### 1. Scopes, frames and counters
+
+- Start with a disabled build by default and an opt-in Tracy backend. A disabled build should neither link a profiler
+  nor evaluate marker arguments. Build the Tracy client once for the process, including when several libraries use it.
+- Provide named scopes, function scopes, frame boundaries, numeric plots, thread names and short messages. Possible
+  spellings are `OPAL_PROFILE_SCOPE("Decode")`, `OPAL_PROFILE_FUNCTION()`, `OPAL_PROFILE_FRAME()`,
+  `OPAL_PROFILE_COUNTER("Jobs/Queued", count)`, `OPAL_PROFILE_THREAD("Loader")` and `OPAL_PROFILE_MESSAGE("Reload")`.
+  Reuse [the thread names](docs/threading.md) Opal already sets. Leave colours and extra backends for later.
+- Let Facet and rndr forward their CPU markers once they consume this version. Preserve existing call sites and
+  Facet's platform-specific backends. The host owns the frame boundary. In a Facet application its existing marker
+  should be the only one per presented frame.
+
+Check a disabled build with an argument that increments a counter. In an enabled build capture nested scopes on the
+main thread and a named worker, a counter that changes and exactly one frame boundary per presented frame.
+
+### 2. Follow work across threads
+
+Give each submission a correlation ID. Record entry to `Executor::Post`, acceptance into the queue, start and end of
+`Runnable::Run`, and abandonment. Distinguish time blocked in submission from time already queued. Record refusals
+separately so a caller that runs the work inline can continue the same trace. Plot queued and running jobs per pool.
+Expose the ID to consumers so they can connect a worker result to its later use on the owner thread.
+
+Test a saturated pool, a refused submission followed by inline execution, and an abandoned job. Each accepted job
+should have one terminal event, even at shutdown. A parent scope must be allowed to end before the worker starts.
+
+### 3. Memory and contention
+
+Add opt-in allocation and free events by allocator, live and peak byte counts, and lock wait times. Keep these
+independently switchable because they can be much busier than frame markers. Check that recording an allocation
+cannot recursively instrument itself. Measure overhead with profiling disabled, enabled with no viewer and capturing.
+
+The GPU work is in rndr's `docs/profiling-roadmap.md`. Sandbox's `docs/roadmap.md` describes the first consumer,
+from a resource request through worker execution to installation.

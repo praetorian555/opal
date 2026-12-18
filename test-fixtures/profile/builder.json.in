@@ -1,0 +1,13 @@
+{
+    "name": "opal-profile-consumer",
+    "options": {
+        "expect-tracy": {
+            "type": "bool",
+            "default": false,
+            "description": "Expect the Opal dependency to propagate Tracy usage requirements"
+        }
+    },
+    "dependencies": {
+        "opal": {"path": "@opal_root@"}
+    }
+}

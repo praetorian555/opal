@@ -8,7 +8,7 @@ A modern C++20 utility library providing data structures, math primitives, threa
 - **CMake 3.28+**, or builder, which CI uses
 - **Platforms:** Windows, Linux, Android, macOS 14.4 or newer, and the web (emscripten, wasm64)
 
-No external dependencies. Third-party libraries (Catch2, rapidhash) are vendored.
+The default build needs no downloads. Catch2 and rapidhash are vendored.
 
 ## Building
 
@@ -22,6 +22,7 @@ cmake --build build
 | Option | Default | Description |
 |--------|---------|-------------|
 | `OPAL_BUILD_TESTS` | `ON` | Build the test suite |
+| `OPAL_PROFILER` | `none` | Set to `tracy` for [CPU profiling](docs/profiling.md) on Windows, Linux or macOS |
 | `OPAL_HARDENING` | `ON` | Enable sanitizers (address, undefined behavior) |
 | `OPAL_BUILD_BENCHMARKS` | `OFF` | Build the benchmarks. Fetches Google Benchmark at configure time |
 | `OPAL_TEST_PER_CASE` | `OFF` | Register one CTest test per test case instead of one for the whole test program. Slow; for finding which test case hangs |
@@ -81,7 +82,8 @@ can use `find_package(opal)`.
 > **Note:** `OPAL_HARDENING` must be `OFF` when installing. A hardened build bakes
 > sanitizer instrumentation into the library, producing an install that consumers
 > cannot link without enabling the same sanitizers. The install step refuses to run
-> while `OPAL_HARDENING=ON`.
+> while `OPAL_HARDENING=ON`. Installation also requires `OPAL_PROFILER=none`.
+> Use the CMake build tree for profiling.
 
 ## Integration
 
@@ -207,6 +209,13 @@ Opal::GetLogger().Info("General", "Player {} joined", player_name);
 ```
 
 See [docs/logging.md](docs/logging.md) for the full guide.
+
+### CPU Profiling
+
+Include `opal/profile.h` to mark CPU zones, counters, messages, threads and frame boundaries.
+Enable Tracy with `builder build -Dprofiler=tracy` or `cmake -B build -DOPAL_PROFILER=tracy`.
+By default the markers do no work and never evaluate their arguments. See [docs/profiling.md](docs/profiling.md)
+for examples and capture instructions.
 
 ### Program Arguments
 

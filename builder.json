@@ -1,7 +1,13 @@
 {
     "name": "opal",
-    "exclude": ["third-party/benchmark"],
+    "exclude": ["third-party/benchmark", "third-party/tracy"],
     "options": {
+        "profiler": {
+            "type": "choice",
+            "values": ["none", "tracy"],
+            "default": "none",
+            "description": "CPU profiler for OPAL_PROFILE_* markers"
+        },
         "benchmarks": {
             "type": "bool",
             "default": false,
@@ -14,6 +20,12 @@
         }
     },
     "dependencies": {
+        "tracy": {
+            "url": "https://github.com/wolfpld/tracy/archive/refs/tags/v0.11.1.tar.gz",
+            "sha256": "2c11ca816f2b756be2730f86b0092920419f3dabc7a7173829ffd897d91888a1",
+            "rules": "third-party/tracy/tracy.rules.cpp",
+            "if": "profiler=tracy"
+        },
         "benchmark": {
             "url": "https://github.com/google/benchmark/archive/refs/tags/v1.9.5.tar.gz",
             "sha256": "9631341c82bac4a288bef951f8b26b41f69021794184ece969f8473977eaa340",
