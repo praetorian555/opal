@@ -13,6 +13,9 @@
 #include "opal/scope-guard.h"
 #include "opal/threading/cpu-pause.h"
 #include "opal/try.h"
+#if defined(OPAL_PROFILING)
+#include "opal/time.h"
+#endif
 
 #if defined(OPAL_PROFILER_TRACY)
 static_assert(tracy::Version::Major == 0 && tracy::Version::Minor == 11 && tracy::Version::Patch == 1,
@@ -51,6 +54,22 @@ void Opal::Impl::ProfileThread(const char* name)
 }
 #endif
 
+#if defined(OPAL_PROFILING)
+struct Opal::Impl::RunnableProfileAccess
+{
+    static void ClearAcceptedTime(Runnable& work) { work.m_accepted_us.Store<MemoryOrder::Relaxed>(0.0); }
+    static void SetAcceptedTime(Runnable& work, f64 time_us) { work.m_accepted_us.Store<MemoryOrder::Relaxed>(time_us); }
+
+    static bool TrySetAcceptedTime(Runnable& work, f64 time_us)
+    {
+        f64 expected = 0.0;
+        return work.m_accepted_us.CompareExchangeStrong<MemoryOrder::Release, MemoryOrder::Relaxed>(expected, time_us);
+    }
+
+    static f64 TakeAcceptedTime(Runnable& work) { return work.m_accepted_us.Exchange<MemoryOrder::Acquire>(-1.0); }
+};
+#endif
+
 namespace
 {
 using ReceiverType = Opal::ReceiverMPMC<Opal::SharedPtr<Opal::Runnable>, true>;
@@ -63,25 +82,85 @@ thread_local bool t_is_making_room = false;
 // Tasks submitted into a full channel by a task that a worker ran to make room. The Post that ran it sends them before returning.
 thread_local Opal::DynamicArray<Opal::SharedPtr<Opal::Runnable>> t_deferred;
 
-// Runs a task and counts it as completed, which is what WaitForAll waits on.
-void RunTask(Opal::SharedPtr<Opal::Runnable>& task, Opal::Atomic<Opal::u64>* completed_count)
+#if defined(OPAL_PROFILING)
+void PlotCount(const char* name, Opal::Atomic<Opal::i64>& count, Opal::i64 change)
 {
-    task->Run();
-    task.Reset();
-    completed_count->FetchAdd<Opal::MemoryOrder::Release>(1);
-    completed_count->NotifyAll();
+    Opal::Impl::ProfileCounter(name, count.FetchAdd<Opal::MemoryOrder::Relaxed>(change) + change);
 }
 
-struct Worker
+Opal::SharedPtr<Opal::Runnable> BeginAccepting(const Opal::Impl::ThreadPoolPlots& plots, Opal::SharedPtr<Opal::Runnable>& work)
+{
+    if (plots.names == nullptr)
+    {
+        return {};
+    }
+    Opal::Impl::RunnableProfileAccess::ClearAcceptedTime(*work.Get());
+    return work.Clone();
+}
+
+void FinishAccepting(Opal::Impl::ThreadPoolPlots& plots, Opal::SharedPtr<Opal::Runnable>& accepted)
+{
+    if (!accepted.IsValid())
+    {
+        return;
+    }
+    PlotCount(plots.names->queued, plots.queued, 1);
+    if (!Opal::Impl::RunnableProfileAccess::TrySetAcceptedTime(*accepted.Get(), Opal::GetMicroSeconds()))
+    {
+        PlotCount(plots.names->queued, plots.queued, -1);
+    }
+    accepted.Reset();
+}
+
+void AcceptDeferred(Opal::Impl::ThreadPoolPlots& plots, Opal::SharedPtr<Opal::Runnable>& accepted)
+{
+    if (!accepted.IsValid())
+    {
+        return;
+    }
+    Opal::Impl::RunnableProfileAccess::SetAcceptedTime(*accepted.Get(), Opal::GetMicroSeconds());
+    PlotCount(plots.names->queued, plots.queued, 1);
+    accepted.Reset();
+}
+
+void CountStarted(Opal::Impl::ThreadPoolPlots& plots, Opal::Runnable& task)
+{
+    if (plots.names == nullptr)
+    {
+        return;
+    }
+    const Opal::f64 accepted_us = Opal::Impl::RunnableProfileAccess::TakeAcceptedTime(task);
+    Opal::f64 wait_us = 0.0;
+    if (accepted_us > 0.0)
+    {
+        PlotCount(plots.names->queued, plots.queued, -1);
+        const Opal::f64 elapsed_us = Opal::GetMicroSeconds() - accepted_us;
+        wait_us = elapsed_us > 0.0 ? elapsed_us : 0.0;
+    }
+    PlotCount(plots.names->running, plots.running, 1);
+    Opal::Impl::ProfileCounter(plots.names->queue_wait, wait_us);
+}
+
+void CountFinished(Opal::Impl::ThreadPoolPlots& plots)
+{
+    if (plots.names != nullptr)
+    {
+        PlotCount(plots.names->running, plots.running, -1);
+    }
+}
+#endif
+}  // namespace
+
+struct Opal::ThreadPool::Worker
 {
 #if defined(OPAL_PROFILING)
-    Opal::InPlaceStringUtf8<255> name;
+    InPlaceStringUtf8<255> name;
 #endif
 
-    void operator()(ReceiverType receiver, const Opal::ThreadPool* pool, Opal::Atomic<Opal::u64>* completed_count) const;
+    void operator()(ReceiverType receiver, ThreadPool* pool) const;
 };
 
-void Worker::operator()(ReceiverType receiver, const Opal::ThreadPool* pool, Opal::Atomic<Opal::u64>* completed_count) const
+void Opal::ThreadPool::Worker::operator()(ReceiverType receiver, ThreadPool* pool) const
 {
 #if defined(OPAL_PROFILING)
     if (!name.IsEmpty())
@@ -97,11 +176,10 @@ void Worker::operator()(ReceiverType receiver, const Opal::ThreadPool* pool, Opa
         {
             break;
         }
-        RunTask(result.GetValue(), completed_count);
+        pool->RunTask(result.GetValue());
     }
     t_worker_pool = nullptr;
 }
-}  // namespace
 
 Opal::Expected<Opal::ScopePtr<Opal::ThreadPool>, Opal::ErrorCode> Opal::ThreadPool::Create(size_t thread_count, size_t channel_capacity,
                                                                                          AllocatorBase* allocator)
@@ -141,6 +219,9 @@ Opal::Expected<Opal::ScopePtr<Opal::ThreadPool>, Opal::ErrorCode> Opal::ThreadPo
         return Result(ErrorCode::OutOfMemory);
     }
     auto close_on_failure = MakeScopeGuard([&pool] { pool->Close(); });
+#if defined(OPAL_PROFILING)
+    pool->m_plots.names = Impl::FindPoolPlotNames(desc.name.GetData(), desc.name.GetSize());
+#endif
     OPAL_TRY(pool->StartWorkers(desc));
     close_on_failure.Dismiss();
     return Result(std::move(pool));
@@ -170,8 +251,8 @@ Opal::ErrorCode Opal::ThreadPool::StartWorkers(const ThreadPoolDesc& desc)
             worker.name.Clear();
         }
 #endif
-        Expected<ThreadHandle, ErrorCode> thread_handle = CreateThread(m_allocator, std::move(worker), m_communicator.receiver.Clone(),
-                                                                       static_cast<const ThreadPool*>(this), &m_completed_count);
+        Expected<ThreadHandle, ErrorCode> thread_handle =
+            CreateThread(m_allocator, std::move(worker), m_communicator.receiver.Clone(), this);
         if (!thread_handle.HasValue())
         {
             return thread_handle.GetError();
@@ -272,6 +353,22 @@ Opal::ErrorCode Opal::ThreadPool::Post(SharedPtr<Runnable>&& work)
     {
         return ErrorCode::InvalidArgument;
     }
+#if defined(OPAL_PROFILING)
+    const u64 profile_id = work->GetProfileId();
+    OPAL_PROFILE_SCOPE_ID("Opal post", profile_id);
+    const ErrorCode accepted = Accept(std::move(work));
+    if (accepted != ErrorCode::Success)
+    {
+        Impl::ProfileRefused(profile_id, accepted);
+    }
+    return accepted;
+#else
+    return Accept(std::move(work));
+#endif
+}
+
+Opal::ErrorCode Opal::ThreadPool::Accept(SharedPtr<Runnable>&& work)
+{
     const bool is_from_worker = IsCurrentThreadWorker();
     if (!is_from_worker)
     {
@@ -282,10 +379,16 @@ Opal::ErrorCode Opal::ThreadPool::Post(SharedPtr<Runnable>&& work)
             return ErrorCode::ChannelClosed;
         }
     }
+#if defined(OPAL_PROFILING)
+    SharedPtr<Runnable> accepted = BeginAccepting(m_plots, work);
+#endif
     if (!is_from_worker)
     {
         m_communicator.transmitter.Send(std::move(work));
         EndSubmission();
+#if defined(OPAL_PROFILING)
+        FinishAccepting(m_plots, accepted);
+#endif
         return ErrorCode::Success;
     }
     // A task run to make room that finds the channel full leaves its work to the Post that ran it, instead of running yet another
@@ -294,11 +397,24 @@ Opal::ErrorCode Opal::ThreadPool::Post(SharedPtr<Runnable>&& work)
     {
         if (m_communicator.transmitter.TrySend(std::move(work)))
         {
+#if defined(OPAL_PROFILING)
+            FinishAccepting(m_plots, accepted);
+#endif
             return ErrorCode::Success;
         }
-        return t_deferred.PushBack(std::move(work));
+        const ErrorCode deferred = t_deferred.PushBack(std::move(work));
+#if defined(OPAL_PROFILING)
+        if (deferred == ErrorCode::Success)
+        {
+            AcceptDeferred(m_plots, accepted);
+        }
+#endif
+        return deferred;
     }
     SendMakingRoom(std::move(work));
+#if defined(OPAL_PROFILING)
+    FinishAccepting(m_plots, accepted);
+#endif
     while (!t_deferred.IsEmpty())
     {
         SharedPtr<Runnable> deferred = std::move(t_deferred.GetUnchecked(t_deferred.GetSize() - 1));
@@ -318,7 +434,7 @@ void Opal::ThreadPool::SendMakingRoom(SharedPtr<Runnable>&& work)
         if (m_communicator.receiver.TryReceive(queued) == ErrorCode::Success)
         {
             t_is_making_room = true;
-            RunTask(queued, &m_completed_count);
+            RunTask(queued);
             t_is_making_room = false;
         }
         else
@@ -326,4 +442,21 @@ void Opal::ThreadPool::SendMakingRoom(SharedPtr<Runnable>&& work)
             CpuPause();
         }
     }
+}
+
+void Opal::ThreadPool::RunTask(SharedPtr<Runnable>& task)
+{
+#if defined(OPAL_PROFILING)
+    CountStarted(m_plots, *task.Get());
+#endif
+    {
+        OPAL_PROFILE_RUN(task->GetProfileId());
+        task->Run();
+    }
+#if defined(OPAL_PROFILING)
+    CountFinished(m_plots);
+#endif
+    task.Reset();
+    m_completed_count.FetchAdd<MemoryOrder::Release>(1);
+    m_completed_count.NotifyAll();
 }

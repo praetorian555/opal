@@ -86,6 +86,11 @@ main thread and a named worker, a counter that changes and exactly one frame bou
 
 ### 2. Follow work across threads
 
+**Implemented.** `Runnable::GetProfileId`, `GetCurrentProfileId`, `OPAL_PROFILE_SCOPE_ID`, `OPAL_PROFILE_RUN` and
+`OPAL_PROFILE_MESSAGE_ID`, with post, run, refusal and abandon events from `ThreadPool` and `TaskQueue` and plots for named
+pools; see [CPU profiling](docs/profiling.md#follow-work-across-threads) and `docs/specs/cpu-profiling-threads.md`. So far it
+has been tested only with MSVC under AddressSanitizer, and the trace checks are pending a Tracy v0.11.1 viewer.
+
 Give each submission a correlation ID. Record entry to `Executor::Post`, acceptance into the queue, start and end of
 `Runnable::Run`, and abandonment. Distinguish time blocked in submission from time already queued. Record refusals
 separately so a caller that runs the work inline can continue the same trace. Plot queued and running jobs per pool.

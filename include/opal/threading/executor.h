@@ -3,14 +3,38 @@
 #include "opal/allocator.h"
 #include "opal/container/shared-ptr.h"
 #include "opal/error-codes.h"
+#if defined(OPAL_PROFILING)
+#include "opal/threading/atomic.h"
+#endif
 
 namespace Opal
 {
+
+#if defined(OPAL_PROFILING)
+namespace Impl
+{
+/** @return A profile ID that no other call in the process returns, never 0. Safe to call from any thread. */
+[[nodiscard]] u64 NextProfileId() noexcept;
+
+struct RunnableProfileAccess;
+}  // namespace Impl
+#endif
 
 /** A piece of work an Executor can run. */
 class Runnable
 {
 public:
+#if defined(OPAL_PROFILING)
+    /** Give the work a profile ID of its own. */
+    Runnable() noexcept : m_profile_id(Impl::NextProfileId()) {}
+
+    /** Give the copy a profile ID of its own, since it is a separate piece of work. */
+    Runnable(const Runnable&) noexcept : m_profile_id(Impl::NextProfileId()) {}
+
+    /** Keep this work's own profile ID. */
+    Runnable& operator=(const Runnable&) noexcept { return *this; }
+#endif
+
     virtual ~Runnable() = default;
 
     /** Do the work. */
@@ -21,6 +45,28 @@ public:
      * submitted through Executor::Submit reports ErrorCode::BrokenPromise to its future.
      */
     virtual void Abandon() {}
+
+    /**
+     * @return The ID that profiler events for this work carry. In a profiling build it is nonzero, unique in the process and fixed
+     *         when the work is constructed, so it can be read before Post and stays the same when Post refuses the work, when the work
+     *         runs inline instead and when it is posted again. 0 in a build without profiling.
+     */
+    [[nodiscard]] u64 GetProfileId() const noexcept
+    {
+#if defined(OPAL_PROFILING)
+        return m_profile_id;
+#else
+        return 0;
+#endif
+    }
+
+#if defined(OPAL_PROFILING)
+private:
+    friend struct Impl::RunnableProfileAccess;
+
+    u64 m_profile_id;
+    Atomic<f64> m_accepted_us = 0.0;
+#endif
 };
 
 /**

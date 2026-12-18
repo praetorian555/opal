@@ -81,6 +81,7 @@ set(OPAL_FILES
         src/logging.cpp
         src/thread-pool.cpp
         src/task-queue.cpp
+        src/profile.cpp
         src/json-reader.cpp
         src/json-writer.cpp
         src/optional.cpp
@@ -322,6 +323,7 @@ if (OPAL_BUILD_TESTS)
             test/atomic-test.cpp
             test/thread-test.cpp
             test/profile-test.cpp
+            test/profile-threads-test.cpp
             test/future-test.cpp
             test/executor-test.cpp
             test/delegate-test.cpp

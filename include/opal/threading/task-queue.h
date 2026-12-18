@@ -67,6 +67,9 @@ public:
     [[nodiscard]] size_t GetPendingCount();
 
 private:
+    /** Queue valid work, as Post does. */
+    ErrorCode Accept(SharedPtr<Runnable>&& work);
+
     AllocatorBase* m_allocator = nullptr;
     Mutex<DynamicArray<SharedPtr<Runnable>>> m_pending;
     DynamicArray<SharedPtr<Runnable>> m_running;

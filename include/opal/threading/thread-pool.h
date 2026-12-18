@@ -18,6 +18,26 @@
 namespace Opal
 {
 
+#if defined(OPAL_PROFILING)
+namespace Impl
+{
+struct ProfilePlotNames;
+
+/** What a named ThreadPool counts for its profiler plots. */
+struct ThreadPoolPlots
+{
+    /** Names of the plots, or null for a pool that keeps none. */
+    const ProfilePlotNames* names = nullptr;
+
+    /** Jobs accepted and not yet started. */
+    Atomic<i64> queued = 0;
+
+    /** Jobs started and not yet finished. */
+    Atomic<i64> running = 0;
+};
+}  // namespace Impl
+#endif
+
 /** How to create a ThreadPool. */
 struct ThreadPoolDesc
 {
@@ -36,7 +56,10 @@ struct ThreadPoolDesc
      */
     ArrayView<const u32> worker_cores;
 
-    /** If not empty, worker i is named "<name> <i>" for debuggers and profilers. A name the OS refuses is skipped. */
+    /**
+     * If not empty, worker i is named "<name> <i>" for debuggers and profilers. A name the OS refuses is skipped. In a profiling
+     * build the pool also keeps the plots "<name>/Queued", "<name>/Running" and "<name>/Queue wait us".
+     */
     StringViewUtf8 name;
 };
 
@@ -112,6 +135,15 @@ public:
     [[nodiscard]] AllocatorBase& GetAllocator() const override { return *m_allocator; }
 
 private:
+    /** What each worker thread runs: it takes tasks from the channel and runs them until the channel closes. */
+    struct Worker;
+
+    /** Queue valid work, as Post does. */
+    ErrorCode Accept(SharedPtr<Runnable>&& work);
+
+    /** Run a task taken from the channel on this thread, and count it as completed. */
+    void RunTask(SharedPtr<Runnable>& task);
+
     /** Send work from a worker, running queued tasks on this thread while the channel is full. */
     void SendMakingRoom(SharedPtr<Runnable>&& work);
 
@@ -137,6 +169,9 @@ private:
     alignas(OPAL_CACHE_LINE_SIZE) Atomic<u64> m_completed_count = 0;
     alignas(OPAL_CACHE_LINE_SIZE) Atomic<bool> m_is_closed = false;
     Atomic<u32> m_submitting = 0;
+#if defined(OPAL_PROFILING)
+    alignas(OPAL_CACHE_LINE_SIZE) Impl::ThreadPoolPlots m_plots;
+#endif
     OPAL_END_DISABLE_WARNINGS
 };
 

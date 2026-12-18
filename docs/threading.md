@@ -712,6 +712,33 @@ and `GetAllocator`, which returns a reference to a thread-safe allocator. `Submi
 without running it calls `Runnable::Abandon` on it, so that a future waiting on that work reports `ErrorCode::BrokenPromise`
 instead of waiting forever.
 
+Every `Runnable` has `GetProfileId()`, which a profiling build makes nonzero and unique in the process, and other builds 0 (see
+[CPU profiling](profiling.md#follow-work-across-threads)). A custom executor can show its work in a capture the way `ThreadPool`
+and `TaskQueue` do, with the markers of `opal/profile.h`. Read the ID before the pointer is handed on, since the work may run and
+be freed on another thread once it is queued:
+
+```cpp
+Opal::ErrorCode MyExecutor::Post(Opal::SharedPtr<Opal::Runnable>&& work)
+{
+    if (!work.IsValid())
+    {
+        return Opal::ErrorCode::InvalidArgument;
+    }
+    OPAL_PROFILE_SCOPE_ID("MyExecutor post", work->GetProfileId());
+    return Enqueue(Opal::Move(work));
+}
+
+void MyExecutor::RunOne(Opal::SharedPtr<Opal::Runnable>& work)
+{
+    OPAL_PROFILE_RUN(work->GetProfileId());
+    work->Run();
+}
+```
+
+Inside the `OPAL_PROFILE_RUN` scope `Opal::GetCurrentProfileId()` returns the work's ID, which is how a task made by `Submit`
+learns its own. `OPAL_PROFILE_SCOPE_ID("MyExecutor abandon", work->GetProfileId())` around `Abandon` marks work that is
+dropped. Without profiling the markers compile to nothing and evaluate no argument.
+
 ### Task Queue
 
 `TaskQueue` is unbounded, so posting to it never blocks, however long its owner takes to drain it. Any thread may post or
@@ -771,7 +798,8 @@ auto work = pool.Submit([] { /* work */ });         // Future<void>
 
 `ThreadPoolDesc` creates a pool with its workers pinned to chosen logical cores and named for debuggers and profilers. Keeping
 workers and the threads that feed them inside one L3 domain (see CPU Topology) saves the cost of moving every task between
-caches.
+caches. In a profiling build a named pool also keeps plots of its queued and running jobs and of how long each job waited, named
+after the pool (see [CPU profiling](profiling.md#pool-plots)).
 
 ```cpp
 const Opal::u32 cores[] = {0, 2, 4, 6};                 // One logical core per worker, here the first of each physical core

@@ -1,6 +1,7 @@
 #include "opal/threading/task-queue.h"
 
 #include "opal/common.h"
+#include "opal/profile.h"
 #include "opal/time.h"
 
 Opal::TaskQueue::TaskQueue(AllocatorBase* allocator)
@@ -19,13 +20,34 @@ Opal::TaskQueue::~TaskQueue()
     // Abandoning can run a continuation, which may post here; the lock is released first, and the post is refused.
     for (SharedPtr<Runnable>& work : dropped)
     {
+        OPAL_PROFILE_SCOPE_ID("Opal abandon", work->GetProfileId());
         work->Abandon();
     }
 }
 
 Opal::ErrorCode Opal::TaskQueue::Post(SharedPtr<Runnable>&& work)
 {
-    if (!work.IsValid() || !m_allocator->IsThreadSafe())
+    if (!work.IsValid())
+    {
+        return ErrorCode::InvalidArgument;
+    }
+#if defined(OPAL_PROFILING)
+    const u64 profile_id = work->GetProfileId();
+    OPAL_PROFILE_SCOPE_ID("Opal post", profile_id);
+    const ErrorCode accepted = Accept(std::move(work));
+    if (accepted != ErrorCode::Success)
+    {
+        Impl::ProfileRefused(profile_id, accepted);
+    }
+    return accepted;
+#else
+    return Accept(std::move(work));
+#endif
+}
+
+Opal::ErrorCode Opal::TaskQueue::Accept(SharedPtr<Runnable>&& work)
+{
+    if (!m_allocator->IsThreadSafe())
     {
         return ErrorCode::InvalidArgument;
     }
@@ -59,6 +81,7 @@ size_t Opal::TaskQueue::RunPending()
     const size_t count = m_running.GetSize();
     for (SharedPtr<Runnable>& work : m_running)
     {
+        OPAL_PROFILE_RUN(work->GetProfileId());
         work->Run();
     }
     m_running.Clear();

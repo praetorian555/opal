@@ -34,7 +34,7 @@ void RenderFrame()
 | Builder with Opal as a dependency | `-Dopal::profiler=none` | `-Dopal::profiler=tracy` |
 | CMake | `-DOPAL_PROFILER=none` | `-DOPAL_PROFILER=tracy` |
 
-With `none`, Opal fetches and links no profiler. The six markers do no work and never
+With `none`, Opal fetches and links no profiler. The markers do no work and never
 evaluate their arguments, even if another dependency defines `TRACY_ENABLE`. The arguments
 still compile, so a variable only a marker reads counts as used, and an argument of the
 wrong type fails in both modes. With `tracy`, each argument runs exactly once, including
@@ -82,6 +82,121 @@ can be released when creation returns. Missing labels, formatting failures and
 formatted names over 255 bytes skip the profiler label. OS thread naming remains
 independent and subject to platform limits.
 
+## Follow work across threads
+
+Tracy 0.11.1 draws nothing between two threads, so each event for one piece of work
+carries the same ID as text, `#42`. Find Zone, with its results grouped by user text,
+lists the zones of one job, and the Messages filter `#42` finds its messages.
+
+```cpp
+void ResourceSystem::StartJob(Record& record)
+{
+    Opal::SharedPtr<Opal::Runnable> job = MakeLoadJob(record);
+    record.profile_id = job->GetProfileId();
+    if (m_executor->Post(Opal::Move(job)) == Opal::ErrorCode::Success)
+    {
+        return;
+    }
+    OPAL_PROFILE_RUN(record.profile_id);
+    job->Run();
+}
+
+void ResourceSystem::Install(Record& record)
+{
+    OPAL_PROFILE_SCOPE_ID("Install", record.profile_id);
+    Apply(record);
+}
+```
+
+The executor records the post and the run. The host records the inline run after a
+refusal and the install, with the same `#<id>`.
+
+### IDs
+
+`Runnable::GetProfileId()` returns the ID of a piece of work. In a profiling build it
+is nonzero and unique in the process, and it is fixed when the `Runnable` is
+constructed, so it can be read before `Post`. It does not change when `Post` refuses
+the work, when the caller then runs it inline, or when it is posted again. A copy of a
+`Runnable` gets an ID of its own, and assigning one `Runnable` to another keeps the
+target's. Build a new object for a retry, so that each attempt has its own ID.
+
+`Opal::GetCurrentProfileId()` returns the ID of the innermost `OPAL_PROFILE_RUN` scope
+open on the calling thread, or 0 when none is open. Opal's executors open one around
+every `Run`, so a task made by `Submit`, which cannot see its own `Runnable`, reads its
+ID there and returns it with its result:
+
+```cpp
+auto load = pool.Submit([path] { return Loaded{Decode(path), Opal::GetCurrentProfileId()}; });
+```
+
+Without profiling both return 0, and `Runnable` is the size of a pointer.
+
+### Markers
+
+The three markers follow the rules of the others: statements, arguments evaluated
+exactly once with Tracy and never without it, and type-checked in both modes. `name`
+is a nonempty narrow string literal, `text` is NUL-terminated UTF-8 of at most 255
+bytes that need only live for the call, and `id` is a `u64`.
+
+- `OPAL_PROFILE_SCOPE_ID(name, id)` opens a zone like `OPAL_PROFILE_SCOPE(name)`,
+  with the text `#<id>` when `id` is not 0.
+- `OPAL_PROFILE_RUN(id)` opens a zone named `Opal run` with the text `#<id>`. Until
+  the end of its C++ scope `GetCurrentProfileId()` returns `id`, and afterwards what
+  it returned before. Use it to run refused work inline, and in a custom executor.
+- `OPAL_PROFILE_MESSAGE_ID(text, id)` records `text`, followed by ` #<id>` when `id`
+  is not 0.
+
+### Executor events
+
+With profiling enabled, `ThreadPool` and `TaskQueue` record these for valid work.
+Posting an invalid pointer records nothing, since there is no ID. `Executor::Submit`,
+`Future::Then(executor, ...)` and `ParallelFor` reach them through `Post`.
+
+| Event | Where and when |
+| --- | --- |
+| Zone `Opal post`, text `#<id>` | On the posting thread, from entry to `Post` until it returns. Time blocked on a full pool channel is inside it, and so are the tasks a pool worker runs there to make room. |
+| Message `Opal refused #<id> <ErrorCode name>` | On the posting thread, just before `Post` returns an error, such as `ChannelClosed`. A continuation whose executor refuses it is reported the same way. |
+| Zone `Opal run`, text `#<id>` | On the running thread, around each call to `Run`, wherever an executor makes it. `GetCurrentProfileId()` returns the ID inside it. |
+| Zone `Opal abandon`, text `#<id>` | Around each call to `Abandon`, which is a `TaskQueue` destroyed with work still queued. |
+
+Every accepted job gets exactly one `Opal run` or one `Opal abandon`, including work
+accepted while a pool closes. A zone opens and closes on one thread, so a scope that
+posts work may end before the work starts. A continuation posted by
+`Then(executor, ...)` is a job of its own, with its own ID. Its `Opal post` lies
+inside the `Opal run` of the task whose completion posted it, which shows what caused
+it. There is no parent ID.
+
+### Pool plots
+
+A `ThreadPool` whose `ThreadPoolDesc::name` is not empty keeps three plots:
+
+- `<name>/Queued`: jobs the pool has accepted and not yet started.
+- `<name>/Running`: jobs started and not yet finished.
+- `<name>/Queue wait us`: microseconds from the moment `Post` queues a job to the start
+  of its run, one sample per run. A `Post` that waits for room in a full channel counts
+  that wait here as well as in its `Opal post` zone.
+
+The counts are kept while no viewer is connected, so the plots are right when one
+connects in the middle of a run. Plot names live until the process ends, including
+after the pool is destroyed, and pools with the same name share one set of plots and
+mix their counts: give pools that run at the same time different names. An unnamed
+pool, a `TaskQueue`, and a pool whose name with `/Queue wait us` exceeds 255 bytes
+have no plots.
+
+### Cost and compatibility
+
+Without profiling nothing changes: no code, no members and no atomic operations. With
+it, constructing a `Runnable` takes one relaxed atomic increment, which includes the
+state of every `Promise`. A named pool reads the clock once for each job it accepts and
+once for each job it starts. Zone text and messages are formatted only while a viewer
+is connected. The events take no memory from Opal allocators and throw nothing.
+
+The layout of `Runnable` depends on the mode, so every translation unit of a program
+must see the same Opal definitions, which the definitions the Opal target propagates
+ensure. A translation unit that includes Opal's headers without them, such as one
+built with only the include directory and its own `TRACY_ENABLE`, must not be linked
+with a profiled Opal.
+
 ## Capture
 
 Launch the enabled application, connect a Tracy v0.11.1 viewer to the process
@@ -97,7 +212,7 @@ cmake -S . -B build/profile -DOPAL_PROFILER=tracy -DOPAL_HARDENING=OFF
 cmake --build build/profile --config Debug
 $env:OPAL_TEST_PROFILE_CAPTURE = '1'
 try {
-    & ./build/profile/Debug/opal_test.exe '[.ProfileCapture]'
+    & ./build/profile/Debug/opal_test.exe 'Capture Opal CPU markers'
 } finally {
     Remove-Item Env:OPAL_TEST_PROFILE_CAPTURE
 }
@@ -107,4 +222,11 @@ Connect within 30 seconds. Between `Opal profile capture begin` and
 `Opal profile capture end`, look for two calls to `MarkedFunction`, samples on
 `Profile numeric`, two distinct mutable messages, `Loader 0`, `Profile Extra`
 and three primary frame boundaries. Both delimiters belong to the same main lane.
-The [profiling checks](../test-fixtures/profile/README.md) list the full sequence.
+
+`'Capture Opal work across threads'` in place of the first test name runs the
+scenario for following work, between `Opal profile threads capture begin` and
+`Opal profile threads capture end`: a saturated pool, refusals, abandoned work, a
+pool closing, a parent scope that ends first, a result installed on the main thread,
+and the plots of named pools. Run one scenario at a time, since both use a pool named
+`Loader`. The [profiling checks](../test-fixtures/profile/README.md) list the full
+sequence of each.
