@@ -108,7 +108,7 @@ jobs:
     # Tracks setup-builder's main until it has a v1 tag.
     - uses: praetorian555/setup-builder@main
       with:
-        version: 0.6.1
+        version: 0.9.0
 
     - name: Choose the build
       shell: bash
@@ -146,7 +146,7 @@ jobs:
 
     - uses: praetorian555/setup-builder@main
       with:
-        version: 0.6.1
+        version: 0.9.0
 
     - name: Install the emsdk
       shell: bash
@@ -185,7 +185,7 @@ jobs:
 
     - uses: praetorian555/setup-builder@main
       with:
-        version: 0.6.1
+        version: 0.9.0
 
     - name: Fuzz
       shell: bash
@@ -236,7 +236,7 @@ jobs:
 
     - uses: praetorian555/setup-builder@main
       with:
-        version: 0.6.1
+        version: 0.9.0
 
     - name: Smoke run
       shell: bash
