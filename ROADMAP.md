@@ -107,3 +107,66 @@ cannot recursively instrument itself. Measure overhead with profiling disabled, 
 
 The GPU work is in rndr's `docs/profiling-roadmap.md`. Sandbox's `docs/roadmap.md` describes the first consumer,
 from a resource request through worker execution to installation.
+
+## Opal as a shared library
+
+**Proposed.** Opal builds only as a static library and has no export annotations. When an engine is split into DLLs, each
+one that links Opal gets its own default allocator, logger and contract violation handler. A shared build would give the
+process one of each. It would be an option beside the static build, which stays the default: the web has no shared
+libraries, and the tests reach into `src/`. Read from the code on 2026-12-19; the counts are from searches, not an audit,
+and nothing here was built.
+
+Open before any of it starts: whether the goal is one copy of Opal's state across DLLs, faster links or hot reload, and
+whether builder or CMake goes first.
+
+What already suits a DLL: every `thread_local` lives in `src/` and none is reached through a header, every static in a
+header is `constexpr`, nothing uses `typeid` or an ID taken from a template's static, and no header calls `malloc` or
+`free`, since memory goes through an allocator's virtual calls.
+
+### 1. Export the interface
+
+- Add `OPAL_API` to `defines.h`: `dllexport` while Opal is built, `dllimport` for a consumer of the shared build, a
+  visibility attribute on GCC and Clang with `-fvisibility=hidden`, and nothing in a static build.
+- Annotate what `src/` defines: about 26 classes with members there (`Logger`, `ThreadPool`, `File`, `Socket`, `Process`,
+  the allocators), about 70 free functions, about 57 `Impl::` functions that header templates call, four `extern` objects
+  (three encoding tables and `Impl::g_asymmetric_fence_ready`) and the `extern template` of `StringUtf8`.
+- An exported class with a template member, such as a `DynamicArray` or an `Atomic`, raises C4251 on MSVC, which `/W4 /WX`
+  makes an error. Export members one by one there, or silence the warning where the member is private.
+
+### 2. Build it
+
+- CMake: an option, `OPAL_SHARED`, in place of the fixed `add_library(opal STATIC ...)`, with the DLL, import library and
+  PDB installed where a consumer finds them. Both sides use the `/MD` runtime.
+- Builder cannot link a module as a DLL yet. Its design has a modular link mode, which resolve reports as an error today,
+  and `TargetKind::SharedLibrary` is a whole target, as for an Android application. It writes no export macro either. This
+  is work in builder, and Opal's builder build stays static until it lands.
+- The test program keeps linking the static build: two test files include `src/file-transfer.h`, several call `Impl::`,
+  and a contract test throws out of the violation handler through library code. A small consumer of its own crosses the
+  DLL boundary instead, in a CI job on Windows and Linux.
+
+### 3. Keep the DLL and its consumers in step
+
+Most of Opal is templates and inline code compiled into the consumer. `OPAL_PROFILING` changes the layout of `Runnable`
+and `ThreadPool`, and `OPAL_DEBUG` changes what an inline `OPAL_ASSERT` does, so a consumer built another way than the DLL
+corrupts memory without a word. Give the DLL one exported symbol whose name encodes profiling, debug and hardening, and
+have every consumer reference it, so a mismatch fails at link time. A change to any header still means rebuilding every
+consumer: the shared build shares state, not a stable ABI.
+
+### 4. Lifetime at exit and unload
+
+- `SmallBlockAllocator` frees a thread's heaps from a `thread_local` destructor. In a DLL that runs at thread detach, and
+  at process exit other threads are gone before it would run. Check what is freed, and when, in both cases.
+- A `ThreadPool` destroyed from a static destructor joins its workers while the loader lock is held.
+- Load once and never unload: say so, and do not support `FreeLibrary`.
+
+### 5. Tracy in a shared build
+
+`opal/profile.h` expands to Tracy calls in the consumer's own code, so the consumer needs Tracy's symbols, and a process
+may hold one client. The thread label code calls `tracy::GetThreadNameData`, which Tracy does not export, so it links
+only against a static client, and CMake refuses any other today. Not tried: compile the client into the Opal DLL and
+export it from there (`TRACY_EXPORTS` in Opal, `TRACY_IMPORTS` for consumers), which keeps the label code beside the client
+it reaches into. Facet would then take Tracy from Opal and not from its own module.
+
+### 6. Documentation
+
+`docs/design-guide.md`, the README and `CLAUDE.md`, which says there is no shared build and no export annotations.
