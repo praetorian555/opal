@@ -4,10 +4,13 @@
 #include "opal/container/dynamic-array.h"
 #include "opal/container/shared-ptr.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/threading/atomic.h"
 #include "opal/threading/executor.h"
 #include "opal/threading/mutex.h"
 #include "opal/threading/signal.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -21,7 +24,7 @@ namespace Opal
  */
 OPAL_START_DISABLE_WARNINGS
 OPAL_DISABLE_MSVC_WARNING(4324)
-class TaskQueue final : public Executor
+class OPAL_API TaskQueue final : public Executor
 {
 public:
     /**
@@ -80,3 +83,5 @@ private:
 OPAL_END_DISABLE_WARNINGS
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

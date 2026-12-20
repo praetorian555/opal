@@ -4,6 +4,7 @@
 
 #include "opal/container/array-view.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/types.h"
 
 namespace Opal
@@ -108,12 +109,12 @@ namespace Impl
 /** The code points a single-byte code page gives bytes 0x80 to 0xFF, 0 where it gives none. */
 using HighHalfTable = uchar32[128];
 
-ErrorCode EncodeSingleByte(const HighHalfTable& table, uchar32 in_code_point, ArrayView<char8>& output);
-ErrorCode DecodeSingleByte(const HighHalfTable& table, ArrayView<const char8>& input, uchar32& out_code_point);
+OPAL_API ErrorCode EncodeSingleByte(const HighHalfTable& table, uchar32 in_code_point, ArrayView<char8>& output);
+OPAL_API ErrorCode DecodeSingleByte(const HighHalfTable& table, ArrayView<const char8>& input, uchar32& out_code_point);
 
-extern const HighHalfTable g_windows_1250_table;
-extern const HighHalfTable g_windows_1251_table;
-extern const HighHalfTable g_windows_1252_table;
+extern OPAL_API const HighHalfTable g_windows_1250_table;
+extern OPAL_API const HighHalfTable g_windows_1251_table;
+extern OPAL_API const HighHalfTable g_windows_1252_table;
 }  // namespace Impl
 
 /**

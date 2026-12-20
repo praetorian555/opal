@@ -1,5 +1,6 @@
 #pragma once
 
+#include "opal/export.h"
 #include "opal/threading/atomic.h"
 #include <thread>
 #include <tuple>
@@ -11,6 +12,8 @@
 #include "opal/container/expected.h"
 #include "opal/container/string-view.h"
 #include "opal/error-codes.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -46,7 +49,7 @@ struct ThreadData : ThreadDataBase
 using ThreadId = u64;
 static constexpr ThreadId k_invalid_thread_id = 0;
 
-struct ThreadHandle
+struct OPAL_API ThreadHandle
 {
     void* native_handle = nullptr;
     ThreadId id = k_invalid_thread_id;
@@ -61,12 +64,12 @@ struct ThreadHandle
  * @param handle Thread handle.
  * @return Thread id.
  */
-ThreadId GetThreadId(const ThreadHandle& handle);
+OPAL_API ThreadId GetThreadId(const ThreadHandle& handle);
 
 namespace Impl
 {
 /** Takes ownership of @p data. Destroys it when the thread does not start, since nothing else will. */
-Expected<ThreadHandle, ErrorCode> CreateThread(ThreadDataBase* data);
+OPAL_API Expected<ThreadHandle, ErrorCode> CreateThread(ThreadDataBase* data);
 }  // namespace Impl
 
 /**
@@ -120,20 +123,20 @@ template <typename Function, typename... Args>
  * Wait for a thread to exit.
  * @param handle Handle of a thread to wait for.
  */
-void JoinThread(ThreadHandle handle);
+OPAL_API void JoinThread(ThreadHandle handle);
 
 /**
  * Detach a thread, allowing it to run independently. The thread will clean up its own resources
  * when it finishes. After detaching, the handle should not be used with JoinThread.
  * @param handle Handle of a thread to detach.
  */
-void DetachThread(ThreadHandle handle);
+OPAL_API void DetachThread(ThreadHandle handle);
 
 /**
  * Get a thread handle of a current thread.
  * @return Thread handle.
  */
-ThreadHandle GetCurrentThreadHandle();
+OPAL_API ThreadHandle GetCurrentThreadHandle();
 
 /**
  * Suspend the calling thread for at least the given time.
@@ -141,10 +144,10 @@ ThreadHandle GetCurrentThreadHandle();
  * @note The OS may oversleep by up to a scheduler tick. On Windows that is about 15.6 ms unless the process has raised the
  *       timer resolution.
  */
-void SleepCurrentThread(u64 milliseconds);
+OPAL_API void SleepCurrentThread(u64 milliseconds);
 
 /** Give up the rest of the calling thread's time slice to another thread that is ready to run, if there is one. */
-void YieldCurrentThread();
+OPAL_API void YieldCurrentThread();
 
 /**
  * Name a thread, for debuggers, profilers and crash dumps.
@@ -154,7 +157,7 @@ void YieldCurrentThread();
  * @return ErrorCode::Success, ErrorCode::OutOfMemory when the name could not be converted for the OS, or ErrorCode::OSFailure
  *         when the OS refused it or, on macOS, when the handle is not the calling thread's.
  */
-ErrorCode SetThreadName(ThreadHandle handle, StringViewUtf8 name);
+OPAL_API ErrorCode SetThreadName(ThreadHandle handle, StringViewUtf8 name);
 
 /** Value of PhysicalCoreInfo::l3_domain when the OS reports no L3 cache for the core. */
 inline constexpr u32 k_unknown_l3_domain = ~0u;
@@ -208,13 +211,13 @@ struct CpuInfo
  *         ErrorCode::OutOfMemory when the result could not be grown, or ErrorCode::OSFailure when the topology could not be read.
  * @note Limited to 64 logical cores due to BitMask<u64>.
  */
-[[nodiscard]] Expected<CpuInfo, ErrorCode> GetCpuInfo(AllocatorBase* allocator = nullptr);
+[[nodiscard]] OPAL_API Expected<CpuInfo, ErrorCode> GetCpuInfo(AllocatorBase* allocator = nullptr);
 
 /**
  * Calls GetCpuInfo and prints all the gathered data using the logger with the "General" category.
  * @return Whatever GetCpuInfo reported. Nothing is printed when it failed.
  */
-ErrorCode PrintCpuInfo();
+OPAL_API ErrorCode PrintCpuInfo();
 
 /**
  * Pin the thread to a specific logical core.
@@ -223,6 +226,8 @@ ErrorCode PrintCpuInfo();
  * cores minus one.
  * macOS does not let a thread be pinned, so there this does nothing.
  */
-void SetThreadAffinity(ThreadHandle handle, u32 logical_core_id);
+OPAL_API void SetThreadAffinity(ThreadHandle handle, u32 logical_core_id);
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

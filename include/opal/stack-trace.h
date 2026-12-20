@@ -1,5 +1,6 @@
 #pragma once
 
+#include "opal/export.h"
 #include "opal/types.h"
 
 namespace Opal
@@ -12,7 +13,7 @@ namespace Opal
  * @param skip_frame_count How many of the innermost calls to leave out. The call to this function is always left out.
  * @return How many addresses were written. Zero on the web, where the stack cannot be walked.
  */
-u32 CaptureStackTrace(void** out_frames, u32 max_frame_count, u32 skip_frame_count = 0);
+OPAL_API u32 CaptureStackTrace(void** out_frames, u32 max_frame_count, u32 skip_frame_count = 0);
 
 /**
  * Describe an address CaptureStackTrace recorded: the function it is in, with the source file and line where the platform knows
@@ -26,6 +27,6 @@ u32 CaptureStackTrace(void** out_frames, u32 max_frame_count, u32 skip_frame_cou
  * @param text_size How many code units out_text has room for, the terminator included.
  * @return How many code units were written, the terminator not counted.
  */
-u64 DescribeStackFrame(const void* frame, char8* out_text, u64 text_size);
+OPAL_API u64 DescribeStackFrame(const void* frame, char8* out_text, u64 text_size);
 
 }  // namespace Opal

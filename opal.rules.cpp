@@ -7,6 +7,21 @@ static bool BuildsFuzzers(const Builder::Rules::ConfigurationInfo& c)
     return c.GetBool("fuzzers") && c.platform.Is(Platform::Linux) && c.toolchain.Is(Compiler::Clang);
 }
 
+static void AddTestSources(Builder::Rules::FileSet& test_sources, const Builder::Rules::ConfigurationInfo& c)
+{
+    using namespace Builder::Rules;
+    // The web runs on one thread with no processes or sockets, which is all these files test.
+    if (c.platform.Is(Platform::Web))
+    {
+        test_sources.AddDir("test").Exclude({"test/process-test-helper.cpp", "test/process-test.cpp", "test/socket-test.cpp",
+                                             "test/thread-test.cpp", "test/executor-test.cpp", "test/future-test.cpp"});
+    }
+    else
+    {
+        test_sources.AddDir("test").Exclude("test/process-test-helper.cpp");
+    }
+}
+
 // Every module starts from what cmake/compiler-warnings.cmake and cmake/compiler-options.cmake set,
 // except that warnings are errors on every compiler, not on MSVC only; vendored code opts out.
 BUILDER_MODULE_DEFAULTS(m, t)
@@ -23,6 +38,24 @@ BUILDER_MODULE(Opal, m, t)
 {
     m.cxx_standard = 20;
     m.public_includes = {"include", "third-party/rapidhash/include"};
+    m.export_macro = "OPAL_API";
+    if (t.GetBool("shared"))
+    {
+        if (t.platform.Is(Platform::Web))
+        {
+            m.Error(
+                "shared=true is not supported on the web, which has no shared libraries. Use -Dshared=false, or -Dopal::shared=false from "
+                "a package that depends on Opal.");
+        }
+        if (t.GetChoice("profiler") == "tracy")
+        {
+            m.Error("shared=true does not support profiler=tracy yet. Use -Dshared=false or -Dprofiler=none.");
+        }
+    }
+    if (!t.toolchain.Is(Compiler::Msvc))
+    {
+        m.private_compile_flags = {"-fvisibility=hidden", "-fvisibility-inlines-hidden"};
+    }
     if (t.GetChoice("profiler") == "tracy")
     {
         if (t.platform.Is(Platform::Web) || t.platform.Is(Platform::Android))
@@ -54,19 +87,32 @@ BUILDER_MODULE(Opal, m, t)
     // Coverage for the fuzzer to steer by, without a second main: the fuzz target links libFuzzer's.
     if (BuildsFuzzers(t))
     {
-        m.private_compile_flags = {"-fsanitize=fuzzer-no-link"};
+        m.private_compile_flags.push_back("-fsanitize=fuzzer-no-link");
     }
 
-    // The web runs on one thread with no processes or sockets, which is all these files test.
-    if (t.platform.Is(Platform::Web))
+    if (!t.GetBool("shared"))
     {
-        m.test_sources.AddDir("test").Exclude({"test/process-test-helper.cpp", "test/process-test.cpp", "test/socket-test.cpp",
-                                               "test/thread-test.cpp", "test/executor-test.cpp", "test/future-test.cpp"});
+        AddTestSources(m.test_sources, t);
     }
-    else
-    {
-        m.test_sources.AddDir("test").Exclude("test/process-test-helper.cpp");
-    }
+    m.test_precompiled_header = "test/test-helpers.h";
+    m.test_deps = {"Catch2"};
+}
+
+BUILDER_MODULE(OpalSharedHelper, m, t)
+{
+    m.cxx_standard = 20;
+    m.private_deps = {"Opal"};
+    m.public_includes = {"test-fixtures/shared/helper"};
+    m.sources.Add("test-fixtures/shared/helper/shared-helper.cpp");
+    m.export_macro = "OPAL_TEST_HELPER_API";
+}
+
+BUILDER_MODULE(OpalSharedSuite, m, t)
+{
+    m.cxx_standard = 20;
+    m.private_deps = {"Opal", "OpalSharedHelper"};
+    m.private_defines = {"OPAL_TEST_SHARED"};
+    AddTestSources(m.test_sources, t);
     m.test_precompiled_header = "test/test-helpers.h";
     m.test_deps = {"Catch2"};
 }
@@ -122,6 +168,13 @@ BUILDER_TARGET(Opal, t, c)
     t.modules = {"Opal"};
 }
 
+BUILDER_TARGET(opal_shared, t, c)
+{
+    t.kind = TargetKind::SharedLibrary;
+    t.modules = {"Opal"};
+    t.enabled = c.GetBool("shared");
+}
+
 // Catch2 is built around exceptions, and the suite checks a contract by having the violation handler
 // throw, so a build without them, the default, leaves the tests out: run them with
 // builder test --exceptions.
@@ -130,7 +183,24 @@ BUILDER_TARGET(OpalTests, t, c)
     t.kind = TargetKind::Test;
     t.modules = {"Opal"};
     t.test_framework = TestFramework::Catch2;
-    t.enabled = c.exceptions;
+    t.enabled = c.exceptions && !c.GetBool("shared");
+}
+
+BUILDER_TARGET(opal_test_shared_helper, t, c)
+{
+    t.kind = TargetKind::SharedLibrary;
+    t.modules = {"OpalSharedHelper"};
+    t.shared_libraries = {"opal_shared"};
+    t.enabled = c.exceptions && c.GetBool("shared");
+}
+
+BUILDER_TARGET(OpalSharedTests, t, c)
+{
+    t.kind = TargetKind::Test;
+    t.modules = {"OpalSharedSuite"};
+    t.shared_libraries = {"opal_test_shared_helper"};
+    t.test_framework = TestFramework::Catch2;
+    t.enabled = c.exceptions && c.GetBool("shared");
 }
 
 BUILDER_TARGET(opal_test_process_helper, t, c)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "opal/export.h"
 #include "opal/types.h"
 
 // How File splits a read or a write. Private to the library sources and to the tests that exercise the split.
@@ -13,6 +14,6 @@ namespace Opal::Impl
  * @param size New most bytes per call. Zero restores the default.
  * @return The value it replaced.
  */
-u64 SetFileTransferPieceSize(u64 size);
+OPAL_API u64 SetFileTransferPieceSize(u64 size);
 
 }  // namespace Opal::Impl

@@ -11,7 +11,11 @@
 #include "opal/container/string.h"
 #include "opal/try.h"
 
+#if defined(OPAL_COMPILER_MSVC)
+template class OPAL_API Opal::String<Opal::char8, Opal::EncodingUtf8<Opal::char8>>;
+#else
 template class Opal::String<Opal::char8, Opal::EncodingUtf8<Opal::char8>>;
+#endif
 
 namespace
 {

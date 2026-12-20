@@ -6,12 +6,15 @@
 #include "assert.h"
 #include "container/ref.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
 
-struct AllocatorBase
+struct OPAL_API AllocatorBase
 {
     AllocatorBase(const char* debug_name) : m_debug_name(debug_name) {}
     virtual ~AllocatorBase() = default;
@@ -56,7 +59,7 @@ struct SystemMemoryAllocatorDesc
 /**
  * Allocator that has access to the system memory and is mostly used as a part of other allocators.
  */
-struct SystemMemoryAllocator : public AllocatorBase
+struct OPAL_API SystemMemoryAllocator : public AllocatorBase
 {
     /**
      * Reserves address space and commits the first part of it. When the system refuses the reservation the allocator is left
@@ -125,7 +128,7 @@ protected:
 /**
  * Stateless allocator that uses system's malloc and free API.
  */
-struct MallocAllocator final : public AllocatorBase
+struct OPAL_API MallocAllocator final : public AllocatorBase
 {
     MallocAllocator() : AllocatorBase("MallocAllocator") {}
     MallocAllocator(const MallocAllocator& other) = default;
@@ -163,7 +166,7 @@ struct NullAllocator final : public AllocatorBase
     [[nodiscard]] const char* GetName() const override { return "NullAllocator"; }
 };
 
-struct LinearAllocator final : public AllocatorBase
+struct OPAL_API LinearAllocator final : public AllocatorBase
 {
     /**
      * Reserves the memory the allocator hands out. When the system refuses it the allocator is left invalid: every Alloc returns
@@ -250,7 +253,7 @@ private:
  * and it starts as one that takes memory from the system heap.
  * @return The default allocator. Never null.
  */
-AllocatorBase* GetDefaultAllocator();
+OPAL_API AllocatorBase* GetDefaultAllocator();
 
 /**
  * Make an allocator the default for the whole process, from every thread. What was allocated before keeps the allocator it came
@@ -259,7 +262,7 @@ AllocatorBase* GetDefaultAllocator();
  * must outlive every use of it as the default.
  * @return The default before this call.
  */
-AllocatorBase* SetDefaultAllocator(AllocatorBase* allocator);
+OPAL_API AllocatorBase* SetDefaultAllocator(AllocatorBase* allocator);
 
 namespace Impl
 {
@@ -361,3 +364,5 @@ void DestroyAs(AllocatorBase* allocator, void* object)
 }  // namespace Impl
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

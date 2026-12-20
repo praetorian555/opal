@@ -11,8 +11,11 @@
 #include "opal/container/string-format.h"
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
+#include "opal/export.h"
 #include "opal/threading/mutex.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -38,7 +41,7 @@ struct LogSink
  * Writes to stdout. Warnings and more severe messages are flushed as they are written, so they appear even when stdout is
  * buffered, as it is when piped to an IDE's console.
  */
-class ConsoleSink : public LogSink
+class OPAL_API ConsoleSink : public LogSink
 {
 public:
     ConsoleSink();
@@ -59,14 +62,14 @@ using FatalLogHandler = void (*)(StringViewUtf8 category, StringViewUtf8 message
  * Install the handler run after a fatal log message. Pass nullptr to restore the default.
  * @note Not thread-safe. Set it before the threads that log are started.
  */
-void SetFatalLogHandler(FatalLogHandler handler);
+OPAL_API void SetFatalLogHandler(FatalLogHandler handler);
 
 /** @return The handler currently installed. Never nullptr. */
-FatalLogHandler GetFatalLogHandler();
+OPAL_API FatalLogHandler GetFatalLogHandler();
 
-const char* LogLevelToString(LogLevel level);
+OPAL_API const char* LogLevelToString(LogLevel level);
 
-class Logger
+class OPAL_API Logger
 {
 public:
     static constexpr size_t k_max_message_size = 2048;
@@ -159,8 +162,8 @@ private:
     bool m_has_pattern = false;
 };
 
-Logger& GetLogger();
-void SetLogger(Logger* logger);
+OPAL_API Logger& GetLogger();
+OPAL_API void SetLogger(Logger* logger);
 
 /*************************************************************************************************/
 /** Template implementations *********************************************************************/
@@ -232,3 +235,5 @@ void Logger::Fatal(StringViewUtf8 category, FormatString<Args...> fmt, Args&&...
 }
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

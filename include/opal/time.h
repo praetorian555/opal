@@ -6,6 +6,7 @@
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/types.h"
 
 namespace Opal
@@ -21,19 +22,19 @@ namespace Opal
  *       a wall clock reading.
  * @return Number of seconds since the device started.
  */
-f64 GetSeconds();
+OPAL_API f64 GetSeconds();
 
 /**
  * @brief Get number of milliseconds since the device started.
  * @return Number of milliseconds since the device started.
  */
-f64 GetMilliSeconds();
+OPAL_API f64 GetMilliSeconds();
 
 /**
  * @brief Get number of microseconds since the device started.
  * @return Number of microseconds since the device started.
  */
-f64 GetMicroSeconds();
+OPAL_API f64 GetMicroSeconds();
 
 /*************************************************************************************************/
 /** Wall clock ***********************************************************************************/
@@ -86,14 +87,14 @@ struct CalendarDate
  * Read the wall clock.
  * @return The current instant, or the epoch if the platform has no clock to read.
  */
-DateTime GetCurrentDateTime();
+OPAL_API DateTime GetCurrentDateTime();
 
 /**
  * Split an instant into UTC calendar fields.
  * @param date_time Instant to split.
  * @return The fields naming that instant in UTC.
  */
-CalendarDate ToUtc(DateTime date_time);
+OPAL_API CalendarDate ToUtc(DateTime date_time);
 
 /**
  * Split an instant into calendar fields in the zone the system is configured for, accounting for
@@ -101,7 +102,7 @@ CalendarDate ToUtc(DateTime date_time);
  * @param date_time Instant to split.
  * @return The fields, or ErrorCode::OSFailure when the local zone cannot be resolved.
  */
-Expected<CalendarDate, ErrorCode> ToLocal(DateTime date_time);
+OPAL_API Expected<CalendarDate, ErrorCode> ToLocal(DateTime date_time);
 
 /**
  * Build an instant from calendar fields read as UTC. The day_of_week and day_of_year fields are
@@ -110,7 +111,7 @@ Expected<CalendarDate, ErrorCode> ToLocal(DateTime date_time);
  * @return The instant, or ErrorCode::InvalidArgument when a field is out of range, the day does not
  *         exist in that month, or the result falls outside the range a DateTime can hold.
  */
-Expected<DateTime, ErrorCode> FromUtc(const CalendarDate& date);
+OPAL_API Expected<DateTime, ErrorCode> FromUtc(const CalendarDate& date);
 
 /**
  * Build an instant from calendar fields read as local time. The day_of_week and day_of_year fields
@@ -122,14 +123,14 @@ Expected<DateTime, ErrorCode> FromUtc(const CalendarDate& date);
  * @return The instant, ErrorCode::InvalidArgument when a field is out of range or the day does not
  *         exist in that month, or ErrorCode::OSFailure when the local zone cannot be resolved.
  */
-Expected<DateTime, ErrorCode> FromLocal(const CalendarDate& date);
+OPAL_API Expected<DateTime, ErrorCode> FromLocal(const CalendarDate& date);
 
 /**
  * Check whether a year has 366 days in the proleptic Gregorian calendar.
  * @param year Full year, for example 2026.
  * @return True when the year is a leap year.
  */
-bool IsLeapYear(i32 year);
+OPAL_API bool IsLeapYear(i32 year);
 
 /**
  * Get the number of days in a month.
@@ -137,7 +138,7 @@ bool IsLeapYear(i32 year);
  * @param month Month of the year, 1 to 12.
  * @return Days in that month, or 0 when the month is out of range.
  */
-u8 GetDaysInMonth(i32 year, u8 month);
+OPAL_API u8 GetDaysInMonth(i32 year, u8 month);
 
 /**
  * Read the time a file was last written to.
@@ -145,6 +146,6 @@ u8 GetDaysInMonth(i32 year, u8 month);
  * @return The instant, ErrorCode::PathNotFound when no such file exists, ErrorCode::InvalidArgument for a path the platform does
  *         not accept, ErrorCode::OutOfMemory when the path could not be converted, or ErrorCode::OSFailure.
  */
-Expected<DateTime, ErrorCode> GetLastFileModifiedTime(StringViewUtf8 file_path);
+OPAL_API Expected<DateTime, ErrorCode> GetLastFileModifiedTime(StringViewUtf8 file_path);
 
 }  // namespace Opal

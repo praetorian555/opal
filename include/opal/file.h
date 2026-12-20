@@ -4,7 +4,10 @@
 #include "opal/container/expected.h"
 #include "opal/container/string-view.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -60,7 +63,7 @@ struct FileOpenDesc
  * A File that was not opened, was moved from or was closed is invalid, and every operation on it returns
  * ErrorCode::InvalidArgument, except Close, which has nothing to do and succeeds. An OS failure is ErrorCode::OSFailure, with its reason recorded for GetLastOSError.
  */
-class File
+class OPAL_API File
 {
 public:
     /** An invalid File, which opens nothing. */
@@ -155,3 +158,5 @@ private:
 };
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

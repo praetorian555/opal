@@ -21,6 +21,17 @@ elseif (NOT OPAL_PROFILER STREQUAL "none")
     message(FATAL_ERROR "Unknown OPAL_PROFILER='${OPAL_PROFILER}'. Choose none or tracy.")
 endif ()
 
+option(OPAL_SHARED "Build opal as a shared library" OFF)
+message(STATUS "OPAL_SHARED: ${OPAL_SHARED}")
+if (OPAL_SHARED)
+    if (CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+        message(FATAL_ERROR "OPAL_SHARED=ON is not supported on the web, which has no shared libraries. Use -DOPAL_SHARED=OFF.")
+    endif ()
+    if (OPAL_PROFILER STREQUAL "tracy")
+        message(FATAL_ERROR "OPAL_SHARED=ON does not support OPAL_PROFILER=tracy yet. Use -DOPAL_SHARED=OFF or -DOPAL_PROFILER=none.")
+    endif ()
+endif ()
+
 # Report the toolchain being used to ease debugging of platform-specific issues.
 message(STATUS "Compiler: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 if (WIN32)
@@ -80,6 +91,7 @@ set(OPAL_FILES
         src/signal.cpp
         src/logging.cpp
         src/thread-pool.cpp
+        src/build-settings.cpp
         src/task-queue.cpp
         src/profile.cpp
         src/json-reader.cpp
@@ -156,6 +168,7 @@ set(OPAL_FILES
         include/opal/math/transform.h
         include/opal/logging.h
         include/opal/profile.h
+        include/opal/export.h
         include/opal/threading/atomic.h
         include/opal/threading/thread.h
         include/opal/threading/mutex.h
@@ -173,7 +186,13 @@ set(OPAL_FILES
         include/opal/variant.h
         include/opal/container/string-format.h
 )
-add_library(opal STATIC ${OPAL_FILES})
+if (OPAL_SHARED)
+    add_library(opal SHARED ${OPAL_FILES})
+    target_compile_definitions(opal PUBLIC OPAL_SHARED PRIVATE OPAL_SHARED_BUILD)
+else ()
+    add_library(opal STATIC ${OPAL_FILES})
+endif ()
+set_target_properties(opal PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 add_library(opal::opal ALIAS opal)
 target_include_directories(opal PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 target_include_directories(opal PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/third-party/rapidhash/include>)
@@ -234,8 +253,13 @@ endif ()
 install(TARGETS opal
         EXPORT opalTargets
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
         INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
+if (OPAL_SHARED AND MSVC)
+    install(FILES $<TARGET_PDB_FILE:opal> DESTINATION ${CMAKE_INSTALL_BINDIR} OPTIONAL)
+endif ()
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
         FILES_MATCHING PATTERN "*.h"
@@ -324,6 +348,7 @@ if (OPAL_BUILD_TESTS)
             test/thread-test.cpp
             test/profile-test.cpp
             test/profile-threads-test.cpp
+            test/shared-library-test.cpp
             test/future-test.cpp
             test/executor-test.cpp
             test/delegate-test.cpp
@@ -348,6 +373,15 @@ if (OPAL_BUILD_TESTS)
     target_compile_definitions(opal_test PRIVATE cxx_std_20)
 
     target_precompile_headers(opal_test PRIVATE test/test-helpers.h)
+
+    if (OPAL_SHARED)
+        add_library(opal_test_shared_helper SHARED test-fixtures/shared/helper/shared-helper.cpp)
+        target_include_directories(opal_test_shared_helper PUBLIC test-fixtures/shared/helper)
+        target_compile_definitions(opal_test_shared_helper PRIVATE OPAL_TEST_HELPER_BUILD)
+        target_link_libraries(opal_test_shared_helper PRIVATE opal opal_warnings opal_options)
+        target_link_libraries(opal_test opal_test_shared_helper)
+        target_compile_definitions(opal_test PRIVATE OPAL_TEST_SHARED)
+    endif ()
 
     # A small program the process tests start: it echoes arguments, writes to its streams, exits with a given code, sleeps and
     # starts a grandchild, so the tests depend on no shell being installed.

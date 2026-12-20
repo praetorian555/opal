@@ -2,6 +2,7 @@
 
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
+#include "opal/export.h"
 
 namespace Opal::Paths
 {
@@ -12,7 +13,7 @@ namespace Opal::Paths
  * @return Path to the current working directory, ErrorCode::OutOfMemory when the result could not be grown, or
  *         ErrorCode::OSFailure when the OS would not report it.
  */
-[[nodiscard]] Expected<StringUtf8, ErrorCode> GetCurrentWorkingDirectory(AllocatorBase* allocator = nullptr);
+[[nodiscard]] OPAL_API Expected<StringUtf8, ErrorCode> GetCurrentWorkingDirectory(AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Set current working directory.
@@ -21,7 +22,7 @@ namespace Opal::Paths
  * @return ErrorCode::Success, ErrorCode::OutOfMemory when normalizing the path could not allocate, or
  *         ErrorCode::OSFailure when the OS would not accept it.
  */
-[[nodiscard]] ErrorCode SetCurrentWorkingDirectory(StringViewUtf8 path);
+[[nodiscard]] OPAL_API ErrorCode SetCurrentWorkingDirectory(StringViewUtf8 path);
 
 /**
  * @brief Get the absolute path of the running executable.
@@ -29,7 +30,7 @@ namespace Opal::Paths
  * @return Path to the executable, ErrorCode::OutOfMemory when the result could not be grown, or ErrorCode::OSFailure when the OS
  *         would not report it.
  */
-[[nodiscard]] Expected<StringUtf8, ErrorCode> GetExecutablePath(AllocatorBase* allocator = nullptr);
+[[nodiscard]] OPAL_API Expected<StringUtf8, ErrorCode> GetExecutablePath(AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Normalize the path. This will remove redundant separators, switch separators with preferred separators, resolve relative paths,
@@ -39,14 +40,14 @@ namespace Opal::Paths
  * @return Normalized path, ErrorCode::OutOfMemory when it could not be built, or ErrorCode::OSFailure when a relative
  *         path needed the working directory and the OS would not report it.
  */
-[[nodiscard]] Expected<StringUtf8, ErrorCode> NormalizePath(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
+[[nodiscard]] OPAL_API Expected<StringUtf8, ErrorCode> NormalizePath(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Check if the path is absolute.
  * @param path Path to check.
  * @return True if the path is absolute, otherwise false.
  */
-bool IsPathAbsolute(StringViewUtf8 path);
+OPAL_API bool IsPathAbsolute(StringViewUtf8 path);
 
 /*
  * GetFileName, GetStem, GetExtension and GetParentPath return a part of the path they are given, as a view of its text. The view is
@@ -58,21 +59,21 @@ bool IsPathAbsolute(StringViewUtf8 path);
  * @param path Path to the file.
  * @return Everything after the last separator, the whole path when it has none, or an empty view when it ends in one.
  */
-[[nodiscard]] StringViewUtf8 GetFileName(StringViewUtf8 path);
+[[nodiscard]] OPAL_API StringViewUtf8 GetFileName(StringViewUtf8 path);
 
 /**
  * @brief Get name of the file without the extension from the path.
  * @param path Path to the file.
  * @return The file name up to its last dot. A name with no dot, a name whose only dot starts it, and ".." are returned whole.
  */
-[[nodiscard]] StringViewUtf8 GetStem(StringViewUtf8 path);
+[[nodiscard]] OPAL_API StringViewUtf8 GetStem(StringViewUtf8 path);
 
 /**
  * @brief Get extension of the file from the path.
  * @param path Path to the file.
  * @return The file name from its last dot on, the dot included, or an empty view where GetStem returns the whole name.
  */
-[[nodiscard]] StringViewUtf8 GetExtension(StringViewUtf8 path);
+[[nodiscard]] OPAL_API StringViewUtf8 GetExtension(StringViewUtf8 path);
 
 /**
  * @brief Get parent path of the file from the path.
@@ -80,7 +81,7 @@ bool IsPathAbsolute(StringViewUtf8 path);
  * @return Everything before the last separator, the separator included when it is the root's ("/", "C:/"), or an empty view when
  *         the path has no separator.
  */
-[[nodiscard]] StringViewUtf8 GetParentPath(StringViewUtf8 path);
+[[nodiscard]] OPAL_API StringViewUtf8 GetParentPath(StringViewUtf8 path);
 
 /**
  * @brief Combine paths, inserting a separator between components that do not already have one.

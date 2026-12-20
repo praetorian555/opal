@@ -10,7 +10,10 @@
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/variant.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -89,7 +92,7 @@ using JsonObject = SharedPtr<HashMap<StringViewUtf8, JsonValue>, ThreadingPolicy
 // JsonValue.
 // ------------------------------------------------------------------------------------------------
 
-class JsonValue
+class OPAL_API JsonValue
 {
 public:
     using VariantType = Variant<JsonNull, bool, f64, i64, StringViewUtf8, JsonArray, JsonObject>;
@@ -273,7 +276,7 @@ public:
 
     // -- Array iteration (range-for support) --
 
-    class ArrayIterator
+    class OPAL_API ArrayIterator
     {
     public:
         ArrayIterator(const JsonValue* data, u64 index);
@@ -304,7 +307,7 @@ public:
         Ref<const JsonValue> value;
     };
 
-    class ObjectIterator
+    class OPAL_API ObjectIterator
     {
     public:
         using InnerIterator = HashMapConstIterator<HashMap<StringViewUtf8, JsonValue>>;
@@ -320,7 +323,7 @@ public:
         InnerIterator m_it;
     };
 
-    class ObjectRange
+    class OPAL_API ObjectRange
     {
     public:
         ObjectRange(ObjectIterator begin_it, ObjectIterator end_it);
@@ -362,7 +365,7 @@ private:
 // JsonReader.
 // ------------------------------------------------------------------------------------------------
 
-class JsonReader
+class OPAL_API JsonReader
 {
 public:
     /**
@@ -421,3 +424,5 @@ private:
 };
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

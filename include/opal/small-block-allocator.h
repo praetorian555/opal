@@ -1,8 +1,11 @@
 #pragma once
 
 #include "opal/allocator.h"
+#include "opal/export.h"
 #include "opal/threading/mutex.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -26,7 +29,7 @@ struct SmallBlockAllocatorAccess;
  *
  * Every block must be freed before the allocator is destroyed, and no thread may use it while it is being destroyed.
  */
-class SmallBlockAllocator final : public AllocatorBase
+class OPAL_API SmallBlockAllocator final : public AllocatorBase
 {
 public:
     /** Largest block, in bytes, that is served from the per-thread caches. */
@@ -93,3 +96,5 @@ private:
 };
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

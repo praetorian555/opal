@@ -24,6 +24,7 @@ cmake --build build
 | `OPAL_BUILD_TESTS` | `ON` | Build the test suite |
 | `OPAL_PROFILER` | `none` | Set to `tracy` for [CPU profiling](docs/profiling.md) on Windows, Linux or macOS |
 | `OPAL_HARDENING` | `ON` | Enable sanitizers (address, undefined behavior) |
+| `OPAL_SHARED` | `OFF` | Build Opal as a shared library. Not on the web, and not with `OPAL_PROFILER=tracy` |
 | `OPAL_BUILD_BENCHMARKS` | `OFF` | Build the benchmarks. Fetches Google Benchmark at configure time |
 | `OPAL_TEST_PER_CASE` | `OFF` | Register one CTest test per test case instead of one for the whole test program. Slow; for finding which test case hangs |
 
@@ -49,7 +50,13 @@ With builder, the tests need exceptions, since Catch2 does; the library itself b
 builder test --exceptions                              # Debug, the host's default toolchain
 builder test --exceptions --sanitize=address,undefined # ASan and UBSan
 builder build                                          # The library alone, no exceptions
+builder test --exceptions -Dshared=true                # The suite against opal_shared, the shared library
 ```
+
+A project using builder puts the `Opal` module in a `SharedLibrary` target of its own to get one copy of Opal across its
+modules, since builder links only shared libraries of the same package. A consumer must be built with the same `NDEBUG` and
+profiling settings as the library it links, or the link fails on the symbol that names them. The shared library is loaded for
+the life of the process: unloading it is not supported, and thread pools must be closed before `main` returns.
 
 ### Running Benchmarks
 
@@ -83,7 +90,8 @@ can use `find_package(opal)`.
 > sanitizer instrumentation into the library, producing an install that consumers
 > cannot link without enabling the same sanitizers. The install step refuses to run
 > while `OPAL_HARDENING=ON`. Installation also requires `OPAL_PROFILER=none`.
-> Use the CMake build tree for profiling.
+> Use the CMake build tree for profiling. With `OPAL_SHARED=ON` the install holds the
+> shared library, its import library on Windows, and a package whose consumers link it.
 
 ## Integration
 

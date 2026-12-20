@@ -1,6 +1,9 @@
 #pragma once
 
 #include "opal/types.h"
+#if defined(OPAL_PROFILING)
+#include "opal/export.h"
+#endif
 
 namespace Opal
 {
@@ -9,7 +12,7 @@ namespace Opal
  * @return The ID given to the innermost OPAL_PROFILE_RUN scope open on the calling thread, or 0 when none is open. Opal's executors
  *         open one around every Runnable::Run they make, with the ID of that work.
  */
-[[nodiscard]] u64 GetCurrentProfileId() noexcept;
+[[nodiscard]] OPAL_API u64 GetCurrentProfileId() noexcept;
 #else
 /** @return 0, since a build without profiling has no profile IDs. */
 [[nodiscard]] inline u64 GetCurrentProfileId() noexcept
@@ -43,10 +46,10 @@ inline void ProfileMessage(const char* text)
     TracyMessage(text, std::strlen(text));
 }
 
-void ProfileThread(const char* name);
+OPAL_API void ProfileThread(const char* name);
 
 /** A zone for OPAL_PROFILE_SCOPE_ID, open for the lifetime of the object. */
-class ProfileIdScope
+class OPAL_API ProfileIdScope
 {
 public:
     /**
@@ -61,7 +64,7 @@ private:
 };
 
 /** A zone for OPAL_PROFILE_RUN, which also makes its ID the calling thread's current profile ID for the lifetime of the object. */
-class ProfileRunScope
+class OPAL_API ProfileRunScope
 {
 public:
     /**
@@ -89,10 +92,10 @@ private:
  * @param text NUL-terminated UTF-8 of at most 255 bytes.
  * @param id ID that follows the text as #<id>. 0 records the text alone.
  */
-void ProfileMessageId(const char* text, u64 id) noexcept;
+OPAL_API void ProfileMessageId(const char* text, u64 id) noexcept;
 
 /** Record that an executor refused work, as the message "Opal refused #<id> <name of error>". */
-void ProfileRefused(u64 id, ErrorCode error) noexcept;
+OPAL_API void ProfileRefused(u64 id, ErrorCode error) noexcept;
 
 /** Names of the three plots a named ThreadPool keeps. They stay valid until the process ends. */
 struct ProfilePlotNames
@@ -109,7 +112,7 @@ struct ProfilePlotNames
  * @return The names, or null when the name is empty, when a plot name would be longer than 255 bytes, or when there is no memory for
  *         them.
  */
-[[nodiscard]] const ProfilePlotNames* FindPoolPlotNames(const char8* name, u64 size) noexcept;
+[[nodiscard]] OPAL_API const ProfilePlotNames* FindPoolPlotNames(const char8* name, u64 size) noexcept;
 }  // namespace Opal::Impl
 
 #define OPAL_IMPL_PROFILE_ZONE(name, id)                                                                                         \

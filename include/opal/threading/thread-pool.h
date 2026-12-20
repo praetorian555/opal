@@ -10,10 +10,13 @@
 #include "opal/defines.h"
 #include "opal/container/shared-ptr.h"
 #include "opal/container/string-view.h"
+#include "opal/export.h"
 #include "opal/threading/channel-mpmc.h"
 #include "opal/threading/executor.h"
 #include "opal/threading/thread.h"
 #include "opal/type-traits.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -72,7 +75,7 @@ struct ThreadPoolDesc
  * finishes closing. A task this accepts runs even when Close is called concurrently. Continuations attached with Future::Then
  * run on the worker that finishes the task.
  */
-class ThreadPool final : public Executor
+class OPAL_API ThreadPool final : public Executor
 {
     struct CreateKey
     {
@@ -308,3 +311,5 @@ void Opal::ParallelFor(ThreadPool& pool, u64 begin, u64 end, u64 grain_size, Fun
     state->RunChunks();
     state->WaitForChunks();
 }
+
+OPAL_END_EXPORTED_TYPES

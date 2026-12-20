@@ -1,6 +1,7 @@
 #pragma once
 
 #include "opal/defines.h"
+#include "opal/export.h"
 #include "opal/types.h"
 
 #if defined(OPAL_COMPILER_MSVC)
@@ -29,7 +30,7 @@ inline void CpuPause()
 }
 
 /** Give up the rest of the calling thread's time slice to another thread that is ready to run, if there is one. */
-void YieldCurrentThread();
+OPAL_API void YieldCurrentThread();
 
 /**
  * Backoff for a spin-wait loop, one step per failed poll. Pauses double each step up to a cap, then every further step yields

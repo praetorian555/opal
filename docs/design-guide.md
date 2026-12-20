@@ -13,6 +13,7 @@ value, cloned with a budgeted allocator, and built in code that has to keep runn
 - [Copying](#copying)
 - [Allocators](#allocators)
 - [Exceptions Off](#exceptions-off)
+- [Shared Library](#shared-library)
 - [Checklist for a New Type](#checklist-for-a-new-type)
 
 ## Pillars
@@ -508,6 +509,17 @@ without, and the public API is the same either way, so compile it the way the re
 Two things around Opal still depend on the compiler having exceptions. `Opal::New` gives the storage back when the constructor
 of your type throws. And a test can install a contract violation handler that throws, in order to check that a contract is
 enforced: Opal's own tests do that, so they are built with exceptions.
+
+## Shared Library
+
+Opal can be one shared library for a whole process, so that every module sees one default allocator, logger and contract
+violation handler. Build it with `-DOPAL_SHARED=ON` in CMake, or put the `Opal` module in a `SharedLibrary` target of your own in
+builder. Most of Opal is templates and inline code that your modules compile themselves, so the shared build shares state, not a
+stable interface: rebuild every module when Opal changes, and build them all with the same `NDEBUG` and profiling settings as
+the library. A module built another way does not link, and the missing symbol names the setting that differs.
+
+Load the library once and keep it for the life of the process. Close thread pools and task queues before `main` returns rather
+than in a static destructor of another module, which would join their workers while the loader holds its lock.
 
 ## Checklist for a New Type
 

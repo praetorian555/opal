@@ -1,7 +1,10 @@
 #pragma once
 
+#include "opal/export.h"
 #include "opal/threading/mutex.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -12,7 +15,7 @@ namespace Opal
  * Holds the OS object in place, so it neither allocates nor fails to construct. Can be neither copied nor moved: a thread already
  * inside Wait is parked on this object, and relocating it would leave that thread unreachable by any later notification.
  */
-class ConditionVariable
+class OPAL_API ConditionVariable
 {
 public:
     ConditionVariable();
@@ -74,3 +77,5 @@ private:
 };
 
 }
+
+OPAL_END_EXPORTED_TYPES

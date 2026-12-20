@@ -1,6 +1,9 @@
 #pragma once
 
+#include "opal/export.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -10,7 +13,7 @@ namespace Opal
  * Space-Efficient Statistically Good Algorithms for Random Number Generation by O'Neill (2014).
  * Uniformally generates number in a given range.
  */
-class RNG
+class OPAL_API RNG
 {
 public:
     /**
@@ -77,3 +80,5 @@ private:
 };
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

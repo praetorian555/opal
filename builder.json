@@ -13,6 +13,11 @@
             "default": false,
             "description": "Build opal_benchmark, which fetches Google Benchmark"
         },
+        "shared": {
+            "type": "bool",
+            "default": false,
+            "description": "Build opal_shared, Opal as a shared library, and run the suite against it"
+        },
         "fuzzers": {
             "type": "bool",
             "default": false,

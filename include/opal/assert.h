@@ -3,6 +3,7 @@
 #include <assert.h>
 
 #include "opal/defines.h"
+#include "opal/export.h"
 #include "opal/types.h"
 
 namespace Opal
@@ -15,10 +16,10 @@ using ContractViolationHandler = void (*)(const char* message);
  * Install the handler run when a contract check fails. Pass nullptr to restore the default.
  * @note Not thread-safe. Set it before the threads that could trip a check are started.
  */
-void SetContractViolationHandler(ContractViolationHandler handler);
+OPAL_API void SetContractViolationHandler(ContractViolationHandler handler);
 
 /** @return The handler currently installed. Never nullptr. */
-ContractViolationHandler GetContractViolationHandler();
+OPAL_API ContractViolationHandler GetContractViolationHandler();
 
 /**
  * Called with each line of the report a failed contract check writes, before the handler runs: what was violated, the condition
@@ -31,10 +32,10 @@ using ContractReportWriter = void (*)(const char* line);
  * once one is in use and stderr before that.
  * @note Not thread-safe. Set it before the threads that could trip a check are started.
  */
-void SetContractReportWriter(ContractReportWriter writer);
+OPAL_API void SetContractReportWriter(ContractReportWriter writer);
 
 /** @return The writer the next report goes to. Never nullptr. */
-ContractReportWriter GetContractReportWriter();
+OPAL_API ContractReportWriter GetContractReportWriter();
 
 /**
  * Writes the report of a failed contract check, runs the installed handler, then aborts if it returned anyway.
@@ -43,15 +44,15 @@ ContractReportWriter GetContractReportWriter();
  * @param file Source file the check is in. May be nullptr.
  * @param line Line the check is on.
  */
-[[noreturn]] void HandleContractViolation(const char* message, const char* condition, const char* file, i32 line);
+[[noreturn]] OPAL_API void HandleContractViolation(const char* message, const char* condition, const char* file, i32 line);
 
 /** As above, for a violation with no condition written in the source to point at. */
-[[noreturn]] void HandleContractViolation(const char* message);
+[[noreturn]] OPAL_API void HandleContractViolation(const char* message);
 
 namespace Impl
 {
 /** Set where reports go while no writer is installed. The logger takes this over from stderr when it is first used. */
-void SetDefaultContractReportWriter(ContractReportWriter writer);
+OPAL_API void SetDefaultContractReportWriter(ContractReportWriter writer);
 
 /**
  * What a failed OPAL_VERIFY calls when its description takes no arguments. The form for a format string with arguments is in

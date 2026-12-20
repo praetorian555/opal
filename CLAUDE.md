@@ -38,14 +38,27 @@ cd build && ctest
 ```
 
 CMake options: `OPAL_BUILD_TESTS` (ON), `OPAL_HARDENING` (ON), `OPAL_BUILD_BENCHMARKS` (OFF),
-`OPAL_TEST_PER_CASE` (OFF).
+`OPAL_TEST_PER_CASE` (OFF), `OPAL_SHARED` (OFF), `OPAL_PROFILER` (none).
 
 `ctest` runs the test program once. `-DOPAL_TEST_PER_CASE=ON` registers one CTest test per test case instead, each with its own
 timeout, so a hang names its test case. That starts the program once per test case and takes minutes under a sanitizer where the single
 run takes seconds, so turn it on to chase a hang and leave it off otherwise. A build directory configured before the option
 existed keeps the old per-case list until it is configured again.
 
-Opal is a static library. There is no shared build and no export annotations: symbols are whatever the archive holds.
+Opal is a static library by default. `-DOPAL_SHARED=ON` in CMake, and `-Dshared=true` in builder, which adds the
+`opal_shared` target, build it as a shared library as well; the spec is `docs/specs/shared-library.md`. `OPAL_API` in
+`opal/export.h` marks what the library exports: export while it is built, import for a consumer of the shared build, nothing in a
+static one. Builder defines the macro itself from `m.export_macro`. A header that declares something defined in `src/`
+includes `opal/export.h`. A new class with a member defined in `src/` is declared
+`class OPAL_API Name`, a new free function or `extern` object defined in `src/` gets `OPAL_API` before its type, and a header
+that holds an exported class wraps its content in `OPAL_START_EXPORTED_TYPES` / `OPAL_END_EXPORTED_TYPES`, which silence MSVC's
+C4251 and C4275. GCC and Clang compile Opal with hidden visibility in both builds, so a missing `OPAL_API` fails on Linux as on
+Windows. `builder test --exceptions -Dshared=true` runs the whole suite against the shared library and catches it.
+
+Every translation unit that includes `opal/export.h` refers to the symbol `opal_settings_<debug|release>_<profiled|unprofiled>`,
+which the library defines for the settings it was built with, so a consumer built with another `NDEBUG` or profiling setting
+fails to link. Headers that need no library, `types.h`, `defines.h` and the math types among them, do not include it, so a
+consumer of those alone links nothing.
 
 The test target uses a precompiled header (`test/test-helpers.h`), which is most of what a test file parses. It matters on a
 machine with few cores - a `-j4` clean build went from 47s to 25s - and is close to free on a machine with many, where the

@@ -3,6 +3,7 @@
 #include "opal/container/expected.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/types.h"
 
 namespace Opal
@@ -13,7 +14,7 @@ namespace Opal
  * @return A GetLastError() value on Windows and an errno value elsewhere, or zero when the OS gave no number for that failure or
  *         no call on this thread has returned ErrorCode::OSFailure. A call that succeeds or returns another code leaves it as it was.
  */
-[[nodiscard]] i32 GetLastOSError();
+[[nodiscard]] OPAL_API i32 GetLastOSError();
 
 /**
  * @brief Describe an error number from GetLastOSError in the operating system's own words.
@@ -22,7 +23,7 @@ namespace Opal
  * @return The description on one line, without a closing period, or ErrorCode::OutOfMemory. A number the OS has no description
  *         for, zero included, is described as such rather than failing.
  */
-[[nodiscard]] Expected<StringUtf8, ErrorCode> DescribeOSError(i32 code, AllocatorBase* allocator = nullptr);
+[[nodiscard]] OPAL_API Expected<StringUtf8, ErrorCode> DescribeOSError(i32 code, AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Record an error number as the calling thread's last OS error, for GetLastOSError to report. Every ErrorCode::OSFailure the
@@ -31,13 +32,13 @@ namespace Opal
  *        number for.
  * @return ErrorCode::OSFailure, so that a failure can be recorded and returned in one: `return RecordOSFailure(error);`.
  */
-ErrorCode RecordOSFailure(i32 code);
+OPAL_API ErrorCode RecordOSFailure(i32 code);
 
 /**
  * @brief Record the error the OS holds for the calling thread right now: GetLastError() on Windows, errno elsewhere. Call it right
  * after the failed call, before anything else - a cleanup such as closing a handle - can overwrite that.
  * @return ErrorCode::OSFailure.
  */
-ErrorCode RecordOSFailure();
+OPAL_API ErrorCode RecordOSFailure();
 
 }  // namespace Opal

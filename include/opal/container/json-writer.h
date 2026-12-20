@@ -4,6 +4,9 @@
 #include "opal/container/json-reader.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -25,7 +28,7 @@ struct JsonWriteOptions
 // JsonWriter.
 // ------------------------------------------------------------------------------------------------
 
-class JsonWriter
+class OPAL_API JsonWriter
 {
 public:
     /**
@@ -58,3 +61,5 @@ private:
 };
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

@@ -4,6 +4,7 @@
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/time.h"
 
 // A function here that takes a path reports one longer than the platform accepts as ErrorCode::InvalidArgument, or false for the
@@ -22,7 +23,7 @@ namespace Opal
  *         ErrorCode::AlreadyExists when something is already on the path and fail_if_already_exists is set, or
  *         ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] ErrorCode CreateFile(StringViewUtf8 path, bool fail_if_already_exists = false);
+[[nodiscard]] OPAL_API ErrorCode CreateFile(StringViewUtf8 path, bool fail_if_already_exists = false);
 
 /**
  * @brief Deletes a file.
@@ -32,7 +33,7 @@ namespace Opal
  * @return ErrorCode::Success, ErrorCode::PathNotFound when the path does not exist, or ErrorCode::OSFailure for any
  *         other failure.
  */
-[[nodiscard]] ErrorCode DeleteFile(StringViewUtf8 path);
+[[nodiscard]] OPAL_API ErrorCode DeleteFile(StringViewUtf8 path);
 
 /**
  * @brief Creates a directory at a specified path.
@@ -44,7 +45,7 @@ namespace Opal
  *         ErrorCode::AlreadyExists when something is already on the path and fail_if_already_exists is set, or
  *         ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] ErrorCode CreateDirectory(StringViewUtf8 path, bool fail_if_already_exists = false);
+[[nodiscard]] OPAL_API ErrorCode CreateDirectory(StringViewUtf8 path, bool fail_if_already_exists = false);
 
 /**
  * @brief Deletes a directory.
@@ -54,7 +55,7 @@ namespace Opal
  * @return ErrorCode::Success, ErrorCode::PathNotFound when the path does not exist, ErrorCode::NotEmpty when the
  *         directory still has contents, or ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] ErrorCode DeleteDirectory(StringViewUtf8 path);
+[[nodiscard]] OPAL_API ErrorCode DeleteDirectory(StringViewUtf8 path);
 
 /**
  * @brief Creates a directory and every missing directory above it.
@@ -65,7 +66,7 @@ namespace Opal
  *         ErrorCode::PathNotFound when a directory above it cannot be created, ErrorCode::OutOfMemory, or
  *         ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] ErrorCode CreateDirectories(StringViewUtf8 path);
+[[nodiscard]] OPAL_API ErrorCode CreateDirectories(StringViewUtf8 path);
 
 /**
  * @brief Renames a file, replacing the destination if it exists. Readers of the destination see either the old file or the new
@@ -78,7 +79,7 @@ namespace Opal
  *         ErrorCode::OSFailure for any other failure, including a destination another process holds open without allowing
  *         deletion (Windows).
  */
-[[nodiscard]] ErrorCode RenameFile(StringViewUtf8 from, StringViewUtf8 to);
+[[nodiscard]] OPAL_API ErrorCode RenameFile(StringViewUtf8 from, StringViewUtf8 to);
 
 /**
  * @brief Check if the path exists.
@@ -88,7 +89,7 @@ namespace Opal
  * @return True if the path is known to exist. False when it does not, and also for every failure to find out, such as a path
  * the operating system will not let the program look at. GetFileStatus returns the failure.
  */
-bool Exists(StringViewUtf8 path);
+OPAL_API bool Exists(StringViewUtf8 path);
 
 /**
  * @brief Check if specified path is a directory.
@@ -98,7 +99,7 @@ bool Exists(StringViewUtf8 path);
  * @return True if the path is known to be a directory. False when it is not, when it does not exist, and for every failure
  * to find out. GetFileStatus returns the failure.
  */
-bool IsDirectory(StringViewUtf8 path);
+OPAL_API bool IsDirectory(StringViewUtf8 path);
 
 /**
  * @brief Check if specified path is a file.
@@ -108,7 +109,7 @@ bool IsDirectory(StringViewUtf8 path);
  * @return True if the path is known to be a file. False when it is not, when it does not exist, and for every failure to
  * find out. GetFileStatus returns the failure.
  */
-bool IsFile(StringViewUtf8 path);
+OPAL_API bool IsFile(StringViewUtf8 path);
 
 /** What the file system records about a file or directory. */
 struct FileStatus
@@ -126,7 +127,7 @@ struct FileStatus
  * @return The status, ErrorCode::PathNotFound when nothing is on the path, ErrorCode::InvalidArgument for a path the platform
  *         does not accept, ErrorCode::OutOfMemory when the path could not be converted, or ErrorCode::OSFailure.
  */
-[[nodiscard]] Expected<FileStatus, ErrorCode> GetFileStatus(StringViewUtf8 path);
+[[nodiscard]] OPAL_API Expected<FileStatus, ErrorCode> GetFileStatus(StringViewUtf8 path);
 
 struct DirectoryContentsDesc
 {
@@ -155,9 +156,9 @@ struct DirectoryEntry
  *         subdirectory included, fails the whole call. On Linux and macOS a symbolic link is listed as what it points to, and one
  *         that points nowhere as an entry that is not a directory.
  */
-[[nodiscard]] Expected<DynamicArray<DirectoryEntry>, ErrorCode> CollectDirectoryContents(StringViewUtf8 path,
-                                                                                         const DirectoryContentsDesc& desc = {},
-                                                                                         AllocatorBase* allocator = nullptr);
+[[nodiscard]] OPAL_API Expected<DynamicArray<DirectoryEntry>, ErrorCode> CollectDirectoryContents(StringViewUtf8 path,
+                                                                                                  const DirectoryContentsDesc& desc = {},
+                                                                                                  AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Read the entire contents of a file as a UTF-8 string.
@@ -168,7 +169,7 @@ struct DirectoryEntry
  *         ErrorCode::OutOfMemory, ErrorCode::EndOfFile when the file got shorter while it was read, or ErrorCode::OSFailure for any
  *         other failure, a path that names a directory among them.
  */
-[[nodiscard]] Expected<StringUtf8, ErrorCode> ReadFileAsString(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
+[[nodiscard]] OPAL_API Expected<StringUtf8, ErrorCode> ReadFileAsString(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Read the entire contents of a file as a byte array.
@@ -179,7 +180,7 @@ struct DirectoryEntry
  *         ErrorCode::OutOfMemory, ErrorCode::EndOfFile when the file got shorter while it was read, or ErrorCode::OSFailure for any
  *         other failure, a path that names a directory among them.
  */
-[[nodiscard]] Expected<DynamicArray<u8>, ErrorCode> ReadFileAsBytes(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
+[[nodiscard]] OPAL_API Expected<DynamicArray<u8>, ErrorCode> ReadFileAsBytes(StringViewUtf8 path, AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Write a string to a file, replacing any existing content. Creates the file if it does not exist.
@@ -189,7 +190,7 @@ struct DirectoryEntry
  *         a path the platform does not accept, ErrorCode::OutOfMemory when the path could not be converted, or
  *         ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] ErrorCode WriteStringToFile(StringViewUtf8 path, StringViewUtf8 content);
+[[nodiscard]] OPAL_API ErrorCode WriteStringToFile(StringViewUtf8 path, StringViewUtf8 content);
 
 /**
  * @brief Write a string to a file only when it differs from what the file holds, replacing the file in one step so readers never
@@ -199,7 +200,7 @@ struct DirectoryEntry
  * @return True when the file was written, false when it already held the content, ErrorCode::PathNotFound when the parent
  *         directory does not exist, ErrorCode::OutOfMemory, or ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] Expected<bool, ErrorCode> WriteStringToFileIfChanged(StringViewUtf8 path, StringViewUtf8 content);
+[[nodiscard]] OPAL_API Expected<bool, ErrorCode> WriteStringToFileIfChanged(StringViewUtf8 path, StringViewUtf8 content);
 
 /**
  * @brief Write bytes to a file, replacing any existing content. Creates the file if it does not exist.
@@ -209,7 +210,7 @@ struct DirectoryEntry
  *         a path the platform does not accept, ErrorCode::OutOfMemory when the path could not be converted, or
  *         ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] ErrorCode WriteBytesToFile(StringViewUtf8 path, ArrayView<const u8> content);
+[[nodiscard]] OPAL_API ErrorCode WriteBytesToFile(StringViewUtf8 path, ArrayView<const u8> content);
 
 /**
  * @brief Append a string to a file. Creates the file if it does not exist.
@@ -219,7 +220,7 @@ struct DirectoryEntry
  *         a path the platform does not accept, ErrorCode::OutOfMemory when the path could not be converted, or
  *         ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] ErrorCode AppendStringToFile(StringViewUtf8 path, StringViewUtf8 content);
+[[nodiscard]] OPAL_API ErrorCode AppendStringToFile(StringViewUtf8 path, StringViewUtf8 content);
 
 /**
  * @brief Append bytes to a file. Creates the file if it does not exist.
@@ -229,6 +230,6 @@ struct DirectoryEntry
  *         a path the platform does not accept, ErrorCode::OutOfMemory when the path could not be converted, or
  *         ErrorCode::OSFailure for any other failure.
  */
-[[nodiscard]] ErrorCode AppendBytesToFile(StringViewUtf8 path, ArrayView<const u8> content);
+[[nodiscard]] OPAL_API ErrorCode AppendBytesToFile(StringViewUtf8 path, ArrayView<const u8> content);
 
 }  // namespace Opal

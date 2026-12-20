@@ -15,6 +15,7 @@
 #include "opal/container/optional.h"
 #include "opal/container/string-encoding.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/hash.h"
 #include "opal/try.h"
 #include "opal/type-traits.h"
@@ -969,7 +970,10 @@ private:
     } m_storage = {};
 };
 
-extern template class String<char8, EncodingUtf8<char8>>;
+OPAL_START_DISABLE_WARNINGS
+OPAL_DISABLE_MSVC_WARNING(4910)
+extern template class OPAL_API String<char8, EncodingUtf8<char8>>;
+OPAL_END_DISABLE_WARNINGS
 
 // Forward declare StringView so the StringLike concept can reference it.
 template <typename CodeUnitType, typename EncodingType>
@@ -1588,12 +1592,12 @@ using StringWide = String<char16, EncodingUtf16LE<char16>>;
 namespace Impl
 {
 
-Expected<StringUtf8, ErrorCode> IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base, u64 min_digit_count,
-                                                AllocatorBase* allocator);
-Expected<StringUtf8, ErrorCode> FloatToString(f64 value, i32 decimal_points, AllocatorBase* allocator);
-ErrorCode ParseInteger(const char8* text, u64 size, i32 base, u64& out_magnitude, bool& out_is_negative);
-ErrorCode ParseFloat(const char8* text, u64 size, f32& out_value);
-ErrorCode ParseFloat(const char8* text, u64 size, f64& out_value);
+OPAL_API Expected<StringUtf8, ErrorCode> IntegerToString(u64 magnitude, bool is_negative, NumberSystemBase base, u64 min_digit_count,
+                                                         AllocatorBase* allocator);
+OPAL_API Expected<StringUtf8, ErrorCode> FloatToString(f64 value, i32 decimal_points, AllocatorBase* allocator);
+OPAL_API ErrorCode ParseInteger(const char8* text, u64 size, i32 base, u64& out_magnitude, bool& out_is_negative);
+OPAL_API ErrorCode ParseFloat(const char8* text, u64 size, f32& out_value);
+OPAL_API ErrorCode ParseFloat(const char8* text, u64 size, f64& out_value);
 
 }  // namespace Impl
 

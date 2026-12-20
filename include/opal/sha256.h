@@ -4,7 +4,10 @@
 #include "opal/container/expected.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -23,7 +26,7 @@ struct Sha256Digest
  * A cryptographic hash, for content identity and integrity checks such as a download against its published digest. For hashing
  * keys in containers use Hasher, which is far faster.
  */
-class Sha256
+class OPAL_API Sha256
 {
 public:
     /** Starts an empty message. */
@@ -64,7 +67,7 @@ namespace Hash
  * @param size Number of bytes.
  * @return The digest.
  */
-Sha256Digest CalcSha256(const u8* data, u64 size);
+OPAL_API Sha256Digest CalcSha256(const u8* data, u64 size);
 }  // namespace Hash
 
 /**
@@ -73,6 +76,8 @@ Sha256Digest CalcSha256(const u8* data, u64 size);
  * @param allocator Allocator for the string. Default allocator is used if nullptr.
  * @return 64 lowercase hexadecimal digits, or ErrorCode::OutOfMemory.
  */
-Expected<StringUtf8, ErrorCode> ToHexString(const Sha256Digest& digest, AllocatorBase* allocator = nullptr);
+OPAL_API Expected<StringUtf8, ErrorCode> ToHexString(const Sha256Digest& digest, AllocatorBase* allocator = nullptr);
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

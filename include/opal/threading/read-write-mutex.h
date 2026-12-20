@@ -5,7 +5,10 @@
 
 #include "opal/assert.h"
 #include "opal/container/expected.h"
+#include "opal/export.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -16,7 +19,7 @@ namespace Impl
  * Lock that many threads can hold for reading at once, or one thread for writing. Holds the OS lock in place, so it neither
  * allocates nor fails to construct. Neither mode is recursive.
  */
-class PureReadWriteMutex
+class OPAL_API PureReadWriteMutex
 {
 public:
     PureReadWriteMutex();
@@ -240,3 +243,5 @@ private:
 };
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

@@ -7,9 +7,12 @@
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/scope-guard.h"
 #include "opal/try.h"
 #include "opal/type-traits.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -18,7 +21,7 @@ namespace Opal
  * Where formatted text goes. Formatting stops at the first error an Append returns, and that error is what the formatting
  * function reports.
  */
-class FormatSink
+class OPAL_API FormatSink
 {
 public:
     virtual ~FormatSink() = default;
@@ -172,17 +175,17 @@ constexpr bool IsFloatSpec(const FormatSpec& spec)
     return IsOneOf(spec.type, "fFeEgG") && !spec.alternate && spec.precision <= k_max_float_precision;
 }
 
-ErrorCode FormatInteger(FormatSink& sink, const FormatSpec& spec, u64 magnitude, bool is_negative);
-ErrorCode FormatFloat(FormatSink& sink, const FormatSpec& spec, f32 value);
-ErrorCode FormatFloat(FormatSink& sink, const FormatSpec& spec, f64 value);
-ErrorCode FormatText(FormatSink& sink, const FormatSpec& spec, const char8* data, u64 size);
-ErrorCode FormatPointer(FormatSink& sink, const FormatSpec& spec, u64 address);
+OPAL_API ErrorCode FormatInteger(FormatSink& sink, const FormatSpec& spec, u64 magnitude, bool is_negative);
+OPAL_API ErrorCode FormatFloat(FormatSink& sink, const FormatSpec& spec, f32 value);
+OPAL_API ErrorCode FormatFloat(FormatSink& sink, const FormatSpec& spec, f64 value);
+OPAL_API ErrorCode FormatText(FormatSink& sink, const FormatSpec& spec, const char8* data, u64 size);
+OPAL_API ErrorCode FormatPointer(FormatSink& sink, const FormatSpec& spec, u64 address);
 
 /**
  * Append the literal text from `cursor` up to the next replacement field, with "{{" and "}}" as one brace each, and move the cursor
  * past that field. The format string was checked when it was made, so the field is well formed.
  */
-ErrorCode CopyFormatLiteral(FormatSink& sink, const char8*& cursor, const char8* end);
+OPAL_API ErrorCode CopyFormatLiteral(FormatSink& sink, const char8*& cursor, const char8* end);
 
 template <typename T>
 inline constexpr bool k_is_format_integer_value =
@@ -596,7 +599,7 @@ private:
     StringUtf8* m_output;
 };
 
-class BufferFormatSink final : public FormatSink
+class OPAL_API BufferFormatSink final : public FormatSink
 {
 public:
     BufferFormatSink(char8* buffer, u64 capacity) : m_buffer(buffer), m_capacity(capacity) {}
@@ -678,3 +681,5 @@ template <typename... Args>
 }
 
 }  // namespace Opal::Impl
+
+OPAL_END_EXPORTED_TYPES

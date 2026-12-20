@@ -5,7 +5,10 @@
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -19,7 +22,7 @@ enum class IpFamily : u8
 /**
  * @brief A numeric IP address of either family.
  */
-struct IpAddress
+struct OPAL_API IpAddress
 {
     IpFamily family = IpFamily::IpV4;
     /** Network byte order. An IPv4 address uses the first four bytes and leaves the rest zero. */
@@ -54,7 +57,7 @@ struct IpAddress
 /**
  * @brief An address and port pair naming one end of a connection.
  */
-struct SocketEndpoint
+struct OPAL_API SocketEndpoint
 {
     IpAddress address;
     /** Host byte order; the conversion to network order is internal. */
@@ -68,13 +71,13 @@ struct SocketEndpoint
  * first. Calls may be repeated and nest; pair each successful one with a ShutdownNetworking. No-op on Linux.
  * @return ErrorCode::Success, or ErrorCode::OSFailure when the stack refuses to start.
  */
-[[nodiscard]] ErrorCode InitializeNetworking();
+[[nodiscard]] OPAL_API ErrorCode InitializeNetworking();
 
 /**
  * @brief Release the OS networking stack. Call once per successful InitializeNetworking, after the last socket is
  * closed. No-op on Linux.
  */
-void ShutdownNetworking();
+OPAL_API void ShutdownNetworking();
 
 /**
  * @brief A TCP or UDP socket. Move-only; the destructor closes it. Sockets block by default and can be switched to
@@ -82,7 +85,7 @@ void ShutdownNetworking();
  *
  * Methods called on a socket that is not valid return ErrorCode::InvalidArgument.
  */
-class Socket
+class OPAL_API Socket
 {
 public:
     /**
@@ -244,3 +247,5 @@ private:
 };
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

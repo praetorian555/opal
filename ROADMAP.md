@@ -110,14 +110,15 @@ from a resource request through worker execution to installation.
 
 ## Opal as a shared library
 
-**Proposed.** Opal builds only as a static library and has no export annotations. When an engine is split into DLLs, each
+**First milestone implemented.** `OPAL_API`, `-DOPAL_SHARED=ON` and builder's `opal_shared` target with `-Dshared=true`, a
+link check of the debug and profiling settings, and the whole suite run against the shared library; see
+`docs/specs/shared-library.md`. Tested on MSVC, GCC and Clang, not on macOS, and Tracy with the shared build is refused. What
+follows is the plan as first written. Before it Opal built only as a static library and
+had no export annotations. When an engine is split into DLLs, each
 one that links Opal gets its own default allocator, logger and contract violation handler. A shared build would give the
 process one of each. It would be an option beside the static build, which stays the default: the web has no shared
 libraries, and the tests reach into `src/`. Read from the code on 2026-12-19; the counts are from searches, not an audit,
 and nothing here was built.
-
-Open before any of it starts: whether the goal is one copy of Opal's state across DLLs, faster links or hot reload, and
-whether builder or CMake goes first.
 
 What already suits a DLL: every `thread_local` lives in `src/` and none is reached through a header, every static in a
 header is `constexpr`, nothing uses `typeid` or an ID taken from a template's static, and no header calls `malloc` or
@@ -137,9 +138,9 @@ header is `constexpr`, nothing uses `typeid` or an ID taken from a template's st
 
 - CMake: an option, `OPAL_SHARED`, in place of the fixed `add_library(opal STATIC ...)`, with the DLL, import library and
   PDB installed where a consumer finds them. Both sides use the `/MD` runtime.
-- Builder cannot link a module as a DLL yet. Its design has a modular link mode, which resolve reports as an error today,
-  and `TargetKind::SharedLibrary` is a whole target, as for an Android application. It writes no export macro either. This
-  is work in builder, and Opal's builder build stays static until it lands.
+- Builder links a DLL from 0.10.0: a `TargetKind::SharedLibrary` target, `m.export_macro`, which it defines as export,
+  import or nothing for each target, and `t.shared_libraries` to link one. It links only libraries of the same package,
+  so a project that depends on Opal puts the module in a library target of its own.
 - The test program keeps linking the static build: two test files include `src/file-transfer.h`, several call `Impl::`,
   and a contract test throws out of the violation handler through library code. A small consumer of its own crosses the
   DLL boundary instead, in a CI job on Windows and Linux.

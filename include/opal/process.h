@@ -5,7 +5,10 @@
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -66,7 +69,7 @@ struct ProcessResult
  *
  * Methods called on a Process that is not valid return ErrorCode::InvalidArgument.
  */
-class Process
+class OPAL_API Process
 {
 public:
     /**
@@ -148,7 +151,7 @@ private:
  * @param desc What to start and how.
  * @return What Process::Spawn or Process::Wait returns.
  */
-[[nodiscard]] Expected<ProcessResult, ErrorCode> RunProcess(const ProcessDesc& desc);
+[[nodiscard]] OPAL_API Expected<ProcessResult, ErrorCode> RunProcess(const ProcessDesc& desc);
 
 /**
  * @brief Read an environment variable of the current process.
@@ -156,7 +159,7 @@ private:
  * @param allocator Allocator for the result. If nullptr, the default allocator is used.
  * @return The value, ErrorCode::NotFound when the variable is not set, ErrorCode::OutOfMemory, or ErrorCode::OSFailure.
  */
-[[nodiscard]] Expected<StringUtf8, ErrorCode> GetEnvironmentVariable(StringViewUtf8 name, AllocatorBase* allocator = nullptr);
+[[nodiscard]] OPAL_API Expected<StringUtf8, ErrorCode> GetEnvironmentVariable(StringViewUtf8 name, AllocatorBase* allocator = nullptr);
 
 /**
  * @brief Find an executable the way Process::Spawn does.
@@ -166,7 +169,9 @@ private:
  * @param allocator Allocator for the result. If nullptr, the default allocator is used.
  * @return Path of the executable, ErrorCode::PathNotFound when none is found, ErrorCode::OutOfMemory, or ErrorCode::OSFailure.
  */
-[[nodiscard]] Expected<StringUtf8, ErrorCode> LocateExecutable(StringViewUtf8 name, StringViewUtf8 search_path = {},
-                                                               AllocatorBase* allocator = nullptr);
+[[nodiscard]] OPAL_API Expected<StringUtf8, ErrorCode> LocateExecutable(StringViewUtf8 name, StringViewUtf8 search_path = {},
+                                                                        AllocatorBase* allocator = nullptr);
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

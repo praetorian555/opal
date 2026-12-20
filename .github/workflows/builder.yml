@@ -66,6 +66,21 @@ jobs:
           build_type: Debug
           toolchain: clang
           sanitize: thread
+        - name: "MSVC Shared"
+          os: windows-2022
+          build_type: Debug
+          shared: true
+        - name: "GCC Shared"
+          os: ubuntu-24.04
+          build_type: Debug
+          toolchain: gcc
+          shared: true
+        - name: "Clang Shared sanitizers"
+          os: ubuntu-24.04
+          build_type: Debug
+          toolchain: clang
+          sanitize: address,undefined
+          shared: true
         # Apple's clang on Apple silicon, the only toolchain builder finds on macOS, so no --toolchain. The Xcode is chosen below.
         - name: "AppleClang Debug"
           os: macos-15
@@ -108,7 +123,7 @@ jobs:
     # Tracks setup-builder's main until it has a v1 tag.
     - uses: praetorian555/setup-builder@main
       with:
-        version: 0.9.0
+        version: 0.10.0
 
     - name: Choose the build
       shell: bash
@@ -116,6 +131,7 @@ jobs:
         args="--config=${{ matrix.config.build_type }}"
         if [ -n "${{ matrix.config.toolchain }}" ]; then args="$args --toolchain=${{ matrix.config.toolchain }}"; fi
         if [ -n "${{ matrix.config.sanitize }}" ]; then args="$args --sanitize=${{ matrix.config.sanitize }}"; fi
+        if [ "${{ matrix.config.shared }}" = "true" ]; then args="$args -Dshared=true"; fi
         echo "BUILD_ARGS=$args" >> "$GITHUB_ENV"
 
     # Catch2 needs exceptions, so the tests build with them, as the CMake jobs do.
@@ -146,7 +162,7 @@ jobs:
 
     - uses: praetorian555/setup-builder@main
       with:
-        version: 0.9.0
+        version: 0.10.0
 
     - name: Install the emsdk
       shell: bash
@@ -185,7 +201,7 @@ jobs:
 
     - uses: praetorian555/setup-builder@main
       with:
-        version: 0.9.0
+        version: 0.10.0
 
     - name: Fuzz
       shell: bash
@@ -236,7 +252,7 @@ jobs:
 
     - uses: praetorian555/setup-builder@main
       with:
-        version: 0.9.0
+        version: 0.10.0
 
     - name: Smoke run
       shell: bash

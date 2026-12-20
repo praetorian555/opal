@@ -5,6 +5,9 @@
 #include "opal/allocator.h"
 #include "opal/assert.h"
 #include "opal/container/expected.h"
+#include "opal/export.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -81,7 +84,7 @@ private:
 namespace Impl
 {
 /** Exclusive lock that holds the OS lock in place, so it neither allocates nor fails to construct. Not recursive. */
-struct PureMutex
+struct OPAL_API PureMutex
 {
     PureMutex();
     ~PureMutex();
@@ -158,3 +161,5 @@ private:
 };
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

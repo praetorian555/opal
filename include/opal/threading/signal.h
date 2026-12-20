@@ -1,8 +1,11 @@
 #pragma once
 
 #include "opal/defines.h"
+#include "opal/export.h"
 #include "opal/threading/atomic.h"
 #include "opal/types.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -16,7 +19,7 @@ namespace Opal
  */
 OPAL_START_DISABLE_WARNINGS
 OPAL_DISABLE_MSVC_WARNING(4324)
-class alignas(OPAL_CACHE_LINE_SIZE) Signal
+class OPAL_API alignas(OPAL_CACHE_LINE_SIZE) Signal
 {
 public:
     Signal();
@@ -65,3 +68,5 @@ private:
 OPAL_END_DISABLE_WARNINGS
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

@@ -11,7 +11,10 @@
 #include "opal/container/hash-map.h"
 #include "opal/container/string-view.h"
 #include "opal/container/string.h"
+#include "opal/export.h"
 #include "opal/try.h"
+
+OPAL_START_EXPORTED_TYPES
 
 namespace Opal
 {
@@ -595,7 +598,7 @@ struct TypedProgramArgumentDefinition<DynamicArray<E>> final : ProgramArgumentDe
  *     }
  * @endcode
  */
-struct ProgramArgumentsBuilder
+struct OPAL_API ProgramArgumentsBuilder
 {
     ProgramArgumentsBuilder() noexcept : ProgramArgumentsBuilder(nullptr) {}
 
@@ -979,3 +982,5 @@ ProgramArgumentsBuilder& ProgramArgumentsBuilder::AddArgument(StringViewUtf8 nam
 }
 
 }  // namespace Opal
+
+OPAL_END_EXPORTED_TYPES

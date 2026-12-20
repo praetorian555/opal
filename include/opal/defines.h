@@ -87,4 +87,3 @@
 #endif
 
 #define OPAL_CACHE_LINE_SIZE (64)
-

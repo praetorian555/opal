@@ -3,6 +3,7 @@
 #include "opal/allocator.h"
 #include "opal/container/shared-ptr.h"
 #include "opal/error-codes.h"
+#include "opal/export.h"
 #if defined(OPAL_PROFILING)
 #include "opal/threading/atomic.h"
 #endif
@@ -14,7 +15,7 @@ namespace Opal
 namespace Impl
 {
 /** @return A profile ID that no other call in the process returns, never 0. Safe to call from any thread. */
-[[nodiscard]] u64 NextProfileId() noexcept;
+[[nodiscard]] OPAL_API u64 NextProfileId() noexcept;
 
 struct RunnableProfileAccess;
 }  // namespace Impl

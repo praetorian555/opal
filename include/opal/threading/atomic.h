@@ -2,6 +2,7 @@
 
 #include <atomic>
 
+#include "opal/export.h"
 #include "opal/type-traits.h"
 #include "opal/types.h"
 
@@ -263,7 +264,7 @@ void CompilerFence()
 namespace Impl
 {
 /** Set once AsymmetricThreadFenceHeavy is known to work, after which the light half may skip its hardware fence. */
-extern Atomic<bool> g_asymmetric_fence_ready;
+extern OPAL_API Atomic<bool> g_asymmetric_fence_ready;
 }  // namespace Impl
 
 /**
@@ -292,6 +293,6 @@ inline void AsymmetricThreadFenceLight()
  * The expensive half of an asymmetric fence, pairing with AsymmetricThreadFenceLight on other threads. Takes microseconds and
  * briefly interrupts the other threads of the process, so it belongs on a path that is about to block anyway.
  */
-void AsymmetricThreadFenceHeavy();
+OPAL_API void AsymmetricThreadFenceHeavy();
 
 }  // namespace Opal
