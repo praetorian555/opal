@@ -199,7 +199,7 @@ root with PowerShell.
 ```powershell
 $env:OPAL_TEST_PROFILE_CAPTURE = '1'
 try {
-    builder test --exceptions -Dprofiler=tracy '--filter=Capture Opal CPU markers'
+    builder test -Dprofiler=tracy '--filter=Capture Opal CPU markers'
 } finally {
     Remove-Item Env:OPAL_TEST_PROFILE_CAPTURE
 }

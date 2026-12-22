@@ -7,19 +7,20 @@ suite, where `OPAL_TEST_SHARED` is defined and the library in `helper/` is linke
 ## S-1 and S-3: the suite, static and shared
 
 ```powershell
-builder test --exceptions
-builder test --exceptions -Dshared=true
-builder test --exceptions --config=Release -Dshared=true
+builder test
+builder test -Dshared=true
+builder test --config=Release -Dshared=true
 ```
 
-With `-Dshared=true` builder runs the suite as `OpalSharedTests`, linked against `opal_shared` and
-`opal_test_shared_helper`, and `OpalTests` is off. Repeat the shared runs on Linux with GCC and Clang
+With `-Dshared=true` builder runs the suite as `OpalSharedTests`, linked against `opal_test_shared` and
+`opal_test_shared_helper`, and `OpalTests` is off. `opal_test_shared` is the shared `Opal` built with exceptions, which the suite
+throws through. Repeat the shared runs on Linux with GCC and Clang
 (`--toolchain=gcc`, `--toolchain=clang`) to check hidden visibility.
 
 ## S-2: what the shared build produces
 
-On Windows, check that `opal_shared.dll` and `opal_shared.lib` are in builder's `bin/` beside `OpalSharedTests.exe`. On
-Linux, `libopal_shared.so`. Check with `dumpbin /dependents` or `ldd` that the test program loads the library rather than
+After `builder build -Dshared=true`, check on Windows that `Opal.dll` and `Opal.lib` are in builder's `bin/` beside
+`OpalSharedTests.exe`. On Linux, `libOpal.so`. Check with `dumpbin /dependents` or `ldd` that the test program loads `opal_test_shared` rather than
 holding its own copy.
 
 ## S-7: built the same way
@@ -56,7 +57,7 @@ builder build -Dshared=true -Dprofiler=tracy
 ## S-9: threads and exit under AddressSanitizer
 
 ```powershell
-builder test --exceptions --sanitize=address -Dshared=true
+builder test --sanitize=address -Dshared=true
 ```
 
 The `[S-9]` case, the `SmallBlockAllocator` thread exit cases and the thread pool cases run in it. The program must
@@ -64,4 +65,4 @@ exit with code 0 and AddressSanitizer must report nothing.
 
 ## S-11: regression
 
-Every CI job stays green, the ones that run `builder test --exceptions -Dshared=true` on MSVC, GCC and Clang included.
+Every CI job stays green, the ones that run `builder test -Dshared=true` on MSVC, GCC and Clang included.

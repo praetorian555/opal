@@ -38,9 +38,10 @@ BUILDER_MODULE(Opal, m, t)
     m.cxx_standard = 20;
     m.public_includes = {"include", "third-party/rapidhash/include"};
     m.export_macro = "OPAL_API";
+    m.exceptions = t.name == "OpalTests" || t.name == "opal_test_shared";
     if (t.kind == TargetKind::SharedLibrary && t.platform.Is(Platform::Web))
     {
-        m.Error("The web has no shared libraries, and " + t.name + " puts Opal in one. In Opal itself, use -Dshared=false.");
+        m.Error("The web has no shared libraries, and the target " + t.name + " is one with Opal in it. In Opal itself, use -Dshared=false.");
     }
     if (!t.toolchain.Is(Compiler::Msvc))
     {
@@ -54,7 +55,7 @@ BUILDER_MODULE(Opal, m, t)
         }
         else if (t.kind == TargetKind::SharedLibrary)
         {
-            m.Error("Opal in a shared library, here " + t.name +
+            m.Error("Opal in a shared library, here the target " + t.name +
                     ", does not support profiler=tracy yet. Use -Dprofiler=none, or -Dopal::profiler=none from a package that depends on "
                     "Opal, or link Opal statically, which in Opal itself is -Dshared=false.");
         }
@@ -101,6 +102,7 @@ BUILDER_MODULE(OpalSharedHelper, m, t)
     m.public_includes = {"test-fixtures/shared/helper"};
     m.sources.Add("test-fixtures/shared/helper/shared-helper.cpp");
     m.export_macro = "OPAL_TEST_HELPER_API";
+    m.exceptions = true;
 }
 
 BUILDER_MODULE(OpalSharedSuite, m, t)
@@ -108,6 +110,7 @@ BUILDER_MODULE(OpalSharedSuite, m, t)
     m.cxx_standard = 20;
     m.private_deps = {"Opal", "OpalSharedHelper"};
     m.private_defines = {"OPAL_TEST_SHARED"};
+    m.exceptions = true;
     AddTestSources(m.test_sources, t);
     m.test_precompiled_header = "test/test-helpers.h";
     m.test_deps = {"Catch2"};
@@ -121,7 +124,12 @@ BUILDER_MODULE(Catch2, m, t)
     m.public_system_includes = {"third-party/catch2/include", "third-party/catch2/include/catch2"};
     m.public_defines = {"CATCH_AMALGAMATED_CUSTOM_MAIN"};
     m.sources.Add("third-party/catch2/src/catch_amalgamated.cpp");
+    m.exceptions = true;
     m.warnings = Warnings::Off;
+    if (t.platform.Is(Platform::Web))
+    {
+        m.link_flags = {"-fwasm-exceptions"};
+    }
     // On Android Catch2 also writes what it reports to the system log.
     if (t.platform.Is(Platform::Android))
     {
@@ -160,34 +168,33 @@ BUILDER_MODULE(OpalBenchmark, m, t)
 
 BUILDER_TARGET(Opal, t, c)
 {
-    t.kind = TargetKind::StaticLibrary;
+    t.kind = c.GetBool("shared") ? TargetKind::SharedLibrary : TargetKind::StaticLibrary;
     t.modules = {"Opal"};
 }
 
-BUILDER_TARGET(opal_shared, t, c)
+// Catch2 is built around exceptions, and the suite checks a contract by having the violation handler
+// throw through Opal, so the tests and the Opal they link have them in every build.
+BUILDER_TARGET(OpalTests, t, c)
+{
+    t.kind = TargetKind::Test;
+    t.modules = {"Opal"};
+    t.test_framework = TestFramework::Catch2;
+    t.enabled = !c.GetBool("shared");
+}
+
+BUILDER_TARGET(opal_test_shared, t, c)
 {
     t.kind = TargetKind::SharedLibrary;
     t.modules = {"Opal"};
     t.enabled = c.GetBool("shared");
 }
 
-// Catch2 is built around exceptions, and the suite checks a contract by having the violation handler
-// throw, so a build without them, the default, leaves the tests out: run them with
-// builder test --exceptions.
-BUILDER_TARGET(OpalTests, t, c)
-{
-    t.kind = TargetKind::Test;
-    t.modules = {"Opal"};
-    t.test_framework = TestFramework::Catch2;
-    t.enabled = c.exceptions && !c.GetBool("shared");
-}
-
 BUILDER_TARGET(opal_test_shared_helper, t, c)
 {
     t.kind = TargetKind::SharedLibrary;
     t.modules = {"OpalSharedHelper"};
-    t.shared_libraries = {"opal_shared"};
-    t.enabled = c.exceptions && c.GetBool("shared");
+    t.shared_libraries = {"opal_test_shared"};
+    t.enabled = c.GetBool("shared");
 }
 
 BUILDER_TARGET(OpalSharedTests, t, c)
@@ -196,13 +203,13 @@ BUILDER_TARGET(OpalSharedTests, t, c)
     t.modules = {"OpalSharedSuite"};
     t.shared_libraries = {"opal_test_shared_helper"};
     t.test_framework = TestFramework::Catch2;
-    t.enabled = c.exceptions && c.GetBool("shared");
+    t.enabled = c.GetBool("shared");
 }
 
 BUILDER_TARGET(opal_test_process_helper, t, c)
 {
     t.modules = {"OpalTestHelper"};
-    t.enabled = c.exceptions && !c.platform.Is(Platform::Web);
+    t.enabled = !c.platform.Is(Platform::Web);
 }
 
 BUILDER_TARGET(opal_benchmark, t, c)

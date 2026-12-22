@@ -12,11 +12,11 @@ nests one of those inside it. macOS 14.4 is where `os_sync_wait_on_address`, whi
 tests it with builder and Apple's clang from Xcode 26.3 on `macos-15`, beside Windows and Linux in `.github/workflows/builder.yml`. On macOS `SetThreadAffinity`
 does nothing and `SetThreadName` names only the calling thread, so the thread pool's workers are neither pinned nor named there.
 Android builds as Linux, since `__linux__` is defined there; a bionic call newer than API 29, the level builder targets, goes behind
-`__ANDROID_API__`. `builder build --platform=android --exceptions` builds the tests for it: push `OpalTests` with
+`__ANDROID_API__`. `builder build --platform=android` builds the tests for it: push `OpalTests` with
 `opal_test_process_helper` beside it and run it from `adb shell`.
 
 The web is emscripten as wasm64, wasm32 being out because `String` assumes eight-byte pointers. `builder build --platform=web` builds
-it and `builder test --platform=web --exceptions` runs the tests under the emsdk's Node, with `EMSDK` naming the emsdk; a CI job does
+it and `builder test --platform=web` runs the tests under the emsdk's Node, with `EMSDK` naming the emsdk; a CI job does
 both on Linux. It is single threaded, so `CreateThread` and `ThreadPool::Create` return `OSFailure`, `GetCpuInfo` reports one core, a
 `Signal` or `ConditionVariable` wait that would block is a contract violation since nothing could end it, and their timed waits
 return at once. `process.cpp` and `socket.cpp` are left out, since a browser can do neither, and `GetExecutablePath` returns
@@ -32,28 +32,30 @@ A run that fails before its cleanup can leave files in the output directory, whi
 ## Build & Test
 
 ```bash
-builder test --exceptions
-builder build
+builder test
+builder build Opal
 ```
 
 [builder](https://github.com/praetorian555/builder) 0.10.0 or newer is the only build, from `builder.json` and `opal.rules.cpp`; CI
-runs it too. `builder test --exceptions` builds and runs the suite, and `builder build` builds the library alone, without
-exceptions. Both take `--config=Debug|RelWithDebInfo|Release`, `--sanitize=address,undefined` or `--sanitize=thread`, and the options
+runs it too. `builder test` builds and runs the suite, and `builder build Opal` builds the library alone, without
+exceptions. The test targets turn exceptions on for themselves, so no `--exceptions` is needed. Both take `--config=Debug|RelWithDebInfo|Release`, `--sanitize=address,undefined` or `--sanitize=thread`, and the options
 `-Dprofiler=tracy`, `-Dshared=true`, `-Dbenchmarks=true` and `-Dfuzzers=true`. `--filter='[Tag]'` runs part of the suite, a Catch2 test
 spec. Output goes to `out/`.
 
-The suite is one program, so a hang does not name its test case. `builder test --exceptions -- --durations yes` prints each case as
+The suite is one program, so a hang does not name its test case. `builder test -- --durations yes` prints each case as
 it ends, and the one after the last printed is the one that hangs.
 
-Opal is a static library by default. `-Dshared=true` adds the `opal_shared` target, which builds it as a shared library as well; the
-spec is `docs/specs/shared-library.md`. `OPAL_API` marks what the library exports: export while it is built, import for a consumer of
+Opal is a static library by default. `-Dshared=true` makes the `Opal` target a shared library instead, and the suite then links
+`opal_test_shared`, the same library built with exceptions; the process test helper, the benchmarks and the fuzz targets link Opal statically either way. The option does nothing in a package that
+depends on Opal, which puts the `Opal` module in a shared library target of its own. The spec is `docs/specs/shared-library.md`.
+`OPAL_API` marks what the library exports: export while it is built, import for a consumer of
 the shared build, nothing in a static one. Builder defines the macro from `m.export_macro`, and `opal/export.h` defines it as nothing
 for code compiled without builder's usage of the module. A header that declares something defined in `src/` includes
 `opal/export.h`. A new class with a member defined in `src/` is declared
 `class OPAL_API Name`, a new free function or `extern` object defined in `src/` gets `OPAL_API` before its type, and a header
 that holds an exported class wraps its content in `OPAL_START_EXPORTED_TYPES` / `OPAL_END_EXPORTED_TYPES`, which silence MSVC's
 C4251 and C4275. GCC and Clang compile Opal with hidden visibility in both builds, so a missing `OPAL_API` fails on Linux as on
-Windows. `builder test --exceptions -Dshared=true` runs the whole suite against the shared library and catches it.
+Windows. `builder test -Dshared=true` runs the whole suite against the shared library and catches it.
 
 Every translation unit that includes `opal/export.h` refers to the symbol `opal_settings_<debug|release>_<profiled|unprofiled>`,
 which the library defines for the settings it was built with, so a consumer built with another `NDEBUG` or profiling setting
@@ -72,7 +74,9 @@ Four headers had one and had to be stripped before the PCH would build. MSVC doe
 The library throws no exceptions and has no option about them: it builds the same with `-fno-exceptions` as without. The one
 place that knows about them is `Opal::New`, which gives the storage back when the constructor of a caller's type throws, where
 the compiler has exceptions at all. The tests need them, since Catch2 does and a test checks a contract by having the violation
-handler throw. `builder build` compiles the library without exceptions, so run it after touching `New`; CI does on every job.
+handler throw through Opal's own functions, which without exceptions would skip their destructors. So `opal.rules.cpp` builds the
+`Opal` module with exceptions for `OpalTests` and `opal_test_shared`, and without them everywhere else. `builder build Opal` compiles
+the library without exceptions, so run it after touching `New`; CI does on every job.
 
 ### Building with GCC and Clang from Windows
 
@@ -88,10 +92,10 @@ before pushing anything that touches templates, overloads or raw bytes:
 
 ```bash
 wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal &&
-  builder test --exceptions --toolchain=gcc --sanitize=address,undefined --build-dir=build/wsl'
+  builder test --toolchain=gcc --sanitize=address,undefined --build-dir=build/wsl'
 
 wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal &&
-  builder test --exceptions --toolchain=clang --toolchain-version=20 --sanitize=address,undefined --build-dir=build/wsl'
+  builder test --toolchain=clang --toolchain-version=20 --sanitize=address,undefined --build-dir=build/wsl'
 ```
 
 `--build-dir` keeps the Linux build out of `out/`, which the Windows one uses. CI's sanitizer jobs cover the same thing on GCC and
@@ -103,7 +107,7 @@ the same build locally:
 
 ```bash
 wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal &&
-  builder test --exceptions --toolchain=clang --toolchain-version=20 --sanitize=thread --build-dir=build/wsl'
+  builder test --toolchain=clang --toolchain-version=20 --sanitize=thread --build-dir=build/wsl'
 ```
 
 The suite is TSan-clean, so any report is new. Keep it that way: see the threading rule under Test Patterns.

@@ -45,12 +45,12 @@ name, which builder does not offer yet. The web has no shared libraries and refu
 
 - The `Opal` module declares the export macro. A project puts the module in a `TargetKind::SharedLibrary`
   target of its own and links it with `t.shared_libraries`, since builder links only libraries of the same package.
-  Opal's own package gets such a target, `opal_shared`, and a test target that links it, both behind
-  `-Dshared=true` so that an ordinary build does not compile everything twice.
+  In Opal's own package `-Dshared=true` makes the `Opal` target such a library in place of the static one, and
+  enables a test target that links `opal_test_shared`, the same library built with exceptions.
 - On GCC and Clang, Opal is compiled with hidden visibility in both kinds of build, so a
   missing `OPAL_API` fails on Linux and macOS as it does on Windows.
 - Refused at configuration, with a message that names the option to change: Opal in a shared library on the web, and Opal
-  in a shared library together with Tracy, whether that library is `opal_shared` or a target of the project using Opal.
+  in a shared library together with Tracy, whether that library is Opal's own `Opal` target or one of the project using Opal.
 
 #### Built the same way
 
@@ -251,3 +251,10 @@ registration patch (git diff HEAD of CMakeLists.txt, opal.rules.cpp, builder.jso
     it and failed on C4251 inside Tracy's header. It and the web refusal now look at the kind of the target Opal goes into.
   - The new fixture cases failed before the fixes on GCC and Clang, and all 11 pass after them on MSVC, GCC and Clang. The shared
     suite passes 1,364 cases on MSVC under ASan. Not run: Android, and dead stripping on macOS.
+- 2026-12-22. `-Dshared=true` now makes the `Opal` target a shared library instead of adding a second target, `opal_shared`, beside
+  the static one. The library is `Opal.dll` or `libOpal.so`. The option still reaches only Opal's own build, since builder does not
+  link another package's shared library.
+- 2026-12-22. The test targets turn exceptions on for themselves, so the suites no longer need `--exceptions`. The shared suite links
+  `opal_test_shared`, the shared library built with exceptions, and `Opal.dll` stays without them. Linked against a library without
+  exceptions, 5 of the 1,364 cases failed: the violation handler the tests install throws through the library, whose destructors were
+  skipped, so a contract report stayed marked as in progress and later ones were lost.

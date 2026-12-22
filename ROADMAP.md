@@ -110,7 +110,7 @@ from a resource request through worker execution to installation.
 
 ## Opal as a shared library
 
-**First milestone implemented.** `OPAL_API`, builder's `opal_shared` target with `-Dshared=true`, a
+**First milestone implemented.** `OPAL_API`, `-Dshared=true`, which makes builder's `Opal` target a shared library, a
 link check of the debug and profiling settings, and the whole suite run against the shared library; see
 `docs/specs/shared-library.md`. Opal's CMake build, which had a shared build of its own, was removed on 2026-12-22. Tested on
 MSVC, GCC and Clang, not on macOS, and Tracy with the shared build is refused. What follows is the plan as first written. Before

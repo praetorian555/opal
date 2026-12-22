@@ -133,15 +133,15 @@ jobs:
         if [ "${{ matrix.config.shared }}" = "true" ]; then args="$args -Dshared=true"; fi
         echo "BUILD_ARGS=$args" >> "$GITHUB_ENV"
 
-    # Catch2 needs exceptions, so the tests build with them.
+    # Catch2 needs exceptions, so the test targets turn them on for themselves.
     - name: Test
       shell: bash
-      run: builder test --exceptions --timings $BUILD_ARGS
+      run: builder test --timings $BUILD_ARGS
 
-    # The default build has no exceptions: only the library.
+    # The library as its users get it.
     - name: Build without exceptions
       shell: bash
-      run: builder build $BUILD_ARGS
+      run: builder build Opal $BUILD_ARGS
 
   # The web as wasm64, with the tests under the emsdk's Node. On Linux, where the working directory is one POSIX paths can read, so
   # no test skips over it as on a Windows host. Builder takes the emsdk from EMSDK alone, and --toolchain is for the rules runner,
@@ -173,12 +173,12 @@ jobs:
 
     - name: Test
       shell: bash
-      run: builder test --platform=web --exceptions --timings --toolchain=gcc --config=${{ matrix.build_type }}
+      run: builder test --platform=web --timings --toolchain=gcc --config=${{ matrix.build_type }}
 
     # How rndr takes the library.
     - name: Build without exceptions
       shell: bash
-      run: builder build --platform=web --toolchain=gcc --config=${{ matrix.build_type }}
+      run: builder build Opal --platform=web --toolchain=gcc --config=${{ matrix.build_type }}
 
   # Runs every libFuzzer target for a minute from the seeds in fuzz/corpus, with ASan and UBSan. Short enough for every push; it
   # catches a change that breaks what the seeds and the first minute of mutation reach. A failing input is uploaded, to be replayed

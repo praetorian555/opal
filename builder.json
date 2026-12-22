@@ -16,7 +16,7 @@
         "shared": {
             "type": "bool",
             "default": false,
-            "description": "Build opal_shared, Opal as a shared library, and run the suite against it"
+            "description": "Build Opal as a shared library instead of a static one, and run the suite against it"
         },
         "fuzzers": {
             "type": "bool",

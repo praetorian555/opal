@@ -13,8 +13,10 @@ The default build needs no downloads. Catch2 and rapidhash are vendored.
 ## Building
 
 ```bash
-builder build                                          # The library, static, without exceptions
-builder build --config=Release                         # Debug is the default
+builder build Opal                                     # The library, static, without exceptions
+builder build Opal --config=Release                    # Debug is the default
+builder build Opal -Dshared=true                       # The library, shared
+builder build                                          # The library and the tests
 ```
 
 ### Options
@@ -22,7 +24,7 @@ builder build --config=Release                         # Debug is the default
 | Option | Default | Description |
 |--------|---------|-------------|
 | `-Dprofiler=tracy` | `none` | [CPU profiling](docs/profiling.md) on Windows, Linux or macOS |
-| `-Dshared=true` | `false` | Also build `opal_shared`, Opal as a shared library, and run the suite against it. Not on the web, and not with Tracy |
+| `-Dshared=true` | `false` | Build Opal as a shared library instead of a static one, and run the suite against it. Not on the web, and not with Tracy |
 | `-Dbenchmarks=true` | `false` | Build the benchmarks. Fetches Google Benchmark |
 | `-Dfuzzers=true` | `false` | Build the fuzz targets, with clang on Linux |
 
@@ -30,18 +32,19 @@ A package that depends on Opal gives an option the package's name: `-Dopal::prof
 
 ### Running Tests
 
-The tests need exceptions, since Catch2 does; the library itself builds without them:
+The tests build with exceptions, since Catch2 needs them, and link a copy of Opal built with them; the library itself has none:
 
 ```bash
-builder test --exceptions                              # Debug, the host's default toolchain
-builder test --exceptions --sanitize=address,undefined # ASan and UBSan
-builder test --exceptions -Dshared=true                # The suite against opal_shared
+builder test                                           # Debug, the host's default toolchain
+builder test --sanitize=address,undefined              # ASan and UBSan
+builder test -Dshared=true                             # The suite against the shared library
 ```
 
 ### Shared Library
 
-A project puts the `Opal` module in a `SharedLibrary` target of its own to get one copy of Opal across its
-modules, since builder links only shared libraries of the same package. A consumer must be built with the same `NDEBUG` and
+`-Dshared=true` decides what Opal's own build makes, `Opal.dll` or `libOpal.so` in place of the static library. It does nothing
+in a package that depends on Opal, since builder links only shared libraries of the same package: there, put the `Opal` module
+in a `SharedLibrary` target of your own to get one copy of Opal across your modules. A consumer must be built with the same `NDEBUG` and
 profiling settings as the library it links, or the link fails on the symbol that names them. The shared library is loaded for
 the life of the process: unloading it is not supported, and thread pools must be closed before `main` returns.
 

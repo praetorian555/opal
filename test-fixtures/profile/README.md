@@ -43,7 +43,7 @@ Open a Tracy v0.11.1 viewer before running the enabled test.
 ```powershell
 $env:OPAL_TEST_PROFILE_CAPTURE = '1'
 try {
-    builder test --exceptions -Dprofiler=tracy '--filter=Capture Opal CPU markers'
+    builder test -Dprofiler=tracy '--filter=Capture Opal CPU markers'
 } finally {
     Remove-Item Env:OPAL_TEST_PROFILE_CAPTURE
 }
@@ -98,7 +98,7 @@ v0.11.1 viewer before running the enabled test.
 ```powershell
 $env:OPAL_TEST_PROFILE_CAPTURE = '1'
 try {
-    builder test --exceptions -Dprofiler=tracy '--filter=Capture Opal work across threads'
+    builder test -Dprofiler=tracy '--filter=Capture Opal work across threads'
 } finally {
     Remove-Item Env:OPAL_TEST_PROFILE_CAPTURE
 }
@@ -126,8 +126,8 @@ If a compatible viewer or capture client is unavailable, record the T-4 to T-10 
 
 ## T-11 regression
 
-Everything under AC-9 applies to milestone 2 as well, in both modes: `builder test --exceptions` and
-`builder test --exceptions -Dprofiler=tracy` for the full suite, `'--filter=[Profile]~[.]'` for the focused cases of both
+Everything under AC-9 applies to milestone 2 as well, in both modes: `builder test` and
+`builder test -Dprofiler=tracy` for the full suite, `'--filter=[Profile]~[.]'` for the focused cases of both
 `test/profile-test.cpp` and `test/profile-threads-test.cpp`, and the library built without
 exceptions in both modes. Add the WSL GCC and Clang ASan and UBSan builds in both modes, the Clang TSan build with
 `-Dprofiler=tracy`, and the fixture runs of the AC-1, AC-3 and T-1 sections. The executor, future, thread pool, task
@@ -135,7 +135,7 @@ queue and allocation-failure tests have no new failures.
 
 ## AC-2 and AC-9 headless checks
 
-Run `builder build` and `builder build -Dprofiler=tracy` for the library without exceptions.
-Run `builder test --exceptions` in both modes for the full suite, including the existing pool
+Run `builder build Opal` and `builder build Opal -Dprofiler=tracy` for the library without exceptions.
+Run `builder test` in both modes for the full suite, including the existing pool
 teardown and allocation failure cases. Repeat with `'--filter=[Profile]~[.]'` for focused
 headless checks.
