@@ -12,6 +12,21 @@ BUILDER_MODULE(SharedConsumer, m, t)
     {
         m.private_defines = {"OPAL_TEST_UNPROFILED"};
     }
+    if (t.GetBool("drop-unused"))
+    {
+        if (t.toolchain.Is(Compiler::Msvc))
+        {
+            m.link_flags = {"/OPT:REF"};
+        }
+        else if (t.platform.Is(Platform::MacOS))
+        {
+            m.link_flags = {"-Wl,-dead_strip"};
+        }
+        else
+        {
+            m.link_flags = {"-Wl,--gc-sections"};
+        }
+    }
     m.sources.Add("main.cpp");
 }
 

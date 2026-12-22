@@ -36,11 +36,19 @@ CASES = {
                 [f"-Dlibrary={library}", "-Dmismatch=release", "shared_consumer"],
                 r"opal_settings_release_unprofiled",
             ),
+            (f"consumer, unused dropped, library={library}", "run", [f"-Dlibrary={library}", "-Ddrop-unused=true", "shared_consumer"], None),
+            (
+                f"release consumer, unused dropped, library={library}",
+                "build",
+                [f"-Dlibrary={library}", "-Ddrop-unused=true", "-Dmismatch=release", "shared_consumer"],
+                r"opal_settings_release_unprofiled",
+            ),
         )
     ]
     + [
         ("consumer, Tracy", "run", TRACY + ["shared_consumer"], None),
         ("unprofiled consumer, Tracy", "build", TRACY + ["-Dmismatch=unprofiled", "shared_consumer"], r"opal_settings_debug_unprofiled"),
+        ("Tracy in the consumer's shared library", "build", TRACY + ["-Dlibrary=true", "shared_consumer"], r"does not support profiler=tracy"),
     ],
 }
 

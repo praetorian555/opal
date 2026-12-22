@@ -38,18 +38,9 @@ BUILDER_MODULE(Opal, m, t)
     m.cxx_standard = 20;
     m.public_includes = {"include", "third-party/rapidhash/include"};
     m.export_macro = "OPAL_API";
-    if (t.GetBool("shared"))
+    if (t.kind == TargetKind::SharedLibrary && t.platform.Is(Platform::Web))
     {
-        if (t.platform.Is(Platform::Web))
-        {
-            m.Error(
-                "shared=true is not supported on the web, which has no shared libraries. Use -Dshared=false, or -Dopal::shared=false from "
-                "a package that depends on Opal.");
-        }
-        if (t.GetChoice("profiler") == "tracy")
-        {
-            m.Error("shared=true does not support profiler=tracy yet. Use -Dshared=false or -Dprofiler=none.");
-        }
+        m.Error("The web has no shared libraries, and " + t.name + " puts Opal in one. In Opal itself, use -Dshared=false.");
     }
     if (!t.toolchain.Is(Compiler::Msvc))
     {
@@ -60,6 +51,12 @@ BUILDER_MODULE(Opal, m, t)
         if (t.platform.Is(Platform::Web) || t.platform.Is(Platform::Android))
         {
             m.Error("profiler=tracy requires Windows, Linux or macOS. Use -Dprofiler=none, or -Dopal::profiler=none from a package that depends on Opal, on web and Android.");
+        }
+        else if (t.kind == TargetKind::SharedLibrary)
+        {
+            m.Error("Opal in a shared library, here " + t.name +
+                    ", does not support profiler=tracy yet. Use -Dprofiler=none, or -Dopal::profiler=none from a package that depends on "
+                    "Opal, or link Opal statically, which in Opal itself is -Dshared=false.");
         }
         m.public_defines = {"OPAL_PROFILING", "OPAL_PROFILER_TRACY"};
         m.public_deps = {"tracy::TracyClient"};

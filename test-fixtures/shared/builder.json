@@ -6,6 +6,11 @@
             "default": false,
             "description": "Link Opal from a shared library of this package"
         },
+        "drop-unused": {
+            "type": "bool",
+            "default": false,
+            "description": "Have the linker drop the sections nothing refers to"
+        },
         "mismatch": {
             "type": "choice",
             "values": ["none", "release", "unprofiled"],

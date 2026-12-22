@@ -49,8 +49,8 @@ name, which builder does not offer yet. The web has no shared libraries and refu
   `-Dshared=true` so that an ordinary build does not compile everything twice.
 - On GCC and Clang, Opal is compiled with hidden visibility in both kinds of build, so a
   missing `OPAL_API` fails on Linux and macOS as it does on Windows.
-- Refused at configuration, with a message that names the option to change: the shared build on the web, and the
-  shared build together with Tracy.
+- Refused at configuration, with a message that names the option to change: Opal in a shared library on the web, and Opal
+  in a shared library together with Tracy, whether that library is `opal_shared` or a target of the project using Opal.
 
 #### Built the same way
 
@@ -102,8 +102,8 @@ for the tests, which links the shared Opal and reports what it sees.
 | S-4 | One copy of the state | The test program and the helper library both link the shared Opal. Set the default allocator, the logger and the contract violation handler in one and read them in the other, in both directions: each sees the other's value. A container built in the helper allocates from an allocator the program installed. |
 | S-5 | Memory across the boundary | A `DynamicArray`, a `StringUtf8` past its inline capacity and a `SharedPtr` made in the helper are grown, moved and destroyed in the program, and the reverse. A counting allocator shows every block freed, and AddressSanitizer reports nothing. |
 | S-6 | Contract violation through the library | `REQUIRE_CONTRACT_VIOLATION` on a check inside the shared library passes: the handler the test installs throws through the library's frames. |
-| S-7 | Built the same way | A consumer compiled with profiling off against a library built with profiling on, and one compiled with `NDEBUG` against a debug library, each fail to link. The unresolved symbol names the setting. The matching consumer links. Checked for the shared and the static build. |
-| S-8 | Refusals | The shared build on the web, and the shared build with Tracy, each stop at configuration with a message naming the option. |
+| S-7 | Built the same way | A consumer compiled with profiling off against a library built with profiling on, and one compiled with `NDEBUG` against a debug library, each fail to link. The unresolved symbol names the setting. The matching consumer links. Checked for the shared and the static build, and with a linker told to drop unused sections. |
+| S-8 | Refusals | Opal in a shared library on the web, and with Tracy, in Opal itself and in a project using it, each stop at configuration with a message naming the option. |
 | S-9 | Threads and exit | In the shared suite, a thread that allocated from a `SmallBlockAllocator` exits and its memory is given back. A program with a named pool closes it and returns from `main` with its exit code, under AddressSanitizer on MSVC. |
 | S-10 | Install | Withdrawn in revision 2 with the CMake build, which was what installed Opal. |
 | S-11 | Regression | The default static suite on every CI job stays green. New CI jobs: shared on MSVC, GCC and Clang. |
@@ -243,3 +243,11 @@ registration patch (git diff HEAD of CMakeLists.txt, opal.rules.cpp, builder.jso
   - Verified on MSVC under ASan: the static suite passes 1,358 cases and the shared one 1,364, and the library builds without
     exceptions. Both fixtures pass on MSVC and on GCC 13. Not run on this change: Clang, the web, macOS, and CI.
   - New SHA-256 of `test/shared-library-test.cpp`: `DE7202BFB87F35F8C3599915D5FD333C0094BC6C667CB76B62C24F6838D81754`.
+- 2026-12-22. Two defects found in review, fixed.
+  - `--gc-sections` dropped the pointer that refers to the settings symbol, so on Linux a release consumer linked against a
+    debug Opal. `[[gnu::used]]` keeps a variable through the compiler only. The pointer is now `[[gnu::retain]]` as well where
+    the compiler has it, on Linux and Android, which marks its section for the linker to keep.
+  - The Tracy refusal looked at Opal's own `shared` option, so a project that put Opal in a shared library of its own got past
+    it and failed on C4251 inside Tracy's header. It and the web refusal now look at the kind of the target Opal goes into.
+  - The new fixture cases failed before the fixes on GCC and Clang, and all 11 pass after them on MSVC, GCC and Clang. The shared
+    suite passes 1,364 cases on MSVC under ASan. Not run: Android, and dead stripping on macOS.

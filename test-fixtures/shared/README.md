@@ -35,10 +35,14 @@ it, and runs each case. Other arguments, such as `--toolchain=gcc`, go to builde
   package (`-Dlibrary=true`), and with Tracy.
 - One compiled with `NDEBUG` against a debug Opal does not link, statically or from the shared library, and the missing symbol
   is `opal_settings_release_unprofiled`.
+- The same two consumers with `-Ddrop-unused=true`, which has the linker drop every section nothing refers to, as many release
+  builds do. The check must survive that.
 - One without the profiling defines against a profiling Opal does not link, and the missing symbol is
   `opal_settings_debug_unprofiled`.
 
-A case that must fail passes only when builder fails and names that symbol.
+- One that puts Opal in a shared library of its own with Tracy is refused at configuration.
+
+A case that must fail passes only when builder fails with the expected message.
 
 ## S-8: refusals
 

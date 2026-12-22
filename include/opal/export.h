@@ -30,8 +30,13 @@ extern "C" OPAL_API void OPAL_IMPL_SETTINGS_SYMBOL(void);
 #if defined(OPAL_COMPILER_MSVC)
 #pragma comment(linker, "/include:" OPAL_TOSTRING(OPAL_IMPL_SETTINGS_SYMBOL))
 #else
+#if defined(OPAL_PLATFORM_LINUX) && __has_cpp_attribute(gnu::retain)
+#define OPAL_IMPL_KEPT_BY_LINKER [[gnu::used, gnu::retain]]
+#else
+#define OPAL_IMPL_KEPT_BY_LINKER [[gnu::used]]
+#endif
 namespace
 {
-[[gnu::used]] void (*const opal_settings_reference)() = &OPAL_IMPL_SETTINGS_SYMBOL;
+OPAL_IMPL_KEPT_BY_LINKER void (*const opal_settings_reference)() = &OPAL_IMPL_SETTINGS_SYMBOL;
 }  // namespace
 #endif
