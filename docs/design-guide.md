@@ -506,9 +506,9 @@ every thread, so do it only where no other thread runs.
 Opal throws no exceptions and has no option about them. It builds the same with `-fno-exceptions` (`/EHs-c-` on MSVC) as
 without, and the public API is the same either way, so compile it the way the rest of your program is compiled.
 
-Two things around Opal still depend on the compiler having exceptions. `Opal::New` gives the storage back when the constructor
-of your type throws. And a test can install a contract violation handler that throws, in order to check that a contract is
-enforced: Opal's own tests do that, so they are built with exceptions.
+Opal does not catch exceptions either. A constructor passed to `Opal::New` must not throw: the storage taken for the object would
+leak. A test can install a contract violation handler that throws, in order to check that a contract is enforced: Opal's own tests
+do that, so they are built with exceptions.
 
 ## Shared Library
 

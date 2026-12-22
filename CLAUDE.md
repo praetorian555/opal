@@ -71,12 +71,11 @@ when bisecting a compile error, since a PCH moves where the error is reported.
 with one once the file is also inside a precompiled header, so the header is parsed twice and every definition in it collides.
 Four headers had one and had to be stripped before the PCH would build. MSVC does not care, so this only shows up on GCC.
 
-The library throws no exceptions and has no option about them: it builds the same with `-fno-exceptions` as without. The one
-place that knows about them is `Opal::New`, which gives the storage back when the constructor of a caller's type throws, where
-the compiler has exceptions at all. The tests need them, since Catch2 does and a test checks a contract by having the violation
-handler throw through Opal's own functions, which without exceptions would skip their destructors. So `opal.rules.cpp` builds the
-`Opal` module with exceptions for `OpalTests` and `opal_test_shared`, and without them everywhere else. `builder build Opal` compiles
-the library without exceptions, so run it after touching `New`; CI does on every job.
+The library throws and catches no exceptions and has no option about them: it builds the same with `-fno-exceptions` as without.
+A constructor passed to `Opal::New` must not throw, since the storage would leak. The tests need exceptions, since Catch2 does and a
+test checks a contract by having the violation handler throw through Opal's own functions, which without exceptions would skip their
+destructors. So `opal.rules.cpp` builds the `Opal` module with exceptions for `OpalTests` and `opal_test_shared`, and without them
+everywhere else. CI also builds the library alone, without exceptions, on every job.
 
 ### Building with GCC and Clang from Windows
 
@@ -410,7 +409,7 @@ was, or as its documentation says (`Assign` leaves it empty), never part done.
 
 `Deque`, `DynamicArray`, `String`, `HashSet` and `HashMap` all follow this. What has nowhere to put a code does not exist: no constructor allocates, and there is no `operator+`, `operator+=` or `operator=` from an initializer list. `Create`, `Append` and `Assign` do that work.
 
-A test checks that a contract is enforced with `REQUIRE_CONTRACT_VIOLATION(expression)` from `test/test-helpers.h`, which installs a handler that throws for the length of the check. It cannot see a check inside a `noexcept` function: the throw ends the program there.
+A test checks that a contract is enforced with `REQUIRE_CONTRACT_VIOLATION(expression)` from `test/test-helpers.h`, which installs a handler that throws for the length of the check. It cannot see a check inside a `noexcept` function: the throw ends the program there. A check in a constructor is tested on an object built directly, or on an arena, since `Opal::New` does not give the storage back when the handler throws.
 
 A test checks what running out of memory does with `CheckEachAllocationFailing` from `test/allocation-failure.h`: it reruns an
 operation with its first allocation failing, then its second, and so on until one run has none fail, once with every later

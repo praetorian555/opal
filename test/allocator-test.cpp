@@ -1,6 +1,5 @@
 #include "test-helpers.h"
 
-#include <stdexcept>
 #include <thread>
 
 #include "opal/allocator.h"
@@ -634,57 +633,16 @@ TEST_CASE("The default allocator is one for every thread", "[Allocator]")
 
 namespace
 {
-// Wraps a MallocAllocator and records how many blocks went out and came back.
-struct CountingAllocator final : Opal::AllocatorBase
+struct CountsConstructions
 {
-    CountingAllocator() : AllocatorBase("CountingAllocator") {}
-
-    void* Alloc(Opal::u64 size, Opal::u64 alignment) override
-    {
-        void* memory = m_inner.Alloc(size, alignment);
-        if (memory != nullptr)
-        {
-            ++alloc_count;
-        }
-        return memory;
-    }
-
-    void Free(void* ptr) override
-    {
-        if (ptr != nullptr)
-        {
-            ++free_count;
-        }
-        m_inner.Free(ptr);
-    }
-
-    [[nodiscard]] bool IsThreadSafe() const override { return true; }
-
-    Opal::i32 alloc_count = 0;
-    Opal::i32 free_count = 0;
-
-private:
-    Opal::MallocAllocator m_inner;
-};
-
-struct ThrowsStandardException
-{
-    ThrowsStandardException() { throw std::runtime_error("constructor failed"); }
+    explicit CountsConstructions(Opal::i32& count) { ++count; }
 };
 }  // namespace
 
-TEST_CASE("New releases the block when a constructor throws", "[Allocator]")
+TEST_CASE("New constructs nothing when the allocator cannot allocate", "[Allocator]")
 {
-    SECTION("Standard exception")
-    {
-        CountingAllocator allocator;
-        REQUIRE_THROWS_AS(Opal::New<ThrowsStandardException>(&allocator), std::runtime_error);
-        REQUIRE(allocator.alloc_count == 1);
-        REQUIRE(allocator.free_count == 1);
-    }
-    SECTION("An allocator that cannot allocate returns nullptr and never constructs")
-    {
-        Opal::NullAllocator allocator;
-        REQUIRE(Opal::New<ThrowsStandardException>(&allocator) == nullptr);
-    }
+    Opal::i32 count = 0;
+    Opal::NullAllocator allocator;
+    REQUIRE(Opal::New<CountsConstructions>(&allocator, count) == nullptr);
+    REQUIRE(count == 0);
 }

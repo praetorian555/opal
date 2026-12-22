@@ -125,13 +125,15 @@ TEST_CASE("AddArgument validation", "[ProgramArguments]")
     SECTION("Empty name is a contract violation")
     {
         bool value = false;
-        ProgramArgumentsBuilder builder;
+        LinearAllocator arena("Arena");
+        ProgramArgumentsBuilder builder(&arena);
         REQUIRE_CONTRACT_VIOLATION(builder.AddArgument("", "Valid description", Ref{value}, false));
     }
     SECTION("Empty description is a contract violation")
     {
         bool value = false;
-        ProgramArgumentsBuilder builder;
+        LinearAllocator arena("Arena");
+        ProgramArgumentsBuilder builder(&arena);
         REQUIRE_CONTRACT_VIOLATION(builder.AddArgument("name", "", Ref{value}, false));
     }
 }
@@ -205,10 +207,8 @@ TEST_CASE("String argument with both possible values and mappings is a contract 
     DynamicArray<StringUtf8> possible_values;
     REQUIRE(possible_values.PushBack("a") == ErrorCode::Success);
     HashMap<StringUtf8, StringUtf8> mappings = HashMap<StringUtf8, StringUtf8>::Create({{"b", "c"}}).GetValue();
-    REQUIRE_CONTRACT_VIOLATION(
-        (MakeScoped<Impl::TypedProgramArgumentDefinition<StringUtf8>>(GetDefaultAllocator(), Ref{value}, StringUtf8("name"),
-                                                                      StringUtf8("desc"), false, std::move(possible_values),
-                                                                      std::move(mappings))));
+    REQUIRE_CONTRACT_VIOLATION((Impl::TypedProgramArgumentDefinition<StringUtf8>(Ref{value}, StringUtf8("name"), StringUtf8("desc"), false,
+                                                                                 std::move(possible_values), std::move(mappings))));
 }
 
 TEST_CASE("Integer argument types", "[ProgramArguments]")
@@ -285,9 +285,8 @@ TEST_CASE("Integer argument with both possible values and mappings is a contract
     DynamicArray<i32> possible_values;
     REQUIRE(possible_values.PushBack(1) == ErrorCode::Success);
     HashMap<StringUtf8, i32> mappings = HashMap<StringUtf8, i32>::Create({{"one", 1}}).GetValue();
-    REQUIRE_CONTRACT_VIOLATION(
-        (MakeScoped<Impl::TypedProgramArgumentDefinition<i32>>(GetDefaultAllocator(), Ref{value}, StringUtf8("val"), StringUtf8("desc"),
-                                                               false, std::move(possible_values), std::move(mappings))));
+    REQUIRE_CONTRACT_VIOLATION((Impl::TypedProgramArgumentDefinition<i32>(Ref{value}, StringUtf8("val"), StringUtf8("desc"), false,
+                                                                          std::move(possible_values), std::move(mappings))));
 }
 
 TEST_CASE("Enum argument validation", "[ProgramArguments]")
@@ -315,10 +314,8 @@ TEST_CASE("Enum argument validation", "[ProgramArguments]")
     SECTION("Enum without mappings is a contract violation")
     {
         Color color = Color::Red;
-        REQUIRE_CONTRACT_VIOLATION(
-            (MakeScoped<Impl::TypedProgramArgumentDefinition<Color>>(GetDefaultAllocator(), Ref{color}, StringUtf8("color"),
-                                                                     StringUtf8("A color"), false, DynamicArray<Color>{},
-                                                                     HashMap<StringUtf8, Color>({}))));
+        REQUIRE_CONTRACT_VIOLATION((Impl::TypedProgramArgumentDefinition<Color>(
+            Ref{color}, StringUtf8("color"), StringUtf8("A color"), false, DynamicArray<Color>{}, HashMap<StringUtf8, Color>({}))));
     }
 }
 
@@ -549,10 +546,8 @@ TEST_CASE("DynamicArray argument with both possible values and mappings is a con
     DynamicArray<StringUtf8> possible_values;
     REQUIRE(possible_values.PushBack("a") == ErrorCode::Success);
     HashMap<StringUtf8, StringUtf8> mappings = HashMap<StringUtf8, StringUtf8>::Create({{"b", "c"}}).GetValue();
-    REQUIRE_CONTRACT_VIOLATION(
-        (MakeScoped<Impl::TypedProgramArgumentDefinition<DynamicArray<StringUtf8>>>(
-            GetDefaultAllocator(), Ref{values}, StringUtf8("name"), StringUtf8("desc"), false, std::move(possible_values),
-            std::move(mappings))));
+    REQUIRE_CONTRACT_VIOLATION((Impl::TypedProgramArgumentDefinition<DynamicArray<StringUtf8>>(
+        Ref{values}, StringUtf8("name"), StringUtf8("desc"), false, std::move(possible_values), std::move(mappings))));
 }
 
 TEST_CASE("Optional DynamicArray argument not provided", "[ProgramArguments]")
