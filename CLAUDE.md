@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-C++20 utility library for game engines and real-time systems. Pluggable memory allocation throughout. No external dependencies in the default build (Catch2 and rapidhash vendored in `third-party/`; Google Benchmark is fetched only when `OPAL_BUILD_BENCHMARKS` is on).
+C++20 utility library for game engines and real-time systems. Pluggable memory allocation throughout. No external dependencies in the default build (Catch2 and rapidhash vendored in `third-party/`; Google Benchmark is fetched only with `-Dbenchmarks=true`).
 
 **Namespace:** All public API lives in `Opal`.
 
@@ -32,24 +32,24 @@ A run that fails before its cleanup can leave files in the output directory, whi
 ## Build & Test
 
 ```bash
-cmake -B build
-cmake --build build
-cd build && ctest
+builder test --exceptions
+builder build
 ```
 
-CMake options: `OPAL_BUILD_TESTS` (ON), `OPAL_HARDENING` (ON), `OPAL_BUILD_BENCHMARKS` (OFF),
-`OPAL_TEST_PER_CASE` (OFF), `OPAL_SHARED` (OFF), `OPAL_PROFILER` (none).
+[builder](https://github.com/praetorian555/builder) 0.10.0 or newer is the only build, from `builder.json` and `opal.rules.cpp`; CI
+runs it too. `builder test --exceptions` builds and runs the suite, and `builder build` builds the library alone, without
+exceptions. Both take `--config=Debug|RelWithDebInfo|Release`, `--sanitize=address,undefined` or `--sanitize=thread`, and the options
+`-Dprofiler=tracy`, `-Dshared=true`, `-Dbenchmarks=true` and `-Dfuzzers=true`. `--filter='[Tag]'` runs part of the suite, a Catch2 test
+spec. Output goes to `out/`.
 
-`ctest` runs the test program once. `-DOPAL_TEST_PER_CASE=ON` registers one CTest test per test case instead, each with its own
-timeout, so a hang names its test case. That starts the program once per test case and takes minutes under a sanitizer where the single
-run takes seconds, so turn it on to chase a hang and leave it off otherwise. A build directory configured before the option
-existed keeps the old per-case list until it is configured again.
+The suite is one program, so a hang does not name its test case. `builder test --exceptions -- --durations yes` prints each case as
+it ends, and the one after the last printed is the one that hangs.
 
-Opal is a static library by default. `-DOPAL_SHARED=ON` in CMake, and `-Dshared=true` in builder, which adds the
-`opal_shared` target, build it as a shared library as well; the spec is `docs/specs/shared-library.md`. `OPAL_API` in
-`opal/export.h` marks what the library exports: export while it is built, import for a consumer of the shared build, nothing in a
-static one. Builder defines the macro itself from `m.export_macro`. A header that declares something defined in `src/`
-includes `opal/export.h`. A new class with a member defined in `src/` is declared
+Opal is a static library by default. `-Dshared=true` adds the `opal_shared` target, which builds it as a shared library as well; the
+spec is `docs/specs/shared-library.md`. `OPAL_API` marks what the library exports: export while it is built, import for a consumer of
+the shared build, nothing in a static one. Builder defines the macro from `m.export_macro`, and `opal/export.h` defines it as nothing
+for code compiled without builder's usage of the module. A header that declares something defined in `src/` includes
+`opal/export.h`. A new class with a member defined in `src/` is declared
 `class OPAL_API Name`, a new free function or `extern` object defined in `src/` gets `OPAL_API` before its type, and a header
 that holds an exported class wraps its content in `OPAL_START_EXPORTED_TYPES` / `OPAL_END_EXPORTED_TYPES`, which silence MSVC's
 C4251 and C4275. GCC and Clang compile Opal with hidden visibility in both builds, so a missing `OPAL_API` fails on Linux as on
@@ -62,8 +62,8 @@ consumer of those alone links nothing.
 
 The test target uses a precompiled header (`test/test-helpers.h`), which is most of what a test file parses. It matters on a
 machine with few cores - a `-j4` clean build went from 47s to 25s - and is close to free on a machine with many, where the
-build is bound by the slowest translation unit rather than by total work. Disable it with
-`-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON` when bisecting a compile error, since a PCH moves where the error is reported.
+build is bound by the slowest translation unit rather than by total work. Take `m.test_precompiled_header` out of `opal.rules.cpp`
+when bisecting a compile error, since a PCH moves where the error is reported.
 
 **Never start a header with a UTF-8 BOM.** GCC's `#pragma once` does not recognise a second inclusion of a file that begins
 with one once the file is also inside a precompiled header, so the header is parsed twice and every definition in it collides.
@@ -72,14 +72,7 @@ Four headers had one and had to be stripped before the PCH would build. MSVC doe
 The library throws no exceptions and has no option about them: it builds the same with `-fno-exceptions` as without. The one
 place that knows about them is `Opal::New`, which gives the storage back when the constructor of a caller's type throws, where
 the compiler has exceptions at all. The tests need them, since Catch2 does and a test checks a contract by having the violation
-handler throw. Nothing builds the library without exceptions automatically under CMake, so do it by hand after touching `New`:
-
-```bash
-wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal &&
-  cmake -S . -B build/noexcept-wsl-gcc -DCMAKE_BUILD_TYPE=Debug -DOPAL_HARDENING=OFF -DOPAL_BUILD_TESTS=OFF \
-    -DCMAKE_CXX_FLAGS=-fno-exceptions &&
-  cmake --build build/noexcept-wsl-gcc -j "$(nproc)"'
-```
+handler throw. `builder build` compiles the library without exceptions, so run it after touching `New`; CI does on every job.
 
 ### Building with GCC and Clang from Windows
 
@@ -94,53 +87,44 @@ Both GCC and Clang are available through WSL and can be driven from a Windows sh
 before pushing anything that touches templates, overloads or raw bytes:
 
 ```bash
-# GCC. CLion generates this directory with Makefiles, so do not pass -G Ninja.
 wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal &&
-  cmake -S . -B build/debug-wsl-gcc -DCMAKE_BUILD_TYPE=Debug -DOPAL_HARDENING=ON &&
-  cmake --build build/debug-wsl-gcc -j "$(nproc)" &&
-  cd build/debug-wsl-gcc && ctest --output-on-failure'
+  builder test --exceptions --toolchain=gcc --sanitize=address,undefined --build-dir=build/wsl'
 
-# Clang.
 wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal &&
-  cmake -S . -B build/debug-wsl-clang -G Ninja -DCMAKE_BUILD_TYPE=Debug -DOPAL_HARDENING=ON \
-    -DCMAKE_C_COMPILER=/bin/clang-20 -DCMAKE_CXX_COMPILER=/bin/clang++-20 &&
-  cmake --build build/debug-wsl-clang -j "$(nproc)" &&
-  cd build/debug-wsl-clang && ctest --output-on-failure'
+  builder test --exceptions --toolchain=clang --toolchain-version=20 --sanitize=address,undefined --build-dir=build/wsl'
 ```
 
-`OPAL_HARDENING=ON` turns on ASan and UBSan, which is what the two builds above run under. CI has a
-`sanitizers` job covering the same thing on GCC and Clang, with `UBSAN_OPTIONS=halt_on_error=1` so a
-UBSan finding fails the run rather than being printed into a green log. Every other CI job passes
-`-DOPAL_HARDENING=OFF`. Still run the local build for anything touching lifetimes or threading -
-finding it before the push is cheaper than reading it off a CI log.
+`--build-dir` keeps the Linux build out of `out/`, which the Windows one uses. CI's sanitizer jobs cover the same thing on GCC and
+Clang, with `UBSAN_OPTIONS=halt_on_error=1` so a UBSan finding fails the run rather than being printed into a green log. Still run
+the local build for anything touching lifetimes or threading - finding it before the push is cheaper than reading it off a CI log.
 
-Data races need ThreadSanitizer, which cannot share a build with ASan. CI's `thread-sanitizer` job runs it on Clang; the same
-build locally:
+Data races need ThreadSanitizer, which cannot share a build with ASan. CI's thread sanitizer jobs run it on Clang and Apple's clang;
+the same build locally:
 
 ```bash
 wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal &&
-  cmake -S . -B build/tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DOPAL_HARDENING=OFF \
-    -DCMAKE_C_COMPILER=/bin/clang-20 -DCMAKE_CXX_COMPILER=/bin/clang++-20 "-DCMAKE_CXX_FLAGS=-fsanitize=thread -g" &&
-  cmake --build build/tsan -j "$(nproc)" &&
-  cd build/tsan && ctest --output-on-failure'
+  builder test --exceptions --toolchain=clang --toolchain-version=20 --sanitize=thread --build-dir=build/wsl'
 ```
 
 The suite is TSan-clean, so any report is new. Keep it that way: see the threading rule under Test Patterns.
 
-The build directories match the CLion profiles of the same name and are gitignored.
+`out/` and `build/` are gitignored.
 
-Test framework: Catch2 (amalgamated, vendored). Custom `main` in `test/main-test.cpp`. Test helpers in `test/test-helpers.h` (custom Catch matchers for math types). When adding a new test file, it must be added to `OPAL_TEST_FILES` in `CMakeLists.txt`.
+Test framework: Catch2 (amalgamated, vendored). Custom `main` in `test/main-test.cpp`. Test helpers in `test/test-helpers.h` (custom Catch matchers for math types).
 
-When adding a new source/header file, it must be added to `OPAL_FILES` in `CMakeLists.txt`.
+Builder finds the files in `src/`, `include/`, `test/` and `benchmark/` itself, so a new one there needs no registration. What the web
+leaves out is listed in `opal.rules.cpp`.
 
-Benchmarks: Google Benchmark, fetched with FetchContent when `OPAL_BUILD_BENCHMARKS=ON`. Sources in `benchmark/*-benchmark.cpp`, target
-`opal_benchmark`. When adding a new benchmark file, it must be added to `OPAL_BENCHMARK_FILES` in `CMakeLists.txt`. Build them Release
-with `OPAL_HARDENING=OFF`; see `docs/benchmarks.md` for running and comparing. Recorded runs of the full suite, with the machine
+`test-fixtures/` holds programs that use Opal as another project does, and that must fail to build when they use it wrong.
+`python test-fixtures/check.py profile` and `python test-fixtures/check.py shared` run them; CI does not, so run them after touching
+`opal/export.h`, `opal/profile.h` or what the `Opal` module passes on to its users.
+
+Benchmarks: Google Benchmark, fetched with `-Dbenchmarks=true`. Sources in `benchmark/*-benchmark.cpp`, target `opal_benchmark`. Build
+them Release without sanitizers; see `docs/benchmarks.md` for running and comparing. Recorded runs of the full suite, with the machine
 each came from, are in `docs/benchmark-results.md`, and their raw JSON in `benchmark/baselines/`; add a snapshot there when a
 change moves the numbers.
 
-Fuzz targets: libFuzzer programs in `fuzz/*-fuzz.cpp`, built by builder only, with clang on Linux and `-Dfuzzers=true`; CMake does
-not know them. Each has a module and target in `opal.rules.cpp`, seeds in `fuzz/corpus/<name>/` and an entry in the `fuzz` CI job.
+Fuzz targets: libFuzzer programs in `fuzz/*-fuzz.cpp`, built with clang on Linux and `-Dfuzzers=true`. Each has a module and target in `opal.rules.cpp`, seeds in `fuzz/corpus/<name>/` and an entry in the `fuzz` CI job.
 See `docs/fuzzing.md`. When a fuzzer finds a failing input, add it to the seeds once fixed.
 
 ## Directory Layout
@@ -154,7 +138,7 @@ src/                       Source files (only for non-template code)
 test/                      Test files (*-test.cpp)
 benchmark/                 Benchmark files (*-benchmark.cpp)
 fuzz/                      libFuzzer targets (*-fuzz.cpp), their seed corpora and dictionaries
-cmake/                     CMake helper modules
+test-fixtures/             Consumers of Opal built as packages of their own
 third-party/               Vendored libraries (catch2, rapidhash)
 docs/                      Feature documentation
 ```

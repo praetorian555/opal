@@ -226,3 +226,5 @@ CMakeLists.txt test/profile-threads-test.cpp
     1,341 existing and 17 new headless ones, with no AddressSanitizer report. The approved test files are unchanged.
   - Not run after the fix: the disabled mode, CMake, the consumer fixture with its negative checks, GCC, Clang, TSan
     and the no-exceptions builds. No independent review. Trace checks for T-4 to T-10 are pending a viewer.
+- 2026-12-22. Opal's CMake build was removed, so what this spec says of CMake no longer applies. The consumer fixture is now a
+  builder package, which `python test-fixtures/check.py profile` stages and runs with the same cases.

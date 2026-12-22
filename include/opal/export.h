@@ -3,17 +3,7 @@
 #include "opal/defines.h"
 
 #if !defined(OPAL_API)
-#if defined(OPAL_SHARED) && defined(OPAL_PLATFORM_WINDOWS)
-#if defined(OPAL_SHARED_BUILD)
-#define OPAL_API __declspec(dllexport)
-#else
-#define OPAL_API __declspec(dllimport)
-#endif
-#elif defined(OPAL_SHARED)
-#define OPAL_API __attribute__((visibility("default")))
-#else
 #define OPAL_API
-#endif
 #endif
 
 #define OPAL_START_EXPORTED_TYPES   \

@@ -513,9 +513,8 @@ enforced: Opal's own tests do that, so they are built with exceptions.
 ## Shared Library
 
 Opal can be one shared library for a whole process, so that every module sees one default allocator, logger and contract
-violation handler. Build it with `-DOPAL_SHARED=ON` in CMake, or put the `Opal` module in a `SharedLibrary` target of your own in
-builder. Most of Opal is templates and inline code that your modules compile themselves, so the shared build shares state, not a
-stable interface: rebuild every module when Opal changes, and build them all with the same `NDEBUG` and profiling settings as
+violation handler: put the `Opal` module in a `SharedLibrary` target of your own. Most of Opal is templates and inline code that
+your modules compile themselves, so the shared build shares state, not a stable interface: rebuild every module when Opal changes, and build them all with the same `NDEBUG` and profiling settings as
 the library. A module built another way does not link, and the missing symbol names the setting that differs.
 
 Load the library once and keep it for the life of the process. Close thread pools and task queues before `main` returns rather

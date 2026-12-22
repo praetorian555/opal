@@ -1,26 +1,18 @@
 # Benchmarks
 
-Opal's benchmarks use Google Benchmark. It is fetched at configure time and only when `OPAL_BUILD_BENCHMARKS` is on, so the
+Opal's benchmarks use Google Benchmark. It is fetched only with `-Dbenchmarks=true`, so the
 default build never needs it or the network. Sources live in `benchmark/`, one `*-benchmark.cpp` per feature, and build into
 the `opal_benchmark` executable.
 
-## Building
+## Building and running
 
 ```bash
-cmake -B build/bench -DCMAKE_BUILD_TYPE=Release -DOPAL_BUILD_BENCHMARKS=ON -DOPAL_BUILD_TESTS=OFF -DOPAL_HARDENING=OFF
-cmake --build build/bench --config Release
+builder run opal_benchmark -Dbenchmarks=true --config=Release -- <flags>
 ```
 
-Release and `OPAL_HARDENING=OFF` are not optional. A Debug binary measures the debug checks, and a hardened one measures the
-sanitizers; the configure warns about the second. With the Visual Studio generator the build type is chosen at build time,
-which is what `--config Release` is for.
-
-## Running
-
-```bash
-build/bench/opal_benchmark                   # single-config generators
-build/bench/Release/opal_benchmark.exe       # Visual Studio generator
-```
+Release and no `--sanitize` are not optional. A Debug binary measures the debug checks, and a sanitized one measures the
+sanitizers. `builder build` in place of `run` leaves the program in `out/<platform>-release/bin/`, which the commands below call
+`opal_benchmark`.
 
 Useful flags:
 
@@ -55,11 +47,13 @@ a threaded result moves more between runs than it does on Windows or Linux.
 
 ## Comparing two runs
 
-Google Benchmark ships a comparison script in the fetched source, at `build/bench/_deps/benchmark-src/tools/compare.py`. It
-reports the ratio of medians and a Mann-Whitney U-test p-value, which is what to read instead of eyeballing two columns.
+Google Benchmark ships a comparison script in the fetched source. Builder keeps that in its package cache,
+`%LOCALAPPDATA%/builder/packages/` on Windows and `~/.cache/builder/packages/` elsewhere, under the archive's SHA-256 from
+`builder.json`: `<sha256>/benchmark-1.9.5/tools/compare.py`. It reports the ratio of medians and a Mann-Whitney U-test p-value, which
+is what to read instead of eyeballing two columns.
 
 ```bash
-pip install -r build/bench/_deps/benchmark-src/tools/requirements.txt
+pip install -r <tools>/requirements.txt
 
 opal_benchmark --benchmark_repetitions=10 --benchmark_enable_random_interleaving=true \
     --benchmark_out=base.json --benchmark_out_format=json
@@ -67,7 +61,7 @@ opal_benchmark --benchmark_repetitions=10 --benchmark_enable_random_interleaving
 opal_benchmark --benchmark_repetitions=10 --benchmark_enable_random_interleaving=true \
     --benchmark_out=new.json --benchmark_out_format=json
 
-python build/bench/_deps/benchmark-src/tools/compare.py benchmarks base.json new.json
+python <tools>/compare.py benchmarks base.json new.json
 ```
 
 The script needs the raw repetition rows, so do not pass `--benchmark_report_aggregates_only` when producing the JSON. Two
@@ -91,20 +85,18 @@ and source lines, given a binary with debug information.
 
 ### A binary uProf can read
 
-Attribution needs a PDB, and the numbers only mean something for optimized code, so build Release with `/Zi` added rather than
-RelWithDebInfo, which also lowers the inlining level. Configure from PowerShell or cmd, since Git Bash rewrites `/O2` into a path.
+Attribution needs a PDB, and the numbers only mean something for optimized code. Builder's RelWithDebInfo on MSVC is Release with
+`/Z7` and `/DEBUG` added, at the same optimization level.
 
 ```powershell
-cmake -S . -B build/bench-prof -DOPAL_BUILD_BENCHMARKS=ON -DOPAL_BUILD_TESTS=OFF -DOPAL_HARDENING=OFF `
-    "-DCMAKE_CXX_FLAGS_RELEASE=/O2 /Ob2 /DNDEBUG /Zi" "-DCMAKE_EXE_LINKER_FLAGS_RELEASE=/DEBUG /OPT:REF /OPT:ICF"
-cmake --build build/bench-prof --config Release --target opal_benchmark
+builder build opal_benchmark -Dbenchmarks=true --config=RelWithDebInfo
 ```
 
 ### Collecting and reporting
 
 ```powershell
 $cli = "C:/Program Files/AMD/AMDuProf/bin/AMDuProfCLI.exe"
-& $cli collect --config assess -o out build/bench-prof/Release/opal_benchmark.exe `
+& $cli collect --config assess -o out out/windows-relwithdebinfo/bin/opal_benchmark.exe `
     "--benchmark_filter=HashSet/.*/Opal/1024" --benchmark_min_time=1s
 & $cli report -i out/AMDuProf-opal_benchmark-EBP_<timestamp> --detail --cutoff 15
 ```
@@ -141,7 +133,7 @@ better than it is.
 
 ## Writing a benchmark
 
-- Add the file to `OPAL_BENCHMARK_FILES` in `CMakeLists.txt`. Key sequences and the size sweep live in
+- Put the file in `benchmark/`, where builder finds it. Key sequences and the size sweep live in
   `benchmark/benchmark-helpers.h`, so a new file sees the same input and sizes as the others.
 - Do setup before the `for (auto _ : state)` loop. Only the loop body is timed.
 - Feed every result into `benchmark::DoNotOptimize`, or the optimizer deletes the work.

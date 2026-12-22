@@ -1,86 +1,49 @@
 # CPU profiling checks
 
-Run from the Opal checkout root. Use fresh build and install directories for the initial pass.
+Run from the Opal checkout root.
 
 ## AC-1 and AC-3 consumer builds
 
-The same two source files build with both build systems. They include `opal/profile.h`, check
+Two source files include `opal/profile.h`, check
 the expected defines in both translation units, and check marker argument counts and normal
 return values at runtime. Run these cases with the viewer disconnected.
 
 ```powershell
-$profileFixture = Join-Path $env:TEMP ('opal-profile-consumer-' + [guid]::NewGuid())
-cmake "-DFIXTURE_DIR=$profileFixture" -P test-fixtures/profile/prepare-builder.cmake
-builder run "--root=$profileFixture" "--build-dir=$PWD/build/profile-builder-default" profile_consumer
-builder run "--root=$profileFixture" "--build-dir=$PWD/build/profile-builder-none" -Dopal::profiler=none profile_consumer
-builder run "--root=$profileFixture" "--build-dir=$PWD/build/profile-builder-enabled" -Dopal::profiler=tracy -Dexpect-tracy=true profile_consumer
-
-cmake -S test-fixtures/profile -B build/profile-consumer-default -DOPAL_HARDENING=OFF
-cmake -S test-fixtures/profile -B build/profile-consumer-none -DOPAL_HARDENING=OFF -DOPAL_PROFILER=none
-cmake -S test-fixtures/profile -B build/profile-consumer-enabled -DOPAL_HARDENING=OFF -DOPAL_PROFILER=tracy -DOPAL_TEST_EXPECT_TRACY=ON
-foreach ($mode in 'default', 'none', 'enabled') {
-    cmake --build "build/profile-consumer-$mode" --config Debug
-    ctest --test-dir "build/profile-consumer-$mode" -C Debug --output-on-failure
-}
+python test-fixtures/check.py profile
 ```
 
-Builder stages the fixture outside the checkout for independent package discovery.
-`profile_foreign_tracy` compiles with the Opal include directory and a foreign `TRACY_ENABLE`
-definition. Its link needs neither library.
+The script stages the consumer outside the checkout, in `opal-profile-consumer` under the temporary directory, since builder
+takes a package inside another one's directory for a part of it. It runs the consumer by default, with
+`-Dopal::profiler=none` and with Tracy, then the cases below. Other arguments, such as `--toolchain=gcc`, go to builder.
+`--verbose` prints what builder said.
 
-Inspect Builder's `compile_commands.json` and `build.ninja`. With CMake and Ninja, add
-`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` and inspect the same files. With Visual Studio, inspect
-the generated `.vcxproj` files and the executable's `link.command.1.tlog`.
+With `-Dforeign-tracy=true` the consumer compiles with the Opal include directory and a foreign `TRACY_ENABLE`
+definition, and depends on neither library.
+
+Inspect `compile_commands.json` and `build.ninja` in the staged directory's `out/`.
 
 - In default and `none`, check that the graphs contain no Tracy client compile action, Tracy
-  include path or client link input. Check a fresh CMake build tree for Tracy fetch files.
-  Run the unprofiled Builder checks with `BUILDER_CACHE_DIR` pointing to a fresh temporary
+  include path or client link input. Run the unprofiled checks with `BUILDER_CACHE_DIR` pointing to a fresh temporary
   cache to check that no Tracy package is downloaded. Restore the cache setting afterwards.
 - In Tracy mode, count one `TracyClient.cpp` compile action and one client archive or object
   in the consumer link inputs per configuration. Check both Opal flags and the `TRACY_ENABLE`
   and `TRACY_ON_DEMAND` flags on the consumer compilation commands.
 
-## AC-8 configuration and packaging
+## AC-8 configuration
 
-`builder build -Dprofiler=invalid` and
-`cmake -S . -B build/profile-invalid -DOPAL_PROFILER=invalid` should reject the invalid value
-during configuration. With working web and Android toolchains, expect a profiling diagnostic
-from `builder build --platform=web -Dprofiler=tracy` and the analogous `--platform=android`
-command. Repeat the configure check with CMake using the Emscripten and Android NDK toolchain
-files. For Android, use `-DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29`. A failure
-to select or start the compiler does not exercise the profiling check.
-
-```powershell
-cmake -S . -B build/profile-install-check -DOPAL_HARDENING=OFF -DOPAL_BUILD_TESTS=OFF -DOPAL_PROFILER=tracy
-cmake --build build/profile-install-check --config Debug
-cmake --install build/profile-install-check --config Debug --prefix build/profile-refused
-if ($LASTEXITCODE -eq 0) { throw 'The Tracy-enabled install unexpectedly succeeded.' }
-if (Get-ChildItem build/profile-refused -Recurse -File -ErrorAction SilentlyContinue) { throw 'The rejected install wrote files.' }
-
-cmake -S . -B build/profile-install-check -DOPAL_HARDENING=OFF -DOPAL_BUILD_TESTS=OFF -DOPAL_PROFILER=none
-cmake --build build/profile-install-check --config Debug
-cmake --install build/profile-install-check --config Debug --prefix build/profile-install
-cmake -S test-fixtures/profile -B build/profile-installed-consumer -DOPAL_TEST_USE_INSTALLED_OPAL=ON -DCMAKE_PREFIX_PATH="$PWD/build/profile-install"
-cmake --build build/profile-installed-consumer --config Debug
-ctest --test-dir build/profile-installed-consumer -C Debug --output-on-failure
-```
-
-Check that the rejected install tells the caller to reconfigure without Tracy. Also
-reconfigure `build/profile-consumer-enabled` with `-DOPAL_PROFILER=none` and
-`-DOPAL_TEST_EXPECT_TRACY=OFF`. Rebuild and rerun CTest there. Inspect the new compile and link
-inputs for Tracy references. Earlier downloads can remain in `_deps`.
+`builder build -Dprofiler=invalid` should reject the invalid value during configuration. With
+working web and Android toolchains, expect a profiling diagnostic from
+`builder build --platform=web -Dprofiler=tracy` and the analogous `--platform=android`
+command. A failure to select or start the compiler does not exercise the profiling check.
 
 ## AC-4 through AC-7 capture
 
-Open a Tracy v0.11.1 viewer before running the enabled test. This example uses the Windows
-Visual Studio generator.
+Open a Tracy v0.11.1 viewer before running the enabled test.
 
 ```powershell
-cmake -S . -B build/profile-suite-enabled -DOPAL_HARDENING=OFF -DOPAL_PROFILER=tracy
-cmake --build build/profile-suite-enabled --config Debug
 $env:OPAL_TEST_PROFILE_CAPTURE = '1'
 try {
-    & ./build/profile-suite-enabled/Debug/opal_test.exe '[.ProfileCapture]'
+    builder test --exceptions -Dprofiler=tracy '--filter=Capture Opal CPU markers'
 } finally {
     Remove-Item Env:OPAL_TEST_PROFILE_CAPTURE
 }
@@ -104,35 +67,28 @@ record the trace observations as pending.
 
 Both translation units also use `OPAL_PROFILE_SCOPE_ID`, `OPAL_PROFILE_RUN` and `OPAL_PROFILE_MESSAGE_ID`, each through
 parameters that only that marker reads, and check at runtime that each argument was evaluated once with Tracy and never
-without it. Without Tracy, the CMake fixture builds `profile_consumer` and `profile_foreign_tracy` with `/W4 /WX` on MSVC
-and `-Wall -Wextra -Werror` on GCC and Clang, so a disabled marker that drops an argument fails the build with an
-unused-parameter warning.
+without it. Without Tracy, the consumer builds with builder's strict warnings as errors, so a disabled marker that drops an
+argument fails the build with an unused-parameter warning.
 
 `second.cpp` also holds one marker use with an argument of the wrong type for each value of `OPAL_TEST_WRONG_ARGUMENT`, in a
-block of its own, and compiles none of them when the macro is undefined. Five CTest tests each build `second.cpp` as an
-object library excluded from the default build, with one of those values and without the warning flags, so that only a
-compile error fails the build. Each passes only when that build fails:
+block of its own, and compiles none of them when the macro is undefined. `-Dwrong-argument=<name>` sets the macro. The script
+builds the consumer once with each name, with and without Tracy, and each case passes only when that build fails with an error in
+`second.cpp`:
 
-| Test | Wrong argument |
+| Name | Wrong argument |
 | --- | --- |
-| `profile_rejects_wrong_scope_name` | `OPAL_PROFILE_SCOPE_ID` name given a `u64` |
-| `profile_rejects_wrong_scope_id` | `OPAL_PROFILE_SCOPE_ID` id given a `const char*` |
-| `profile_rejects_wrong_run_id` | `OPAL_PROFILE_RUN` id given a `const char*` |
-| `profile_rejects_wrong_message_text` | `OPAL_PROFILE_MESSAGE_ID` text given a `u64` |
-| `profile_rejects_wrong_message_id` | `OPAL_PROFILE_MESSAGE_ID` id given a `const char*` |
+| `scope-name` | `OPAL_PROFILE_SCOPE_ID` name given a `u64` |
+| `scope-id` | `OPAL_PROFILE_SCOPE_ID` id given a `const char*` |
+| `run-id` | `OPAL_PROFILE_RUN` id given a `const char*` |
+| `message-text` | `OPAL_PROFILE_MESSAGE_ID` text given a `u64` |
+| `message-id` | `OPAL_PROFILE_MESSAGE_ID` id given a `const char*` |
 
-They run in every mode, Tracy included, from the CTest commands of the AC-1 and AC-3 section. `profile_consumer` builds the
-same file without the macro, so a failure there means the file itself does not build, and then the five tests prove
-nothing. For GCC and Clang, configure and test the same fixture from WSL, for example:
+The consumer builds the same file without the macro, so a failure there means the file itself does not build, and then the
+five cases prove nothing. For GCC and Clang, run the script from WSL:
 
 ```bash
-wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal &&
-  cmake -S test-fixtures/profile -B build/profile-consumer-wsl-gcc -DOPAL_HARDENING=OFF -DOPAL_PROFILER=none &&
-  cmake --build build/profile-consumer-wsl-gcc -j "$(nproc)" &&
-  ctest --test-dir build/profile-consumer-wsl-gcc --output-on-failure'
+wsl.exe -d Ubuntu-24.04 -e bash -lc 'cd /mnt/v/Dev/opal && python3 test-fixtures/check.py profile --toolchain=gcc'
 ```
-
-Repeat with `-DCMAKE_CXX_COMPILER=/bin/clang++-20` and a separate build directory for Clang.
 
 ## T-4 through T-10 capture
 
@@ -140,11 +96,9 @@ The scenario is the hidden test case `Capture Opal work across threads` in `test
 v0.11.1 viewer before running the enabled test.
 
 ```powershell
-cmake -S . -B build/profile-threads-enabled -DOPAL_HARDENING=OFF -DOPAL_PROFILER=tracy
-cmake --build build/profile-threads-enabled --config Debug
 $env:OPAL_TEST_PROFILE_CAPTURE = '1'
 try {
-    & ./build/profile-threads-enabled/Debug/opal_test.exe 'Capture Opal work across threads'
+    builder test --exceptions -Dprofiler=tracy '--filter=Capture Opal work across threads'
 } finally {
     Remove-Item Env:OPAL_TEST_PROFILE_CAPTURE
 }
@@ -174,9 +128,9 @@ If a compatible viewer or capture client is unavailable, record the T-4 to T-10 
 
 Everything under AC-9 applies to milestone 2 as well, in both modes: `builder test --exceptions` and
 `builder test --exceptions -Dprofiler=tracy` for the full suite, `'--filter=[Profile]~[.]'` for the focused cases of both
-`test/profile-test.cpp` and `test/profile-threads-test.cpp`, the CMake trees with CTest, and the library built without
+`test/profile-test.cpp` and `test/profile-threads-test.cpp`, and the library built without
 exceptions in both modes. Add the WSL GCC and Clang ASan and UBSan builds in both modes, the Clang TSan build with
-`-DOPAL_PROFILER=tracy`, and the fixture runs of the AC-1, AC-3 and T-1 sections. The executor, future, thread pool, task
+`-Dprofiler=tracy`, and the fixture runs of the AC-1, AC-3 and T-1 sections. The executor, future, thread pool, task
 queue and allocation-failure tests have no new failures.
 
 ## AC-2 and AC-9 headless checks
@@ -184,5 +138,4 @@ queue and allocation-failure tests have no new failures.
 Run `builder build` and `builder build -Dprofiler=tracy` for the library without exceptions.
 Run `builder test --exceptions` in both modes for the full suite, including the existing pool
 teardown and allocation failure cases. Repeat with `'--filter=[Profile]~[.]'` for focused
-headless checks. With CMake, configure separate trees for `none` and `tracy`, build the tests
-and run `ctest --test-dir <build-dir> -C Debug --output-on-failure` in each.
+headless checks.

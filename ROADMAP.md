@@ -110,11 +110,11 @@ from a resource request through worker execution to installation.
 
 ## Opal as a shared library
 
-**First milestone implemented.** `OPAL_API`, `-DOPAL_SHARED=ON` and builder's `opal_shared` target with `-Dshared=true`, a
+**First milestone implemented.** `OPAL_API`, builder's `opal_shared` target with `-Dshared=true`, a
 link check of the debug and profiling settings, and the whole suite run against the shared library; see
-`docs/specs/shared-library.md`. Tested on MSVC, GCC and Clang, not on macOS, and Tracy with the shared build is refused. What
-follows is the plan as first written. Before it Opal built only as a static library and
-had no export annotations. When an engine is split into DLLs, each
+`docs/specs/shared-library.md`. Opal's CMake build, which had a shared build of its own, was removed on 2026-12-22. Tested on
+MSVC, GCC and Clang, not on macOS, and Tracy with the shared build is refused. What follows is the plan as first written. Before
+it Opal built only as a static library and had no export annotations. When an engine is split into DLLs, each
 one that links Opal gets its own default allocator, logger and contract violation handler. A shared build would give the
 process one of each. It would be an option beside the static build, which stays the default: the web has no shared
 libraries, and the tests reach into `src/`. Read from the code on 2026-12-19; the counts are from searches, not an audit,
@@ -164,7 +164,7 @@ consumer: the shared build shares state, not a stable ABI.
 
 `opal/profile.h` expands to Tracy calls in the consumer's own code, so the consumer needs Tracy's symbols, and a process
 may hold one client. The thread label code calls `tracy::GetThreadNameData`, which Tracy does not export, so it links
-only against a static client, and CMake refuses any other today. Not tried: compile the client into the Opal DLL and
+only against a static client. Not tried: compile the client into the Opal DLL and
 export it from there (`TRACY_EXPORTS` in Opal, `TRACY_IMPORTS` for consumers), which keeps the label code beside the client
 it reaches into. Facet would then take Tracy from Opal and not from its own module.
 

@@ -223,3 +223,5 @@ CMakeLists.txt             test/profile-test.cpp
     `FCBAB6C39CAB70CD7AC66E0433A4774C9D3DB9B071903A06858BEDEC0188D52F`. `test/profile-test.cpp` is unchanged.
   - Implementation comments were removed from `profile.h`, `thread-pool.cpp`, `CMakeLists.txt` and
     `tracy.rules.cpp`.
+- 2026-12-22. Opal's CMake build was removed, so what this spec says of CMake no longer applies. The consumer fixture is now a
+  builder package, which `python test-fixtures/check.py profile` stages and runs with the same cases.

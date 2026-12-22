@@ -47,7 +47,6 @@
 #define OPAL_END_DISABLE_WARNINGS _Pragma("clang diagnostic pop")
 #endif
 
-// Keep in step with the version passed to project() in CMakeLists.txt.
 #define OPAL_VERSION_MAJOR 0
 #define OPAL_VERSION_MINOR 13
 #define OPAL_VERSION_PATCH 1

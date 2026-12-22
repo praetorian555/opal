@@ -1,3 +1,8 @@
+#if defined(OPAL_TEST_UNPROFILED)
+#undef OPAL_PROFILING
+#undef OPAL_PROFILER_TRACY
+#endif
+
 #include "opal/allocator.h"
 #include "opal/container/dynamic-array.h"
 #include "opal/container/expected.h"

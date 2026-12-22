@@ -2,7 +2,7 @@ name: Builder
 
 # Builds and tests opal with builder, from builder.json and opal.rules.cpp. Builder runs every action
 # with a clean environment and finds MSVC through vswhere, so no developer environment is set up
-# first. CMakeLists.txt stays for projects that consume opal through CMake, but no job builds it.
+# first.
 
 on:
   push:
@@ -49,7 +49,6 @@ jobs:
           os: ubuntu-24.04
           build_type: Release
           toolchain: clang
-        # ASan and UBSan, as OPAL_HARDENING=ON turns on for the CMake sanitizer jobs.
         - name: "GCC sanitizers"
           os: ubuntu-24.04
           build_type: Debug
@@ -134,7 +133,7 @@ jobs:
         if [ "${{ matrix.config.shared }}" = "true" ]; then args="$args -Dshared=true"; fi
         echo "BUILD_ARGS=$args" >> "$GITHUB_ENV"
 
-    # Catch2 needs exceptions, so the tests build with them, as the CMake jobs do.
+    # Catch2 needs exceptions, so the tests build with them.
     - name: Test
       shell: bash
       run: builder test --exceptions --timings $BUILD_ARGS

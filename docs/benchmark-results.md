@@ -13,7 +13,7 @@ below are generated from it. The host name is removed from the JSON before it is
 
 ## Adding a snapshot
 
-Build as `docs/benchmarks.md` describes (Release, `OPAL_HARDENING=OFF`), close anything that keeps the CPU busy, and run the
+Build as `docs/benchmarks.md` describes (Release, no sanitizers), close anything that keeps the CPU busy, and run the
 whole suite. It takes about half an hour on the machine below.
 
 ```bash
@@ -28,10 +28,10 @@ commit, the build, anything unusual about the run, and the tables. A new machine
 
 ```bash
 opal_benchmark --benchmark_repetitions=3 --benchmark_enable_random_interleaving=true     --benchmark_out=new.json --benchmark_out_format=json
-python build/bench/_deps/benchmark-src/tools/compare.py benchmarks     benchmark/baselines/2026-10-21-abf8636-ryzen9-5950x-msvc.json new.json
+python <tools>/compare.py benchmarks     benchmark/baselines/2026-10-21-abf8636-ryzen9-5950x-msvc.json new.json
 ```
 
-Only on the machine the baseline came from, and with `--benchmark_filter` to rerun just the part a change touches.
+`<tools>` is where [benchmarks.md](benchmarks.md#comparing-two-runs) finds the script. Only on the machine the baseline came from, and with `--benchmark_filter` to rerun just the part a change touches.
 
 ## Machines
 

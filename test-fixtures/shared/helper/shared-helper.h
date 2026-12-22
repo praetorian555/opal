@@ -10,18 +10,6 @@
 #include "opal/logging.h"
 #include "opal/types.h"
 
-#if !defined(OPAL_TEST_HELPER_API)
-#if defined(_WIN32)
-#if defined(OPAL_TEST_HELPER_BUILD)
-#define OPAL_TEST_HELPER_API __declspec(dllexport)
-#else
-#define OPAL_TEST_HELPER_API __declspec(dllimport)
-#endif
-#else
-#define OPAL_TEST_HELPER_API __attribute__((visibility("default")))
-#endif
-#endif
-
 namespace OpalTestHelper
 {
 OPAL_TEST_HELPER_API Opal::AllocatorBase* GetDefaultAllocator();

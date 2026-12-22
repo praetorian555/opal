@@ -1,0 +1,19 @@
+{
+    "name": "opal-shared-consumer",
+    "options": {
+        "library": {
+            "type": "bool",
+            "default": false,
+            "description": "Link Opal from a shared library of this package"
+        },
+        "mismatch": {
+            "type": "choice",
+            "values": ["none", "release", "unprofiled"],
+            "default": "none",
+            "description": "Build the consumer with a setting Opal was not built with, so that the link must fail"
+        }
+    },
+    "dependencies": {
+        "opal": {"path": "@opal_root@"}
+    }
+}

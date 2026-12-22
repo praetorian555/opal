@@ -5,7 +5,7 @@ A modern C++20 utility library providing data structures, math primitives, threa
 ## Requirements
 
 - **C++20** compiler (MSVC, Clang, or GCC)
-- **CMake 3.28+**, or builder, which CI uses
+- **[builder](https://github.com/praetorian555/builder) 0.10.0 or newer**
 - **Platforms:** Windows, Linux, Android, macOS 14.4 or newer, and the web (emscripten, wasm64)
 
 The default build needs no downloads. Catch2 and rapidhash are vendored.
@@ -13,47 +13,34 @@ The default build needs no downloads. Catch2 and rapidhash are vendored.
 ## Building
 
 ```bash
-cmake -B build
-cmake --build build
+builder build                                          # The library, static, without exceptions
+builder build --config=Release                         # Debug is the default
 ```
 
-### CMake Options
+### Options
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `OPAL_BUILD_TESTS` | `ON` | Build the test suite |
-| `OPAL_PROFILER` | `none` | Set to `tracy` for [CPU profiling](docs/profiling.md) on Windows, Linux or macOS |
-| `OPAL_HARDENING` | `ON` | Enable sanitizers (address, undefined behavior) |
-| `OPAL_SHARED` | `OFF` | Build Opal as a shared library. Not on the web, and not with `OPAL_PROFILER=tracy` |
-| `OPAL_BUILD_BENCHMARKS` | `OFF` | Build the benchmarks. Fetches Google Benchmark at configure time |
-| `OPAL_TEST_PER_CASE` | `OFF` | Register one CTest test per test case instead of one for the whole test program. Slow; for finding which test case hangs |
+| `-Dprofiler=tracy` | `none` | [CPU profiling](docs/profiling.md) on Windows, Linux or macOS |
+| `-Dshared=true` | `false` | Also build `opal_shared`, Opal as a shared library, and run the suite against it. Not on the web, and not with Tracy |
+| `-Dbenchmarks=true` | `false` | Build the benchmarks. Fetches Google Benchmark |
+| `-Dfuzzers=true` | `false` | Build the fuzz targets, with clang on Linux |
 
-Opal builds as a static library. There is no shared build.
-
-Example with custom options:
-
-```bash
-cmake -B build -DOPAL_BUILD_TESTS=OFF -DOPAL_HARDENING=OFF
-cmake --build build
-```
+A package that depends on Opal gives an option the package's name: `-Dopal::profiler=tracy`.
 
 ### Running Tests
 
-```bash
-cd build
-ctest
-```
-
-With builder, the tests need exceptions, since Catch2 does; the library itself builds without them:
+The tests need exceptions, since Catch2 does; the library itself builds without them:
 
 ```bash
 builder test --exceptions                              # Debug, the host's default toolchain
 builder test --exceptions --sanitize=address,undefined # ASan and UBSan
-builder build                                          # The library alone, no exceptions
-builder test --exceptions -Dshared=true                # The suite against opal_shared, the shared library
+builder test --exceptions -Dshared=true                # The suite against opal_shared
 ```
 
-A project using builder puts the `Opal` module in a `SharedLibrary` target of its own to get one copy of Opal across its
+### Shared Library
+
+A project puts the `Opal` module in a `SharedLibrary` target of its own to get one copy of Opal across its
 modules, since builder links only shared libraries of the same package. A consumer must be built with the same `NDEBUG` and
 profiling settings as the library it links, or the link fails on the symbol that names them. The shared library is loaded for
 the life of the process: unloading it is not supported, and thread pools must be closed before `main` returns.
@@ -64,49 +51,29 @@ Off by default, since Google Benchmark is fetched rather than vendored and the f
 with the sanitizers off, or the numbers measure the sanitizers:
 
 ```bash
-cmake -B build/bench -DCMAKE_BUILD_TYPE=Release -DOPAL_BUILD_BENCHMARKS=ON -DOPAL_BUILD_TESTS=OFF -DOPAL_HARDENING=OFF
-cmake --build build/bench --config Release
-build/bench/opal_benchmark
+builder run opal_benchmark -Dbenchmarks=true --config=Release
 ```
 
 See [docs/benchmarks.md](docs/benchmarks.md) for getting numbers that can be compared.
 
 ### Fuzzing
 
-libFuzzer targets in `fuzz/` build with builder and clang on Linux, with `-Dfuzzers=true`. See [docs/fuzzing.md](docs/fuzzing.md).
-
-### Installing
-
-```bash
-cmake -B build -DOPAL_BUILD_TESTS=OFF -DOPAL_HARDENING=OFF
-cmake --build build
-cmake --install build --prefix path/to/install
-```
-
-This installs the library, public headers, and a CMake package config so consumers
-can use `find_package(opal)`.
-
-> **Note:** `OPAL_HARDENING` must be `OFF` when installing. A hardened build bakes
-> sanitizer instrumentation into the library, producing an install that consumers
-> cannot link without enabling the same sanitizers. The install step refuses to run
-> while `OPAL_HARDENING=ON`. Installation also requires `OPAL_PROFILER=none`.
-> Use the CMake build tree for profiling. With `OPAL_SHARED=ON` the install holds the
-> shared library, its import library on Windows, and a package whose consumers link it.
+libFuzzer targets in `fuzz/` build with clang on Linux, with `-Dfuzzers=true`. See [docs/fuzzing.md](docs/fuzzing.md).
 
 ## Integration
 
-### As a CMake Subdirectory
+Name Opal in your `builder.json`, by a local path or by the archive of a commit or a tag:
 
-```cmake
-add_subdirectory(path/to/opal)
-target_link_libraries(your_target PRIVATE opal::opal)
+```json
+"dependencies": {
+    "opal": {"path": "../opal"}
+}
 ```
 
-### After Install
+and depend on its module in your rules file:
 
-```cmake
-find_package(opal REQUIRED)
-target_link_libraries(your_target PRIVATE opal::opal)
+```cpp
+m.private_deps = {"opal::Opal"};
 ```
 
 ## Features
@@ -221,7 +188,7 @@ See [docs/logging.md](docs/logging.md) for the full guide.
 ### CPU Profiling
 
 Include `opal/profile.h` to mark CPU zones, counters, messages, threads and frame boundaries.
-Enable Tracy with `builder build -Dprofiler=tracy` or `cmake -B build -DOPAL_PROFILER=tracy`.
+Enable Tracy with `builder build -Dprofiler=tracy`.
 By default the markers do no work and never evaluate their arguments. See [docs/profiling.md](docs/profiling.md)
 for examples and capture instructions.
 

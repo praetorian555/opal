@@ -22,8 +22,7 @@ static void AddTestSources(Builder::Rules::FileSet& test_sources, const Builder:
     }
 }
 
-// Every module starts from what cmake/compiler-warnings.cmake and cmake/compiler-options.cmake set,
-// except that warnings are errors on every compiler, not on MSVC only; vendored code opts out.
+// Every module starts from strict warnings as errors, on every compiler; vendored code opts out.
 BUILDER_MODULE_DEFAULTS(m, t)
 {
     m.warnings = Warnings::Strict;
@@ -155,7 +154,7 @@ BUILDER_MODULE(OpalFuzzJsonReader, m, t)
     m.link_flags = {"-fsanitize=fuzzer"};
 }
 
-// Google Benchmark is fetched only with -Dbenchmarks=true, as OPAL_BUILD_BENCHMARKS fetches it in CMake.
+// Google Benchmark is fetched only with -Dbenchmarks=true.
 BUILDER_MODULE(OpalBenchmark, m, t)
 {
     m.private_deps = {"Opal", "benchmark::Benchmark"};

@@ -1,0 +1,24 @@
+{
+    "name": "opal-profile-consumer",
+    "options": {
+        "expect-tracy": {
+            "type": "bool",
+            "default": false,
+            "description": "Expect the Opal dependency to propagate Tracy usage requirements"
+        },
+        "foreign-tracy": {
+            "type": "bool",
+            "default": false,
+            "description": "Compile with Opal's headers alone and another library's TRACY_ENABLE, linking neither"
+        },
+        "wrong-argument": {
+            "type": "choice",
+            "values": ["none", "scope-name", "scope-id", "run-id", "message-text", "message-id"],
+            "default": "none",
+            "description": "Give one marker an argument of the wrong type, so that the build must fail"
+        }
+    },
+    "dependencies": {
+        "opal": {"path": "@opal_root@"}
+    }
+}

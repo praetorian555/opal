@@ -30,9 +30,8 @@ void RenderFrame()
 
 | Build | Default or explicit off | Enable Tracy |
 | --- | --- | --- |
-| Builder in Opal | `-Dprofiler=none` | `-Dprofiler=tracy` |
-| Builder with Opal as a dependency | `-Dopal::profiler=none` | `-Dopal::profiler=tracy` |
-| CMake | `-DOPAL_PROFILER=none` | `-DOPAL_PROFILER=tracy` |
+| Opal itself | `-Dprofiler=none` | `-Dprofiler=tracy` |
+| A package that depends on Opal | `-Dopal::profiler=none` | `-Dopal::profiler=tracy` |
 
 With `none`, Opal fetches and links no profiler. The markers do no work and never
 evaluate their arguments, even if another dependency defines `TRACY_ENABLE`. The arguments
@@ -42,20 +41,10 @@ while the viewer is disconnected. Keep required program logic outside the marker
 
 Tracy is available on Windows, Linux and macOS desktops. Use `none` on web and Android.
 The enabled build fetches Tracy v0.11.1 and supplies one on-demand client per process.
-Depend on `opal::Opal` in Builder or link `opal::opal` in CMake. The target propagates
+Depend on `opal::Opal`. The module propagates
 the includes, link dependencies, `OPAL_PROFILING`, `OPAL_PROFILER_TRACY`, `TRACY_ENABLE`
-and `TRACY_ON_DEMAND`. Other components using Tracy should share `tracy::TracyClient`
-in Builder or `Tracy::TracyClient` in CMake. If a parent project provides the CMake
-target, add Tracy v0.11.1 from source with `FetchContent` or `add_subdirectory`, with
-`TRACY_STATIC`, `TRACY_ENABLE` and `TRACY_ON_DEMAND` on and `TRACY_MANUAL_LIFETIME` off.
-Configuration refuses an installed Tracy package and any other version. Do not compile
-another copy of the client.
-
-For profiling with CMake, use Opal in the build tree with
-`add_subdirectory(opal EXCLUDE_FROM_ALL)`. The install step refuses a profiled build
-because the package does not ship Tracy. Without `EXCLUDE_FROM_ALL`, that refusal also
-stops the parent project's own `cmake --install`. Reconfigure with
-`-DOPAL_PROFILER=none -DOPAL_HARDENING=OFF` for a standalone install of Opal.
+and `TRACY_ON_DEMAND`. Other components using Tracy should share `tracy::TracyClient`.
+Do not compile another copy of the client.
 
 ## Place markers
 
@@ -205,14 +194,12 @@ starts when the viewer connects. Inspect the CPU lanes, plots, messages and
 primary frame track, then save the capture from the viewer.
 
 To try a bounded example, open the viewer and run the following from the Opal
-root with PowerShell and the Visual Studio generator.
+root with PowerShell.
 
 ```powershell
-cmake -S . -B build/profile -DOPAL_PROFILER=tracy -DOPAL_HARDENING=OFF
-cmake --build build/profile --config Debug
 $env:OPAL_TEST_PROFILE_CAPTURE = '1'
 try {
-    & ./build/profile/Debug/opal_test.exe 'Capture Opal CPU markers'
+    builder test --exceptions -Dprofiler=tracy '--filter=Capture Opal CPU markers'
 } finally {
     Remove-Item Env:OPAL_TEST_PROFILE_CAPTURE
 }

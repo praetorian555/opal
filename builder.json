@@ -1,6 +1,6 @@
 {
     "name": "opal",
-    "exclude": ["third-party/benchmark", "third-party/tracy"],
+    "exclude": ["third-party/benchmark", "third-party/tracy", "test-fixtures"],
     "options": {
         "profiler": {
             "type": "choice",

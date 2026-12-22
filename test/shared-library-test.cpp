@@ -18,16 +18,13 @@
 using namespace Opal;
 
 #if !defined(OPAL_TEST_SHARED)
-TEST_CASE("A static build defines OPAL_API as nothing and gives consumers no OPAL_SHARED", "[Shared][S-1]")
+TEST_CASE("A static build defines OPAL_API as nothing", "[Shared][S-1]")
 {
 #if defined(OPAL_API)
     constexpr i32 k_after_opal_api = OPAL_API 1;
     CHECK(k_after_opal_api == 1);
 #else
     FAIL("OPAL_API is not defined");
-#endif
-#if defined(OPAL_SHARED)
-    FAIL("OPAL_SHARED reached a consumer of the static build");
 #endif
 }
 #endif

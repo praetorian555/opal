@@ -1,6 +1,6 @@
 # Opal as a shared library
 
-## Revision 1
+## Revision 2
 
 ### Goal and scope
 
@@ -16,8 +16,8 @@ Opal::DynamicArray<Opal::i32> scratch;          // in engine.dll: uses the same 
 Opal::GetLogger().Info("Game", "loaded");       // one logger, one set of sinks
 ```
 
-In scope: the export annotations, a shared build in CMake and in builder 0.10.0, a check that a consumer was built
-the same way as the library, the suite running against the shared library, and documentation. Windows with MSVC is
+In scope: the export annotations, a shared build in builder 0.10.0, a check that a consumer was built the same way as
+the library, the suite running against the shared library, and documentation. Windows with MSVC is
 the main target. Linux with GCC and Clang and macOS build and test the same way.
 
 Left for later: Tracy in a shared build, which this milestone refuses at configuration; Android; unloading the
@@ -33,24 +33,21 @@ name, which builder does not offer yet. The web has no shared libraries and refu
   `extern` objects (`g_windows_1250_table`, `g_windows_1251_table`, `g_windows_1252_table`,
   `Impl::g_asymmetric_fence_ready`) and the explicit instantiation of `StringUtf8`. Templates and code defined in a
   header are not marked.
-- `opal/defines.h` defines `OPAL_API` unless it is already defined: the export attribute while the shared library
-  itself is compiled, the import attribute for a consumer of it, and nothing in a static build. Builder defines the
-  macro itself, from `m.export_macro = "OPAL_API"`, so there the header leaves it alone.
+- Builder defines `OPAL_API` for each target, from `m.export_macro = "OPAL_API"`: the export attribute while the shared
+  library itself is compiled, the import attribute for a consumer of it, and nothing in a static build.
+  `opal/export.h` defines it as nothing where it is not already defined, for code that sees Opal's
+  headers without depending on the module.
 - A static build is unchanged: the same symbols, the same warnings, no new definitions for a consumer.
 - `Impl::SetFileTransferPieceSize` in `src/file-transfer.h` is marked too. It is the one function the tests reach
   that no public header declares.
 
 #### Building it
 
-- CMake: `-DOPAL_SHARED=ON`, default `OFF`, builds `opal` as a shared library with its import library on Windows.
-  `opal::opal` then carries `OPAL_SHARED` to consumers. The build tree puts the library where the test programs and
-  an `add_subdirectory` consumer find it at run time. `cmake --install` installs the library, the import library
-  and a package whose consumers link the shared library.
-- Builder: the `Opal` module declares the export macro. A project puts the module in a `TargetKind::SharedLibrary`
+- The `Opal` module declares the export macro. A project puts the module in a `TargetKind::SharedLibrary`
   target of its own and links it with `t.shared_libraries`, since builder links only libraries of the same package.
   Opal's own package gets such a target, `opal_shared`, and a test target that links it, both behind
   `-Dshared=true` so that an ordinary build does not compile everything twice.
-- On GCC and Clang, Opal is compiled with hidden visibility in both build systems and both kinds of build, so a
+- On GCC and Clang, Opal is compiled with hidden visibility in both kinds of build, so a
   missing `OPAL_API` fails on Linux and macOS as it does on Windows.
 - Refused at configuration, with a message that names the option to change: the shared build on the web, and the
   shared build together with Tracy.
@@ -85,12 +82,12 @@ module changes it for all.
 
 - Builder 0.10.0 or newer is needed for `m.export_macro`. CI moves to it. An older builder rejects the rules file,
   as 0.6.1 rejected the Tracy dependency.
-- Both sides use the same compiler and the dynamic C runtime (`/MD`, `/MDd`), which builder and Opal's CMake
-  already do.
+- Both sides use the same compiler and the dynamic C runtime (`/MD`, `/MDd`), which builder
+  already does.
 - MSVC warns with C4251 for an exported class that holds a template member, and C4275 for one whose base is not
   exported. Both are silenced inside Opal's headers for the shared build only, since the check above already
   requires the consumer to be built with the same compiler and settings.
-- Hardening applies to a shared build as to a static one. The existing refusal to install a hardened build stays.
+- Sanitizers apply to a shared build as to a static one.
 
 ### Acceptance criteria and case matrix
 
@@ -99,31 +96,31 @@ for the tests, which links the shared Opal and reports what it sees.
 
 | ID | Case and setup | Action and required observation |
 | --- | --- | --- |
-| S-1 | Static build unchanged | The full suite passes in the default build with builder and CMake. `OPAL_API` expands to nothing. No `OPAL_SHARED` reaches a consumer. The archive has the symbols it had. |
-| S-2 | Shared build links | CMake with `-DOPAL_SHARED=ON` and builder with `-Dshared=true` each produce the library, and on Windows its import library. |
+| S-1 | Static build unchanged | The full suite passes in the default build. `OPAL_API` expands to nothing. The archive has the symbols it had. |
+| S-2 | Shared build links | Builder with `-Dshared=true` produces the library, and on Windows its import library. |
 | S-3 | Whole suite against the library | Every test file, with none left out, builds against the shared library and passes: MSVC Debug and Release, and GCC and Clang on Linux with hidden visibility. This is the check that nothing a consumer can call lacks `OPAL_API`. |
 | S-4 | One copy of the state | The test program and the helper library both link the shared Opal. Set the default allocator, the logger and the contract violation handler in one and read them in the other, in both directions: each sees the other's value. A container built in the helper allocates from an allocator the program installed. |
 | S-5 | Memory across the boundary | A `DynamicArray`, a `StringUtf8` past its inline capacity and a `SharedPtr` made in the helper are grown, moved and destroyed in the program, and the reverse. A counting allocator shows every block freed, and AddressSanitizer reports nothing. |
 | S-6 | Contract violation through the library | `REQUIRE_CONTRACT_VIOLATION` on a check inside the shared library passes: the handler the test installs throws through the library's frames. |
 | S-7 | Built the same way | A consumer compiled with profiling off against a library built with profiling on, and one compiled with `NDEBUG` against a debug library, each fail to link. The unresolved symbol names the setting. The matching consumer links. Checked for the shared and the static build. |
-| S-8 | Refusals | The shared build on the web, and the shared build with Tracy, each stop at configuration in both build systems with a message naming the option. |
+| S-8 | Refusals | The shared build on the web, and the shared build with Tracy, each stop at configuration with a message naming the option. |
 | S-9 | Threads and exit | In the shared suite, a thread that allocated from a `SmallBlockAllocator` exits and its memory is given back. A program with a named pool closes it and returns from `main` with its exit code, under AddressSanitizer on MSVC. |
-| S-10 | Install | An installed shared build is found by `find_package(opal)`, a consumer links it and runs with the library beside it. The installed static build still works. |
+| S-10 | Install | Withdrawn in revision 2 with the CMake build, which was what installed Opal. |
 | S-11 | Regression | The default static suite on every CI job stays green. New CI jobs: shared on MSVC, GCC and Clang. |
 
 ### Plan and verification
 
-1. Tests first, for approval: the helper library, the `[Shared]` cases, the builder and CMake targets that build
-   the suite against the shared library, and the mismatch fixtures for S-7. Before the implementation the shared
+1. Tests first, for approval: the helper library, the `[Shared]` cases, the builder targets that build the suite
+   against the shared library, and the mismatch fixtures for S-7. Before the implementation the shared
    targets fail to configure or link, which is the expected failure. In builder a module that is a root of a target
    cannot also be inside a library the target links, so the shared test target needs a module of its own that
    carries the same test sources and depends on `Opal`. Confirm that shape against builder 0.10.0 first.
-2. Implementation: `OPAL_API` in `defines.h` and across the headers, the CMake option and install rules, the builder
-   export macro and targets, hidden visibility, the settings symbol, and the refusals. Start with MSVC, where a
+2. Implementation: `OPAL_API` in `export.h` and across the headers, the builder export macro and targets, hidden
+   visibility, the settings symbol, and the refusals. Start with MSVC, where a
    missing annotation is an unresolved symbol, then Linux.
 3. Documentation: `docs/design-guide.md`, the README, `CLAUDE.md`, which says there is no shared build, and the
    roadmap entry.
-4. Verification: S-1 to S-11 on MSVC with builder and CMake, and on GCC and Clang under WSL, then CI.
+4. Verification: S-1 to S-11 on MSVC, and on GCC and Clang under WSL, then CI.
 
 ### Decisions for approval
 
@@ -142,8 +139,8 @@ for the tests, which links the shared Opal and reports what it sees.
    since such a mix already disagrees about what an inline assert does.
 5. **Tracy with the shared build is refused for now.** Making it work means compiling the Tracy client into the
    Opal library and exporting it from there, which is a milestone of its own. Recommended: refuse.
-6. **Install is part of this milestone,** where the Tracy milestone refused it. A shared library that cannot be
-   installed is of little use to a CMake consumer. Recommended: include it.
+6. **There is no CMake build.** Revision 1 had a shared build in CMake with its install. Builder no longer builds itself
+   with CMake, so nothing needs Opal's CMake build, and it was removed on 2026-12-22, static library included.
 
 ## Review log
 
@@ -237,3 +234,12 @@ registration patch (git diff HEAD of CMakeLists.txt, opal.rules.cpp, builder.jso
   - Not run: macOS, Android, the CMake web refusal with the Emscripten toolchain file, ThreadSanitizer on the shared build,
     and the new CI jobs, which run once this is pushed. A GCC shared run first failed on a precompiled header that an
     earlier build in the same directory had left; a fresh directory passed.
+- 2026-12-22. Revision 2, at the author's direction: CMake is dropped, first for the shared build and then for Opal as a whole. The
+  CMake build, its install and package, and the CMake parts of the fixtures are gone. `opal/export.h` no longer has
+  import and export attributes of its own, since builder defines `OPAL_API`, and the test helper's header lost the same
+  fallback. S-1 no longer looks for `OPAL_SHARED`, which nothing defines. The text of revision 2 was not put up for approval.
+  - The consumer for S-7 is now a builder package that `test-fixtures/check.py` stages and runs. It checks a release consumer
+    against a debug Opal in the shared build as well as the static one, and it checks that the missing symbol names the setting.
+  - Verified on MSVC under ASan: the static suite passes 1,358 cases and the shared one 1,364, and the library builds without
+    exceptions. Both fixtures pass on MSVC and on GCC 13. Not run on this change: Clang, the web, macOS, and CI.
+  - New SHA-256 of `test/shared-library-test.cpp`: `DE7202BFB87F35F8C3599915D5FD333C0094BC6C667CB76B62C24F6838D81754`.
