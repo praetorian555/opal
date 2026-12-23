@@ -53,14 +53,12 @@ BUILDER_MODULE(Opal, m, t)
         {
             m.Error("profiler=tracy requires Windows, Linux or macOS. Use -Dprofiler=none, or -Dopal::profiler=none from a package that depends on Opal, on web and Android.");
         }
-        else if (t.kind == TargetKind::SharedLibrary)
-        {
-            m.Error("Opal in a shared library, here the target " + t.name +
-                    ", does not support profiler=tracy yet. Use -Dprofiler=none, or -Dopal::profiler=none from a package that depends on "
-                    "Opal, or link Opal statically, which in Opal itself is -Dshared=false.");
-        }
         m.public_defines = {"OPAL_PROFILING", "OPAL_PROFILER_TRACY"};
         m.public_deps = {"tracy::TracyClient"};
+        if (t.kind == TargetKind::SharedLibrary && t.platform.Is(Platform::Windows))
+        {
+            m.private_defines.push_back("OPAL_FINISH_CAPTURE_BEFORE_EXIT");
+        }
     }
     // A browser has no process to start and no socket to open.
     if (t.platform.Is(Platform::Web))

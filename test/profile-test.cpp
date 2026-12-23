@@ -15,6 +15,10 @@
 #include <tracy/Tracy.hpp>
 
 #include "opal/process.h"
+
+#if defined(OPAL_TEST_SHARED)
+#include "shared-helper.h"
+#endif
 #endif
 
 using namespace Opal;
@@ -211,6 +215,9 @@ TEST_CASE("Capture Opal CPU markers", "[Profile][.ProfileCapture][AC-4][AC-5][AC
 
     OPAL_PROFILE_FRAME();
     OPAL_PROFILE_MESSAGE("Opal profile capture end");
+#if defined(OPAL_TEST_SHARED)
+    CHECK(OpalTestHelper::RecordEveryMarker(7) == 6);
+#endif
     CHECK(TracyIsConnected);
 }
 #endif

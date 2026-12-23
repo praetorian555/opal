@@ -6,6 +6,16 @@
             "default": false,
             "description": "Link Opal from a shared library of this package"
         },
+        "opal-library": {
+            "type": "bool",
+            "default": false,
+            "description": "Link Opal's own shared library, which opal::shared=true builds"
+        },
+        "plugin": {
+            "type": "bool",
+            "default": false,
+            "description": "Link a second library of this package that uses the profile markers beside the program"
+        },
         "drop-unused": {
             "type": "bool",
             "default": false,

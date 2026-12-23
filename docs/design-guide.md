@@ -520,6 +520,9 @@ the library. A module built another way does not link, and the missing symbol na
 Load the library once and keep it for the life of the process. Close thread pools and task queues before `main` returns rather
 than in a static destructor of another module, which would join their workers while the loader holds its lock.
 
+With `profiler=tracy` that library also holds the one Tracy client, and the markers of every module record to it. See
+[CPU profiling](profiling.md#opal-as-a-shared-library).
+
 ## Checklist for a New Type
 
 - [ ] Default constructor is `noexcept`, takes an optional `AllocatorBase*` and does not allocate.

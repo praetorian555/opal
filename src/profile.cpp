@@ -10,6 +10,26 @@
 #include "opal/threading/atomic.h"
 #include "opal/threading/executor.h"
 
+#if defined(OPAL_FINISH_CAPTURE_BEFORE_EXIT)
+#include <corecrt_startup.h>
+
+#include "opal/threading/thread.h"
+
+namespace
+{
+void FinishCapture()
+{
+    tracy::GetProfiler().RequestShutdown();
+    while (!tracy::GetProfiler().HasShutdownFinished())
+    {
+        Opal::SleepCurrentThread(1);
+    }
+}
+
+[[maybe_unused]] const int g_finish_capture_registration = _crt_atexit(&FinishCapture);
+}  // namespace
+#endif
+
 namespace
 {
 constexpr Opal::u64 k_max_text_size = 255;

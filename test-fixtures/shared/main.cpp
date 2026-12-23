@@ -9,8 +9,30 @@
 #include "opal/error-codes.h"
 #include "opal/types.h"
 
+#if defined(OPAL_TEST_PLUGIN)
+#include "opal/profile.h"
+
+#include "plugin.h"
+
+static bool SharesTracyClientWithPlugin()
+{
+    OPAL_PROFILE_RUN(5);
+    OPAL_PROFILE_MESSAGE("Program message");
+    return GetPluginTracyClient() == &tracy::GetProfiler() && RecordPluginMarkers() == 5;
+}
+#else
+static bool SharesTracyClientWithPlugin()
+{
+    return true;
+}
+#endif
+
 int main()
 {
+    if (!SharesTracyClientWithPlugin())
+    {
+        return 3;
+    }
     Opal::Expected<Opal::DynamicArray<Opal::i32>, Opal::ErrorCode> numbers = Opal::DynamicArray<Opal::i32>::Create(8, 3);
     if (!numbers.HasValue() || numbers.GetValue().GetSize() != 8 || *numbers.GetValue()[7] != 3)
     {

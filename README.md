@@ -24,7 +24,7 @@ builder build                                          # The library and the tes
 | Option | Default | Description |
 |--------|---------|-------------|
 | `-Dprofiler=tracy` | `none` | [CPU profiling](docs/profiling.md) on Windows, Linux or macOS |
-| `-Dshared=true` | `false` | Build Opal as a shared library instead of a static one, and run the suite against it. Not on the web, and not with Tracy |
+| `-Dshared=true` | `false` | Build Opal as a shared library instead of a static one, and run the suite against it. Not on the web |
 | `-Dbenchmarks=true` | `false` | Build the benchmarks. Fetches Google Benchmark |
 | `-Dfuzzers=true` | `false` | Build the fuzz targets, with clang on Linux |
 

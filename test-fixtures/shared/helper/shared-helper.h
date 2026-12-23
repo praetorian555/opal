@@ -30,4 +30,12 @@ OPAL_TEST_HELPER_API Opal::ErrorCode AppendAndDestroy(Opal::StringUtf8&& text);
 OPAL_TEST_HELPER_API Opal::Expected<Opal::SharedPtr<Opal::i64>, Opal::ErrorCode> MakeShared(Opal::i64 value);
 
 OPAL_TEST_HELPER_API void ViolateContract();
+
+#if defined(OPAL_PROFILER_TRACY)
+OPAL_TEST_HELPER_API const void* GetTracyClient();
+OPAL_TEST_HELPER_API Opal::u64 GetCurrentProfileId();
+OPAL_TEST_HELPER_API Opal::u64 GetCurrentProfileIdInsideRun(Opal::u64 id);
+OPAL_TEST_HELPER_API const void* FindPoolPlotNames(const Opal::char8* name, Opal::u64 size);
+OPAL_TEST_HELPER_API Opal::i32 RecordEveryMarker(Opal::u64 id);
+#endif
 }  // namespace OpalTestHelper

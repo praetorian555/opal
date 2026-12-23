@@ -1,6 +1,7 @@
 #include "shared-helper.h"
 
 #include "opal/os-error.h"
+#include "opal/profile.h"
 #include "opal/try.h"
 
 Opal::AllocatorBase* OpalTestHelper::GetDefaultAllocator()
@@ -73,3 +74,41 @@ void OpalTestHelper::ViolateContract()
 {
     OPAL_VERIFY(false, "The test helper library broke a contract on purpose");
 }
+
+#if defined(OPAL_PROFILER_TRACY)
+const void* OpalTestHelper::GetTracyClient()
+{
+    return &tracy::GetProfiler();
+}
+
+Opal::u64 OpalTestHelper::GetCurrentProfileId()
+{
+    return Opal::GetCurrentProfileId();
+}
+
+Opal::u64 OpalTestHelper::GetCurrentProfileIdInsideRun(Opal::u64 id)
+{
+    OPAL_PROFILE_RUN(id);
+    return Opal::GetCurrentProfileId();
+}
+
+const void* OpalTestHelper::FindPoolPlotNames(const Opal::char8* name, Opal::u64 size)
+{
+    return Opal::Impl::FindPoolPlotNames(name, size);
+}
+
+Opal::i32 OpalTestHelper::RecordEveryMarker(Opal::u64 id)
+{
+    Opal::i32 evaluations = 0;
+    OPAL_PROFILE_FUNCTION();
+    OPAL_PROFILE_SCOPE("Helper scope");
+    OPAL_PROFILE_COUNTER("Helper counter", ++evaluations);
+    OPAL_PROFILE_MESSAGE((++evaluations, "Helper message"));
+    OPAL_PROFILE_THREAD((++evaluations, "Profile Main"));
+    OPAL_PROFILE_FRAME();
+    OPAL_PROFILE_SCOPE_ID("Helper scope with ID", (++evaluations, id));
+    OPAL_PROFILE_RUN((++evaluations, id));
+    OPAL_PROFILE_MESSAGE_ID("Helper message with ID", (++evaluations, id));
+    return evaluations;
+}
+#endif

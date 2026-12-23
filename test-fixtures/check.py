@@ -12,6 +12,7 @@ OPAL = FIXTURES.parent
 WRONG_ARGUMENTS = ["scope-name", "scope-id", "run-id", "message-text", "message-id"]
 TRACY = ["-Dopal::profiler=tracy"]
 TRACY_CONSUMER = TRACY + ["-Dexpect-tracy=true"]
+SHARED = {"package": ["-Dlibrary=true"], "opal": ["-Dopal::shared=true", "-Dopal-library=true"]}
 
 CASES = {
     "profile": [
@@ -48,7 +49,20 @@ CASES = {
     + [
         ("consumer, Tracy", "run", TRACY + ["shared_consumer"], None),
         ("unprofiled consumer, Tracy", "build", TRACY + ["-Dmismatch=unprofiled", "shared_consumer"], r"opal_settings_debug_unprofiled"),
-        ("Tracy in the consumer's shared library", "build", TRACY + ["-Dlibrary=true", "shared_consumer"], r"does not support profiler=tracy"),
+    ]
+    + [
+        case
+        for library in ("package", "opal")
+        for case in (
+            (f"consumer, Tracy, library={library}", "run", TRACY + SHARED[library] + ["shared_consumer"], None),
+            (f"markers in two modules, library={library}", "run", TRACY + SHARED[library] + ["-Dplugin=true", "shared_consumer"], None),
+            (
+                f"unprofiled consumer, Tracy, library={library}",
+                "build",
+                TRACY + SHARED[library] + ["-Dmismatch=unprofiled", "shared_consumer"],
+                r"opal_settings_debug_unprofiled",
+            ),
+        )
     ],
 }
 

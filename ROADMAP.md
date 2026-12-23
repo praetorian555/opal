@@ -113,7 +113,7 @@ from a resource request through worker execution to installation.
 **First milestone implemented.** `OPAL_API`, `-Dshared=true`, which makes builder's `Opal` target a shared library, a
 link check of the debug and profiling settings, and the whole suite run against the shared library; see
 `docs/specs/shared-library.md`. Opal's CMake build, which had a shared build of its own, was removed on 2026-12-22. Tested on
-MSVC, GCC and Clang, not on macOS, and Tracy with the shared build is refused. What follows is the plan as first written. Before
+MSVC, GCC and Clang, not on macOS. Tracy works in the shared build since 2026-12-23. What follows is the plan as first written. Before
 it Opal built only as a static library and had no export annotations. When an engine is split into DLLs, each
 one that links Opal gets its own default allocator, logger and contract violation handler. A shared build would give the
 process one of each. It would be an option beside the static build, which stays the default: the web has no shared
@@ -162,11 +162,10 @@ consumer: the shared build shares state, not a stable ABI.
 
 ### 5. Tracy in a shared build
 
-`opal/profile.h` expands to Tracy calls in the consumer's own code, so the consumer needs Tracy's symbols, and a process
-may hold one client. The thread label code calls `tracy::GetThreadNameData`, which Tracy does not export, so it links
-only against a static client. Not tried: compile the client into the Opal DLL and
-export it from there (`TRACY_EXPORTS` in Opal, `TRACY_IMPORTS` for consumers), which keeps the label code beside the client
-it reaches into. Facet would then take Tracy from Opal and not from its own module.
+**Implemented.** The client is compiled into the library that holds Opal and exported from it; see
+[CPU profiling](docs/profiling.md#opal-as-a-shared-library) and the review log of `docs/specs/shared-library.md`. Not tested on
+macOS. Facet still brings a Tracy module of its own and refuses `profiler=tracy` in its shared build. It should take Tracy from
+Opal and forward its markers.
 
 ### 6. Documentation
 

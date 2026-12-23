@@ -20,7 +20,7 @@ In scope: the export annotations, a shared build in builder 0.10.0, a check that
 the library, the suite running against the shared library, and documentation. Windows with MSVC is
 the main target. Linux with GCC and Clang and macOS build and test the same way.
 
-Left for later: Tracy in a shared build, which this milestone refuses at configuration; Android; unloading the
+Left for later: Android; unloading the
 library; a stable ABI between Opal versions; a shared library target that a package depending on Opal can link by
 name, which builder does not offer yet. The web has no shared libraries and refuses the option.
 
@@ -49,8 +49,9 @@ name, which builder does not offer yet. The web has no shared libraries and refu
   enables a test target that links `opal_test_shared`, the same library built with exceptions.
 - On GCC and Clang, Opal is compiled with hidden visibility in both kinds of build, so a
   missing `OPAL_API` fails on Linux and macOS as it does on Windows.
-- Refused at configuration, with a message that names the option to change: Opal in a shared library on the web, and Opal
-  in a shared library together with Tracy, whether that library is Opal's own `Opal` target or one of the project using Opal.
+- Refused at configuration, with a message that names the option to change: Opal in a shared library on the web.
+- With Tracy, the client is compiled into the library that holds Opal and exported from it, so every module of the process
+  records to one client. On Windows the library finishes the capture when the program returns from `main` or calls `exit`.
 
 #### Built the same way
 
@@ -103,10 +104,11 @@ for the tests, which links the shared Opal and reports what it sees.
 | S-5 | Memory across the boundary | A `DynamicArray`, a `StringUtf8` past its inline capacity and a `SharedPtr` made in the helper are grown, moved and destroyed in the program, and the reverse. A counting allocator shows every block freed, and AddressSanitizer reports nothing. |
 | S-6 | Contract violation through the library | `REQUIRE_CONTRACT_VIOLATION` on a check inside the shared library passes: the handler the test installs throws through the library's frames. |
 | S-7 | Built the same way | A consumer compiled with profiling off against a library built with profiling on, and one compiled with `NDEBUG` against a debug library, each fail to link. The unresolved symbol names the setting. The matching consumer links. Checked for the shared and the static build, and with a linker told to drop unused sections. |
-| S-8 | Refusals | Opal in a shared library on the web, and with Tracy, in Opal itself and in a project using it, each stop at configuration with a message naming the option. |
+| S-8 | Refusals | Opal in a shared library on the web stops at configuration with a message naming the option. |
 | S-9 | Threads and exit | In the shared suite, a thread that allocated from a `SmallBlockAllocator` exits and its memory is given back. A program with a named pool closes it and returns from `main` with its exit code, under AddressSanitizer on MSVC. |
 | S-10 | Install | Withdrawn in revision 2 with the CMake build, which was what installed Opal. |
 | S-11 | Regression | The default static suite on every CI job stays green. New CI jobs: shared on MSVC, GCC and Clang. |
+| S-12 | One Tracy client | With `-Dprofiler=tracy`, the program and a second library reach the same client, current profile ID and pool plots, and a capture holds the zones, plots and messages of both. It ends with Tracy's termination notice, the last message included. |
 
 ### Plan and verification
 
@@ -138,7 +140,8 @@ for the tests, which links the shared Opal and reports what it sees.
    A consumer that mixes a release build of its own code with a debug Opal would stop linking. Recommended: both,
    since such a mix already disagrees about what an inline assert does.
 5. **Tracy with the shared build is refused for now.** Making it work means compiling the Tracy client into the
-   Opal library and exporting it from there, which is a milestone of its own. Recommended: refuse.
+   Opal library and exporting it from there, which is a milestone of its own. Recommended: refuse. Done on 2026-12-23; see the
+   review log.
 6. **There is no CMake build.** Revision 1 had a shared build in CMake with its install. Builder no longer builds itself
    with CMake, so nothing needs Opal's CMake build, and it was removed on 2026-12-22, static library included.
 
@@ -258,3 +261,21 @@ registration patch (git diff HEAD of CMakeLists.txt, opal.rules.cpp, builder.jso
   `opal_test_shared`, the shared library built with exceptions, and `Opal.dll` stays without them. Linked against a library without
   exceptions, 5 of the 1,364 cases failed: the violation handler the tests install throws through the library, whose destructors were
   skipped, so a contract report stayed marked as in progress and later ones were lost.
+- 2026-12-23. Tracy in the shared build, at the author's request, without a round of approvals.
+  - `third-party/tracy/tracy.rules.cpp` names `TRACY_API` as the module's export macro, so builder compiles the client into the
+    library that holds Opal and gives each target the export or import attribute. Tracy's `TracyApi.h` defines the same macro
+    without a check for an earlier definition, and Tracy includes it by relative path, so the module also defines that header's
+    include guard, `__TRACYAPI_H__`. Check both against a new Tracy version.
+  - `profile.h` silences C4251 around `ProfileIdScope` and `ProfileRunScope`, which hold a Tracy zone.
+  - Windows ends every other thread before it detaches the libraries, so the client's destructor in a DLL had no thread left to
+    send with, and a capture lost its last events. `src/profile.cpp` now asks the client to finish from `_crt_atexit`, whose
+    table the C runtime runs while the threads live. A plain `atexit` in a DLL runs at detach, which is too late. Linux needs none
+    of this.
+  - Before the change every new fixture case stopped at the refusal, and before the exit fix the plugin's check ended the
+    program with code 9.
+  - Verified with Tracy and the shared build: 1,369 cases pass on MSVC in Release and under ASan, with GCC 13, and with Clang under
+    ASan and UBSan. On Linux one more is skipped. Static with Tracy, shared without it and the default build pass on MSVC. The shared
+    fixture passes its 16 cases on MSVC, GCC and Clang, the profile fixture its 14 on MSVC.
+  - Captures were read on Windows by a small client written for the check, speaking Tracy's protocol 69, not by the Tracy viewer.
+    They held the zones, plots, messages and thread names of the program, the second library and Opal, and ended cleanly.
+  - Not run: macOS, the Tracy viewer, a capture on Linux.

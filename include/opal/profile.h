@@ -33,6 +33,8 @@ namespace Opal
 #include "opal/defines.h"
 #include "opal/error-codes.h"
 
+OPAL_START_EXPORTED_TYPES
+
 namespace Opal::Impl
 {
 template <typename T>
@@ -114,6 +116,8 @@ struct ProfilePlotNames
  */
 [[nodiscard]] OPAL_API const ProfilePlotNames* FindPoolPlotNames(const char8* name, u64 size) noexcept;
 }  // namespace Opal::Impl
+
+OPAL_END_EXPORTED_TYPES
 
 #define OPAL_IMPL_PROFILE_ZONE(name, id)                                                                                         \
     static constexpr ::tracy::SourceLocationData OPAL_CONCAT(opal_profile_location_, id){name, __func__, __FILE__, __LINE__, 0}; \

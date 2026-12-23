@@ -6,6 +6,7 @@
 #include "opal/assert.h"
 #include "opal/logging.h"
 #include "opal/os-error.h"
+#include "opal/profile.h"
 #include "opal/scope-guard.h"
 #include "opal/small-block-allocator.h"
 #include "opal/threading/thread-pool.h"
@@ -226,4 +227,32 @@ TEST_CASE("A contract violation inside the shared library or the helper reaches 
     REQUIRE_CONTRACT_VIOLATION(SetDefaultAllocator(&not_thread_safe));
     REQUIRE_CONTRACT_VIOLATION(OpalTestHelper::ViolateContract());
 }
+
+#if defined(OPAL_PROFILER_TRACY)
+TEST_CASE("The program and a library that both link the shared Opal record to one Tracy client", "[Shared][Profile][S-12]")
+{
+    CHECK(OpalTestHelper::GetTracyClient() == &tracy::GetProfiler());
+    CHECK(OpalTestHelper::RecordEveryMarker(7) == 6);
+}
+
+TEST_CASE("The program and a library that both link the shared Opal see one current profile ID per thread", "[Shared][Profile][S-12]")
+{
+    CHECK(OpalTestHelper::GetCurrentProfileId() == 0);
+    {
+        OPAL_PROFILE_RUN(11);
+        CHECK(OpalTestHelper::GetCurrentProfileId() == 11);
+        CHECK(OpalTestHelper::GetCurrentProfileIdInsideRun(12) == 12);
+        CHECK(GetCurrentProfileId() == 11);
+    }
+    CHECK(OpalTestHelper::GetCurrentProfileId() == 0);
+}
+
+TEST_CASE("Pools of one name share their plots across the program and a library", "[Shared][Profile][S-12]")
+{
+    const StringViewUtf8 name = "Shared plots";
+    const void* const names = Impl::FindPoolPlotNames(name.GetData(), name.GetSize());
+    CHECK(names != nullptr);
+    CHECK(OpalTestHelper::FindPoolPlotNames(name.GetData(), name.GetSize()) == names);
+}
+#endif
 #endif

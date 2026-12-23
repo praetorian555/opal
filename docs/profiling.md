@@ -46,6 +46,17 @@ the includes, link dependencies, `OPAL_PROFILING`, `OPAL_PROFILER_TRACY`, `TRACY
 and `TRACY_ON_DEMAND`. Other components using Tracy should share `tracy::TracyClient`.
 Do not compile another copy of the client.
 
+### Opal as a shared library
+
+Tracy also works when Opal is in a shared library, its own (`-Dopal::shared=true`) or one of your package. The client is
+compiled into that library and exported from it, so markers in the program and in every other library that links it record to
+one capture. Build all of them with the same `profiler`, or the link fails on the symbol that names the setting.
+
+- Only one library can hold the client. A shared library that links Opal statically brings a second one.
+- Do not unload a library that uses markers. Tracy reads zone and plot names from it for as long as a viewer is connected.
+- On Windows a program that returns from `main` or calls `exit` finishes sending the capture first. One that ends through
+  `ExitProcess` or `TerminateProcess` loses the last events. If a viewer is connected, the exit waits for it, as in a static build.
+
 ## Place markers
 
 - `OPAL_PROFILE_FUNCTION()` opens a zone with the current function's name.
