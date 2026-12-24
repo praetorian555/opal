@@ -194,7 +194,6 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
         }
     }
 
-    bool prev_is_separator = false;
     StringUtf8::size_type start = 0;
     StringUtf8 root(allocator);
 
@@ -206,7 +205,6 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
         Append(root, original_path.GetUnchecked(0));
         Append(root, original_path.GetUnchecked(1));
         Append(root, k_preferred_separator);
-        prev_is_separator = true;
         start = 2;
     }
 #endif
@@ -217,7 +215,6 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
     {
         // Path is absolute but starts only with a separator
         Append(root, k_preferred_separator);
-        prev_is_separator = true;
         start = 1;
     }
 #endif
@@ -228,59 +225,29 @@ Opal::Expected<Opal::StringUtf8, Opal::ErrorCode> Opal::Paths::NormalizePath(Str
 
     StringUtf8 relative(&work);
     // Remove redundant separators and switch to using preferred separators
-    for (StringUtf8::size_type i = start; i < original_path.GetSize(); ++i)
+    while (start < original_path.GetSize())
     {
-        if (original_path.GetUnchecked(i) == '\\' || original_path.GetUnchecked(i) == '/')
+        StringUtf8::size_type component_end = start;
+        while (component_end < original_path.GetSize() && original_path.GetUnchecked(component_end) != '\\' &&
+               original_path.GetUnchecked(component_end) != '/')
         {
-            if (prev_is_separator)
-            {
-                continue;
-            }
-
-            prev_is_separator = true;
+            ++component_end;
+        }
+        const StringViewUtf8 component(original_path.GetData() + start, component_end - start);
+        start = component_end + 1;
+        if (component.IsEmpty() || component == ".")
+        {
+            continue;
+        }
+        if (!relative.IsEmpty())
+        {
             Append(relative, k_preferred_separator);
         }
-        else
-        {
-            prev_is_separator = false;
-            Append(relative, original_path.GetUnchecked(i));
-        }
+        Append(relative, component);
     }
-
-    StringUtf8 pattern(&work);
-    Append(pattern, k_preferred_separator);
-    Append(pattern, '.');
-    Append(pattern, k_preferred_separator);
     if (append_error != ErrorCode::Success) [[unlikely]]
     {
         return Result(append_error);
-    }
-    if (const Optional<StringUtf8::size_type> found = Find(relative, pattern); found.HasValue())
-    {
-        const StringUtf8::size_type pos = found.GetValue();
-        // Remove ./
-        if (pos + 3 < relative.GetSize())
-        {
-            (void)relative.Erase(pos + 1, 2);
-        }
-        else
-        {
-            (void)relative.Erase(pos);
-        }
-    }
-    if (relative.GetSize() > 1 && relative.GetUnchecked(0) == '.' && relative.GetUnchecked(1) == k_preferred_separator)
-    {
-        (void)relative.Erase(0, 2);
-    }
-    if (relative.GetSize() > 1 && *(relative.End() - 1) == '.' && *(relative.End() - 2) == k_preferred_separator)
-    {
-        (void)relative.Erase(relative.GetSize() - 2, 2);
-    }
-
-    // If there is a separator at the end of the path, remove it
-    if (!relative.IsEmpty() && relative.Back().GetValue() == k_preferred_separator)
-    {
-        (void)relative.Erase(relative.End() - 1);
     }
 
     // Points to either separator, the first element in the relative path or one after last element in the relative path

@@ -201,6 +201,39 @@ TEST_CASE("Normalize path", "[Paths]")
         normalized = NormalizeOrFail(".");
         REQUIRE(normalized == cwd);
     }
+    SECTION("Current directory components in an absolute path")
+    {
+#if defined(OPAL_PLATFORM_WINDOWS)
+#define PATH_ROOT "C:" PATH_SEPARATOR
+#else
+#define PATH_ROOT PATH_SEPARATOR
+#endif
+        CHECK(NormalizeOrFail(PATH_ROOT "x/./data") == PATH_ROOT "x" PATH_SEPARATOR "data");
+        CHECK(NormalizeOrFail(PATH_ROOT "x/./y/./data") == PATH_ROOT "x" PATH_SEPARATOR "y" PATH_SEPARATOR "data");
+        CHECK(NormalizeOrFail(PATH_ROOT "x/././data") == PATH_ROOT "x" PATH_SEPARATOR "data");
+        CHECK(NormalizeOrFail(PATH_ROOT "././x") == PATH_ROOT "x");
+        CHECK(NormalizeOrFail(PATH_ROOT "x/./.") == PATH_ROOT "x");
+        CHECK(NormalizeOrFail(PATH_ROOT "x/.//.//") == PATH_ROOT "x");
+        CHECK(NormalizeOrFail(PATH_ROOT ".") == PATH_ROOT);
+        CHECK(NormalizeOrFail(PATH_ROOT "./.") == PATH_ROOT);
+        CHECK(NormalizeOrFail(PATH_ROOT "x/././../data") == PATH_ROOT "data");
+        CHECK(NormalizeOrFail(PATH_ROOT "x/y/./.././../data") == PATH_ROOT "data");
+        CHECK(NormalizeOrFail(PATH_ROOT "x/.././.") == PATH_ROOT);
+#undef PATH_ROOT
+    }
+    SECTION("Names that hold dots are kept")
+    {
+        CHECK(NormalizeOrFail("/.git/a./.b/...") == PATH_SEPARATOR ".git" PATH_SEPARATOR "a." PATH_SEPARATOR ".b" PATH_SEPARATOR "...");
+    }
+    SECTION("Current directory components in a relative path")
+    {
+        const StringUtf8 cwd = CwdOrFail();
+        SkipOnWindowsHost(cwd);
+
+        CHECK(NormalizeOrFail("./x/./data") == UnderDirectory(cwd, "x" PATH_SEPARATOR "data"));
+        CHECK(NormalizeOrFail("x/././../data") == UnderDirectory(cwd, "data"));
+        CHECK(NormalizeOrFail("././.") == cwd);
+    }
 }
 
 TEST_CASE("Get parent path", "[Paths]")
